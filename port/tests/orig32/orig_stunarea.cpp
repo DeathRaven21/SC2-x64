@@ -25,5 +25,5 @@ static void Play(U sim,const Trial& t) {
 }
 } // namespace stunarea
 int main(int argc,char** argv) {
-    return freshscript::Cases<stunarea::Trial>(argc,argv,{0x7c6270},stunarea::Play);
+    return freshscript::Cases<stunarea::Trial>(argc,argv,{0x107b440},stunarea::Play);
 }

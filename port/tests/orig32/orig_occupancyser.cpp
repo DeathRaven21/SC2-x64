@@ -10,6 +10,9 @@ struct Original {
     U Grid(U k) { return k==2 ? 0:P(storage.data()+k*(0x50178/4)); }
     Original() {
         Redirect();
+        // 0x83e9f0 is a bare return. The apparent reference at 0xcd2a30
+        // crosses a short conditional branch and the following jump.
+        Check(Call(0x83e9f0,{0x5a17ca11})==0x5a17ca11);
         Call(0x107eac0);
         Check(Call(0x83ea80)==0x18e3cfc);
         Call(0x83eab0);
@@ -35,10 +38,12 @@ struct Original {
             U owner[2]{};
             for (U j=0;j<2;++j) {
                 U p=Grid(j);
-                if (i%4==0) a.Write(type,reinterpret_cast<void*>(p));
-                if (i%4==1) Check(Call(0x88dbb0,{0,0,0,0,0,P(&a)},{p,P(owner)})==P(&a));
-                if (i%4==2) Call(0x88ecc0,{},{P(&a),p,P(owner)});
-                if (i%4==3) Call(0x83f680,{p,0,0,0,0,P(&a)});
+                if (i%6==0) a.Write(type,reinterpret_cast<void*>(p));
+                if (i%6==1) Check(Call(0x88dbb0,{0,0,0,0,0,P(&a)},{p,P(owner)})==P(&a));
+                if (i%6==2) Call(0x88ecc0,{},{P(&a),p,P(owner)});
+                if (i%6==3) Call(0x83f680,{p,0,0,0,0,P(&a)});
+                if (i%6==4) Call(0x83f380,{p,0,0,0,0,P(&a)});
+                if (i%6==5) Call(0x83f4c0,{p,0,0,0,0,P(&a)});
             }
             for (U j=0;j<3;++j) {
                 U ref[2]{},p=Grid(Pick(i,j));
@@ -54,10 +59,12 @@ struct Original {
             for (U j=0;j<2;++j) {
                 U p=Grid(j);
                 Word(p+0x50174)=i^0xa51ce;
-                if (i%4==0) a.Read(type,reinterpret_cast<void*>(p));
-                if (i%4==1) Check(Call(0x88d8d0,{P(&a)},{p,P(owner)})==P(&a));
-                if (i%4==2) Call(0x88ec90,{0,0,0,0,P(&a)},{p,P(owner)});
-                if (i%4==3) Call(0x83f640,{p,0,0,0,0,P(&a)});
+                if (i%6==0) a.Read(type,reinterpret_cast<void*>(p));
+                if (i%6==1) Check(Call(0x88d8d0,{P(&a)},{p,P(owner)})==P(&a));
+                if (i%6==2) Call(0x88ec90,{0,0,0,0,P(&a)},{p,P(owner)});
+                if (i%6==3) Call(0x83f640,{p,0,0,0,0,P(&a)});
+                if (i%6==4) Call(0x83f340,{p,0,0,0,0,P(&a)});
+                if (i%6==5) Call(0x83f480,{p,0,0,0,0,P(&a)});
                 Check(Word(p+0x50174)==(i^0xa51ce));
             }
             for (U j=0;j<3;++j) {

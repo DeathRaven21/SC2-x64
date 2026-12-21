@@ -1,4 +1,4 @@
-#include "fresh_script.h"
+#include "army_setup_forms.h"
 #include "../scriptcaps_fixture.h"
 
 namespace scriptcaps {
@@ -40,10 +40,8 @@ static void Play(U sim,const Trial& d) {
 } // namespace scriptcaps
 
 int main(int argc,char** argv) {
-    return freshscript::Cases<scriptcaps::Trial>(argc,argv,
+    return freshscript::ArmyCases<scriptcaps::Trial>(argc,argv,
         {0x107b580,0x107b590,0x107b5a0,
          0x107b510,0x107b520,0x107b530,0x107b540,0x107b550,0x107b560,0x107b570,
-         0x7c88e0,0x7c8a70,0x7c8c00,0x7c8d50,0x7c8ee0,0x7c9070,0x7c9250,0x7c93e0,0x7c9530,
-         0x81e2b0,0x81ec70,0x81f320,0x81f5f0,0x81f750,0x81f8a0,0x81f990,
-         0x81fab0,0x81fbd0,0x81fcf0,0x820a50,0x820b60},scriptcaps::Play);
+         0x107b5b0,0x107b5c0,0x107b5d0,0x107b5e0,0x107b5f0,0x107b600,0x107b610,0x107b620,0x107b630},scriptcaps::Play);
 }

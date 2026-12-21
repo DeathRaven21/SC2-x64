@@ -13,6 +13,7 @@ struct Grid {
 struct ResultList { Entry **begin,**end,**capacity,**original,*data[3]; };
 static_assert(sizeof(Grid)==0x34 && sizeof(Entry)==0x14 && sizeof(ResultList)==28);
 static Grid grid{};
+static bool embedded=false;
 static Entry items[Entries];
 static ResultList result{};
 static Box* __thiscall GetBox(U,Box* out) { *out=Bounds();return out; }
@@ -22,14 +23,16 @@ static int __cdecl Move(void* to,U n,const void* src,U size) {
     return 0;
 }
 static void Begin(unsigned w,unsigned h) {
-    Check(Call(0x52e390,{h,w,0,0,P(&grid)})==P(&grid));
+    embedded=!embedded;
+    if (embedded) Check(Call(0x83ecb0,{h,w},{P(&grid)})==P(&grid));
+    else Check(Call(0x52e390,{h,w,0,0,P(&grid)})==P(&grid));
     Parameters(grid.width,grid.height,grid.mask,grid.shift);
     result.begin=result.end=result.original=result.data;
     result.capacity=result.data+3;
 }
 static void End() {
     Call(0x52edc0,{0,0,0,0,P(&result)});
-    Call(0x52e480,{0,0,0,0,P(&grid)});
+    Call(embedded ? 0x83ecd0 : 0x52e480,{0,0,0,0,P(&grid)});
     Check(!grid.blocks && !grid.end && !grid.capacity);
 }
 static void Add(unsigned i,unsigned flags) {

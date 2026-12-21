@@ -3,6 +3,7 @@
 
 namespace Moho {
 class NavigationManager;
+void NAV_RegisterCommands();                                                  // 0x107eb50
 
 // Bind the simulation that owns the console's current debug unit. The ID
 // is resolved again at each command so removed agents are never dereferenced.

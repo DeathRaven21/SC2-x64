@@ -1,4 +1,4 @@
-#include "fresh_script.h"
+#include "army_setup_forms.h"
 #include "../scriptcostume_fixture.h"
 
 namespace scriptcostume {
@@ -28,10 +28,8 @@ static void Play(U sim,const Trial& d) {
 } // namespace scriptcostume
 
 int main(int argc,char** argv) {
-    return freshscript::Cases<scriptcostume::Trial>(argc,argv,
+    return freshscript::ArmyCases<scriptcostume::Trial>(argc,argv,
         {0x1068a60,0x1068a80,0x1068aa0,0x1068ad0,0x1068b10,0x1068b30,0x1068b50,
          0x1068b80,0x1068bc0,0x1068be0,0x106a2d0,0x106a2e0,0x107a100,0xb661b0,
-         0x107c080,0x107c090,0x107c0a0,0x81e2b0,0x81ec70,0x81f320,0x81f5f0,
-         0x81f750,0x81f8a0,0x81f990,0x81fab0,0x81fbd0,0x81fcf0,0x820a50,0x820b60},
-         scriptcostume::Play);
+         0x107c080,0x107c090,0x107c0a0},scriptcostume::Play);
 }

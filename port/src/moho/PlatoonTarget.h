@@ -10,4 +10,6 @@ enum class PlatoonTargetMetric : unsigned {
 Unit* SelectReconTarget(const CPlatoon&,ESquadClass,const EntityCategory&,
                         PlatoonTargetMetric,EAlliance,bool requireAttack,
                         const gpg::Vector3& origin,float radius);             // 0x8435d0
+Unit* SelectReconTarget(const CPlatoon&,ESquadClass,const EntityCategory&,
+                        PlatoonTargetMetric,EAlliance,bool requireAttack);    // 0x843ab0
 } // namespace Moho

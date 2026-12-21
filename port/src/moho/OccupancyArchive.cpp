@@ -9,9 +9,11 @@ namespace {
 // object to a pointer index. The terrain masks and transient spatial index
 // are rebuilt by their owners and have no bytes in this field.
 void Load(gpg::ReadArchive* a,void* p,int,gpg::RRef*) {                        // 0x83ea00
+    // Identical paths at 0x83f340, 0x83f480 and 0x83f640.
     a->PreRegister(gpg::REF_MakeDynamic(static_cast<BuildOccupancy*>(p)));
 }
 void Save(gpg::WriteArchive* a,void* p,int,gpg::RRef*) {                       // 0x83ea40
+    // Identical paths at 0x83f380, 0x83f4c0 and 0x83f680.
     a->PreRegisterOwned(gpg::REF_MakeDynamic(static_cast<BuildOccupancy*>(p)));
 }
 } // namespace

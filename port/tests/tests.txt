@@ -1306,3 +1306,8 @@ vendorcostume 1024
 vendorweapon 1024
 scenerequest 512
 researchvec 512
+propbones 512
+scriptupgrade 512
+armydebugstats 1024
+navsave 256
+armycommands 480

@@ -23,7 +23,7 @@ struct Native {
         for (U i=0;i<n;++i) {
             BinaryWriteArchive a(std::shared_ptr<FILE>(std::shared_ptr<FILE>{},f));
             for (auto& grid:grids) {
-                if (i%4==3) a.PreRegisterOwned(REF_MakeDynamic(&grid));
+                if (i%6>=3) a.PreRegisterOwned(REF_MakeDynamic(&grid));
                 else archive_fields::Field(a,grid);
             }
             for (U j=0;j<3;++j) {
@@ -39,7 +39,7 @@ struct Native {
             BinaryReadArchive a(std::shared_ptr<FILE>(std::shared_ptr<FILE>{},f));
             for (auto& grid:grids) {
                 grid.dirty=(i&1)!=0;
-                if (i%4==3) a.PreRegister(REF_MakeDynamic(&grid));
+                if (i%6>=3) a.PreRegister(REF_MakeDynamic(&grid));
                 else archive_fields::Field(a,grid);
                 Check(grid.dirty==bool(i&1));
             }

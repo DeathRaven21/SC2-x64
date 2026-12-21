@@ -46,6 +46,7 @@ public:
     std::vector<EntityCategory> TargetPriorities() const { return mTargetPriorities; } // 0x83f920
     bool CanAttack(Unit&) const;                                              // 0x840720
     bool CanReach(const gpg::Vector3&) const;                                 // 0x8407b0
+    bool HasUnitState(int state) const;                                      // 0x8409e0
     bool Idle() const;                                                      // 0x840a40
     int Size() const { return int(mMembers.size()); }                          // 0x840710
 
@@ -78,6 +79,9 @@ public:
     void Remove(Unit&);                                                       // 0x8422a0
     void TransferTo(CPlatoon& pool);                                          // 0x842300
     void SetAI(const char*);                                                  // 0x841670
+    int Count(const char* id) const;                                          // 0x8426c0
+    int Count(const EntityCategory&) const;                                   // 0x842700
+    bool HasUnitState(ESquadClass,int state) const;                            // 0x848f60
     void Select(const char* id,int limit,UnitSet& out) const;                  // 0x842790
     void Select(ESquadClass,const EntityCategory&,int limit,UnitSet& out) const; // 0x842740
     int CountUnitsNear(const EntityCategory&,const gpg::Vector3&,float radius) const; // 0x842580
@@ -93,6 +97,7 @@ public:
     float MaxRange() const;                                                    // 0x842c00
     float MinRange() const;                                                    // 0x842c50
     std::int16_t Threat(EThreatType) const;                                    // 0x842cc0
+    UnitSet GetFerryBeacons() const;                                          // 0x842a80
     UnitSet Units() const;                                                    // 0x842970
     std::string MovementLayer();                                              // 0x842e00
     void Reset104();                                                         // 0x842470

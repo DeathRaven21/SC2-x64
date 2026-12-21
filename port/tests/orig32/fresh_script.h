@@ -23,12 +23,14 @@ template<class Trial,class Play> static void Test(const Trial& d,Play play) {
 }
 
 template<class Trial,class Play>
-int Cases(int argc,char** argv,std::initializer_list<U> forms,Play play) {
+int Cases(int argc,char** argv,std::initializer_list<U> forms,Play play,
+          std::initializer_list<U> extra={}) {
     if (!LoadOriginal(OriginalPath(argc,argv))) return 2;
     script32::Runtime runtime;
     Prepare();
     U first=Word(0x152933c);
     for (auto form:forms) Call(form);
+    for (auto form:extra) Call(form);
     for (U p=Word(0x152933c);p!=first;p=Word(p+16))
         std::printf("%s [%s] [%s]\n",reinterpret_cast<char*>(Word(p+4)),
                     reinterpret_cast<char*>(Word(p+8)),reinterpret_cast<char*>(Word(p+12)));

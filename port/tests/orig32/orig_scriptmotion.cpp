@@ -1,4 +1,4 @@
-#include "fresh_script.h"
+#include "army_setup_forms.h"
 #include "../scriptmotion_fixture.h"
 
 namespace scriptmotion {
@@ -46,9 +46,7 @@ static void Play(U sim,const Trial& d) {
 } // namespace scriptmotion
 
 int main(int argc,char** argv) {
-    return freshscript::Cases<scriptmotion::Trial>(argc,argv,
+    return freshscript::ArmyCases<scriptmotion::Trial>(argc,argv,
         {0x107b930,0x107b940,
-         0x107b970,0x107b980,0x107b990,0x107b9a0,0x107b9b0,
-         0x81e2b0,0x81ec70,0x81f320,0x81f5f0,0x81f750,0x81f8a0,0x81f990,
-         0x81fab0,0x81fbd0,0x81fcf0,0x820a50,0x820b60},scriptmotion::Play);
+         0x107b970,0x107b980,0x107b990,0x107b9a0,0x107b9b0},scriptmotion::Play);
 }

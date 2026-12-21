@@ -84,6 +84,7 @@
 #include "UnitAttributeLua.h"
 #include "UnitCapabilityLua.h"
 #include "UnitTransferLua.h"
+#include "UnitUpgradeLua.h"
 #include "UnitTransportLua.h"
 #include "UnitLinksLua.h"
 #include "UnitMeleeLua.h"
@@ -212,6 +213,7 @@ void RegisterSimDataBindings(lua_State* L,SimScriptHost* host) {
     UnitAttributeBindings attributes(groups);
     UnitCapabilityBindings capabilities(groups);
     UnitTransferBindings transfers(groups);
+    UnitUpgradeBindings upgrades(groups);
     UnitTransportBindings transport(groups);
     UnitLinksBindings unitLinks(groups);
     UnitMeleeBindings unitMelee(groups);

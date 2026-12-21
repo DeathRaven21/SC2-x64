@@ -10,6 +10,7 @@
 #include "SimConsole.h"
 #include "SimDataBindings.h"
 #include "Unit.h"
+#include "gpg/Str.h"
 #include <cstdlib>
 extern "C" {
 #include <lua.h>
@@ -56,6 +57,25 @@ ESkirmishPlatoonTaskType TaskType(lua_State* L,const char* name) {
         throw LuaRuntimeError(message);
     }
     return type;
+}
+
+void SetArmyColor(Sim& sim,const ConsoleArgs& args,SimCommandArgs) {          // 0x820630
+    if (args.size()<4) {
+        SIM_Message(sim,"syntax: SetArmyColor(army, primary color, secondary color)");
+        return;
+    }
+    int index=std::atoi(args[1].c_str());
+    if (unsigned(index)>=sim.mArmies.size() || !sim.mArmies[index]) {
+        SIM_Message(sim,"Invalid army %i",index);
+        return;
+    }
+    auto& v=sim.mArmies[index]->mVariable;
+    v.mArmyColor=v.mPlayerColor=unsigned(gpg::STR_Xtoi(args[2].c_str()));
+    v.mPlayerColor2=unsigned(gpg::STR_Xtoi(args[3].c_str()));
+}
+
+void CompleteAllResearch(Sim& sim,const ConsoleArgs&,SimCommandArgs context) { // 0x8214d0
+    if (SIM_CheckCheats(sim) && context.army) context.army->UnlockAllResearch();
 }
 
 void CreatePlatoon(Sim& sim,const ConsoleArgs& args,SimCommandArgs context) { // 0x72b0b0
@@ -138,5 +158,7 @@ void SIM_RegisterArmyDebugCommands() {
     static CSimConFunc resources("AI_PrintResourceManagerData",false,PrintResourceData); // 0x1076b40
     static CSimConFunc veteran("SetVeterancyLevel",false,SetVeterancyLevel);  // 0x1076bb0
     static CSimConFunc network("DumpNetData",false,DumpNetData);             // 0x1076c20
+    static CSimConFunc colors("SetArmyColor",false,SetArmyColor);            // 0x107dd20
+    static CSimConFunc research("CompleteAllResearch",false,CompleteAllResearch); // 0x107de50
 }
 } // namespace Moho

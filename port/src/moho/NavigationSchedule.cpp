@@ -66,23 +66,28 @@ void NavigationPaths::Acquire(State& s) {
             mFreeSlots.pop_front();
         } else {
             s.mSolverId=mSlots.size();
-            mSlots.push_back(nullptr);
+            mSlots.emplace_back();
         }
         auto* wave=mIdle.back();
         mIdle.pop_back();
         wave->mId=s.mSolverId;
-        mSlots[s.mSolverId]=wave;
+        auto tail=mSlots[0].prev;
+        mSlots[s.mSolverId]={wave,0,tail};                                    // 0xb511e0
+        mSlots[tail].next=s.mSolverId;
+        mSlots[0].prev=s.mSolverId;
     }
-    auto& wave=*mSlots[s.mSolverId];
+    auto& wave=*mSlots[s.mSolverId].wave;
     wave.Reset();
     s.mField=&wave.mField;
 }
 
 void NavigationPaths::Release(State& s) {
-    if (!s.mSolverId) return;
-    auto& wave=mSlots[s.mSolverId];
-    mIdle.push_back(wave);
-    wave=nullptr;
+    if (!HasSolver(s.mSolverId)) return;
+    auto& slot=mSlots[s.mSolverId];
+    mIdle.push_back(slot.wave);                                               // 0xb4fa80
+    mSlots[slot.prev].next=slot.next;                                        // 0xb4f8a0
+    mSlots[slot.next].prev=slot.prev;
+    slot={};
     mFreeSlots.push_back(s.mSolverId);
     s.mSolverId=0;s.mField=nullptr;
 }
@@ -165,7 +170,7 @@ void NavigationPaths::Advance(PlannedRoute& request,int budget) {
         flags=std::uint8_t((flags&~0x40u)|((flags&0x20)<<1));
     } else {
         if (budget<=0 || !s.mSolverId) return;
-        auto& wave=*mSlots[s.mSolverId];
+        auto& wave=*mSlots[s.mSolverId].wave;
         if (!wave.Solve(request,budget)) return;
         flags=std::uint8_t((flags&~3u)|((wave.mField.flags>>1)&2));
         wave.CheckStarts(request);

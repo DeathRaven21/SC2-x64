@@ -7,7 +7,7 @@ namespace freshscript {
 // terrain and script file providers intact.
 struct Model {
     scm32::Resource mesh;
-    Model(U unit,const std::string& path) {
+    explicit Model(const std::string& path) {
         U previous=Word(0x18ca488);
         ani32::vfsSlots[4]=P(reinterpret_cast<void*>(ani32::ToVirtual));
         ani32::disk[22]=P(&ani32::vfs);
@@ -16,6 +16,8 @@ struct Model {
         HookJump(0x475220,reinterpret_cast<void*>(ani32::ReadView));
         Verify(mesh.Load(path));
         Word(0x18ca488)=previous;
+    }
+    Model(U unit,const std::string& path) : Model(path) {
         Install(unit+8);
         reftest::Text missing;
         missing.assign("missing",7);

@@ -76,7 +76,32 @@ struct Native {
     }
     void SetCount(U i,U n) { inner->IsIndexed()->SetCount(&At(i).mMembers,n); }
     void Set(U i,U j,U v) { At(i).mMembers[j]=Address(v); }
+    void CopySets() {
+        Array all(entries),half(all.begin(),all.begin()+all.size()/2),empty,assigned;
+        Check(all.size()==entries.size() && all.capacity()==all.size());
+        for (auto* source:{&half,&all,&half,&all,&empty,&all}) {
+            assigned=*source;
+            Show(U(assigned.size()));Show(U(assigned.capacity()));
+            for (U i=0;i<assigned.size();++i) {
+                auto& set=assigned[i];
+                auto& list=set.mMembers;
+                Check(set.Link().Empty() && list.begin()!=all[i].mMembers.begin());
+                Show(U(list.size()));
+                for (auto* member:list) {
+                    U k=0;
+                    while (k<=units+1 && member!=Address(k)) ++k;
+                    Check(k<=units+1);Show(k);
+                }
+            }
+        }
+        auto* old=all.data();
+        all.swap(assigned);
+        Check(assigned.data()==old);
+        all.swap(assigned);
+        Check(all.data()==old);
+    }
     void Trace() {
+        CopySets();
         bptest::Lexical(outer,&entries);
         for (U i=0;i<Count();++i) {
             auto& set=At(i);

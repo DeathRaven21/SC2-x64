@@ -92,6 +92,10 @@ struct Original {
         Call(0x814780,{3},{P(v),P(values+3),P(ptr+4)});
         Check(v[2]==P(values+7));
         for (U i=0;i<7;++i) Show(Word(values[i]+8));
+        U shifted[8]{};
+        std::memcpy(shifted,values,7*sizeof(U));
+        Check(Call(0x818220,{P(shifted+7),P(shifted+8),0,0,0,P(shifted)})==P(shifted+1));
+        Check(!std::memcmp(shifted+1,values,7*sizeof(U)));
         U w[6]{P(w+4),P(w+4),P(w+6),P(w+4)};
         U targets[]{P(army[2].econ),P(army[4].econ)};
         for (U i=0;i<2;++i) Call(0x8a5b50,{P(w)},{w[0],P(targets+i),P(targets+i+1)});

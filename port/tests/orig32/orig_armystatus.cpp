@@ -2,7 +2,28 @@
 #include "../armystatus_fixture.h"
 
 namespace armystatus {
+struct Owner {
+    U* table;
+    U strong=2,weak=1,disposed=0,destroyed=0;
+    static void __thiscall Dispose(Owner* p) { ++p->disposed; }
+    static void __thiscall Destroy(Owner* p) { ++p->destroyed; }
+};
+static void CheckOwner() {
+    U methods[]{0,P(reinterpret_cast<void*>(Owner::Dispose)),P(reinterpret_cast<void*>(Owner::Destroy))};
+    Owner owner{methods};
+    U link[2]{};
+    Call(0x81dec0,{P(link)});
+    link[1]=P(&owner);
+    Call(0x81dec0,{P(link)});
+    Verify(owner.strong==1 && !owner.disposed && !owner.destroyed);
+    Call(0x81dec0,{P(link)});
+    Verify(!owner.strong && !owner.weak && owner.disposed==1 && owner.destroyed==1);
+    owner={methods,1,2};
+    Call(0x81dec0,{P(link)});
+    Verify(!owner.strong && owner.weak==1 && owner.disposed==1 && !owner.destroyed);
+}
 static void Play(U sim,const Trial& d) {
+    CheckOwner();
     auto& sync=*reinterpret_cast<unsigned char*>(sim+0xaf1);
     Show(sync);
     Run(d.probe);
@@ -29,5 +50,5 @@ static void Play(U sim,const Trial& d) {
 
 int main(int argc,char** argv) {
     return freshscript::Cases<armystatus::Trial>(argc,argv,
-        {0x820fd0,0x8210b0,0x107ff60,0x1080500,0x1080510,0x1080520,0x898720},armystatus::Play);
+        {0x107ddf0,0x107de00,0x107ff60,0x1080500,0x1080510,0x1080520,0x1080530},armystatus::Play);
 }

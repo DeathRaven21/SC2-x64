@@ -36,11 +36,14 @@ public:
     CAiBrain* Owner() const;
     // GetItem is the integer lookup inherited from Stats.
     CArmyStatItem* GetFloatItem(const char* path);                            // 0x64fac0
+    CArmyStatItem* GetStringItem(const char* path);                           // 0x81a750, 0x81b070
     CArmyStatItem* CachedInt(const char* path);                               // 0x64fbe0
     CArmyStatItem* CachedFloat(const char* path);                             // 0x64fd20
+    CArmyStatItem* CachedString(const char* path);                            // 0x819810
     CArmyStatItem* Find(const char* path);                                    // 0x8223f0
     void Set(const char* path,int value);                                    // 0x64e0b0
     void Set(const char* path,float value);                                  // 0x64e0f0
+    void Set(const char* path,const std::string& value);                      // 0x817a70
     void Add(const char* path,int delta);                                    // 0x64e130
     void Add(const char* path,float delta);                                  // 0x64e160
     void SetGreaterOf(const char* path,int value);                           // 0x64e190

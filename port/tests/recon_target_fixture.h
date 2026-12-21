@@ -39,6 +39,10 @@ template<class Driver> int Cases(int count) {
                 d.Select(1,metric,s.Side(),true,{8,2,8},range);
             }
             d.Select(2,metric,2,false,{8,2,8},5.f);
+            d.FromSquad(1,metric,s.Side(),false,{});
+            d.FromSquad(1,metric,s.Side(),false,{8,2,8});
+            d.FromSquad(1,metric,s.Side(),true,s.Position(0));
+            d.FromSquad(2,metric,s.Side(),false,{8,2,8});
         }
         d.Close();
         std::puts("");

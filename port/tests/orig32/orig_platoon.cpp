@@ -92,6 +92,8 @@ struct Original {
         }
         for (U j=0;j<count;++j) {
             auto obj=u[j].Obj();
+            auto states=States(trial,j);
+            std::memcpy(reinterpret_cast<void*>(obj+0x318),&states,8);
             Word(obj+0x198)=Id(j);
             Word(obj+0x19c)=P(bp[Type(trial,j)]);
             auto pos=Position(trial,j);
@@ -119,8 +121,38 @@ struct Original {
         Call(0x8421d0,{0,0,0,0,0,kind},{p[owner].Obj(),u[j].Obj()});
         Check(!(p[owner].At(0x12c)&0xff0000));
     }
+    void Beacons(U owner,U trial) {
+        U cmd[count][0x170/4]{},queue[count][8]{},refs[count][4]{};
+        for (U j=0;j<count;++j) {
+            auto mode=BeaconMode(trial,j);
+            auto obj=u[j].Obj();
+            Word(obj+0x318)=mode==0?0:1u<<21;
+            if (mode==1) continue;
+            Word(obj+0x75c)=P(queue[j]);
+            queue[j][4]=P(refs[j]);
+            queue[j][5]=queue[j][4]+(mode==2?0:16);
+            if (mode!=3) refs[j][0]=P(cmd[j])+4;
+            refs[j][2]=P(cmd[0])+4;
+            if (mode!=4) cmd[j][0x160/4]=u[BeaconId(trial,j)].Obj()+4;
+        }
+        UnitSet result;
+        Check(Call(0x842a80,{},{p[owner].Obj(),P(&result)})==P(&result));
+        Dump(P(&result));
+        for (auto& unit:u) Word(unit.Obj()+0x75c)=0;
+    }
     void Snapshot(U owner,U kind) {
+        auto platoon=p[owner].Obj();
+        category32::Category category{};
+        category.Init();
+        category.Add(110);
+        Print(Call(0x8426c0,{0,platoon},{P("ueb001")}));
+        Print(Call(0x842700,{0,platoon},{P(&category)}));
+        category.Reset();
         U s=p[owner].Get(kind);
+        for (U state:{0u,13u,21u,32u,63u,64u,277u}) {
+            if (s) Print(Call(0x8409e0,{},{s,state})&255);
+            for (U k=0;k<=7;++k) Print(Call(0x848f60,{k},{platoon,state})&255);
+        }
         if (!s) { std::printf("- "); return; }
         Print(Kind(s));
         std::printf("%s ",Text(s+0x2c));

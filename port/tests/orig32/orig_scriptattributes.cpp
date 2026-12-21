@@ -1,4 +1,4 @@
-#include "fresh_script.h"
+#include "army_setup_forms.h"
 #include "../scriptattributes_fixture.h"
 
 namespace scriptattributes {
@@ -34,9 +34,8 @@ static void Play(U sim,const Trial& d) {
 } // namespace scriptattributes
 
 int main(int argc,char** argv) {
-    return freshscript::Cases<scriptattributes::Trial>(argc,argv,
-        {0x7c2700,0x7c2860,0x7c2b60,0x7c9ee0,0x7ca070,
+    return freshscript::ArmyCases<scriptattributes::Trial>(argc,argv,
+        {0x107b1f0,0x107b200,0x107b220,0x107b6a0,0x107b6b0,
          0x107b4c0,0x107b840,0x107b850,0x107b9c0,0x107b9d0,0x107b9e0,0x107b9f0,0x107bb10,0x107bb20,0x107bb30,
-         0x107bb40,0x107bd10,0x107bd20,0x107bd30,0x81e2b0,0x81ec70,0x81f320,0x81f5f0,0x81f750,0x81f8a0,0x81f990,
-         0x81fab0,0x81fbd0,0x81fcf0,0x820a50,0x820b60},scriptattributes::Play);
+         0x107bb40,0x107bd10,0x107bd20,0x107bd30},scriptattributes::Play);
 }

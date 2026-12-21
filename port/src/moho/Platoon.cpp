@@ -1,6 +1,9 @@
 #include "Platoon.h"
+#include "PlatoonOrders.h"
 #include "PlatoonTask.h"
 #include "AiAttacker.h"
+#include "CommandQueue.h"
+#include "UnitEnums.h"
 #include "EntityDB.h"
 #include "InstanceCounter.h"
 #include "Sim.h"
@@ -105,6 +108,14 @@ void CSquad::Add(CPlatoon& owner,const UnitSet& set) {
     for (auto* e:set.mMembers) Insert(static_cast<Unit*>(e));
     owner.mFlag12E=false;
 }
+bool CSquad::HasUnitState(int state) const {
+    for (auto* member:mMembers) {
+        auto* unit=static_cast<Unit*>(member);
+        if (unit && !unit->IsDead() && unit->HasState(state)) return true;
+    }
+    return false;
+}
+
 int CSquad::Count(const char* name) const { return SelectUnits(*this,name); }
 int CSquad::Count(const EntityCategory& category) const { return SelectUnits(*this,category); }
 void CSquad::Select(const char* name,int limit,UnitSet& out) const {
@@ -148,6 +159,19 @@ UnitSet CPlatoon::Units() const {
         for (auto* e:snapshot.mMembers) all.Insert(static_cast<Unit*>(e));     // 0x8060a0
     }
     return all;
+}
+
+UnitSet CPlatoon::GetFerryBeacons() const {
+    UnitSet beacons;
+    auto members=Units();
+    for (auto* member:members.mMembers) {
+        auto* unit=static_cast<Unit*>(member);
+        if (!unit->HasState(UNITSTATE_Ferrying) || !unit->mCommandQueue) continue;
+        auto* command=unit->mCommandQueue->Front();
+        if (command)
+            if (auto* beacon=command->mUnit.Get()) beacons.Insert(beacon);
+    }
+    return beacons;
 }
 
 void CPlatoon::Assign(const UnitSet& units,ESquadClass kind) {
@@ -201,6 +225,25 @@ CSquad& CPlatoon::AddSquad(ESquadClass kind,const char* formation) {
 CSquad* CPlatoon::GetSquad(ESquadClass kind) const {
     for (auto* squad:mSquads) if (squad && squad->mClass==kind) return squad;
     return nullptr;
+}
+
+int CPlatoon::Count(const char* id) const {
+    auto* pool=GetSquad(SQUADCLASS_Unassigned);
+    return pool ? pool->Count(id):0;
+}
+int CPlatoon::Count(const EntityCategory& category) const {
+    auto* pool=GetSquad(SQUADCLASS_Unassigned);
+    return pool ? pool->Count(category):0;
+}
+bool CPlatoon::HasUnitState(ESquadClass kind,int state) const {
+    for (int i=1;i<=5;++i) {
+        if (kind!=AllAssignedSquads && kind!=i) continue;
+        // 0x842550 receives the original class in ESI. The all-squads
+        // path repeats that same lookup, even as the counter advances.
+        auto* squad=GetSquad(kind);
+        if (squad && squad->HasUnitState(state)) return true;
+    }
+    return false;
 }
 
 std::vector<CPlatoon*> SimArmy::GetPlatoons() const { return mPlatoons; }

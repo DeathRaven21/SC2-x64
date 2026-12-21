@@ -40,12 +40,16 @@ public:
     void InitializeSolvers();                                                 // 0xb4ba50
     void Update(unsigned tick);                                               // 0xb4d9c0
     unsigned ActiveCount() const { return mSlots.size()-mFreeSlots.size()-1; }
+    bool HasSolver(unsigned id) const {                                       // 0xb4f910
+        return id && id<mSlots.size() && mSlots[id].wave;
+    }
     unsigned DirectionCount() const { return mDirectionCount; }
     std::shared_ptr<PlannedRoute> Create(EPathMoveType,SCoordsVec2,float,
                                          unsigned requested=0);               // 0xb4d880
     std::shared_ptr<NavigationRoute> Request(EPathMoveType,SOCellPos,
                                               SCoordsVec2,float);             // 0xb4dcd0
     void CollectUnused();
+    bool Save(const char* name) const;                                        // 0xb4d050
     const std::vector<unsigned>& Order() const { return mOrder; }
     PlannedRoute* Route(unsigned id) const;
 private:
@@ -63,7 +67,14 @@ private:
     // slot IDs return to a FIFO queue, just like request handles.
     unsigned mDirectionCount=0;
     std::vector<std::unique_ptr<NavigationWave>> mWaves;
-    std::vector<NavigationWave*> mIdle,mSlots{nullptr};
+    std::vector<NavigationWave*> mIdle;
+    // Slot zero anchors the live list. Reused IDs are appended in acquisition
+    // order, which is also the order of solver records in a .paths dump.
+    struct Slot {
+        NavigationWave* wave=nullptr;
+        unsigned next=0,prev=0;
+    };
+    std::vector<Slot> mSlots{1};
     std::deque<unsigned> mFreeSlots;
     void Acquire(NavigationRouteState&);                                      // 0xb4ce90
     void Release(NavigationRouteState&);                                      // 0xb4cfe0

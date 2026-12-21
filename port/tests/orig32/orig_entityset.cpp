@@ -1,4 +1,5 @@
 #include "entity_set.h"
+#include "vector_unwind.h"
 #include "taskcounts.h"
 #include "../entityset_fixture.h"
 
@@ -34,6 +35,8 @@ struct Original {
     }
     static void Init() {
         Redirect(); taskcounts32::Prepare();
+        vector32::Cleanup(0x8192a0,{0x819336});
+        vector32::Cleanup(0x81b700,{0x81b77d});
         unit32::RegisterUnits();
         entityset32::Register();
         Call(0xb661b0);
@@ -71,6 +74,9 @@ struct Original {
         if (i<types) return P(sets+i);
         auto p=Element(outer,P(entries),i-types,setTypes[3]);
         Check(p==entries[1]+(i-types)*40);
+        U ref[2]{};
+        Check(Call(0x817ed0,{p,0,0,0,P(ref)})==P(ref));
+        Check(ref[0]==p && ref[1]==setTypes[3]);
         return p;
     }
     void Resize(U n) { ResizeTo(outer,P(entries),n); }
@@ -79,7 +85,40 @@ struct Original {
     }
     void SetCount(U i,U n) { ResizeTo(inner,At(i)+8,n); }
     void Set(U i,U j,U value) { Word(Element(inner,At(i)+8,j,pointer))=Address(value); }
+    void CopySets() {
+        U all[4]{},assigned[4]{},empty[4]{};
+        Check(Call(0x8192a0,{},{P(all),P(entries)})==P(all));
+        U n=(all[2]-all[1])/40;
+        Check(all[2]==all[3] && n==(entries[2]-entries[1])/40);
+        U half[]{0,all[1],all[1]+40*(n/2),all[3]};
+        for (auto* source:{half,all,half,all,empty,all}) {
+            Check(Call(0x819350,{P(assigned)},{P(source)})==P(assigned));
+            U count=(assigned[2]-assigned[1])/40;
+            Show(count);Show((assigned[3]-assigned[1])/40);
+            Check(count==(source[2]-source[1])/40);
+            for (U i=0;i<count;++i) {
+                U set=assigned[1]+i*40,p=Word(set+8);
+                Check(Word(set)==set && Word(set+4)==set && p!=Word(all[1]+i*40+8));
+                Show((Word(set+12)-p)/4);
+                for (;p!=Word(set+12);p+=4) {
+                    U k=0;
+                    while (k<=units+1 && Word(p)!=Address(k)) ++k;
+                    Check(k<=units+1);Show(k);
+                }
+            }
+        }
+        Check(Call(0x819350,{P(assigned)},{P(assigned)})==P(assigned));
+        U old=all[1];
+        Call(0x818120,{P(all),0,P(assigned)});
+        Check(assigned[1]==old);
+        Call(0x818e80,{P(all),0,P(assigned)});
+        Check(all[1]==old);
+        Call(0x812710,{0,0,0,0,P(all)});
+        Call(0x8144f0,{0,0,0,0,P(assigned)});
+        for (auto* v:{all,assigned}) Check(!v[1] && !v[2] && !v[3]);
+    }
     void Trace() {
+        CopySets();
         bptest::Lexical(outer,P(entries));
         for (U i=0;i<Count();++i) {
             auto set=At(i);
@@ -147,6 +186,13 @@ struct Original {
             for (auto* v:{&copy,&assigned}) {
                 Check(v->link==P(v) && v->previous==P(v) && v->end-v->start==end-P(a));
                 Check(!std::memcmp(a,reinterpret_cast<void*>(v->start),end-P(a)));
+            }
+            for (U fn:{0x81a520u,0x81aee0u}) {
+                entityset32::Set slot;
+                Call(fn,{0,0,P(&assigned)},{P(&slot)});
+                Check(slot.link==P(&slot) && slot.previous==P(&slot) && slot.start!=assigned.start);
+                Check(slot.end-slot.start==end-P(a));
+                Check(!std::memcmp(a,reinterpret_cast<void*>(slot.start),end-P(a)));
             }
             entityset32::Set other;
             Check(Call(0x62aaf0,{0,0,P(&assigned),0,P(&other)})==P(&other));

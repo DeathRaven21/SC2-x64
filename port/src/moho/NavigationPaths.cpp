@@ -46,7 +46,7 @@ void NavigationPaths::Clear() {
         route.State().mField=nullptr;
     }
     mRoutes.resize(1);mFree.clear();mOrder.clear();
-    mFreeSlots.clear();mSlots.resize(1);
+    mFreeSlots.clear();mSlots.resize(1);mSlots[0]={};
     mIdle.clear();mWaves.clear();mDirectionCount=0;
     mGrids={};mGrids.service=this;
     mCosts.clear();mRegions.clear();

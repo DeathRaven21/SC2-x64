@@ -73,11 +73,14 @@ constexpr Alias aliases[]={
     {"DebugAIStatesOff","debug function to show some AI states"}, // 0x107bf90
     {"dbg_BombDropZone","Toggle on/off rendering of bomb drop zone"}, // 0x107c420
     {"path_ArmyBudget","Budget for each army to do pathfinding each tick"}, // 0x107d910
+    {"SetArmyColor","SetArmyColor(army, primary color, secondary color)"}, // 0x107dcf0
+    {"CompleteAllResearch","Completes all research to level 1"}, // 0x107de20
     {"imap_debug","Toggle influence map debug info."}, // 0x107e1e0
     {"imap_debug_grid","Toggle influence map debug grid info."}, // 0x107e260
     {"imap_debug_grid_type","Set influence map debug grid threat type."}, // 0x107e2e0
     {"imap_debug_grid_army","Set influence map debug grid for which army threat type."}, // 0x107e360
     {"gpnav_Stats","Toggle gpnav stats on/off."}, // 0x107e7a0
+    {"gpnav_Save","Save gpnav state to disk"}, // 0x107eb20
     {"sim_TestVarBool","Test variable - not used."}, // 0x107f2c0
     {"sim_TestVar","Test variable - not used."}, // 0x107f340
     {"sim_TestVarUByte","Test variable - not used."}, // 0x107f3c0

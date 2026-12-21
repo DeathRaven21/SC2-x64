@@ -33,6 +33,9 @@ public:
     void SetAlliance(unsigned index,EAlliance);                                // 0x80b8e0
     void AddBuildRestriction(const EntityCategory&);                           // +0xc0, 0x80bb60
     void RemoveBuildRestriction(const EntityCategory&);                        // +0xc4, 0x80bbc0
+    void RestrictAvailableUnits(const EntityCategory& category) {              // +0xc8, 0x80bb40
+        mVariable.mCategories[0]-=category;
+    }
     void UpdateFocus(unsigned);                                               // 0x80b880
     const char* GetPersonality() const { return mVariable.mPersonality.c_str(); } // +0x0c, 0x80b650
     bool IsHuman() const { return !_stricmp(GetPersonality(),"Human"); }        // +0x08, 0x80e440
@@ -50,6 +53,7 @@ public:
     int CountUnitsInBox(const gpg::Vector3& low,const gpg::Vector3& high,
                         const CommandUnits&) const;                          // +0x8c, 0x80f510
     std::vector<SimArmy*> GetAllies() const;                                  // +0xa4, 0x80ba20
+    void WritePlatoonStats(Unit&);                                            // +0x90, 0x80f580
     void UnitAdded(Unit&);                                                  // +0x94, 0x80f8c0
     void UnitRemoved(Unit&);                                                // +0x98, 0x80f930
     void RestoreUnitLinks(Unit&);
@@ -116,4 +120,6 @@ public:
 private:
     void FinishResearch(unsigned id,CAiBrain*);
 };
+
+void WriteUnitAIStats(Unit&);                                                 // 0x79c130
 } // namespace Moho

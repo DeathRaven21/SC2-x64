@@ -1,6 +1,7 @@
 #include "SimConsole.h"
 #include "ArmyDebugCommands.h"
 #include "EffectConsole.h"
+#include "NavigationConsole.h"
 #include "UnitDebugCommands.h"
 #include "SimDebugCommands.h"
 #include "SimOverlayCommand.h"
@@ -296,6 +297,7 @@ void SIM_RegisterVariables() {
     SIM_RegisterUnitDebugCommands();
     SIM_RegisterArmyDebugCommands();
     SIM_RegisterOverlayCommands();
+    NAV_RegisterCommands();
     PHYS_RegisterCommands();
 }
 

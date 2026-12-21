@@ -1,4 +1,4 @@
-#include "fresh_script.h"
+#include "army_setup_forms.h"
 #include "../scripttransport_fixture.h"
 
 namespace scripttransport {
@@ -37,7 +37,6 @@ static void Play(U sim,const Trial& d) {
 } // namespace scripttransport
 
 int main(int argc,char** argv) {
-    return freshscript::Cases<scripttransport::Trial>(argc,argv,
-        {0x10701b0,0x81e2b0,0x81ec70,0x81f320,0x81f5f0,0x81f750,0x81f8a0,0x81f990,
-         0x81fab0,0x81fbd0,0x81fcf0,0x820a50,0x820b60},scripttransport::Play);
+    return freshscript::ArmyCases<scripttransport::Trial>(argc,argv,
+        {0x10701b0},scripttransport::Play);
 }

@@ -18,6 +18,11 @@ inline const char* GroupName(U i) { return i==0 ? "ArmyPool":i==1 ? name:longNam
 inline const char* Formation(U i) { return i%3==0 ? nullptr:i%3==1 ? longName:"None"; }
 inline U Id(U i) { return (i*7+4)%count+0x100003u; }
 inline U Flags(U trial,U i) { return trial%7 ? (trial+5*i)%13:0; }
+inline std::uint64_t States(U trial,U i) {
+    return (std::uint64_t(1)<<((trial*7+i*3)%64)) | (i%4?0:1u<<21);
+}
+inline U BeaconMode(U trial,U i) { return trial%4?(trial+5*i)%11:6; }
+inline U BeaconId(U trial,U i) { return trial%5?i:(i%2); }
 inline U Type(U trial,U i) { return (trial+7*i)%3; }
 inline U Ordinal(U index) { return index==1 ? 110:32+index; }
 inline float Radius(U trial,U i) {
@@ -55,6 +60,14 @@ template<class Driver> int Run(int argc,char** argv) {
             scene.Transfer();
             scene.Snapshot(0,0);
             scene.CheckMembership();
+            for (U k=0;k<5;++k) scene.Assign(1,k+1,(trial+k*3)%count);
+            scene.Snapshot(1,1+trial%5);
+            if (trial%3==0) {
+                scene.Assign(1,6,0);
+                scene.Snapshot(1,6);
+            }
+            scene.Beacons(1,trial);
+            scene.Beacons(0,trial);
         }
         Print(U(Driver::Instances()));
         std::puts("");

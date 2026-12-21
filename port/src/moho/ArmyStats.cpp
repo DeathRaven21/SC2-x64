@@ -78,11 +78,17 @@ CArmyStatItem* CArmyStats::Lookup(const char* path,EStatType type,bool create,bo
 CArmyStatItem* CArmyStats::GetFloatItem(const char* path) {
     return Lookup(path,STAT_TYPE_FLOAT,true,false);
 }
+CArmyStatItem* CArmyStats::GetStringItem(const char* path) {
+    return Lookup(path,STAT_TYPE_STRING,true,false);
+}
 CArmyStatItem* CArmyStats::CachedInt(const char* path) {
     return Lookup(path,STAT_TYPE_INT,true,true);
 }
 CArmyStatItem* CArmyStats::CachedFloat(const char* path) {
     return Lookup(path,STAT_TYPE_FLOAT,true,true);
+}
+CArmyStatItem* CArmyStats::CachedString(const char* path) {
+    return Lookup(path,STAT_TYPE_STRING,true,true);
 }
 CArmyStatItem* CArmyStats::Find(const char* path) {
     return Lookup(path,STAT_TYPE_INT,false,true);
@@ -97,6 +103,12 @@ void CArmyStats::Set(const char* path,int value) {
 void CArmyStats::Set(const char* path,float value) {
     if (auto* item=CachedFloat(path)) {
         item->SetType(STAT_TYPE_FLOAT);
+        SetStatValue(*item,value);
+    }
+}
+void CArmyStats::Set(const char* path,const std::string& value) {
+    if (auto* item=CachedString(path)) {
+        item->SetType(STAT_TYPE_STRING);
         SetStatValue(*item,value);
     }
 }

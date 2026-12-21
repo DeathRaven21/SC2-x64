@@ -1,4 +1,5 @@
 #include "PlatoonTarget.h"
+#include "BoundsTree.h"
 #include "AiReconDB.h"
 #include "ReconBlip.h"
 #include <algorithm>
@@ -116,5 +117,14 @@ Unit* SelectReconTarget(const CPlatoon& platoon,ESquadClass kind,const EntityCat
         selected=u;
     }
     return selected;
+}
+
+Unit* SelectReconTarget(const CPlatoon& platoon,ESquadClass kind,const EntityCategory& category,
+                        PlatoonTargetMetric metric,EAlliance side,bool requireAttack) {
+    auto* squad=platoon.GetSquad(kind);
+    if (!squad) return nullptr;
+    auto position=squad->Position();
+    if (!draw::CompareVectorBytes(position,{})) return nullptr;
+    return SelectReconTarget(platoon,kind,category,metric,side,requireAttack,position,-1.f);
 }
 } // namespace Moho

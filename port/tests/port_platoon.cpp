@@ -2,6 +2,7 @@
 #include "blueprint_types.h"
 #include "platoon_fixture.h"
 #include "../src/moho/Platoon.h"
+#include "../src/moho/CommandQueue.h"
 #include "../src/moho/EntityDB.h"
 #include "../src/moho/Unit.h"
 #include "../src/moho/UnitWeapon.h"
@@ -115,6 +116,7 @@ struct Native {
         }
         for (U j=0;j<count;++j) {
             auto& unit=u[j];
+            unit.mUnitVariable.mUnknown20=static_cast<long long>(States(trial,j));
             unit.mConstant.mEntity.value=Id(j);
             unit.mConstant.mBlueprint=bp+Type(trial,j);
             auto pos=Position(trial,j);
@@ -141,8 +143,34 @@ struct Native {
         p[owner].Assign(u[j],ESquadClass(kind));
         Check(!p[owner].mFlag12E);
     }
+    void Beacons(U owner,U trial) {
+        CUnitCommand cmd[count];
+        CUnitCommandQueue queue[count];
+        for (U j=0;j<count;++j) {
+            auto mode=BeaconMode(trial,j);
+            u[j].mUnitVariable.mUnknown20=mode==0?0:1u<<21;
+            if (mode==1) continue;
+            u[j].mCommandQueue=queue+j;
+            if (mode!=2) {
+                queue[j].mCommands.emplace_back(mode==3?nullptr:cmd+j);
+                queue[j].mCommands.emplace_back(cmd);
+            }
+            if (mode!=4) cmd[j].mUnit.Set(&u[BeaconId(trial,j)]);
+        }
+        Dump(p[owner].GetFerryBeacons());
+        for (auto& unit:u) unit.mCommandQueue=nullptr;
+        for (auto& q:queue) q.mCommands.clear();
+    }
     void Snapshot(U owner,U kind) {
+        EntityCategory category;
+        category.mSet.Add(110);
+        Print(p[owner].Count("ueb001"));
+        Print(p[owner].Count(category));
         auto* s=p[owner].GetSquad(ESquadClass(kind));
+        for (int state:{0,13,21,32,63,64,277}) {
+            if (s) Print(s->HasUnitState(state));
+            for (U k=0;k<=7;++k) Print(p[owner].HasUnitState(ESquadClass(k),state));
+        }
         if (!s) { std::printf("- "); return; }
         Print(s->Class());
         std::printf("%s ",s->mFormationName.c_str());

@@ -32,7 +32,7 @@ int main(int argc,char** argv) {
     if (!LoadOriginal(OriginalPath(argc,argv))) return 2;
     script32::Runtime runtime;
     unitmethods32::Prepare();
-    unitmethods32::Register({0x7c4950,0x7c4ac0,0x7c4c10,0x7c4ec0,0x7c5010,0x7c5160,0x7c59b0,
-                             0x7c5c50,0x7c5db0,0x7c5f40,0x7c6100,0x7c6cb0,0x7c6df0,0x7c6f30,0x7c71f0});
+    unitmethods32::Register({0x107b320,0x107b330,0x107b340,0x107b360,0x107b370,0x107b380,0x107b3e0,
+                             0x107b400,0x107b410,0x107b420,0x107b430,0x107b490,0x107b4a0,0x107b4b0,0x107b4d0});
     return unitactivity::Run<unitactivity::Original>(argc,argv);
 }

@@ -95,6 +95,14 @@ struct Original {
         armyresearch32::Walk(data.changes,[](U id,U value) {
             Show(id);Show(Word(value));Show(Word(value+4));
         });
+        U copy[3]{};
+        armyresearch32::InitMap(P(copy),false);
+        U head=Word(data.changes+4);
+        Call(0x817d80,{0,data.changes,P(copy)});
+        Check(copy[1]==head && !Word(data.changes+8));
+        Call(0x817d80,{0,P(copy),data.changes});
+        Check(Word(data.changes+4)==head && !copy[2]);
+        armyresearch32::ReleaseMap(P(copy),false);
         armyresearch32::ClearMap(data.changes,false);
         Show(queue.values.Size());
         for (U j=0;j<queue.values.Size();++j) {
@@ -121,6 +129,10 @@ int main(int argc,char** argv) {
     if (!LoadOriginal(OriginalPath(argc,argv))) return 2;
     script32::Runtime runtime;
     armyresearch32::Prepare();
+    using bvser32::Word;
+    if (Word(0x145b1e8)!=0x817d31 ||
+        std::strcmp(reinterpret_cast<const char*>(Word(0x145b1e0)+8),".?AVruntime_error@std@@"))
+        std::abort();
     unit32::RegisterUnits(false);
     research32::RegisterTypes();
     Call(0xb661b0);

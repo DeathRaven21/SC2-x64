@@ -61,8 +61,8 @@ class SpatialDB {
     friend class SpatialEntry;
 public:
     using Results=gpg::fastvector<SpatialEntry*>;
-    explicit SpatialDB(unsigned mapWidth,unsigned mapHeight);                // 0x52e390
-    ~SpatialDB()=default;                                                    // 0x52e480
+    explicit SpatialDB(unsigned mapWidth,unsigned mapHeight);                // 0x52e390, 0x83ecb0
+    ~SpatialDB()=default;                                                    // 0x52e480, 0x83ecd0
     SpatialDB(const SpatialDB&)=delete;
     SpatialDB& operator=(const SpatialDB&)=delete;
 

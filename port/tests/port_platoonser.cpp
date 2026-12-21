@@ -35,9 +35,13 @@ struct Native {
         for (U k=0;k<d.Count();++k) refs.Fill(References::Add(army,owners),army,stage,d.Group(k));
         BinaryWriteArchive a(std::shared_ptr<FILE>(std::shared_ptr<FILE>{},file));
         refs.BindAll(a,army,stage);
-        if (!d.Army()) rootplan::Context::Bind(a,army.mPlatoons.front());
+        if (!d.Army() && !d.Owned()) rootplan::Context::Bind(a,army.mPlatoons.front());
         if (d.StageFirst()) archive_fields::Field(a,stage);
-        Transfer(a,army,d);
+        if (d.Owned()) {
+            const std::unique_ptr<CPlatoon> empty;
+            archive_fields::TransferOwned(a,owners.front());
+            archive_fields::TransferOwned(a,empty);
+        } else Transfer(a,army,d);
         if (!d.StageFirst()) archive_fields::Field(a,stage);
         if (d.Count() && squadser::Sample{d.Group(0).i}.Count()) {
             auto* s=army.mPlatoons[0]->mSquads[0];
@@ -64,9 +68,17 @@ struct Native {
         CTaskStage stage;
         BinaryReadArchive a(std::shared_ptr<FILE>(std::shared_ptr<FILE>{},file));
         refs.BindAll(a,army,stage);
-        if (!d.Army()) rootplan::Context::Bind(a,&References::Add(army,owners));
+        if (!d.Army() && !d.Owned()) rootplan::Context::Bind(a,&References::Add(army,owners));
         if (d.StageFirst()) archive_fields::Field(a,stage);
-        Transfer(a,army,d);
+        if (d.Owned()) {
+            auto& p=owners.emplace_back();
+            archive_fields::TransferOwned(a,p);
+            Require(bool(p));
+            army.mPlatoons.push_back(p.get());
+            std::unique_ptr<CPlatoon> empty;
+            archive_fields::TransferOwned(a,empty);
+            Require(!empty);
+        } else Transfer(a,army,d);
         if (!d.StageFirst()) archive_fields::Field(a,stage);
         Require(army.mPlatoons.size()==d.Count() && U(CPlatoon::InstanceCount())==d.Count());
         if (d.Count() && squadser::Sample{d.Group(0).i}.Count()) {

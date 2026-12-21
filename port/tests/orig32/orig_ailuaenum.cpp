@@ -31,12 +31,29 @@ struct Original {
                 for (U obj:{P(&value),0u}) {
                     Check(Call(adapters[i],{},{P(ref),obj})==P(ref));
                     Check(ref[0]==obj && ref[1]==t);
+                    if (i==2) {
+                        U copy[2]{0x1234,0x1234};
+                        Check(Call(0x817ad0,{obj,0,0,0,P(copy)})==P(copy));
+                        Check(copy[0]==obj && copy[1]==t);
+                    }
                 }
             }
             Prefix(i,reinterpret_cast<char*>(Word(t+0x64)));
             for (U v=Word(t+0x6c);v<Word(t+0x70);v+=8)
                 Token(i,int(Word(v)),reinterpret_cast<char*>(Word(v+4)));
         }
+        // Both apparent pointers in the index are relative call displacements.
+        Check(0x4d09e0+Word(0x4d09dc)==0xce4c50 && 0x6e6fec+Word(0x6e6fe8)==0xefe5ac);
+        Check(Call(0x814270,{0x1234})==0x1234 && Call(0x8175c0,{0x5678},{0,0})==0x5678);
+        U raw[26]{};
+        Call(0xb5cb00,{0,P(raw)});
+        for (U base:{11u,15u}) {
+            U mem=Call(0xefe00e,{},{20});
+            raw[base]=raw[base+1]=mem;raw[base+2]=mem+20;
+        }
+        Call(0x818900,{0,0,0,0,P(raw)});
+        Check(raw[0]==0x131f4a4);
+        for (U k:{11u,12u,13u,15u,16u,17u}) Check(!raw[k]);
         Check(Word(type[0]+28)==0x826d70 && Word(type[2]+28)==0x8499f0);
         Check(Word(type[8]+28)==0x6646f0 && Word(type[9]+28)==0x664760);
         Check(!Word(type[4]+28) && !Word(type[4]+20));

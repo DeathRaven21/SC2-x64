@@ -9,6 +9,7 @@ using simarmy::Require;
 struct Sample {
     U i;
     bool Army() const { return i%5<2; }
+    bool Owned() const { return i%15==2; }
     U Count() const { return Army() ? i/2%4:1; }
     bool StageFirst() const { return (i/5)&1; }
     Sample Group(U k) const { return {i*3+29*k}; }

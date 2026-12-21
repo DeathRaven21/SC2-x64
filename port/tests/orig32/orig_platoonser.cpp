@@ -25,6 +25,21 @@ struct Original {
         platoon32archive::Finish();
     }
     static void Transfer(U a,U army,const Sample& d,bool read) {
+        if (d.Owned()) {
+            U owner[2]{};
+            if (read) {
+                U p=0,empty=1;
+                Require(Call(0x817df0,{P(owner),0,0,0,0,a},{P(&p)})==a && p);
+                U& last=Word(army+0x2c4);
+                Require(last<Word(army+0x2c8));
+                Word(last)=p;last+=4;
+                Require(Call(0x817df0,{P(owner),0,0,0,0,a},{P(&empty)})==a && !empty);
+            } else {
+                Require(Call(0x817e60,{P(owner),At(army,0)},{a})==a);
+                Require(Call(0x817e60,{P(owner),0},{a})==a);
+            }
+            return;
+        }
         U p=d.Army()?army:At(army,0);
         U type=d.Army()?armyType:group;
         if (d.i%5==4) Call((read?0x84a210:0x84a220)+(d.i&1 ? 0x590:0),{p},{a});
@@ -53,7 +68,7 @@ struct Original {
         for (U k=0;k<d.Count();++k) refs.Fill(Add(army.p),army.p,stage,d.Group(k));
         Writer a(file);
         refs.BindAll(a,army.p,stage,false);
-        if (!d.Army()) Bind(a,false,At(army.p,0),group);
+        if (!d.Army() && !d.Owned()) Bind(a,false,At(army.p,0),group);
         if (d.StageFirst()) a.Write(rootplan32::stageType,&stage);
         Transfer(P(&a),army.p,d,false);
         if (!d.StageFirst()) a.Write(rootplan32::stageType,&stage);
@@ -75,7 +90,7 @@ struct Original {
         Stage stage;
         Reader a(file);
         refs.BindAll(a,army.p,stage,true);
-        if (!d.Army()) Bind(a,true,Add(army.p),group);
+        if (!d.Army() && !d.Owned()) Bind(a,true,Add(army.p),group);
         if (d.StageFirst()) a.Read(rootplan32::stageType,&stage);
         Transfer(P(&a),army.p,d,true);
         if (!d.StageFirst()) a.Read(rootplan32::stageType,&stage);

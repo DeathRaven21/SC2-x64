@@ -30,5 +30,5 @@ static void Play(U sim,const Trial& d) {
 
 int main(int argc,char** argv) {
     return freshscript::Cases<reclaimlua::Trial>(argc,argv,
-        {0x107c050,0x107c060,0x107c070,0x7cda90,0x809aa0},reclaimlua::Play);
+        {0x107c050,0x107c060,0x107c070,0x107b920,0x809aa0},reclaimlua::Play);
 }
