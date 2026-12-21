@@ -3,6 +3,7 @@
 #include "EffectConsole.h"
 #include "UnitDebugCommands.h"
 #include "SimDebugCommands.h"
+#include "SimOverlayCommand.h"
 #include "Sim.h"
 #include "SimArmy.h"
 #include "AiReconDB.h"
@@ -247,6 +248,7 @@ void SIM_RegisterVariables() {
     SIM_RegisterDebugCommands();
     SIM_RegisterUnitDebugCommands();
     SIM_RegisterArmyDebugCommands();
+    SIM_RegisterOverlayCommands();
     PHYS_RegisterCommands();
 }
 

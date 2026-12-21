@@ -57,12 +57,19 @@ struct Native : IEffectManager {
         sim.mArmies={&named};
         Run(vm,init);
         Check(left.CScriptObject::Attach(Global(L,"left")) && right.CScriptObject::Attach(Global(L,"right")) && fx.Attach(Global(L,"handle")));
+        left.mVariable.mTransform28.position={13.375f,0,-.125f};
+        right.mVariable.mTransform28.position={0,6.25f,22.5f};
         lua_settop(L,0); // first reference metatable lookup leaves the registry miss
         // The original dereferences failed emitters when writing parameters.
         Run(vm,"local t=CreateAttachedEmitters(left,0,0,{'missing-test'},true,1,{1,2,3}) "
                "assert(type(t)=='table' and next(t)==nil)");
     }
     std::string Play(const std::string& s) { Run(vm,s);return Result(vm); }
+    void CreateLightParticle(const gpg::Vector3& p,const std::string& texture,const std::string& ramp,
+                             float size,float lifetime,int army) override {
+        float position[]{p.x,p.y,p.z};
+        Light(position,texture.c_str(),ramp.c_str(),size,lifetime,army);
+    }
     IEffect* CreateAtEntity(Entity& e,const char* name,int army,bool flag) override {
         return Record('e',&e==&right,0,name,army,flag) ? &fx:nullptr;
     }

@@ -52,6 +52,10 @@ function check(n)
     note(CreateEmittersAtEntity(right,army,batch,true,scale,offset))
     note(CreateEmittersAtEntity(left,army,batch,false,scale,offset))
     note(CreateEmittersAtEntity(left,army,{'last'},false,0,offset,79))
+    note(CreateLightParticle(left,b,army,scale,n/16-3.75,name,'ramp_'..n))
+    note(CreateLightParticle(right,b,army,n-8,scale,nil,false))
+    note(CreateLightParticle(right,-1,1,1.25,0,17,9))
+    note(CreateLightParticle(left,-2,army,2,5,'particle/long/filename'..n,'gradient/long/filename'..n))
     note(CreateAttachedBeam(left,b,army,n/16-3.75,scale,name))
     note(CreateBeamToEntityBone(left,b,right,n%9-3,army,scale,name))
     note(CreateEmitterPositionVector({n/16,-4.75,2},{1,'-2',n-3},army,name))
@@ -82,6 +86,10 @@ inline void Parameters(U slot,const float* values,U count) {
     std::printf(" v%u/%u",slot,count);
     if (count!=3) std::abort();
     for (U j=0;j<count;++j) std::printf("/%08x",Bits(values[j]));
+}
+inline void Light(const float* p,const char* texture,const char* ramp,float size,float life,int army) {
+    std::printf(" L%08x/%08x/%08x/%s/%s/%08x/%08x/%d",Bits(p[0]),Bits(p[1]),Bits(p[2]),
+                texture,ramp,Bits(size),Bits(life),army);
 }
 inline bool Record(char kind,int which,int bone,const char* name,int army,bool flag) {
     std::printf(" %c%d/%d/%s/%d/%d",kind,which,bone,name,army,flag);

@@ -11,6 +11,7 @@
 #include "SimArmy.h"
 #include "SimChecksum.h"
 #include "SimLog.h"
+#include "SimOverlayCommand.h"
 #include "SimulationTime.h"
 #include "StatValues.h"
 #include <algorithm>
@@ -154,6 +155,7 @@ void SIM_Advance(Sim& sim,unsigned /*delta*/) {
     auto* driver=sim.mBeatServices;
     if (!driver) throw std::logic_error("missing simulation beat services");
     SIM_Log(sim,"********** beat %d **********\n",int(sim.mBeat));
+    if (!sim.mDebugOverlays.empty()) SIM_BindDebugOverlays(sim);
     driver->BindRules(sim);
     // A single invocation advances at most one tick. The original consumes
     // the four-byte parameter without using it to repeat or scale any stage.

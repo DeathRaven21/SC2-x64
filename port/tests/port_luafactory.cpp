@@ -1,4 +1,5 @@
 #include "../src/moho/LuaFactory.h"
+#include "../src/moho/CollisionBeamLua.h"
 #include "../src/moho/ScriptState.h"
 #include <cstdio>
 #include <cstdlib>
@@ -27,7 +28,8 @@ struct Type final : gpg::RType {
 
 static void Test(unsigned n) {
     using namespace Moho;
-    static LuaMetatableFactory first,second;
+    auto& first=CollisionBeamMethods();
+    static LuaMetatableFactory second;
     Check(first.Index()==1 && second.Index()==2);
     ScriptState vm;
     auto* state=vm.Get();

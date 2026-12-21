@@ -16,7 +16,9 @@ static void __cdecl Release(U* dst) { Destruct(dst); }
 static void Test(unsigned n) {
     State vm;
     U state=vm.Get();
-    U factory[2][2]={{0x13462dc,1},{0x13462dc,2}};
+    U second[2]{0x13462dc,2};
+    U* factory[2]{reinterpret_cast<U*>(0x1577d94),second};
+    Check(factory[0][0]==0x13714d8 && factory[0][1]==1);
     for (auto& f:factory) {
         U meta[5]{};
         Check(Call(0x500cb0,{0,0,0,0,P(vm.wrapper)},{P(f),P(meta)})==P(meta));
@@ -44,6 +46,8 @@ int main(int argc,char** argv) {
     using namespace factorytest;
     if (!LoadOriginal(OriginalPath(argc,argv))) return 2;
     Runtime runtime;
+    Check(*reinterpret_cast<U*>(0x18ca4c4)==0);
+    Call(0x1077f00);
     type[2]=sizeof(U);
     type[0x54/4]=P(reinterpret_cast<void*>(Place));
     type[0x5c/4]=P(reinterpret_cast<void*>(Release));

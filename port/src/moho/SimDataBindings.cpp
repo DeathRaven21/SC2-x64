@@ -42,6 +42,7 @@
 #include "EntityAppearanceLua.h"
 #include "UnitMeshLua.h"
 #include "EntityClass.h"
+#include "EntityGeometryLua.h"
 #include "EntityIdentityLua.h"
 #include "EntityLifeLua.h"
 #include "EntityLua.h"
@@ -152,6 +153,7 @@ void RegisterSimDataBindings(lua_State* L,SimScriptHost* host) {
     EntityLifeBindings life(groups);
     EntityMarkerBindings markers(groups);
     EntityQueryBindings queries(groups);
+    EntityGeometryBindings geometry(groups);
     EntityStateBindings state(groups);
     EntityTextureLuaBindings texture(groups);
     EntitySubclassBindings subclasses(groups);

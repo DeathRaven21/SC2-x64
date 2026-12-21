@@ -91,7 +91,7 @@ ReconBlip::ReconBlip(Sim& sim,Unit& source,bool fake)                           
             for (auto& light:lights) {
                 light.id=DynamicLightPool::Get().Allocate();
                 light.entity=mConstant.mEntity;
-                sim.mNewLights.push_back(light);
+                AppendDynamicLight(sim.mNewLights,light);                          // 0x68cb60
             }
         }
         SyncFromSource();

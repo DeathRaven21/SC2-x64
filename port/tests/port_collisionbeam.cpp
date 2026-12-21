@@ -4,10 +4,22 @@
 #include "../src/moho/CollisionBeamLua.h"
 #include "../src/moho/EntityLua.h"
 #include "../src/moho/SimSpawn.h"
+#include "../src/moho/RuntimeEffect.h"
+#include "../src/moho/BlueprintType.h"
 #include "../src/moho/UnitWeapon.h"
 #include "../src/moho/WeaponBlueprint.h"
 
 namespace projlaunch {
+struct Effect final : IEffect {
+    explicit Effect(U id) : id(id) {}
+    U id;
+    void SetParameter(unsigned slot,float value) override { Show(id);Show(slot);Show(Bits(value)); }
+};
+struct Manager final : IEffectManager {
+    IEffect* CreateAttached(Entity&,int,const char*,int,bool) override { std::abort(); }
+    IEffect* CreateDetached(Entity&,int,const char*,int,bool) override { std::abort(); }
+    void Destroy(IEffect& fx) override { Show(static_cast<Effect&>(fx).id); }
+};
 struct Native final : NativeWorld {
     LuaInitGroups groups;
     EntityLuaBindings entities{groups};
@@ -15,6 +27,8 @@ struct Native final : NativeWorld {
     RWeaponBlueprint blueprint{"weapon",&spec};
     UnitWeapon weapon;
     Unit targets[2];
+    Effect primary{1},replacement{2};
+    Manager effects;
     SimSpawnService spawn;
     void Step(const BeamPlan& d) {
         if (!d.index) for (auto* f=groups.sim.First();f;f=f->Next())
@@ -24,7 +38,16 @@ struct Native final : NativeWorld {
         groups.sim.Apply(L);
         lua_settop(L,0);
         Unit::RegisterReflection();
+        RegisterRuntimeEffects();
+        static BlueprintType<Effect> type("TestEffect",".?AVTestEffect@projlaunch@@",
+            [](auto& t){ t.template Base<IEffect>(); });
+        gpg::SER_RunHelpers();
         Check(!vm.Run(beamSetup,"@beam"));
+        lua_getglobal(L,"primary");
+        Check(primary.CScriptObject::Attach(LuaObject(L,-1)));
+        lua_getglobal(L,"replacement");
+        Check(replacement.CScriptObject::Attach(LuaObject(L,-1)));
+        sim.mEffects=&effects;
         lua_getglobal(L,"weapon");
         Check(weapon.CScriptObject::Attach(LuaObject(L,-1)));
         lua_getglobal(L,"unit");
@@ -87,7 +110,10 @@ struct Native final : NativeWorld {
         std::printf(" [%s]",lua_tostring(L,-1));
         lua_pop(L,1);
         Check(lua_gettop(L)==0 && CollisionBeam::InstanceCount()==1);
+        auto* fx=static_cast<Effect*>(b.mEmitter.Get());
+        Show(fx?fx->id:0);
         Check(spawn.Retire(b));
+        Check(!b.mEmitter.Get() && db.Find(b.mConstant.mEntity)==&b);
         db.Update();
         sim.mStage958.Tick();
         Check(!CollisionBeam::InstanceCount() && sim.mDirty.Empty());

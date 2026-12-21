@@ -72,6 +72,10 @@ struct Native {
         }
         for (auto& h:intel.mSensors) if (h) { Raw(h->mCenter); Raw(h->mTick); }
     }
+    void Past(int sample) {
+        const auto& h=*s.history;
+        Print(U(&h.Past(sample)-h.poses));
+    }
     void HistoryState() {
         if (s.history) { Raw(s.history->poses); Raw(s.history->index); }
     }

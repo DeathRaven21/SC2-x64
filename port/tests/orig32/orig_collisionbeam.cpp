@@ -12,6 +12,11 @@ struct Original final : OriginalWorld {
     unit32::Unit targets[2];
     U shapes[2][8]{};
     bool bodies=false;
+    U effectMethods[19]{},effects[2][0x44/4]{},managerMethods[16]{},manager=P(managerMethods);
+    static void __thiscall Parameter(U effect,U slot,float value) {
+        Show(Word(effect+0x40));Show(slot);Show(Bits(value));
+    }
+    static void __thiscall Destroy(U,U effect) { Show(Word(effect+0x40)); }
     Original() {
         ground.Fill({0,0,33,33},0);
         Word(sim+0x8d0)=P(mapInfo);
@@ -21,6 +26,18 @@ struct Original final : OriginalWorld {
         Call(0x426690,{},{vm.Get(),U(vm.Top())});
         Call(0xecd720,{},{vm.Get(),sim});
         blueprint32::Run(vm,beamSetup);
+        // Keep the original RTTI pointer at vtable[-1] for the Lua object cast.
+        std::memcpy(effectMethods,reinterpret_cast<void*>(0x136dcd0),sizeof effectMethods);
+        effectMethods[13]=P(reinterpret_cast<void*>(Parameter));
+        managerMethods[15]=P(reinterpret_cast<void*>(Destroy));
+        Word(sim+0x8c8)=P(&manager);
+        for (U j=0;j<2;++j) {
+            U p=P(effects[j]);
+            Call(0x4fb060,{},{p});
+            Word(p)=P(effectMethods+1);
+            Word(p+0x40)=j+1;
+            scripttask32::Attach(vm,p,j?"replacement":"primary");
+        }
         Call(0x4fb060,{},{w+0x10});
         Word(w+0x10)=0x137b050;
         scripttask32::Attach(vm,w+0x10,"weapon");
@@ -40,6 +57,10 @@ struct Original final : OriginalWorld {
         }
         Call(0x4fb400,{},{owner.Entity()});
         Call(0x4fb400,{},{w+0x10});
+        for (auto& effect:effects) {
+            Check(!effect[1]);
+            Call(0x4fb400,{},{P(effect)});
+        }
     }
     void Step(const BeamPlan& d) {
         Call(0x411510,{d.seed,0,P(stream)});
@@ -90,8 +111,11 @@ struct Original final : OriginalWorld {
         }
         Show(stream[624]);
         std::printf(" [%s]",blueprint32::Result(vm).c_str());
-        Call(0x75f1f0,{0,e},{unit,0,0});
-        Call(0x758720,{0,e},{1});
+        U fx=Word(e+0x2dc);
+        Show(fx?Word(fx-4+0x40):0);
+        Call(0x758fd0,{0,e});
+        Check(!Word(e+0x2dc) && Find(id)==e);
+        Call(0x76ce40,{},{db});
         Call(0x408ec0,{0,stage});
         Check(!Find(id) && Word(head)==head);
     }
@@ -109,9 +133,9 @@ int main(int argc,char** argv) {
     unit32::RegisterUnits(false,true,false);
     using namespace spawn32;
     SetImport(0x10c5588,reinterpret_cast<void*>(GetCurrentThreadId));
-    for (U f:{0x10671e0,0x106c0c0,0x106c0a0,0x406860,0x10663a0,0x7dceb0,0x75b5d0,0x1077dd0,0xb661b0,
-              0x10783e0,0x1077d70,0x1077d90,0x7594e0,0x759aa0,0x759cb0,0x759df0,
-              0x759f30,0x75a070}) Call(f);
+    for (U f:{0x10671e0,0x106c0c0,0x106c0a0,0x406860,0x10663a0,0x7dceb0,0x75b5d0,0x1080980,0x1077dd0,0xb661b0,
+              0x10783e0,0x1077d70,0x1077d90,0x1077ea0,0x1077eb0,0x1077ec0,0x1077ed0,
+              0x1077ee0,0x1077ef0}) Call(f);
     for (U p=Word(0x152933c);p;p=Word(p+16))
         std::printf("%s [%s] [%s]\n",reinterpret_cast<char*>(Word(p+4)),
                     reinterpret_cast<char*>(Word(p+8)),reinterpret_cast<char*>(Word(p+12)));

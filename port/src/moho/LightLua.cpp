@@ -24,7 +24,7 @@ int Create(lua_State* L) {                                                    //
     light.duration=args[10].ToNumber();
     light.fadeOutTime=args[11].ToNumber();
     light.handle=light.id=DynamicLightPool::Get().Allocate();
-    try { sim.mNewLights.push_back(light); }
+    try { AppendDynamicLight(sim.mNewLights,light); }
     catch (...) { DynamicLightPool::Get().Release(light.id);throw; }
     lua_pushnumber(L,float(light.handle));
     return 1;
@@ -56,15 +56,13 @@ int CreateAttached(lua_State* L) {                                             /
     light.fadeOutTime=args[7].ToNumber();
     light.bone=LuaBoneIndex(entity,args[2]);
     WithReconCopies(entity,[&](Entity& e) {
-        if (!e.mSpatial) e.mSpatial=std::make_unique<EntitySpatialState>();
-        auto& lights=e.mSpatial->lights;
         light.entity=e.mConstant.mEntity;
         light.id=DynamicLightPool::Get().Allocate();
         if (&e==&entity) light.handle=light.id;
         try {
-            lights.push_back(light);
-            try { sim.mNewLights.push_back(light); }
-            catch (...) { lights.pop_back(); throw; }
+            e.AddLight(light);
+            try { AppendDynamicLight(sim.mNewLights,light); }
+            catch (...) { e.mSpatial->lights.pop_back(); throw; }
         }
         catch (...) { DynamicLightPool::Get().Release(light.id); throw; }
     });

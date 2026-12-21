@@ -44,6 +44,7 @@ constexpr Alias aliases[]={
     {"gpnav_ShowPathWork","Toggle gpnav path work debugging on/off."}, // 0x1076e90
     {"gpnav_ShowGroups","Toggle gpnav group debugging on/off."}, // 0x1076f10
     {"dbg","Enable/Disable debug overlay"}, // 0x1077090
+    {"AddBeam","Add a test beam into the world"}, // 0x1077240
     {"efx_NewEmitter","Create an emitter, must specify blueprint"}, // 0x10774f0
     {"efx_AttachEmitter","Attach an emitter to selected unit, must specify bone name and blueprint"}, // 0x1077560
     {"AddLightParticle","Add a light to the world under the cursor"}, // 0x10777b0

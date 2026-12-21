@@ -69,6 +69,11 @@ template<class Engine> int Run(int argc,char** argv) {
         e.Refresh();
         e.Trace();
         e.HistoryState();
+        if (v.history) {
+            for (int sample=-26;sample<=52;++sample) e.Past(sample);
+            e.Past(0x7fffffff);
+            e.Past(-0x7fffffff-1);
+        }
         std::putchar('\n');
     }
     return 0;

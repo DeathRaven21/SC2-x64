@@ -18261,6 +18261,7 @@
 68c93d	runtime	DynamicLight insertion rollback and shared rethrow	test lightqueue
 68ca50	runtime	Insert one DynamicLight and return relocated iterator	test lightqueue
 68cac0	runtime	Moho::DynamicLight vector append	test reconcreate
+68cb60	inline	AppendDynamicLight simulation light queue	test entitypulse
 68cbf0	inline	fastvector_n<EntId,8> construction	test stiunitids
 68cc10	inline	fastvector_n<EntId,8> clear	test stiunitids
 68cc50	inline	fastvector_n<EntId,8> construction	test stiunitids
@@ -22193,15 +22194,30 @@
 72c880	inline	RDebugCollision dynamic reference	test debugcollision
 72ca90	ported	DebugDraw::AddQuad corner order and color	test debugquads
 72cb50	inline	heading sine and cosine	test navgroupstep
+72cd60	inline	Navigation group has a live route	test debuggpnav
 72cd80	ported	HeightField::Point retain coordinates with clamped height	test debugquads
+72ce10	inline	RDebugGpNav GetClass	test debuggpnav
+72ce30	inline	RDebugGpNav derived object reference	test debuggpnav
+72ce50	ported	RDebugGpNav reflection registration	test debuggpnav
+72cee0	inline	RDebugGpNav type initialization and overlay registration	test debuggpnav
+72cf30	inline	RDebugGpNav type name	test debuggpnav
+72cf40	runtime	RDebugGpNav descriptor cleanup	test debuggpnav
 72cf80	inline	draw::GridStep wrapping powers of ten	test debugquads
+72cfe0	ported	DebugNavField::Costs recursive visible obstacle tiles	test debugnavfield
+72d580	ported	DebugNavField::Flow clipped flow arrows and distance sampling	test debugnavfield
+72dd50	ported	RDebugGpNav::Draw selected agent, paths, terrain, groups, spatial grid and command queue	test debuggpnav
 72f3b0	inline	DebugDraw quad vector append	test debugquads
 72f6e0	runtime	DebugDraw quad vector insertion returning iterator	test debugquads
 72f740	runtime	DebugDraw quad vector uninitialized fill adapter	test debugquads
 72f890	runtime	Navigation start map successor	test navsteer
 72f9f0	runtime	DebugDraw quad vector insertion with growth	test debugquads
 72fb77	runtime	DebugDraw quad vector insert cleanup and in-place tail	test debugquads
+72fc60	inline	RDebugGpNav allocation	test debuggpnav
+72fcb0	inline	RDebugGpNav release	test debuggpnav
+72fcd0	inline	RDebugGpNav placement construction	test debuggpnav
+72fd20	inline	RDebugGpNav placement destruction	test debuggpnav
 72ff10	inline	DebugDraw quad x87 scalar copy	test debugquads
+72ff70	inline	RDebugGpNav listener unlink and deleting destructor	test debuggpnav
 72fff0	runtime	DebugDraw quad vector length error	test debugquads
 730069	unused	INT3 padding, data candidates are UTF16 is including wxList at 12e67f6 and This at 1d86b8e	test boxcircle
 730070	unused	Free adapter with no code callers, five UTF16 ps occurrences and one pair of table words at 150fc40	test boxcircle
@@ -22209,11 +22225,14 @@
 730079	unused	INT3 padding, data candidates are UTF16 ys including wxJoystickEvent at 12e7484	test boxcircle
 730170	ported	Moho::draw::Point2::Dot (two products at x87 precision before caller rounding)	test boxcircle
 730190	ported	Moho::NormalizePathDirection	test pathsearch
+730230	inline	RDebugGpNav RDebugOverlay base	test debuggpnav
 7302b0	runtime	DebugDraw quad vector uninitialized copy adapter	test debugquads
 7302f0	runtime	DebugDraw quad vector backward copy adapter	test debugquads
+730320	inline	RDebugGpNav placement reference	test debuggpnav
 730350	runtime	DebugDraw quad vector allocation	test debugquads
 7303a0	inline	DebugDraw repeated quad x87 fill	test debugquads
 730430	runtime	DebugDraw quad assignment	test debugquads
+7304e0	inline	RDebugGpNav dynamic reference	test debuggpnav
 7306c0	runtime	DebugDraw quad backward copy	test debugquads
 730760	runtime	DebugDraw quad uninitialized copy	test debugquads
 730800	inline	Moho::Sim::DebugCamera	test debugreg
@@ -22289,8 +22308,21 @@
 733870	inline	RDebugOverlay descriptor GetName	test debugreg
 733880	inline	RDebugOverlay descriptor destruction	test debugreg
 7338d0	inline	Moho::RDebugOverlay::Draw default empty listener callback	test debugreg
+7338e0	ported	dbg command lookup, list, toggle and active listener ownership	test dbgtoggle
+733e70	runtime	Debug overlay match vector release	test dbgtoggle
+733ea0	inline	Debug overlay match vector size	test dbgtoggle
+733eb0	inline	Debug overlay match vector empty	test dbgtoggle
+733ec0	inline	Debug overlay match vector indexing	test dbgtoggle
+733ed0	runtime	Debug overlay match vector append	test dbgtoggle
+734160	runtime	Debug overlay match vector uninitialized fill	test dbgtoggle
+734210	runtime	Debug overlay match vector insert	test dbgtoggle
+7343d0	runtime	Debug overlay match vector length error	test dbgtoggle
 734530	inline	RDebugOverlayClass descriptor adds gpg::RType base	test debugreg
 734590	inline	RDebugOverlay descriptor adds gpg::RObject base	test debugreg
+7346a0	runtime	Debug overlay match vector copy	test dbgtoggle
+7346d0	runtime	Debug overlay match vector fill	test dbgtoggle
+7346f0	runtime	Debug overlay match vector backward copy	test dbgtoggle
+734720	runtime	Debug overlay match vector allocation	test dbgtoggle
 734a00	inline	Moho::RDebugWeapons::GetClass	test debugweapons
 734a20	inline	Moho::RDebugWeapons::GetDerivedObjectRef	test debugweapons
 734a40	ported	RegisterWeaponsOverlay RDebugWeapons descriptor	test debugweapons
@@ -22347,6 +22379,7 @@
 736260	ported	CEfxBeam constructor	test effectstate
 7364b0	ported	CEfxBeam custom parameters and texture initializer	test effectstate
 736730	ported	CEfxBeam::Refresh	test effectstate
+736920	ported	CEfxBeam::UpdateEndpoints source and target poses, refresh and destruction	test fxsample
 736d40	ported	CEfxBeam lifetime, endpoint refresh and world submission	test effectview
 736e60	ported	Beam end or relative offset visibility	test effectview
 736ee0	ported	CEfxBeam frustum, LOD and army visibility	test effectview
@@ -22384,7 +22417,11 @@
 7388f0	inline	AttachBeamToEntity stack adapter	test effectcalls
 738900	inline	AttachBeamToEntity binder	test effectcalls
 738960	ported	AttachBeamToEntity	test effectcalls
+738b90	ported	AddBeam simulation command pairs cursor positions	test addbeam
+739110	runtime	BeamParameters texture cleanup on construction failure	test addbeam
 739160	inline	ParticleTexturePtr null initialization	test effectstate
+7391a0	runtime	CEffectInstance ring cleanup on construction failure	test addbeam
+7391c0	runtime	IEffect instance counter cleanup on construction failure	test addbeam
 739220	inline	gpg::fastvector<float>::ResetStorage	test fxvectors
 739250	ported	gpg::fastvector<float>::resize	test fxvectors
 7392e0	inline	gpg::fastvector<float>::operator[]	test fxvectors
@@ -22454,8 +22491,10 @@
 73a710	ported	CEffectImpl parameter and placement initialization	test effectstate
 73a7e0	ported	CEffectImpl::Attach entity and bone	test effectstate
 73a830	ported	CEffectImpl::Attach entity root	test effectstate
+73a860	ported	CEffectImpl::Place direction normalization and placement matrix	test fxsample
 73a930	ported	CEffectImpl::Place at current entity position	test effectstate
 73a9c0	ported	CEffectImpl::Place at entity bone	test effectstate
+73aa10	ported	CEffectImpl::Sample history, pending pose interpolation and bone composition	test fxsample
 73adb0	ported	Moho::CEffectImpl type registration	test fxbase
 73ae10	ported	Moho::CEffectImpl reflected type initialization	test fxbase
 73ae30	ported	Moho::CEffectImpl reflected name	test fxbase
@@ -22492,6 +22531,13 @@
 73b610	ported	gpg::RFastVectorType<Moho::ParticleTexturePtr>::GetCount	test fxvectors
 73b620	ported	gpg::RFastVectorType<Moho::ParticleTexturePtr>::SetCount	test fxvectors
 73b670	ported	gpg::RFastVectorType<Moho::ParticleTexturePtr>::SubscriptIndex	test fxvectors
+73b6b0	ported	RFastVectorType<string>::GetName	test fxstrings
+73b750	ported	RFastVectorType<string>::Init	test fxstrings
+73b770	ported	RFastVectorType<string>::GetLexical	test fxstrings
+73b800	inline	RFastVectorType<string>::IsIndexed	test fxstrings
+73b810	inline	RFastVectorType<string>::GetCount	test fxstrings
+73b830	ported	RFastVectorType<string>::SetCount	test fxstrings
+73b8a0	ported	RFastVectorType<string>::SubscriptIndex	test fxstrings
 73b8f0	inline	gpg::SerSaveLoadHelper<Moho::CEffectImpl> base constructor	test fxbase
 73b920	ported	gpg::SerSaveLoadHelper<Moho::CEffectImpl>::Init	test fxbase
 73b950	inline	Moho::EffectParameters inline storage binding	test fxvectors
@@ -22502,8 +22548,19 @@
 73ba80	ported	RCountedPtrType<CParticleTexture>::Save	test particletex
 73bac0	ported	gpg::RFastVectorType<Moho::ParticleTexturePtr>::Load	test fxvectors
 73bba0	ported	gpg::RFastVectorType<Moho::ParticleTexturePtr>::Save	test fxvectors
+73bc60	ported	RFastVectorType<string>::Load via ReadString	test fxstrings
+73bd20	ported	RFastVectorType<string>::Save via WriteString	test fxstrings
+73bd80	inline	managed_fastvector<string>::size	test fxstrings
+73bda0	ported	managed_fastvector<string>::resize	test fxstrings
 73be90	inline	Moho::EffectParameters subscript	test fxvectors
 73bea0	inline	Moho::EffectTextures subscript	test fxvectors
+73beb0	inline	managed_fastvector<string>::reserve	test fxstrings
+73bef0	ported	managed_fastvector<string>::EraseRange	test fxstrings
+73bf40	inline	managed_fastvector<string> subscript	test fxstrings
+73bf50	inline	managed_fastvector<string>::capacity	test fxstrings
+73bf70	ported	managed_fastvector<string>::GrowInsert	test fxstrings
+73c000	runtime	managed_fastvector<string> range destruction	test fxstrings
+73c040	runtime	managed_fastvector<string> uninitialized range copy	test fxstrings
 73c0d0	inline	IEffect Lua prototype lookup	test effectstate
 73c0f0	ported	Moho::CEffectImpl IEffect base registration	test fxbase
 73c150	inline	Moho::CEffectImpl load adapter	test fxbase
@@ -22516,9 +22573,11 @@
 73c390	ported	gpg::RFastVectorType<float> registration	test fxvectors
 73c400	ported	RCountedPtrType<CParticleTexture> constructor	test particletex
 73c470	ported	gpg::RFastVectorType<Moho::ParticleTexturePtr> registration	test fxvectors
+73c4e0	ported	RFastVectorType<string> registration	test fxstrings
 73c550	runtime	gpg::RFastVectorType<float> deleting destructor	test fxvectors
 73c5b0	runtime	RCountedPtrType<CParticleTexture> deleting destructor	test particletex
 73c610	runtime	gpg::RFastVectorType<Moho::ParticleTexturePtr> deleting destructor	test fxvectors
+73c670	runtime	RFastVectorType<string> scalar deleting destructor	test fxstrings
 73c6d0	inline	Moho::CEffectImpl load fields adapter	test fxbase
 73c6e0	inline	Moho::CEffectImpl save fields adapter	test fxbase
 73c6f0	inline	gpg::REF_MakeDynamic<CountedPtr<CParticleTexture>>	test particletex
@@ -22660,6 +22719,81 @@
 7420b0	ported	Moho::REmitterBlueprint unowned pointer read	test fxemitter
 742110	ported	Moho::REmitterBlueprint unowned pointer write	test fxemitter
 742140	inline	Moho::REmitterBlueprint static upcast	test fxemitter
+742190	runtime	float floor wrapper	CRT 0xf07a60, direct x86 positive and negative floor probes
+742220	runtime	wxString::IsSameAs	direct x86 case sensitive and insensitive UTF-16 probes
+7422e0	runtime	wx array default construction	zeroes three fields via 0xcf2170 as used at wxControl +0x124
+7422f0	runtime	wx array destruction	tail call to 0xcf2350, paired with 0x7422e0
+742300	runtime	wxPoint default construction	8-byte elements in wx drawing at 0xce824f
+742330	runtime	wxCommandEvent destruction	wxCommandEvent RTTI 0x12e6ec0, destroys +0x20 string then calls event base
+7424a0	runtime	wxControl construction	wxControl RTTI 0x12ece54, caller supplies parent, id and name
+742520	runtime	wxControl deleting destructor	wxControl vtable 0x12ece54 +0x04
+742540	runtime	wxControlBase construction	wxControlBase vtable 0x12ed0cc
+742560	runtime	wxControlBase deleting destructor	wxControlBase vtable 0x12ed0cc +0x04
+7425d0	runtime	wxItemContainer deleting destructor	wxItemContainer vtable 0x12e931c
+7425f0	runtime	wxControlWithItems construction	wxControlWithItems vtables 0x12e9394 and 0x12e9358
+742620	runtime	wxControlWithItems deleting destructor	wxControlWithItems vtable 0x12e9394 +0x04
+742640	runtime	wxChoiceBase dispatch through primary slot 0x218	wxChoiceBase secondary vtable 0x12e97d8 +0x1c
+742660	runtime	wxChoiceBase empty setter	wxChoiceBase vtable 0x12e9814 +0x220
+742670	runtime	wxChoiceBase constant result	wxChoiceBase vtable 0x12e9814 +0x224
+742680	runtime	wxChoice class information	wxChoice vtable 0x12eb0cc and class record 0x1500968
+742690	runtime	wxChoice construction	wxChoice vtables 0x12eb0cc and 0x12eb090
+7426c0	runtime	wxChoice deleting destructor	wxChoice vtable 0x12eb0cc +0x04
+7426e0	runtime	wxChoiceBase construction	wxChoiceBase vtables 0x12e9814 and 0x12e97d8
+742710	runtime	wxChoiceBase deleting destructor	wxChoiceBase vtable 0x12e9814 +0x04
+742730	runtime	wxSliderBase two argument no-op	wxSliderBase vtable 0x12f3cec +0x244
+742740	runtime	wxSliderBase zero query	wxSliderBase vtable 0x12f3cec +0x248
+742750	runtime	wxSliderBase empty method	wxSliderBase vtable 0x12f3cec +0x24c
+742760	runtime	wxSliderBase empty setter	wxSliderBase vtable 0x12f3cec +0x250
+742770	runtime	wxSliderBase empty method	wxSliderBase vtable 0x12f3cec +0x254
+742780	runtime	wxSliderBase minimum forwarding	wxSliderBase vtable 0x12f3cec +0x258 delegates to +0x224
+742790	runtime	wxSliderBase maximum forwarding	wxSliderBase vtable 0x12f3cec +0x25c delegates to +0x228
+7427a0	runtime	wxSliderBase two argument no-op	wxSliderBase vtable 0x12f3cec +0x260
+742820	runtime	wxSlider95 minimum query	wxSlider95 vtable 0x12f3f54 +0x224, reads +0x13c
+742830	runtime	wxSlider95 maximum query	wxSlider95 vtable 0x12f3f54 +0x228, reads +0x140
+742840	runtime	wxSlider95 field query	wxSlider95 vtable 0x12f3f54 +0x248, reads +0x14c
+742850	runtime	wxSlider95 class information	wxSlider95 vtable 0x12f3f54 and class record 0x15009b8
+742860	runtime	wxSlider95 deleting destructor	wxSlider95 vtable 0x12f3f54 +0x04
+742880	runtime	wxSliderBase construction	wxSliderBase vtable 0x12f3cec
+7428a0	runtime	wxSliderBase destruction	tail call to wxControl destructor 0xce00e0
+7428b0	runtime	wxSliderBase deleting destructor	wxSliderBase vtable 0x12f3cec +0x04
+7428d0	runtime	wxComboBox class information	wxComboBox vtable 0x12ebbd4 and class record 0x1500a08
+742970	runtime	wxComboBox item forwarding	wxComboBox vtable 0x12ebbd4 +0x218
+742980	runtime	wxComboBox deleting destructor	wxComboBox vtable 0x12ebbd4 +0x04
+7429b0	runtime	wxFileDialog string copy at +0x180	wxFileDialog RTTI 0x12f453c, member initialized by 0xd11ed0
+7429f0	runtime	wxFileDialog string copy at +0x17c	wxFileDialog RTTI 0x12f453c, member initialized by 0xd11ed0
+742a20	runtime	wxFileDialog string copy at +0x184	wxFileDialog RTTI 0x12f453c, member initialized by 0xd11ed0
+742a60	ported	WCurveEditor::Changed sends a command synchronously	test curvecontrol
+742c00	ported	WCurveEditor::ToClient projects upper, center and lower curve lines	test curvecontrol
+742ca0	ported	WCurveEditor constructor	test curvecontrol
+742e70	ported	WCurveEditor::SetSelected clamp, replace and refresh	test curvecontrol
+742f40	ported	WCurveEditor::Write suppress default key or export blueprint text	test curvecontrol
+743190	inline	WCurveEditor::SetLabel	test curvecontrol
+7431c0	ported	WCurveEditor::SetRange	test curvecontrol
+743250	ported	WCurveEditor::Zoom	test curvecontrol
+7432d0	ported	WCurveEditor::Begin selection, insertion and capture	test curvecontrol
+743430	ported	WCurveEditor::Motion four drag modes	test curvecontrol
+7435c0	ported	WCurveEditor::Release	test curvecontrol
+743600	ported	WCurveEditor::Edit deletion and position mode choice	test curvecontrol
+7436e0	ported	WCurveEditor::DrawSegment envelope polygon and center line	test curvepaint
+743cc0	ported	WCurveEditor::DrawKey selected and ordinary key rectangles	test curvepaint
+743d40	ported	WCurveEditor::OnPaint	test curvepaint
+744100	inline	WCurveEditor deleting destructor	test curvecontrol
+744120	ported	WCurveEditor destructor	test curvecontrol
+7441e0	inline	WCurveEditor mouse event table dispatch	test curvecontrol
+744200	ported	WCurveEditorPanel constructor, field and layout controls	test curvepanel
+744f50	ported	WCurveEditorPanel::UpdateFields	test curvepanel
+7451a0	ported	WCurveEditorPanel::OnText	test curvepanel
+7453c0	inline	WCurveEditorPanel deleting destructor	test curvepanel
+7453f0	inline	WCurveEditorPanel field event table	test curvepanel
+748fc0	inline	EmitterPreview::Blueprint optional name	test emitterpreview
+749020	ported	EmitterPreview::ApplyNumber	test emitterpreview
+7490c0	ported	EmitterPreview::ApplyOption	test emitterpreview
+749120	ported	EmitterPreview::Apply	test emitterpreview
+74a350	ported	EmitterPreview::OnChange	test emitterpreview
+74a3b0	ported	EmitterPreview::OnPlay	test emitterpreview
+74a420	ported	EmitterPreview::OnScroll	test emitterpreview
+74a470	ported	EmitterPreview::UpdateSlider	test emitterpreview
+74c760	ported	WCurveEditorPanel::SetCurve	test curvepanel
 74d060	inline	Emitter weak link destructor unlink	test editorrefs
 74d080	runtime	UserSelection begin	test worldorders
 74d0b0	runtime	UserSelection empty	test worldorders
@@ -22684,6 +22818,11 @@
 74de30	runtime	Editor control pointer copy backward	test editorrefs
 74de60	runtime	Editor control pointer allocator	test editorrefs
 74df10	runtime	release selection entry weak reference	test worldclick
+74e120	runtime	wxChoice item query adjustment	wxChoice secondary vtable 0x12eb090 +0x04, adjusts this by -0x130
+74e130	runtime	wxComboBox deletion adjustment	wxComboBox secondary vtable 0x12ebb98, adjusts this by -0x130
+74e140	runtime	wxChoice deletion adjustment	wxChoice secondary vtable 0x12eb090, adjusts this by -0x130
+74e150	runtime	wxControlWithItems deletion adjustment	wxControlWithItems secondary vtable 0x12e9358, adjusts this by -0x130
+74e160	runtime	wxChoiceBase deletion adjustment	wxChoiceBase secondary vtable 0x12e97d8, adjusts this by -0x130
 74e170	inline	IEffectManager base destructor	test lightparticle
 74e180	inline	IEffectManager deleting destructor	test lightparticle
 74e1b0	ported	Moho::CEffectManagerImpl::GetSim	test effectmanager
@@ -22827,6 +22966,9 @@
 752c50	inline	CreateEmittersOnEntity Lua stack adapter	test effectcalls
 752c60	inline	CreateEmittersOnEntity simulation registration	test effectcalls
 752cc0	ported	CreateEmittersOnEntity Lua method	test effectcalls
+753040	inline	CreateLightParticle Lua stack entry	test effectcalls
+753050	inline	CreateLightParticle binder with seven argument help	test effectcalls
+7530b0	ported	CreateLightParticle resolve entity bone army texture ramp size and lifetime	test effectcalls
 753440	inline	CreateAttachedEmitter Lua stack adapter	test effectcalls
 753450	inline	CreateAttachedEmitter simulation registration	test effectcalls
 7534b0	ported	CreateAttachedEmitter Lua method	test effectcalls
@@ -22938,12 +23080,14 @@
 758350	ported	CollisionBeam::GetClass	test collisionbeam
 758370	ported	CollisionBeam::GetDerivedObjectRef	test collisionbeam
 758390	ported	Moho::CollisionBeam identity via Entity::AsCollisionBeam	test entityaccess
+758430	inline	CollisionBeam fixed count of three bones	test entityaccess
 758440	ported	Moho::ECollisionBeamEvent type registration	test attacktasks
 7584a0	ported	Moho::ECollisionBeamEvent enum reflection	test attacktasks
 7584c0	inline	Moho::ECollisionBeamEvent type name	test attacktasks
 7584d0	runtime	ECollisionBeamEvent type teardown	test attacktasks
 7584f0	runtime	ECollisionBeamEvent type teardown	test attacktasks
 758500	ported	Moho::ECollisionBeamEvent enum reflection	test attacktasks
+758650	ported	CollisionBeamEntity blank constructor for archives	test beamser
 758720	inline	CollisionBeam deleting destructor	test collisionbeam
 758750	ported	CollisionBeam::~CollisionBeam retire weak links and count	test collisionbeam
 758810	ported	CollisionBeam constructor and script instance	test collisionbeam
@@ -22953,14 +23097,23 @@
 758b50	inline	CollisionBeam mEnabled getter	test collisionbeam
 758b60	ported	CollisionBeam::CheckCollision emit contacts and impact callbacks	test collisionbeam
 758f70	ported	CollisionBeam::Update	test collisionbeam
+758fd0	ported	CollisionBeam::ReleaseEmitter following Entity destruction	test collisionbeam
 759040	ported	CollisionBeam::RegisterReflection with Entity as base	test collisionbeam
 7590a0	ported	CollisionBeam reflection type initialization	test collisionbeam
 7590c0	inline	CollisionBeam reflection name	test collisionbeam
+7590d0	runtime	CollisionBeamEntity type descriptor deleting destructor	test beamser
+7591b0	ported	CollisionBeamEntity save owning simulation for construction	test beamser
+759260	inline	CollisionBeamEntity save construct argument forwarding	test beamser
+759340	inline	CollisionBeamEntity archive construction callback	test beamser
+759360	ported	CollisionBeamEntity construct with restored simulation	test beamser
+759410	inline	CollisionBeamEntity load fields callback	test beamser
+759420	inline	CollisionBeamEntity save fields callback	test beamser
 7594d0	inline	CollisionBeamEntity.__init Lua entry	test collisionbeam
 7594e0	ported	CollisionBeamEntity.__init Lua binder	test collisionbeam
 759540	ported	CollisionBeamEntity.__init build and attach script beam	test collisionbeam
 759a90	inline	CollisionBeamEntity.SetBeamFx Lua entry	test collisionbeam
 759aa0	ported	CollisionBeamEntity.SetBeamFx Lua binder	test collisionbeam
+759b00	ported	CollisionBeamEntity.SetBeamFx immediate collision option and weak emitter assignment	test collisionbeam
 759ca0	inline	CollisionBeamEntity.Disable Lua entry	test collisionbeam
 759cb0	ported	CollisionBeamEntity.Disable Lua binder	test collisionbeam
 759d10	ported	CollisionBeamEntity.Disable callback then change state	test collisionbeam
@@ -22973,10 +23126,20 @@
 75a060	inline	CollisionBeamEntity.GetLauncher Lua entry	test collisionbeam
 75a070	ported	CollisionBeamEntity.GetLauncher Lua binder	test collisionbeam
 75a0d0	ported	CollisionBeamEntity.GetLauncher	test collisionbeam
+75a1f0	inline	ManyToOneBroadcaster<ECollisionBeamEvent> unlink listener	test beamser
+75a280	inline	CollisionBeamEntity instance count decrement	test beamser
+75a2c0	inline	CollisionBeamEntity factory create reference metatable	test luafactory
 75a2f0	inline	Moho::ManyToOneBroadcaster<ECollisionBeamEvent> type name	test attacktasks
 75a390	ported	Moho::ManyToOneBroadcaster<ECollisionBeamEvent> version and callbacks	test attacktasks
 75a3b0	inline	Moho::ManyToOneListener<ECollisionBeamEvent> type name	test attacktasks
 75a450	inline	Moho::ManyToOneListener<ECollisionBeamEvent> reflected size	test attacktasks
+75a460	ported	RWeakPtrType<IEffect>::GetName	test beamser
+75a500	ported	RWeakPtrType<IEffect>::Init	test beamser
+75a520	ported	RWeakPtrType<IEffect>::GetLexical	test beamser
+75a6a0	inline	RWeakPtrType<IEffect>::IsIndexed	test beamser
+75a6b0	inline	RWeakPtrType<IEffect>::IsPointer	test beamser
+75a6c0	ported	RWeakPtrType<IEffect>::GetCount	test beamser
+75a6f0	ported	RWeakPtrType<IEffect>::SubscriptIndex	test beamser
 75a730	ported	Moho::RWeakPtrType<UnitWeapon>::GetName	test aimser
 75a7d0	ported	Moho::RWeakPtrType<UnitWeapon>::Init	test aimser
 75a7f0	ported	Moho::RWeakPtrType<UnitWeapon>::GetLexical	test aimser
@@ -22984,22 +23147,50 @@
 75a980	inline	Moho::RWeakPtrType<UnitWeapon>::IsPointer	test aimser
 75a990	ported	Moho::RWeakPtrType<UnitWeapon>::GetCount	test aimser
 75a9c0	ported	Moho::RWeakPtrType<UnitWeapon>::SubscriptIndex	test aimser
+75aa10	runtime	Destroy beam hit vector and storage	test beamcleanup
+75aab0	inline	CollisionBeamEntity install save construction callback	test beamser
+75ab10	inline	CollisionBeamEntity install restore and delete callbacks	test beamser
+75ab70	inline	CollisionBeamEntity register field transfers	test beamser
+75abd0	ported	CollisionBeamEntity instance counter lookup	test beamser
 75aca0	ported	Moho::ManyToOneBroadcaster<ECollisionBeamEvent> restore listener	test attacktasks
 75acd0	ported	Moho::ManyToOneBroadcaster<ECollisionBeamEvent> save listener	test attacktasks
+75ad10	ported	RWeakPtrType<IEffect>::Load	test beamser
+75ad40	ported	RWeakPtrType<IEffect>::Save	test beamser
 75ad80	ported	Moho::RWeakPtrType<UnitWeapon>::Load	test aimser
 75adb0	ported	Moho::RWeakPtrType<UnitWeapon>::Save	test aimser
 75aed0	ported	Moho::WeakPtr<UnitWeapon>::Set	test aimser
+75af50	runtime	Beam hit vector length_error	test beamcleanup
 75b020	ported	Moho::CallEntityMethod OnImpact(string,object)	test projimpact
+75b264	runtime	OnImpact runtime_error catch and weak unlink continuation	test beamcleanup
+75b280	inline	CollisionBeamEntity register Entity base	test beamser
+75b2e0	inline	CollisionBeamEntity archive delete callback	test beamser
+75b310	inline	CollisionBeamEntity dynamic reference forwarding	test beamser
+75b360	inline	RequireScriptObject<CollisionBeam> for beam methods	test collisionbeam
 75b480	ported	Moho::RWeakPtrType<ManyToOneListener<ECollisionBeamEvent>>::ReadTarget	test attacktasks
+75b4f0	inline	ManyToOneListener<ECollisionBeamEvent> pointer write	test beamser
+75b520	inline	IEffect pointer read operator	test beamser
+75b530	inline	IEffect pointer slot write operator	test beamser
+75b580	runtime	Allocate beam hit array	test beamcleanup
 75b5d0	ported	CollisionBeamMethods	test collisionbeam
 75b6f0	ported	Moho::ECollisionBeamEvent broadcaster and listener registration	test attacktasks
 75b750	ported	Moho::ECollisionBeamEvent broadcaster and listener registration	test attacktasks
+75b7b0	ported	RWeakPtrType<IEffect> registration	test beamser
 75b820	ported	Moho::RWeakPtrType<UnitWeapon> registration	test aimser
+75b8a0	inline	IEffect pointer slot write	test beamser
 75b8d0	runtime	ECollisionBeamEvent broadcaster and listener type teardown	test attacktasks
 75b930	runtime	ECollisionBeamEvent broadcaster and listener type teardown	test attacktasks
+75b990	runtime	RWeakPtrType<IEffect> type deleting destructor	test beamser
 75b9f0	inline	Moho::RWeakPtrType<UnitWeapon> deleting destructor	test aimser
 75ba50	ported	Lua protected dispatch of OnImpact(self,kind,object)	test projimpact
+75bba0	ported	REF_MakeDynamic<CollisionBeamEntity>	test beamser
 75bdf0	inline	gpg::REF_MakeDynamic<ManyToOneListener<ECollisionBeamEvent>>	test attacktasks
+75bfb0	runtime	Destroy beam hit range and unlink both references	test beamcleanup
+75c010	ported	RWeakPtrType<IEffect>::ReadTarget	test beamser
+75c080	inline	RWeakPtrType<IEffect>::WriteTarget	test beamser
+75c0c0	ported	CollisionBeamEntity load entity, listener, effect, weapon and state fields	test beamser
+75c240	ported	CollisionBeamEntity save entity, listener, effect, weapon and state fields	test beamser
+75c410	runtime	BeamHit member destruction	test beamcleanup
+75c560	inline	CollisionBeamEntity secondary base deleting destructor adjustment	test beamser
 75c610	ported	Entity::GetClass	test unitruntime
 75c630	ported	Entity::GetDerivedObjectRef	test unitruntime
 75c6b0	inline	Entity publish ambient sound snapshot and enqueue refresh	test entitymarkers
@@ -23051,6 +23242,7 @@
 75e760	ported	Moho::Entity::BoneCount	test boneentity
 75e790	ported	Entity::BoneName indexed skeleton lookup	test appearance
 75e7d0	ported	Entity::FindBone with special -2	test cmdtarget
+75e830	ported	Entity::Describe format blueprint name and address	test entityaccess
 75e880	ported	Moho::Entity::GetVelocity	test unitvelocity
 75e8e0	ported	Entity::AdjustProgress shared health floor and progress clamp	test propmaterial
 75e950	ported	Moho::Entity::SetPending	test entitycommit
@@ -23060,6 +23252,7 @@
 75ec70	ported	Moho::Entity::UpdateCollision	test entitycommit
 75ecb0	ported	Moho::Entity::SetPose	test entitycommit
 75ed30	ported	Unit::RequireBody creates the entity physics body and initializes its transform	test bodycreate
+75eff0	ported	EntityPoseHistory::Past signed wrap into the 25 recorded transforms	test entitycommit
 75f050	ported	Moho::AttachEntity	test entityretire
 75f180	ported	Moho::SetAttachment	test entityretire
 75f1f0	ported	Moho::DetachEntity	test entityretire
@@ -23085,12 +23278,16 @@
 75fe00	ported	Entity::SetHealth	test unithealth
 75ff50	inline	Entity kill notifications and death flags in unit death path	test unitdeath
 75ffc0	ported	ResurrectEntity restores health and collision data and changes lifecycle flags	test revive
+760020	ported	Entity::AddLight entity light vector append	test entitypulse
 760040	ported	Find and remove entity light by shared handle	test lightlua
 760065	inline	RemoveLight record erase and return ID	test lightlua
 7600a0	ported	Moho::MarkDestroyed	test cmddb
 760110	ported	Moho::SimSpawnService::Retire	test entityretire
+760290	ported	Entity::Execute scroller, parent order, pending transform and dispatch	test entitypulse
 760320	ported	Entity::WorldPose	test entitypose
 760460	ported	Entity::LocalPose	test entitypose
+760590	ported	Entity::Update attached, waiting and motor paths	test entitypulse
+7605c0	ported	Entity::SetMotion ownership transfer and task wake	test entitypulse
 760640	ported	Entity::AttachedTransform	test entitypose
 7606c0	ported	Entity state and visibility transition publication	test entityframe
 760760	ported	Publish newly visible entity constants	test entityframe
@@ -23447,7 +23644,10 @@
 76fc00	runtime	std::map<unsigned,IdPool> unique insertion	test dbcollections
 76fcd0	runtime	std::map<unsigned,IdPool> range erase	test entitydb
 76fdc0	runtime	std::map<unsigned,IdPool> insert hinted and lower_bound	test entitydb
+770000	inline	EntityDB deferred list begin	test dbhelpers
 770020	runtime	std::list<Entity*> clear	test entitydb
+770065	unused	INT3 padding after 770060, UTF16 ew in Times New Roman at 12e6b62	test dbhelpers
+77006f	unused	INT3 padding after 770060, UTF16 ow in wxShowEvent at 12e7414	test dbhelpers
 770070	ported	Moho::Exchange bounded prop	test proplua
 770130	ported	Moho::Demote bounded prop	test proplua
 770260	runtime	std::vector<EntityDB::Record>::insert	test proplua
@@ -23457,15 +23657,27 @@
 7704e0	ported	gpg::Delete<Moho::EntityDB>	test entitydbser
 770500	ported	gpg::Construct<Moho::EntityDB>	test entitydbser
 770560	inline	gpg::Destroy<Moho::EntityDB>	test entitydbser
+770570	runtime	EntityDB weak record copy construction	test dbhelpers
 7705b0	runtime	Weak entity record assignment	test proplua
 770610	runtime	Moho::EntityDB scalar deleting destructor	test entitydbser
 770630	ported	Moho::FixedRing<BVIntSet,100> copy assignment	test dbcollections
 7706b0	runtime	std::map<unsigned,Entity*> allocate header	test entitydb
 770730	runtime	std::map<unsigned,Entity*> iterator decrement	test entitydb
+7707c0	runtime	EntityDB ID pool map erase returning successor with red black rebalancing	test dbhelpers
 770b30	runtime	std::map<unsigned,IdPool> destroy subtree	test entitydb
+770ba0	runtime	EntityDB ID pool map rotate left	test dbhelpers
+770bf0	runtime	EntityDB ID pool map subtree minimum	test dbhelpers
+770c20	runtime	EntityDB ID pool map rotate right	test dbhelpers
 770c80	runtime	std::map<unsigned,IdPool> allocate header	test entitydb
+770cc0	runtime	EntityDB ID pool map allocate and copy node	test dbhelpers
+770d48	runtime	EntityDB ID pool map node construction unwind	test dbhelpers
 770dc0	runtime	std::vector<EntityDB::Record> grow and insert	test proplua
+770f68	runtime	EntityDB record vector insertion cleanup and in place append	test dbhelpers
+77103f	runtime	EntityDB record vector insertion cleanup and in place shift	test dbhelpers
+7710c0	runtime	EntityDB record vector length exception	test dbhelpers
+7711a0	runtime	EntityDB ID pool map iterator decrement	test dbhelpers
 771330	runtime	std::map<unsigned,Entity*> destroy subtree	test entitydb
+771390	runtime	EntityDB ID pool map subtree maximum	test dbhelpers
 771540	inline	Moho::EntityDB load fields adapters	test entitydbser
 771550	inline	Moho::EntityDB save fields adapters	test entitydbser
 771560	inline	gpg::WriteArchive owned Moho::Entity*	test entitydbser
@@ -23476,6 +23688,9 @@
 7716c0	inline	gpg::WriteArchive typed Moho::IdPool field	test entitydbser
 771760	inline	gpg::RRef placement constructor for Moho::EntityDB	test entitydbser
 7717a0	runtime	std::map<unsigned,Entity*> allocate header	test entitydb
+771820	runtime	EntityDB record vector uninitialized copy adapter	test dbhelpers
+771850	runtime	EntityDB record vector range fill	test dbhelpers
+771880	runtime	EntityDB record vector backward copy	test dbhelpers
 7718b0	runtime	std::allocator<EntityDB::Record>::allocate	test proplua
 771930	runtime	std::map<unsigned,IdPool> allocate header	test entitydb
 771980	runtime	std::pair<unsigned,IdPool> cleanup	test entitydb
@@ -23522,9 +23737,19 @@
 773b20	inline	GetArmy stack adapter	test entityidentity
 773b30	inline	GetArmy registration	test entityidentity
 773b90	ported	Entity.GetArmy one-based index or -1	test entityidentity
+773c80	inline	Entity.GetBonePosition Lua stack adapter and registration	test entitygeometry
+773cf0	ported	Entity.GetBonePosition Lua callback	test entitygeometry
+773ed0	inline	Entity.GetBoneDirection Lua stack adapter and registration	test entitygeometry
+773f40	ported	Entity.GetBoneDirection rotated forward vector as three numbers	test entitygeometry
 774150	inline	Entity.IsDeadForever stack adapter	test unitbuff
 774160	inline	Entity.IsDeadForever registration	test unitbuff
 7741c0	ported	Entity.IsDeadForever dead and no resurrection state	test unitbuff
+7742b0	inline	Entity.IsDeadForNow Lua stack adapter	test entitygeometry
+7742c0	inline	Entity.IsDeadForNow registration	test entitygeometry
+774320	ported	Entity.IsDeadForNow dead and resurrection state	test entitygeometry
+774410	inline	Entity.IsResurrectable Lua stack adapter	test entitygeometry
+774420	inline	Entity.IsResurrectable registration	test entitygeometry
+774480	ported	Entity.IsResurrectable state 51	test entitygeometry
 774560	inline	Entity::IsValidBone Lua stack adapter	test entitymarkers
 774570	inline	Entity::IsValidBone simulation registration	test entitymarkers
 7745d0	ported	Entity::IsValidBone Lua method	test entitymarkers
@@ -23539,6 +23764,9 @@
 774b00	ported	Entity::RequestRefreshUI Lua method	test appearance
 774bc0	inline	GetEntityId binding and stack adapter	test entityidentity
 774c30	ported	Entity.GetEntityId signed decimal string	test entityidentity
+774d40	inline	Entity.GetFootPrintSize Lua stack adapter	test entitygeometry
+774d50	inline	Entity.GetFootPrintSize registration	test entitygeometry
+774db0	ported	Entity.GetFootPrintSize maximum active dimension	test entitygeometry
 774ec0	inline	Entity.AttachTo stack adapter	test attachlua
 774ed0	inline	Entity.AttachTo registration	test attachlua
 774f30	ported	Entity.AttachTo Lua callback	test attachlua
@@ -23557,6 +23785,9 @@
 775c40	inline	Entity.GetParent stack adapter	test attachlua
 775c50	inline	Entity.GetParent registration	test attachlua
 775cb0	ported	Entity.GetParent Lua callback	test attachlua
+775db0	inline	Entity.GetCollisionExtents Lua stack adapter	test entitygeometry
+775dc0	inline	Entity.GetCollisionExtents registration	test entitygeometry
+775e20	ported	Entity.GetCollisionExtents world bounds vectors or nil	test entitygeometry
 776090	inline	Entity.AttachOrnament Lua stack adapter	test ornamentlua
 7760a0	inline	Entity.AttachOrnament method registration	test ornamentlua
 776100	ported	Entity.AttachOrnament resource and bone lookup, uniform scale and ID	test ornamentlua
@@ -23668,6 +23899,8 @@
 77b100	inline	Entity.GetPosition Lua stack adapter	test entityquery
 77b110	inline	Entity.GetPosition registration	test entityquery
 77b170	ported	Entity.GetPosition simulation callback	test entityquery
+77b440	inline	Entity.GetPositionXYZ Lua stack adapter and registration	test entitygeometry
+77b4b0	ported	Entity.GetPositionXYZ current or bone position as three numbers	test entitygeometry
 77c1e0	inline	Entity.SetMesh Lua stack adapter	test appearance
 77c1f0	inline	Entity.SetMesh registration	test appearance
 77c250	ported	Entity.SetMesh simulation callback	test appearance
@@ -24525,6 +24758,7 @@
 79fd00	ported	Unit constant record for a newly visible unit	test unitframe
 79fda0	ported	Unit update with primary, alternate and builder command lists	test unitframe
 7a0060	ported	RaisedPlatformIndex::RefreshBounds	test platformindex
+7a06c0	ported	PrintDebugCommandQueue unit navigation status and queued target overlay	test debugcmdqueue
 7a0c90	ported	Moho::UpdateCommandSpeed	test cmdnav
 7a0ee0	ported	Moho::UnitGuardState::Refresh	test targetcache
 7a12e0	ported	Moho::UnitGuardState::Candidates	test targetcache
@@ -35398,12 +35632,14 @@ b36bf0	ported	Moho::AdvanceNavigationAgent	test navadvance
 b37190	ported	Moho::ClearNavigationRoutes	test navsteer
 b37210	adapted	NavigationAgent::ActiveRoute via shared_ptr	test navplacement
 b37290	ported	NavigationAgent::FirstRoute	test navgroupstep
+b37360	ported	NavigationMoveStateName movement state lookup	test debugcmdqueue
 b37510	ported	Moho::CheckGoalDistance	test navsteer
 b37730	adapted	Moho::SetAgentCosts (borrowed view)	test unitnav
 b377c0	ported	Moho::AgentCosts	test unitnav
 b37810	ported	Moho::AgentRegions	test unitnav
 b37860	ported	Moho::SlotVelocity goal selection	test navadvance
 b378d0	ported	FlightGoal agent and formation facing	test flightnav
+b379b0	ported	Navigation agent group slot speed multiplier	test debuggpnav
 b379e0	adapted	NavigationManager::LeaveGroup, weak references	test navmanager
 b37ac0	ported	ManagedAgent::JoinGroup	test navmanager
 b37b60	inline	group identity comparison	test contact
@@ -40697,6 +40933,7 @@ eee0e0	ported	luaB_ipairs	test koreiter
 1077050	inline	RDebugOverlayClass descriptor registration and lifetime	test debuggrid
 1077070	inline	RDebugOverlay descriptor registration and lifetime	test debuggrid
 1077090	inline	Register dbg alias forwarding to DoSimCommand dbg	test simalias
+10770c0	ported	dbg CSimConFunc registration	test dbgtoggle
 1077100	inline	RDebugWeapons descriptor registration and lifetime	test debugweapons
 1077190	ported	Moho::CEfxBeam descriptor registration	test fxbeam
 10771b0	ported	Moho::CEfxBeam archive fields registration	test fxbeam
@@ -40705,11 +40942,14 @@ eee0e0	ported	luaB_ipairs	test koreiter
 1077210	inline	CreateBeamEntityToEntity startup	test effectcalls
 1077220	inline	AttachBeamEntityToEntity startup	test effectcalls
 1077230	inline	AttachBeamToEntity startup	test effectcalls
+1077240	ported	AddBeam console alias registration	test addbeam
+1077270	ported	AddBeam CSimConFunc registration	test addbeam
 10772c0	ported	Moho::CEffectImpl descriptor registration	test fxbase
 10772e0	ported	Moho::CEffectImpl archive fields registration	test fxbase
 1077320	ported	Moho::EffectParameters descriptor registration	test fxvectors
 1077340	inline	RCountedPtrType<CParticleTexture> startup	test particletex
 1077360	ported	Moho::EffectTextures descriptor registration	test fxvectors
+1077380	inline	Register fastvector<string> at startup	test fxstrings
 1077430	ported	Moho::EmitterType descriptor registration	test fxemitter
 1077450	ported	Moho::EmitterType archive fields registration	test fxemitter
 1077490	ported	Moho::CEfxEmitter descriptor registration	test fxemitter
@@ -40727,10 +40967,12 @@ eee0e0	ported	luaB_ipairs	test koreiter
 10778a0	inline	OffsetEmitter registration startup	test effectstate
 10778b0	inline	IEffect::Destroy registration startup	test effectstate
 10778c0	inline	CDecalHandle::Destroy registration startup	test mapobjectlua
+10778f0	inline	CreateSplatOnBone startup jump	test mapobjectlua
 1077900	inline	CreateEmitterAtEntity startup	test effectcalls
 1077910	inline	CreateEmittersAtEntity startup	test effectcalls
 1077920	inline	CreateEmitterOnEntity registration startup	test effectcalls
 1077930	inline	CreateEmittersOnEntity startup	test effectcalls
+1077940	inline	CreateLightParticle registration startup	test effectcalls
 1077950	inline	CreateAttachedEmitter startup	test effectcalls
 1077960	inline	CreateAttachedEmitters startup	test effectcalls
 1077970	inline	CreateTrail startup	test effectcalls
@@ -40745,9 +40987,24 @@ eee0e0	ported	luaB_ipairs	test koreiter
 1077a00	inline	DestroyAttachLight startup	test lightlua
 1077a80	inline	CEfxTrailEmitter type startup	test effectstate
 1077aa0	ported	Moho::CEfxTrailEmitter archive fields registration	test fxtrail
+1077d30	ported	Register dbg_CollisionBeam in the console registry	test consolevars
+1077d70	inline	CollisionBeamEntity class binder startup	test collisionbeam
+1077d90	inline	CollisionBeamEntity Entity base binder startup	test collisionbeam
 1077db0	inline	ECollisionBeamEvent enum startup	test attacktasks
+1077dd0	inline	CollisionBeam type descriptor startup	test collisionbeam
+1077df0	inline	CollisionBeamEntity save construction startup	test beamser
+1077e20	inline	CollisionBeamEntity construct and delete startup	test beamser
+1077e60	inline	CollisionBeamEntity field helper startup	test beamser
+1077ea0	inline	CollisionBeamEntity constructor binder startup	test collisionbeam
+1077eb0	inline	CollisionBeamEntity SetBeamFx binder startup	test collisionbeam
+1077ec0	inline	CollisionBeamEntity Disable binder startup	test collisionbeam
+1077ed0	inline	CollisionBeamEntity Enable binder startup	test collisionbeam
+1077ee0	inline	CollisionBeamEntity IsEnabled binder startup	test collisionbeam
+1077ef0	inline	CollisionBeamEntity GetLauncher binder startup	test collisionbeam
+1077f00	inline	CollisionBeamEntity metatable factory index at startup	test luafactory
 1077f20	inline	ECollisionBeamEvent broadcaster and listener startup	test attacktasks
 1077f40	inline	ECollisionBeamEvent broadcaster and listener startup	test attacktasks
+1077f60	inline	RWeakPtrType<IEffect> startup	test beamser
 1077f80	inline	Moho::RWeakPtrType<UnitWeapon> startup	test aimser
 1078020	inline	Register NoDamage console alias	test simalias
 1078050	ported	Register simulation variable NoDamage	test simconsole
@@ -42703,15 +42960,20 @@ eee0e0	ported	luaB_ipairs	test koreiter
 10ab930	inline	Static RDebugOverlayClass descriptor cleanup	test debuggrid
 10ab990	inline	Static RDebugOverlay descriptor cleanup	test debuggrid
 10ab9a0	inline	Remove dbg console alias and release target text	test simalias
+10aba00	runtime	dbg CSimConFunc destruction	test dbgtoggle
 10aba10	inline	Static RDebugWeapons descriptor cleanup	test debugweapons
 10aba40	runtime	CEffectImpl::TextureName static empty string destructor	test fxaccess
 10abaa0	runtime	Moho::CEfxBeam descriptor teardown	test fxbeam
 10abb00	runtime	Moho::CEfxBeam archive fields teardown	test fxbeam
+10abb30	runtime	AddBeam alias destruction	test addbeam
+10abb90	runtime	AddBeam CSimConFunc destruction	test addbeam
 10abbc0	runtime	Moho::CEffectImpl descriptor teardown	test fxbase
 10abc20	runtime	Moho::CEffectImpl archive fields teardown	test fxbase
+10abc50	runtime	RFastVectorType<string> static name destruction	test fxstrings
 10abc80	runtime	Moho::EffectTextures name teardown	test fxvectors
 10abcb0	runtime	RCountedPtrType<CParticleTexture> name teardown	test particletex
 10abce0	runtime	Moho::EffectParameters name teardown	test fxvectors
+10abd10	runtime	RFastVectorType<string> static descriptor destruction	test fxstrings
 10abd70	runtime	Moho::EffectTextures descriptor teardown	test fxvectors
 10abdd0	runtime	RCountedPtrType<CParticleTexture> teardown	test particletex
 10abe30	runtime	Moho::EffectParameters descriptor teardown	test fxvectors

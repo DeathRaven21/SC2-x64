@@ -26,6 +26,12 @@ int main(int argc,char** argv) {
     MainThreadDispatcher().RegisterCurrentThread();
     Handler handler;
     AddConsoleOutputHandler(handler);
+    auto& defaults=Console::Get();
+    auto* beam=defaults.Find("dbg_CollisionBeam");
+    if (!beam) return 3;
+    std::printf("%s %s\n",beam->Name(),beam->Help());
+    for (const char* cmd:{"dbg_CollisionBeam show","dbg_CollisionBeam","dbg_CollisionBeam show","dbg_CollisionBeam off","dbg_CollisionBeam show"})
+        defaults.Execute(cmd);
     TConVar<unsigned> extra(console,"uint","test word",word);
     vars.integer=7;
     Execute("con_TestVar /=");

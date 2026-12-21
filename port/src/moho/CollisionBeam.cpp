@@ -8,7 +8,7 @@
 
 namespace Moho {
 namespace {
-InstanceCounter beamCount{"class Moho::CollisionBeam"};
+InstanceCounter beamCount{"class Moho::CollisionBeamEntity"};
 } // namespace
 
 CollisionBeam::CollisionBeam(Sim& sim) : Entity(sim,0x800) { beamCount.Update(1); }
@@ -23,7 +23,7 @@ int CollisionBeam::InstanceCount() { return beamCount.Update(0); }
 void CollisionBeam::RegisterReflection() {
     Entity::RegisterReflection();
     UnitWeapon::RegisterReflection();
-    static BlueprintType<CollisionBeam> type("CollisionBeam",".?AVCollisionBeam@Moho@@",
+    static BlueprintType<CollisionBeam> type("CollisionBeamEntity",".?AVCollisionBeamEntity@Moho@@",
         [](auto& t){ t.template Base<Entity>(); });
 }
 gpg::RType* CollisionBeam::GetClass() const { return gpg::RTYPE_Of<CollisionBeam>(); }

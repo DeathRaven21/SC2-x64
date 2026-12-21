@@ -7,6 +7,8 @@ namespace projlaunch {
 constexpr const char* beamSetup=R"lua(
 unit={}
 weapon={}
+primary={}
+replacement={}
 result=''
 local function mark(s) result=result..s end
 beam=setmetatable({},moho.CollisionBeamEntity)
@@ -42,6 +44,18 @@ function run(i)
     end
     assert(beam:__init(args)==beam and beam:GetLauncher()==unit)
     assert(beam:IsEnabled())
+    local mode=math.mod(i,7)
+    if mode~=0 then
+        if mode==1 then assert(beam:SetBeamFx(primary)==nil)
+        elseif mode==2 then beam:SetBeamFx(primary,false)
+        elseif mode==3 then beam:SetBeamFx(primary,nil)
+        else
+            beam:SetBeamFx(primary,true)
+            if mode==4 then beam:SetBeamFx(primary,false)
+            elseif mode==5 then beam:SetBeamFx(replacement,0)
+            else beam:SetBeamFx(replacement,'') end
+        end
+    end
     local ret=beam:Disable()
     assert(ret==nil and not beam:IsEnabled())
     beam:Disable()

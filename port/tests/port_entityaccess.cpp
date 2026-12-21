@@ -36,6 +36,12 @@ struct Native : ISpec {
     void Case(U i,int type) {
         Entity* list[]={&object,&unit,&prop,beam.get()};
         auto& entity=*list[type];
+        auto* saved=entity.mConstant.mBlueprint;
+        unitBp.mBlueprintId=Name(i)?Name(i):"";
+        entity.mConstant.mBlueprint=Name(i)?&unitBp:nullptr;
+        Description(entity.Describe().c_str(),&entity,i);
+        std::printf(" %u",unsigned(entity.BoneCount()));
+        entity.mConstant.mBlueprint=saved;
         entity.mVariable.mUnknown110=Texture(i);
         unit.mNavigationAgent=i&1 ? &agent : nullptr;
         unitBp.mDisplay.mUniformScale=Scale(i);

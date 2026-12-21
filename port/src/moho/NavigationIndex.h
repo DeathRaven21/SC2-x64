@@ -27,6 +27,7 @@ public:
     unsigned Mask() const { return mMask; }
     unsigned Count(unsigned level) const { return mCounts.at(level); }
 private:
+    friend class RDebugGpNav;
     unsigned mMask=0;
     std::array<unsigned,Levels> mCounts{};
     std::vector<gpg::DListNode> mHeads;

@@ -65,6 +65,11 @@ struct Original {
         if (*shape) Raw(shape+1,*shape==0x134c560 ? 16:60);
         for (auto p:intel) if (p) { Raw(&Word(p+4),12); Raw(Word(p+0x14)); }
     }
+    void Past(int sample) {
+        U p=Call(0x75eff0,{e},{U(sample)});
+        Check(p>=P(&h) && p<P(&h.index) && (p-P(&h))%sizeof(Pose)==0);
+        Print(U((p-P(&h))/sizeof(Pose)));
+    }
     void HistoryState() { if (Word(e+0x1c8)) Raw(h); }
 };
 } // namespace entitycommit

@@ -9,6 +9,7 @@
 #include "RotationMath.h"
 #include "ScmResource.h"
 #include "AniSkel.h"
+#include "gpg/Str.h"
 #include <cstring>
 
 namespace Moho {
@@ -39,6 +40,11 @@ Entity::~Entity() {
     entityCount.Update(-1);
 }
 int Entity::InstanceCount() { return entityCount.Update(0); }
+
+std::string Entity::Describe() const {
+    auto address=static_cast<unsigned long long>(reinterpret_cast<std::uintptr_t>(this));
+    return gpg::STR_Printf("Entity %s at %08llx",GetBlueprintId(),address);
+}
 
 Prop* Entity::AsProp() { return dynamic_cast<Prop*>(this); }
 unsigned Entity::ArmyIndex() const { return mArmy ? mArmy->mConstant.mIndex : ~0u; }
@@ -103,6 +109,11 @@ void Entity::SetPending(const VTransform& p,float scale) {
     mPendingCoords=VTransform::Load(p);
     mPendingScale=scale;
     if (mDirty.Empty() && mSim) mDirty.MoveToTailOf(&mSim->mDirty);
+}
+
+void Entity::AddLight(const DynamicLight& light) {
+    if (!mSpatial) mSpatial=std::make_unique<EntitySpatialState>();
+    AppendDynamicLight(mSpatial->lights,light);
 }
 
 void Entity::SetMotion(std::unique_ptr<EntityMotion> motion) {

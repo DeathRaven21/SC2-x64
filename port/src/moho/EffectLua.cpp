@@ -115,6 +115,19 @@ int EmitterBatch(lua_State* L) {                                              //
     return 1; // Without handles the final supplied argument remains on top.
 }
 
+int LightParticle(lua_State* L) {                                            // 0x7530b0
+    auto& entity=*Entity::Require(L,1);
+    auto position=entity.WorldPose(LuaBoneIndex(entity,LuaArgument(L,2))).position;
+    auto& sim=RequireLuaSimulation(L);
+    int army=int(LuaEffectArmy(sim,LuaArgument(L,3)));
+    float size=LuaArgument(L,4).ToNumber();
+    float lifetime=LuaArgument(L,5).ToNumber();
+    const char* texture=lua_tostring(L,6);
+    const char* ramp=lua_tostring(L,7);
+    Effects(sim).CreateLightParticle(position,texture?texture:"",ramp?ramp:"",size,lifetime,army);
+    return 0;
+}
+
 int AtPosition(lua_State* L) {                                                // 0x754930
     auto& sim=RequireLuaSimulation(L);
     auto position=SCR_ReadVector3(LuaObject(L,1));
@@ -298,6 +311,8 @@ const LuaBinding globals[]={
         Invoke<EmitterBatch<false,true>>},
     {"CreateEmitterOnEntity","CreateEmitterOnEntity(entity,army,emitter_bp_name)",Invoke<AtEntity<true>>},
     {"CreateEmittersOnEntity","CreateEmittersOnEntity( entity, army, table, [returnLuaObj = false] )",Invoke<Emitters>},
+    {"CreateLightParticle","CreateLightParticle(entity, bone, army, size, lifetime, textureName, rampName)",
+        Invoke<LightParticle>},
     {"CreateAttachedEmitter","CreateAttachedEmitter( entity, bone, army, emitter_blueprint, [returnLuaObj = true] )",
         Invoke<AtBone<true>>},
     {"CreateAttachedEmitters","CreateAttachedEmitters( entity, bone, army, table, [returnLuaObj = false], [scale], [offset] )",

@@ -32,6 +32,7 @@ public:
     const std::vector<unsigned>& GroupOrder() const { return mGroupOrder; }
 private:
     friend class NavigationDebugCommands;
+    friend class RDebugGpNav;
     NavigationGroup& SlotDefaults();
     std::vector<std::unique_ptr<NavigationAgent>> mAgents;
     std::vector<std::shared_ptr<NavigationGroup>> mGroups;

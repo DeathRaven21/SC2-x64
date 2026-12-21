@@ -1,6 +1,7 @@
 #include "EntityLua.h"
 #include "AniSkel.h"
 #include "Entity.h"
+#include "CollisionBeam.h"
 #include "ScmResource.h"
 #include "ScriptObjectCast.h"
 
@@ -22,6 +23,7 @@ Entity* Entity::Require(lua_State* state,int index) {                          /
 }
 
 int Entity::BoneCount() const {                                                // 0x75e760
+    if (dynamic_cast<const CollisionBeam*>(this)) return 3;                   // 0x758430
     const auto& mesh=mVariable.mScmResource;
     return mesh && mesh->Skeleton() ? int(mesh->Skeleton()->Bones().size()) : 0;
 }

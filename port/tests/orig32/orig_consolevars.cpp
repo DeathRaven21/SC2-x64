@@ -31,6 +31,13 @@ int main(int argc,char** argv) {
     SetupCommands();
     Handler handler(1,Output);
     handler.Add();
+    Call(0x1077d30);
+    auto* beam=FindCommand("dbg_CollisionBeam");
+    if (!beam) return 3;
+    std::printf("%s %s\n",beam->name,beam->help);
+    for (const char* cmd:{"dbg_CollisionBeam show","dbg_CollisionBeam","dbg_CollisionBeam show","dbg_CollisionBeam off","dbg_CollisionBeam show"})
+        Execute(cmd);
+    Call(0x10ac500);
     stats32::Init(text,"string");
     Init(0x423a00,booleanVar,"con_TestVarBool",&flag);
     Init(0x423a50,intVar,"con_TestVar",&integer);

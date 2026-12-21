@@ -40,6 +40,11 @@ struct Original {
         Parameters(3,dir,3);
         return Record('v',0,0,name,army,flag) ? P(self->fx):0;
     }
+    struct Position { float values[3]; };
+    static void __thiscall Particle(void*,Position pos,const stats32::Text* texture,
+                                    const stats32::Text* ramp,float size,float lifetime,int army) {
+        Light(pos.values,texture->c_str(),ramp->c_str(),size,lifetime,army);
+    }
     static U __thiscall CustomBeam(void*,const U* p) {
         Parameters(0,reinterpret_cast<const float*>(p+3),3);
         Parameters(3,reinterpret_cast<const float*>(p+6),3);
@@ -71,6 +76,7 @@ struct Original {
         methods[10]=P(reinterpret_cast<void*>(Beam));
         methods[11]=P(reinterpret_cast<void*>(Beam));
         methods[12]=P(reinterpret_cast<void*>(Trail));
+        methods[13]=P(reinterpret_cast<void*>(Particle));
         sim.rules.vt[21]=P(reinterpret_cast<void*>(Lookup));
         named[2]=6;
         auto& title=*reinterpret_cast<stats32::Text*>(named+3);
@@ -88,6 +94,8 @@ struct Original {
             if (e!=P(fx)) unit32::SetupEntity(e);
             scripttask32::Attach(vm,e,e==left.Obj()?"left":e==right.Obj()?"right":"handle");
         }
+        Word(left.Obj()+0xa8)=Bits(13.375f);Word(left.Obj()+0xb0)=Bits(-.125f);
+        Word(right.Obj()+0xac)=Bits(6.25f);Word(right.Obj()+0xb0)=Bits(22.5f);
         old=fx[0];
         slots[7]=reinterpret_cast<U>(Get);
         slots[12]=reinterpret_cast<U>(Set);
@@ -113,7 +121,7 @@ inline void Setup() {
     Word(0x18f9ab8)=0;
     U stop=Word(0x152933c);
     for (U v:{0x10771f0,0x1077200,0x1077210,0x1077220,0x1077230,
-              0x1077900,0x1077910,0x1077920,0x1077930,0x1077950,0x1077960,0x1077970,
+              0x1077900,0x1077910,0x1077920,0x1077930,0x1077940,0x1077950,0x1077960,0x1077970,
               0x1077980,0x1077990,0x10779a0,0x10779b0,0x10779c0}) Call(v);
     for (U f=Word(0x152933c);f!=stop;f=Word(f+16))
         std::printf("%s [%s] [%s]\n",reinterpret_cast<const char*>(Word(f+4)),

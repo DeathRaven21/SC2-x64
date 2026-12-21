@@ -15,7 +15,7 @@ struct BeamParameters {
     Entity* entity=nullptr;
     int bone=-1,army=-1;
     gpg::Vector3 start{},end{};
-    float thickness=1,length=1;
+    float lifetime=1,thickness=1,length=1; // The custom beam constructor skips lifetime.
     std::string texture;
     float color[4]{1,1,1,0};
     float uShift=0,vShift=0,repeat=0;

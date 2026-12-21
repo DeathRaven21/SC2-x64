@@ -7,6 +7,7 @@
 #include <memory>
 #include "SimConsoleState.h"
 #include "Task.h"
+#include "ScopedWeakPtr.h"
 #include <vector>
 #include <utility>
 #include <deque>
@@ -20,6 +21,7 @@ struct lua_State;
 namespace Moho {
 namespace draw { struct Camera; struct DebugDraw; }
 class RDebugOverlay;
+class Unit;
 class Entity;
 class CAniPose;
 class EntityDB;
@@ -109,6 +111,7 @@ public:
     std::vector<std::pair<EntId,std::shared_ptr<CAniPose>>> mEntityPoses;       // +0xa38
     const draw::Camera* mDebugCamera=nullptr;                                 // +0xb20, borrowed
     std::vector<std::shared_ptr<RDebugOverlay>> mDebugOverlays;               // owns the overlays on the +0x9f0 listener ring
+    ScopedWeakPtr<Unit> mDebugUnit;                                           // +0xb58
     const draw::Camera* DebugCamera() const { return mDebugCamera; }          // 0x730800
     void QueueEntityPose(EntId,const std::shared_ptr<CAniPose>&);             // 0x76bd10
     draw::DebugDraw& PendingDraw();                                           // 0x879430

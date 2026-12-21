@@ -30,7 +30,8 @@ __attribute__((naked)) static void __stdcall CaptureAlignedThrow(U,U) {
 
 inline void CheckLengthError(U f) {
     switch (f) {
-    case 0x6207f0: case 0x620a40: case 0x6210e0: case 0x621440: case 0x6217c0: case 0x621aa0: break;
+    case 0x6207f0: case 0x620a40: case 0x6210e0: case 0x621440: case 0x6217c0: case 0x621aa0:
+    case 0x75af50: break;
     default: std::abort();
     }
     captured=false;

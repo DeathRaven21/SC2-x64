@@ -47,6 +47,7 @@ static constexpr const char* names[]={
     "gpnav_ShowPathWork",
     "gpnav_ShowGroups",
     "dbg",
+    "AddBeam",
     "efx_NewEmitter",
     "efx_AttachEmitter",
     "AddLightParticle",

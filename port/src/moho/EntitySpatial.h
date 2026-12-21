@@ -4,6 +4,7 @@
 #include "DynamicLight.h"
 #include "LuaObject.h"
 #include "ResourceId.h"
+#include <cstdint>
 #include <memory>
 #include <vector>
 
@@ -25,6 +26,12 @@ struct EntityPoseHistory {
         for (unsigned i=0;i<25;++i) poses[i]=VTransform::Load(other.poses[i]);
     }
     EntityPoseHistory& operator=(const EntityPoseHistory&)=default;
+    const VTransform& Past(int sample) const {                                 // 0x75eff0
+        // The x86 subtraction wraps before the signed remainder.
+        auto difference=std::int32_t(index-unsigned(sample));
+        int slot=difference%25;
+        return poses[slot<0?slot+25:slot];
+    }
     VTransform poses[25]{};
     unsigned index=0;
 };

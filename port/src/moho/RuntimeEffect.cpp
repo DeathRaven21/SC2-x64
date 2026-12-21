@@ -50,9 +50,7 @@ void ResetHistory(Entity& e) {                                                 /
     e.mSpatial->history=std::make_unique<EntityPoseHistory>();
 }
 const VTransform& Past(const Entity& e,int sample) {                          // 0x75eff0
-    const auto& h=*e.mSpatial->history;
-    int index=(int(h.index)-sample)%25;
-    return h.poses[index<0 ? index+25:index];
+    return e.mSpatial->history->Past(sample);
 }
 } // namespace
 
@@ -179,8 +177,8 @@ bool CEffectImpl::Sample(gpg::Matrix4& matrix,float t,int history) const {
     bool valid=true;
     VTransform a,b;
     if (history>0 && e->mSpatial && e->mSpatial->history) {
-        a=Past(*e,history-1);
-        b=Past(*e,history);
+        a=Past(*e,history);
+        b=Past(*e,history-1);
     } else {
         t*=e->mPendingScale;
         if (t>1) { valid=false; t=1; }
@@ -327,7 +325,7 @@ bool CEfxBeam::UpdateEndpoints() {                                            //
     if (!e || e->mUnknown1A1) { Destroy(); return false; }
     mBeam.start[0]=VTransform::Load(e->mVariable.mTransform28);
     mBeam.start[1]=VTransform::Load(e->mPendingCoords);
-    mBeam.rate=e->mPendingScale;
+    mBeam.rate=gpg::LoadX87(e->mPendingScale);
     auto* end=mTarget.mParent.Get();
     mBeam.separateEnd=end!=nullptr;
     if (end) {
@@ -347,7 +345,7 @@ bool CEfxBeam::UpdateEndpoints() {                                            //
         for (unsigned i=0;i<2;++i)
             mBeam.end[i].position=draw::TransformPoint(mBeam.start[i],mBeam.offset[1]);
     }
-    if (mRefresh && !e->AsUnit() && !e->AsProjectile()) mRefresh=false;
+    if (mRefresh && !e->AsCollisionBeam() && !e->AsProjectile() && !e->AsUnit()) mRefresh=false;
     return true;
 }
 

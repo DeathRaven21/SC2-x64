@@ -44,6 +44,9 @@ auto& GetDefaults() {
         draw::IndicatorConsole indicators{registry};
         CameraList cameras;
         CameraTrackingConsole tracking{registry,simCommands.context,cameras};
+        bool debugBeam=false;
+        TConVar<bool> collisionBeam{registry,"dbg_CollisionBeam",
+            "Draw collision beam debug stuff.",debugBeam};                        // 0x1077d30
         TConVar<bool> debugAltClick{registry,"ui_DebugAltClick",
             "Enable ALT+Click debug command to switch armies",WorldSelection::DebugAltClick}; // 0x1091a70
         TConVar<unsigned> dragColor{registry,"ui_DragSelectColor",

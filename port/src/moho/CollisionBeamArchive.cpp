@@ -24,7 +24,7 @@ void Construct(ReadArchive* a,int,RRef*,SerConstructResult* result) {
     if (!sim) throw std::runtime_error("CollisionBeam archive requires a simulation");
     result->SetUnowned(REF_MakeDynamic(new CollisionBeam(*sim)),0);
 }
-template<class Archive> void Fields(Archive* a,void* p,int,RRef*) {            // 0x75c0b0, 0x75c240
+template<class Archive> void Fields(Archive* a,void* p,int,RRef*) {            // 0x75c0c0, 0x75c240
     using namespace ani_fields;
     auto& b=*static_cast<CollisionBeam*>(p);
     Field<Entity>(*a,b);

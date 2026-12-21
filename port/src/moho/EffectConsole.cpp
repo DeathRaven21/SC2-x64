@@ -1,5 +1,5 @@
 #include "EffectConsole.h"
-#include "AbilityEffects.h"
+#include "EffectManager.h"
 #include "CommandUnits.h"
 #include "Entity.h"
 #include "GameRules.h"
@@ -10,6 +10,32 @@
 
 namespace Moho {
 namespace {
+void AddBeam(Sim& sim,const ConsoleArgs& args,SimCommandArgs context) {        // 0x738b90
+    if (!context.position) return;
+    static bool first=true;
+    static gpg::Vector3 start{};
+    if (first) {
+        start=*context.position;
+        first=false;
+        return;
+    }
+
+    // The scratch beam holds a white texture until the call returns. The
+    // parameter block sent to the manager starts with an empty texture.
+    ParticleTexturePtr white(new CParticleTexture("/textures/particles/beam_white_01.dds"));
+    BeamParameters beam;
+    beam.start=start;
+    beam.end=*context.position;
+    beam.lifetime=10;
+    for (std::size_t i=1;i+1<args.size();++i) {
+        if (args[i]=="width") beam.thickness=float(std::atof(args[i+1].c_str()));
+        else if (args[i]=="texture") beam.texture=args[i+1];
+        else if (args[i]=="lifetime") beam.lifetime=float(std::atof(args[i+1].c_str()));
+    }
+    sim.mEffects->CreateCustomBeam(beam);
+    first=true;
+}
+
 void NewEmitter(Sim& sim,const ConsoleArgs& args,SimCommandArgs context) {      // 0x740370
     if (args.size()<2 || !context.position || !HasCoordinates(*context.position)) return;
     sim.mEffects->CreateAtPosition(*context.position,args[1].c_str(),-1,true);
@@ -42,6 +68,7 @@ void AddLightParticle(Sim& sim,const ConsoleArgs& args,SimCommandArgs context) {
 } // namespace
 
 void EFFECT_RegisterCommands() {
+    static CSimConFunc beam("AddBeam",false,AddBeam);                        // 0x1077270
     static CSimConFunc create("efx_NewEmitter",false,NewEmitter);              // 0x1077520
     static CSimConFunc attach("efx_AttachEmitter",false,AttachEmitter);        // 0x1077590
     static CSimConFunc light("AddLightParticle",false,AddLightParticle);       // 0x10777e0

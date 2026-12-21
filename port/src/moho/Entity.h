@@ -42,6 +42,7 @@ public:
     Entity(Sim&,const LuaObject& table,EntId);                                // 0x75da30
     Entity(Sim&,REntityBlueprint&,EntId,unsigned flags);                     // 0x75d750
     ~Entity() override;                                                       // 0x75e140
+    std::string Describe() const override;                                      // 0x75e830
     static int InstanceCount();                                              // 0x763d10
     void ResetCollision();                                                    // 0x761b90
     gpg::RType* GetClass() const override;                                     // 0x75c610
@@ -84,6 +85,7 @@ public:
     void SetHealth(float);                                                    // 0x75fe00
     void AdjustHealth(Entity* source,float amount);                            // 0x75fd40
     void SetPose(const VTransform&);                                           // 0x75ecb0
+    void AddLight(const DynamicLight&);                                        // 0x760020
     void SetMotion(std::unique_ptr<EntityMotion>);                             // 0x7605c0
     int Execute() override;                                                   // 0x760290
     virtual int Update();                                                     // 0x760590
