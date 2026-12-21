@@ -4,6 +4,7 @@
 namespace primitives {
 using namespace Moho::draw;
 void Test(const Box2f& box,const Circle2f& circle,Point2 v0,Point2 v1,float time,unsigned index) {
+    Print(v0.Dot(v1));
     const auto& point=circle.center;
     DistVector2Box2 q(point,box);
     Check(&q.GetVector()==&point && &q.GetBox()==&box);

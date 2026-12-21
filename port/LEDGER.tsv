@@ -20249,6 +20249,11 @@
 6dc9f0	ported	CUnitEscortTask load weak task links and navigation state	test guardser
 6dcbd0	ported	CUnitEscortTask save weak task links and navigation state	test guardser
 6dcdf0	ported	SameArea compare navigation goal bounds	test cmdescort
+6dedf0	runtime	CUnitWaitForFerryTask deleting destructor	test waitferry
+6dee10	ported	CUnitWaitForFerryTask parent, weak pickup target and saved goal	test waitferry
+6dee70	ported	CUnitWaitForFerryTask clear movement and focus targets on destruction	test waitferry
+6def80	ported	CUnitWaitForFerryTask::Execute approach, wait for assignment and stay aboard	test waitferry
+6df1a0	ported	CommandTaskFactory::WaitForFerry	test waitferry
 6df6f0	ported	STIMap::SurfaceHeight at patrol or ferry start	test worldorders
 6e0045	unused	INT3 padding after 6e0040, data references are UTF16 En including English at 12e6b7c	test pod
 6e0049	unused	INT3 padding after 6e0040, data references are UTF16 In including InitDia at 12e74e4	test pod
@@ -20627,8 +20632,49 @@
 6f44f0	ported	CUnitRefuel::CUnitRefuel	test simrefuel
 6f4600	ported	CUnitRefuel::~CUnitRefuel	test simrefuel
 6f47f0	inline	CUnitRefuel deleting destructor	test simrefuel
+6f4810	ported	CUnitRefuel type registration	test refuelser
+6f4870	inline	CUnitRefuel descriptor and lifetime table	test refuelser
+6f48b0	ported	CUnitRefuel runtime type name	test refuelser
+6f48c0	runtime	CUnitRefuel type deletion	test refuelser
+6f4970	inline	CUnitRefuel archive read adapter	test refuelser
+6f4980	inline	CUnitRefuel archive write adapter	test refuelser
 6f4a30	ported	CUnitRefuel::Execute (including Approach and Depart)	test simrefuel
 6f56f0	ported	CreateRefuel	test simrefuel
+6f57d0	inline	CUnitRefuel serializer installation	test refuelser
+6f5840	inline	CUnitRefuel heap construction	test refuelser
+6f58d0	inline	CUnitRefuel heap deletion	test refuelser
+6f58f0	inline	CUnitRefuel placement construction	test refuelser
+6f5960	inline	CUnitRefuel placement destruction	test refuelser
+6f5970	inline	CUnitRefuel command task base registration	test refuelser
+6f59f0	inline	CUnitRefuel object reference adapter	test refuelser
+6f5a40	inline	CUnitRefuel dynamic object reference	test refuelser
+6f5bf0	ported	CUnitRefuel archive load	test refuelser
+6f5c90	ported	CUnitRefuel archive save	test refuelser
+6f5d40	inline	CUnitSacrificeCaptureTask archive shell	test cmdsacrifice
+6f5d90	ported	CUnitSacrificeCaptureTask constructor	test cmdsacrifice
+6f5f40	runtime	CUnitSacrificeCaptureTask deleting destructor	test cmdsacrifice
+6f5f60	ported	CUnitSacrificeCaptureTask type registration	test sacrificeser
+6f5fc0	inline	CUnitSacrificeCaptureTask descriptor and lifetime table	test sacrificeser
+6f6000	ported	CUnitSacrificeCaptureTask runtime type name	test sacrificeser
+6f6010	runtime	CUnitSacrificeCaptureTask type deletion	test sacrificeser
+6f60c0	inline	CUnitSacrificeCaptureTask archive read adapter	test sacrificeser
+6f60d0	inline	CUnitSacrificeCaptureTask archive write adapter	test sacrificeser
+6f6170	ported	CommandTaskFactory::Sacrifice	test cmdsacrifice
+6f61f0	ported	CUnitSacrificeCaptureTask::Execute	test cmdsacrifice
+6f6840	ported	CUnitSacrificeCaptureTask::SetActive	test cmdsacrifice
+6f6a60	ported	CUnitSacrificeCaptureTask::OnEvent	test cmdsacrifice
+6f6b50	ported	CUnitSacrificeCaptureTask destructor	test cmdsacrifice
+6f6d70	inline	CUnitSacrificeCaptureTask serializer installation	test sacrificeser
+6f6de0	inline	CUnitSacrificeCaptureTask heap construction	test sacrificeser
+6f6e60	inline	CUnitSacrificeCaptureTask heap deletion	test sacrificeser
+6f6e80	inline	CUnitSacrificeCaptureTask placement construction	test sacrificeser
+6f6ee0	inline	CUnitSacrificeCaptureTask placement destruction	test sacrificeser
+6f6ef0	inline	CUnitSacrificeCaptureTask command task base registration	test sacrificeser
+6f6f50	inline	CUnitSacrificeCaptureTask command listener base registration	test sacrificeser
+6f6fd0	inline	CUnitSacrificeCaptureTask object reference adapter	test sacrificeser
+6f7020	inline	CUnitSacrificeCaptureTask dynamic object reference	test sacrificeser
+6f71d0	ported	CUnitSacrificeCaptureTask archive load	test sacrificeser
+6f72a0	ported	CUnitSacrificeCaptureTask archive save	test sacrificeser
 6f73a0	inline	CUnitScriptTask type lookup	test cmdscript
 6f73c0	inline	CUnitScriptTask::GetClass	test cmdscript
 6f73e0	inline	CUnitScriptTask::GetDerivedObjectRef	test cmdscript
@@ -20667,6 +20713,7 @@
 6f8770	ported	LUnitMoveNear moves within range of target	test cmdscript
 6f8930	inline	CUnitScriptTask type lookup	test cmdscriptser
 6f8950	inline	CUnitScriptTask construction and deletion hooks	test cmdscriptser
+6f8970	inline	ScriptTaskMethods metatable creation through LuaRefMetatable	test scriptrefs
 6f89a0	inline	CUnitScriptTask base serializer registration	test cmdscriptser
 6f89d0	inline	CUnitScriptTask serializer initialization	test cmdscriptser
 6f8a00	inline	CUnitScriptTask weak guard setup	test cmdscriptser
@@ -20686,11 +20733,13 @@
 6f8e80	inline	RequireScriptObject for CUnitScriptTask	test cmdscript
 6f8f80	inline	CUnitScriptTask dynamic reference wrapper	test cmdscriptser
 6f8fb0	inline	ScriptTaskMethods metatable factory	test cmdscript
+6f8fd0	inline	Script task LuaObject root release	test scriptrefs
 6f9060	ported	Invoke task tick and convert returned delay to int	test cmdscript
 6f9170	inline	CUnitScriptTask static upcast	test cmdscriptser
 6f91b0	inline	CUnitScriptTask dynamic reference	test cmdscriptser
 6f9360	ported	CUnitScriptTask archive load	test cmdscriptser
 6f9440	ported	CUnitScriptTask archive save	test cmdscriptser
+6f9540	runtime	CUnitScriptTask destructor through CScriptObject base	test scriptrefs
 6f95a0	inline	Unit teleport range at UnitAttributes slot 28	test cmdteleport
 6f95b0	inline	CUnitMotion +90 enable write on teleport cleanup	test cmdteleport
 6f95c0	inline	CUnitTeleportTask blank archive construction of target and source	test teleportser
@@ -20732,13 +20781,26 @@
 6fa7e0	inline	CUnitTeleportTask dynamic object reference	test teleportser
 6fa990	ported	CUnitTeleportTask archive load	test teleportser
 6faad0	ported	CUnitTeleportTask archive save	test teleportser
+6fac30	unused	Unreferenced CRT adapter, only literal at 8033cf is the call displacement at 8033ce to efe003	test pickuprefs
 6fac60	inline	CUnitLoadUnits::Candidate constructor	test cmdload
+6fac90	ported	SPickUpInfo type registration	test cargoser
+6facf0	inline	SPickUpInfo type initialization	test cargoser
+6fad00	ported	SPickUpInfo runtime type name	test cargoser
+6fad10	runtime	SPickUpInfo type deletion	test cargoser
+6fadc0	inline	SPickUpInfo archive read adapter	test cargoser
+6fadd0	inline	SPickUpInfo archive write adapter	test cargoser
 6fae80	ported	CUnitLoadUnits::Candidate ordering by mass then distance squared	test cmdload
 6fb050	runtime	Candidate weak reference release	test cmdload
 6fb070	ported	CUnitLoadUnits blank constructor	test cmdload
 6fb110	ported	CUnitLoadUnits constructor	test cmdload
 6fb250	ported	CUnitLoadUnits destructor and cancellation	test cmdload
 6fb420	runtime	CUnitLoadUnits scalar deleting destructor	test cmdload
+6fb440	ported	CUnitLoadUnits type registration	test cargoser
+6fb4a0	inline	CUnitLoadUnits descriptor and lifetime table	test cargoser
+6fb4e0	ported	CUnitLoadUnits runtime type name	test cargoser
+6fb4f0	runtime	CUnitLoadUnits type deletion	test cargoser
+6fb5a0	inline	CUnitLoadUnits archive read adapter	test cargoser
+6fb5b0	inline	CUnitLoadUnits archive write adapter	test cargoser
 6fb660	ported	CommandTaskFactory::LoadUnits	test cmdload
 6fb6d0	ported	CUnitLoadUnits::Plan	test cmdload
 6fbfe0	runtime	Candidate copy constructor and weak link insertion	test cmdload
@@ -20748,17 +20810,81 @@
 6fc5b0	ported	CUnitUnloadUnits::SelectPassengers	test simcargo
 6fc6c0	ported	CUnitUnloadUnits destructor	test simcargo
 6fc7e0	runtime	CUnitUnloadUnits deleting destructor	test simcargo
+6fc800	ported	CUnitUnloadUnits type registration	test cargoser
+6fc860	inline	CUnitUnloadUnits descriptor and lifetime table	test cargoser
+6fc8a0	ported	CUnitUnloadUnits runtime type name	test cargoser
+6fc8b0	runtime	CUnitUnloadUnits type deletion	test cargoser
+6fc960	inline	CUnitUnloadUnits archive read and write adapters	test cargoser
 6fca20	ported	CommandTaskFactory::UnloadUnits	test simcargo
 6fca90	ported	CUnitUnloadUnits::Execute	test simcargo
 6fce70	ported	Moho::DetachFromTransportCommand	test cmdroutes
+6fcef0	inline	SPickUpInfo serializer installation	test cargoser
+6fcf20	inline	vector<SPickUpInfo> name	test cargoser
+6fcfc0	inline	vector<SPickUpInfo> type initialization	test cargoser
+6fcfe0	inline	vector<SPickUpInfo> lexical size	test cargoser
+6fd070	inline	vector<SPickUpInfo> indexed interface	test cargoser
+6fd080	inline	vector<SPickUpInfo> count	test cargoser
+6fd0a0	inline	vector<SPickUpInfo> resize	test cargoser
+6fd0d0	inline	vector<SPickUpInfo> subscript	test cargoser
+6fd120	runtime	SPickUpInfo vector destruction and weak unlink	test pickuprefs
 6fd180	runtime	Candidate vector push_back	test cmdload
+6fd2f0	inline	CUnitLoadUnits serializer installation	test cargoser
+6fd370	inline	CUnitUnloadUnits serializer installation	test cargoser
+6fd3b0	ported	vector<SPickUpInfo> archive load	test cargoser
+6fd590	ported	vector<SPickUpInfo> archive save	test cargoser
 6fd6e0	runtime	Candidate vector growth	test cmdload
 6fd750	runtime	Candidate vector erase	test cmdload
+6fd7a0	runtime	SPickUpInfo vector initial storage allocation	test pickuprefs
+6fd800	runtime	SPickUpInfo vector storage release	test pickuprefs
+6fd840	runtime	SPickUpInfo fill construction adapter	test pickuprefs
+6fd980	ported	SPickUpInfo vector reservation and original count bound	test pickuprefs
+6fda7a	runtime	SPickUpInfo reserve exception deallocation	test pickuprefs
+6fda90	ported	SPickUpInfo vector resize by insertion or tail erase	test pickuprefs
+6fdb60	ported	InsertWeakRecords for SPickUpInfo including aliased input and in-place growth	test pickuprefs
+6fdd11	runtime	SPickUpInfo reallocation rollback of prefix and inserted run	test pickuprefs
+6fdde2	runtime	SPickUpInfo in-place insertion rollback of displaced tail	test pickuprefs
+6fde70	runtime	SPickUpInfo vector length error	test pickuprefs
+6fdf90	inline	CUnitLoadUnits heap construction	test cargoser
+6fe010	inline	CUnitLoadUnits heap deletion	test cargoser
+6fe030	inline	CUnitLoadUnits placement construction	test cargoser
+6fe090	inline	CUnitLoadUnits placement destruction	test cargoser
+6fe0a0	inline	CUnitUnloadUnits heap construction	test cargoser
+6fe120	inline	CUnitUnloadUnits heap deletion	test cargoser
+6fe140	inline	CUnitUnloadUnits placement construction	test cargoser
+6fe1a0	inline	CUnitUnloadUnits placement destruction	test cargoser
+6fe1e0	ported	SPickUpInfo archive load	test cargoser
+6fe240	ported	SPickUpInfo archive save	test cargoser
+6fe2a0	inline	CUnitLoadUnits command task base registration	test cargoser
+6fe360	inline	CUnitUnloadUnits command task base registration	test cargoser
+6fe3e0	inline	SPickUpInfo reflected reference adapter	test pickuprefs
+6fe410	runtime	SPickUpInfo vector copy assignment of initialized range	test pickuprefs
+6fe480	runtime	SPickUpInfo vector swap	test pickuprefs
+6fe570	runtime	SPickUpInfo insertion construction of displaced range	test pickuprefs
+6fe5a0	runtime	SPickUpInfo overlapping move backward adapter	test pickuprefs
+6fe5d0	runtime	SPickUpInfo allocator with element size check	test pickuprefs
+6fe620	inline	CUnitLoadUnits object reference adapter	test cargoser
+6fe650	inline	CUnitUnloadUnits object reference adapter	test cargoser
+6fe6c0	ported	vector<SPickUpInfo> registration	test cargoser
+6fe730	runtime	SPickUpInfo vector swap during archive restore	test pickuprefs
+6fe810	runtime	vector<SPickUpInfo> type deletion	test cargoser
+6fe870	runtime	SPickUpInfo vector copy construction	test pickuprefs
+6fe904	runtime	SPickUpInfo vector copy rollback	test pickuprefs
 6fead0	ported	GameSort over carrier pickup candidates	test cmdload
+6fec50	inline	SPickUpInfo element reference	test cargoser
 6fee10	runtime	Candidate vector assign forward	test cmdload
 6fee60	runtime	Candidate range destruction	test cmdload
+6fee90	runtime	SPickUpInfo repeated record construction with weak link insertion	test pickuprefs
+6fef20	runtime	SPickUpInfo repeated assignment with same-target preservation	test pickuprefs
+6fefb0	inline	CUnitLoadUnits dynamic object reference	test cargoser
+6ff160	inline	CUnitUnloadUnits dynamic object reference	test cargoser
+6ff360	runtime	SPickUpInfo vector assignment of uninitialized range	test pickuprefs
 6ff380	runtime	Candidate vector assign backwards	test cmdload
+6ff420	ported	CUnitLoadUnits archive load	test cargoser
+6ff550	ported	CUnitLoadUnits archive save	test cargoser
 6ff690	ported	GameSort partition of pickup candidates	test cmdload
+6ffb20	ported	CUnitUnloadUnits archive load	test cargoser
+6ffc50	ported	CUnitUnloadUnits archive save	test cargoser
+6ffde0	runtime	SPickUpInfo backward copy with weak link preservation	test pickuprefs
 700010	inline	GameSorter::Median for CUnitLoadUnits pickup candidates	test pickupsort
 700069	inline	Interior of pickup candidate median-of-nine at 700010	test pickupsort
 700100	inline	GameSorter::HeapSort pickup candidate heap construction	test pickupsort
@@ -21591,19 +21717,36 @@
 71bdf0	inline	Moho::RAnimEventsBlueprint dynamic reference	test animatorarchive
 71be00	inline	Moho::RAnimEventsBlueprint animation descriptor lookup	test animatorarchive
 71be30	runtime	CAnimationManipulator secondary script object base deleting destructor adjustment	test animplayer
+71be40	inline	ByteString deep copy via Assign	test animkeys
+71be60	inline	ByteString buffer accessor	test animkeys
+71be70	inline	ByteString borrowed view copy	test animkeys
+71be80	inline	ByteString equality adapter	test animkeys
+71be90	inline	ByteString assignment from null-terminated input	test animkeys
+71bea0	inline	ByteString construction with explicit count	test animkeys
 71bed0	runtime	Animation mesh shared reference copy	test animplayer
+71bef0	runtime	CAnimNode nondeleting teardown	test animfsm
+71bf00	runtime	CAnimNode scalar deleting destructor	test animfsm
 71bf20	ported	EAnimNodeTypes register	test animtree
 71bf80	ported	EAnimNodeTypes Init	test animtree
 71bfa0	inline	EAnimNodeTypes GetName	test animtree
 71bfb0	inline	EAnimNodeTypes deleting destructor	test animtree
 71bfd0	inline	EAnimNodeTypes destroy	test animtree
 71bfe0	ported	EAnimNodeTypes tokens	test animtree
+71c130	inline	CAnimNode stores borrowed owner and node kind, carried by CAnimTree::State	test animfsm
 71c150	ported	Animation node enter dispatch	test animfsm
 71c1f0	ported	Animation node exit dispatch	test animfsm
 71c310	inline	EAnimPackType reflected descriptor	test unitanim
 71c370	inline	EAnimPackType reflection initialization	test unitanim
+71c390	inline	EAnimPackType descriptor name	test unitanim
+71c3a0	runtime	EAnimPackType deleting type destructor	test unitanim
+71c3c0	runtime	EAnimPackType nondeleting type destructor	test unitanim
 71c3d0	inline	EAnimPackType layer names and values	test unitanim
+71c4c0	inline	UnitAnimationMap two-layer slot initialization	test animkeys
+71c4f0	inline	UnitAnimationSlot pack assignment	test animkeys
+71c510	inline	UnitAnimationSlot raw assignment	test animkeys
+71c550	inline	UnitAnimationSlot occupancy	test animkeys
 71c560	ported	UnitAnimationMap select highest occupied layer	test animmap
+71c5a0	inline	UnitAnimationSlot empty constructor	test animkeys
 71c610	ported	UnitAnimationMap::UnitAnimationMap	test animmap
 71c640	runtime	UnitAnimationMap tree destructor	test animmap
 71c670	ported	UnitAnimationMap::Declare	test animmap
@@ -21614,9 +21757,28 @@
 71c8f0	ported	UnitAnimationMap::Find	test animmap
 71c910	ported	UnitAnimationMap::Find const	test animmap
 71c960	runtime	Unit animation map subscript	test animmap
+71caa0	runtime	Unit animation map tree-only destructor	test animkeys
 71cb00	runtime	Unit animation map find	test animmap
 71cb50	runtime	Unit animation map find const	test animmap
+71cbe0	runtime	Unit animation map key release	test animkeys
+71cc70	runtime	Unit animation map hinted insertion with byte-string key	test animkeys
+71cf60	runtime	Unit animation map ordinary insertion and duplicate detection	test animkeys
+71d080	runtime	Unit animation map range erase and clear	test animkeys
+71d170	runtime	Unit animation map node insertion and rebalancing	test animkeys
 71d320	runtime	Unit animation map lower_bound	test animmap
+71d410	runtime	Unit animation map forward iterator	test animkeys
+71d490	runtime	Unit animation map single-node erase and rebalancing	test animkeys
+71d790	runtime	Unit animation map left rotation	test animkeys
+71d7e0	runtime	Unit animation map leftmost node	test animkeys
+71d810	runtime	Unit animation map right rotation	test animkeys
+71d860	runtime	Unit animation map sentinel allocation	test animkeys
+71d8a0	runtime	Unit animation map node allocation and value construction	test animkeys
+71d90d	runtime	Unit animation map failed node construction release and rethrow	test animkeys
+71d960	runtime	Unit animation map backward iterator	test animkeys
+71d9d0	runtime	Unit animation map subtree cleanup	test animkeys
+71da20	runtime	Unit animation map rightmost node	test animkeys
+71da90	runtime	Unit animation map key and two-layer value copy	test animkeys
+71db80	runtime	Unit animation map node allocator	test animkeys
 71dca0	ported	Moho::CAnimTree::CAnimTree	test animfsm
 71dd30	runtime	CAnimTree deleting destructor	test animplayer
 71dd50	runtime	CAnimTree override map unwind	test animfsm
@@ -21734,6 +21896,39 @@
 7228f0	ported	CRotateManipulator load	test rotlua
 7229f0	ported	CRotateManipulator save	test rotlua
 722b20	inline	CRotateManipulator CScriptObject destructor thunk	test rotlua
+722b60	inline	CSlaveManipulator GetClass	test slavelua
+722b80	inline	CSlaveManipulator derived object reference	test slavelua
+722bb0	ported	CSlaveManipulator reflection registration	test slavelua
+722c10	inline	CSlaveManipulator type initialization	test slavelua
+722c50	inline	CSlaveManipulator type name	test slavelua
+722c60	runtime	CSlaveManipulator descriptor cleanup	test slavelua
+722d10	inline	CSlaveManipulator load adapter	test slavelua
+722d20	inline	CSlaveManipulator save adapter	test slavelua
+722dd0	ported	CSlaveManipulator default constructor	test slavelua
+722e30	inline	CSlaveManipulator deleting destructor	test slavelua
+722e60	ported	CSlaveManipulator bound constructor	test slavelua
+722f80	ported	CSlaveManipulator::Update previous frame source rotation and destination bone	test slavelua
+7230d0	inline	CreateSlaver stack adapter	test slavelua
+7230e0	inline	CreateSlaver registration	test slavelua
+723140	ported	CreateSlaver Lua callback	test slavelua
+723290	inline	CSlaveManipulator.SetMaxRate stack adapter	test slavelua
+7232a0	inline	CSlaveManipulator.SetMaxRate registration	test slavelua
+723300	ported	CSlaveManipulator.SetMaxRate Lua callback	test slavelua
+723440	inline	CSlaveManipulator Lua factory	test slavelua
+7234e0	inline	CSlaveManipulator archive callback installation	test slavelua
+723530	inline	CSlaveManipulator allocation	test slavelua
+7235b0	inline	CSlaveManipulator release	test slavelua
+7235d0	inline	CSlaveManipulator placement construction	test slavelua
+723630	inline	CSlaveManipulator placement destruction	test slavelua
+723640	inline	CSlaveManipulator IAniManipulator base	test slavelua
+7236c0	inline	CSlaveManipulator script prototype lookup	test slavelua
+7236e0	ported	RequireScriptObject<CSlaveManipulator>	test slavelua
+7237e0	inline	CSlaveManipulator placement reference	test slavelua
+723890	inline	CSlaveManipulator dynamic reference	test slavelua
+723a40	ported	CSlaveManipulator load	test slavelua
+723ae0	ported	CSlaveManipulator save	test slavelua
+723ba0	inline	CSlaveManipulator CScriptObject destructor thunk	test slavelua
+723bc0	ported	CSlaveManipulator::RelativeAxes dot products in original scalar order	test slavelua
 723e10	inline	CSlideManipulator::GetClass	test slidelua
 723e30	inline	CSlideManipulator::GetDerivedObjectRef	test slidelua
 723e50	inline	CSlideManipulator registration	test slidelua
@@ -21785,6 +21980,34 @@
 725bb0	ported	CSlideManipulator save	test slidelua
 725ce0	inline	CSlideManipulator CScriptObject destructor thunk	test slidelua
 725d00	ported	Limit vector magnitude for banking and wobble	test motionsurface
+725dc0	inline	CStorageManipulator GetClass	test storagelua
+725de0	inline	CStorageManipulator derived object reference	test storagelua
+725e00	ported	CStorageManipulator reflection registration	test storagelua
+725e60	inline	CStorageManipulator type initialization	test storagelua
+725ea0	inline	CStorageManipulator type name	test storagelua
+725eb0	runtime	CStorageManipulator descriptor cleanup	test storagelua
+725f60	inline	CStorageManipulator load adapter	test storagelua
+725f70	inline	CStorageManipulator save adapter	test storagelua
+726010	ported	CStorageManipulator default constructor	test storagelua
+726080	inline	CStorageManipulator deleting destructor	test storagelua
+7260b0	ported	CStorageManipulator bound constructor and initial translation	test storagelua
+726270	ported	CStorageManipulator::Update economy-driven translation	test storagelua
+726400	inline	CreateStorageManip stack adapter	test storagelua
+726410	inline	CreateStorageManip registration	test storagelua
+726470	ported	CreateStorageManip Lua callback	test storagelua
+726750	inline	CStorageManipulator Lua factory	test storagelua
+7267f0	inline	CStorageManipulator archive callback installation	test storagelua
+726840	inline	CStorageManipulator allocation	test storagelua
+7268c0	inline	CStorageManipulator release	test storagelua
+7268e0	inline	CStorageManipulator placement construction	test storagelua
+726940	inline	CStorageManipulator placement destruction	test storagelua
+726950	inline	CStorageManipulator IAniManipulator base	test storagelua
+7269d0	inline	CStorageManipulator script prototype lookup	test storagelua
+7269f0	inline	CStorageManipulator placement reference	test storagelua
+726a60	inline	CStorageManipulator dynamic reference	test storagelua
+726c10	ported	CStorageManipulator load	test storagelua
+726d50	ported	CStorageManipulator save	test storagelua
+726fb0	inline	CStorageManipulator CScriptObject destructor thunk	test storagelua
 727000	dup	CThrustManipulator cached class descriptor	test thrustlua
 727020	inline	CThrustManipulator GetClass	test thrustlua
 727040	inline	CThrustManipulator derived object reference	test thrustlua
@@ -21827,19 +22050,111 @@
 7287d0	ported	CThrustManipulator archive save	test thrustlua
 7289b0	inline	CThrustManipulator destruction adjustment	test thrustlua
 7289c0	dup	CThrustManipulator float arctangent helper	test thrustlua
+728a30	inline	CTurnManipulator GetClass	test turnlua
+728a50	inline	CTurnManipulator derived object reference	test turnlua
+728a70	ported	CTurnManipulator reflection registration	test turnlua
+728ad0	inline	CTurnManipulator type initialization	test turnlua
+728b10	inline	CTurnManipulator type name	test turnlua
+728b20	runtime	CTurnManipulator descriptor cleanup	test turnlua
+728bd0	inline	CTurnManipulator load adapter	test turnlua
+728be0	inline	CTurnManipulator save adapter	test turnlua
+728c90	ported	CTurnManipulator default constructor	test turnlua
+728d30	inline	CTurnManipulator deleting destructor	test turnlua
+728d80	ported	CTurnManipulator bound constructor	test turnlua
+729000	ported	CTurnManipulator::Update destination and navigation selection	test turnlua
+7290f0	ported	CTurnManipulator::TurnTo limited local heading and bone rotation	test turnlua
+729510	inline	CreateTurnController stack adapter	test turnlua
+729520	inline	CreateTurnController registration	test turnlua
+729580	ported	CreateTurnController Lua callback	test turnlua
+7296c0	inline	SetTurningSpeed stack adapter	test turnlua
+7296d0	inline	SetTurningSpeed registration	test turnlua
+729730	ported	CTurnManipulator::SetTurningSpeed Lua callback	test turnlua
+729830	inline	SetTurningParams stack adapter	test turnlua
+729840	inline	SetTurningParams registration	test turnlua
+7298a0	ported	CTurnManipulator::SetTurningParams Lua callback	test turnlua
+729af0	inline	CTurnManipulator Lua factory	test turnlua
+729b90	inline	CTurnManipulator archive callback installation	test turnlua
+729be0	inline	CTurnManipulator allocation	test turnlua
+729c60	inline	CTurnManipulator release	test turnlua
+729c80	inline	CTurnManipulator placement construction	test turnlua
+729ce0	inline	CTurnManipulator placement destruction	test turnlua
+729cf0	inline	CTurnManipulator IAniManipulator base	test turnlua
+729d70	inline	CTurnManipulator script prototype lookup	test turnlua
+729d90	inline	CTurnManipulator Lua receiver validation	test turnlua
+729e90	inline	CTurnManipulator placement reference	test turnlua
+729f40	inline	CTurnManipulator dynamic reference	test turnlua
+72a0f0	ported	CTurnManipulator load	test turnlua
+72a250	ported	CTurnManipulator save	test turnlua
+72a3e0	inline	CTurnManipulator CScriptObject destructor thunk	test turnlua
+72a410	runtime	CBasicAnimNode deleting destructor	test animfsm
 72a430	runtime	Basic animation weak player copy	test animplayer
 72a450	ported	Basic animation node initialization	test animfsm
 72a4c0	ported	Basic animation entry and clip start	test animplayer
+72a7c0	runtime	CMessengerNode deleting destructor	test animfsm
 72a840	ported	Moho::CDamage::~CDamage	test damagetype
+72a8f0	ported	SallyShears toggles each army's fog of war	test simdebug
+72a970	inline	KoreProfileStart simulation console command	test simdebug
+72a990	inline	KoreProfileStop simulation console command	test simdebug
+72a9b0	ported	BlingBling expands storage and credits limits	test simdebug
+72aab0	ported	AddResearchPoints simulation console command	test simdebug
+72ab90	ported	ZeroExtraStorage preserves research capacity	test simdebug
 72b540	runtime	Army pointer vector snapshot	test platoonhunt
 72b600	runtime	Army pointer vector release	test platoonhunt
 72b770	ported	Moho::CDamage::InstanceCount	test damagetype
 72bd90	runtime	std::allocator<SimArmy*>::allocate	test armyecon
 72bf40	runtime	Army pointer range copy	test platoonhunt
 72bfb0	ported	Moho::CEconomy::StorageLimits	test armyecon
+72c090	ported	Moho::RDebugOverlayClass::GetClass	test debugreg
+72c0b0	inline	Moho::RDebugOverlayClass::GetDerivedObjectRef	test debugreg
+72c100	ported	Moho::RDebugOverlay listener unlink and scalar destruction	test debugreg
+72c320	ported	Moho::RDebugOverlayClass::~RDebugOverlayClass releases metadata, registration link and base vectors	test debugreg
+72c3e0	inline	Moho::RDebugOverlayClass scalar destruction	test debugreg
 72cb50	inline	heading sine and cosine	test navgroupstep
 72f890	runtime	Navigation start map successor	test navsteer
+730069	unused	INT3 padding, data candidates are UTF16 is including wxList at 12e67f6 and This at 1d86b8e	test boxcircle
+730070	unused	Free adapter with no code callers, five UTF16 ps occurrences and one pair of table words at 150fc40	test boxcircle
+730073	unused	Interior of 730071 call displacement to bbc8a0, data candidates include UTF16 ss in class	test boxcircle
+730079	unused	INT3 padding, data candidates are UTF16 ys including wxJoystickEvent at 12e7484	test boxcircle
+730170	ported	Moho::draw::Point2::Dot (two products at x87 precision before caller rounding)	test boxcircle
 730190	ported	Moho::NormalizePathDirection	test pathsearch
+730800	inline	Moho::Sim::DebugCamera	test debugreg
+730920	ported	DebugDraw::AddWorldText builds origin and axes through x87 loads, then C string, height and color	test worldtext
+7309a0	ported	Moho::draw::DebugDraw::AddWorldText	test worldtext
+731cf0	runtime	std::vector<DebugDraw::WorldText>::push_back	test worldtext
+731e10	runtime	WorldText vector single insert and resulting iterator	test worldtext
+731e80	runtime	WorldText uninitialized fill result iterator	test worldtext
+731ef0	runtime	WorldText vector insertion with spare capacity or relocation	test worldtext
+7320a2	runtime	WorldText insertion rollback releases inserted value, prefix and replacement buffer	test worldtext
+732175	runtime	WorldText spare capacity fill rollback	test worldtext
+7323e0	runtime	WorldText copy constructor including owned text	test worldtext
+732520	dup	RDebugOverlay nondeleting destructor, same ring cleanup as 72c100	test debugreg
+732560	runtime	WorldText vector length_error	test worldtext
+732d10	runtime	WorldText uninitialized copy adapter	test worldtext
+732d50	runtime	WorldText backward assignment adapter	test worldtext
+732de0	runtime	std::allocator<DebugDraw::WorldText>::allocate	test worldtext
+732e40	runtime	WorldText uninitialized fill	test worldtext
+732e97	runtime	WorldText fill rollback destroys constructed prefix	test worldtext
+732f00	runtime	WorldText range fill assignment	test worldtext
+733310	runtime	WorldText copy placement adapter	test worldtext
+733390	runtime	WorldText backward assignment	test worldtext
+733420	dup	WorldText copy placement adapter identical to 733310	test worldtext
+733490	runtime	WorldText uninitialized copy	test worldtext
+7334e6	runtime	WorldText copy rollback destroys constructed prefix	test worldtext
+733520	inline	Moho::RDebugOverlayClass::Label	test debugreg
+733540	inline	Moho::RDebugOverlayClass::Help	test debugreg
+733560	ported	Moho::RDebugOverlayClass::Registry	test debugreg
+7335d0	ported	Moho::RegisterDebugOverlayBase registers RDebugOverlayClass	test debugreg
+733630	ported	RDebugOverlayClass descriptor Init	test debugreg
+733650	inline	RDebugOverlayClass descriptor GetName	test debugreg
+733660	inline	RDebugOverlayClass descriptor destruction	test debugreg
+733710	ported	Moho::RDebugOverlayClass::Register assigns strings and moves link to registry tail	test debugreg
+7337c0	ported	Moho::RegisterDebugOverlayBase registers RDebugOverlay	test debugreg
+733850	ported	RDebugOverlay descriptor Init	test debugreg
+733870	inline	RDebugOverlay descriptor GetName	test debugreg
+733880	inline	RDebugOverlay descriptor destruction	test debugreg
+7338d0	inline	Moho::RDebugOverlay::Draw default empty listener callback	test debugreg
+734530	inline	RDebugOverlayClass descriptor adds gpg::RType base	test debugreg
+734590	inline	RDebugOverlay descriptor adds gpg::RObject base	test debugreg
 735b70	inline	BeamParameters defaults	test effectstate
 735c20	ported	Moho::IEffect::~IEffect	test fxinstance
 735c90	ported	gpg::RTYPE_Of<Moho::IEffect>	test fxinstance
@@ -38775,6 +39090,7 @@ ed50c0	inline	table emptiness via first lua_next	test gamelibs
 ed5160	ported	count live array and hash entries	test gamelibs
 ed5620	inline	Kore table iterator forwarding	test koreiter
 ed5ef0	ported	luaS_korehash	test korehash
+ed8650	runtime	Retail Lua profiler no-op	test simdebug
 ed8660	ported	LuaSimOptions::ResetProfile	test simlibs
 edf3f0	inline	Kore table iterator forwarding	test koreiter
 ee4640	ported	Replace constant string GETTABLE operands with GETTABLEK	test simlibs

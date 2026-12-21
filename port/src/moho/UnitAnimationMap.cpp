@@ -4,14 +4,16 @@
 
 namespace Moho {
 void UnitAnimationMap::Declare(const std::string& name) {
-    mEntries.try_emplace(name);
+    // 0x71c960 owns a copy up to the first NUL. A sized input can
+    // carry extra bytes that the original ByteString comparison ignores.
+    mEntries.try_emplace(name.c_str());
 }
 UnitAnimationMap::Layers* UnitAnimationMap::Find(const std::string& name) {
-    auto it=mEntries.find(name);
+    auto it=mEntries.find(name.c_str());
     return it!=mEntries.end()?&it->second:nullptr;
 }
 const UnitAnimationMap::Layers* UnitAnimationMap::Find(const std::string& name) const {
-    auto it=mEntries.find(name);
+    auto it=mEntries.find(name.c_str());
     return it!=mEntries.end()?&it->second:nullptr;
 }
 void UnitAnimationMap::Bind(const std::string& name,const std::string& asset,

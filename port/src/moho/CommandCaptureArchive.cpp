@@ -41,8 +41,9 @@ template<class A, class Task> void Prefix(A& a,Task& t,RRef* owner) {
     Command(a,t.mCommand,owner);
     Field(a,static_cast<WeakPtr<Entity>&>(t.mTarget),owner);
 }
-template<class A> void Capture(A* a,void* p,int,RRef*) {                      // 0x6d0830, 0x6d0900
-    auto& t=*static_cast<CUnitCaptureTask*>(p);
+// 0x6d0830, 0x6d0900 and 0x6f71d0, 0x6f72a0
+template<class A,class Task> void Capture(A* a,void* p,int,RRef*) {
+    auto& t=*static_cast<Task*>(p);
     RRef owner{};
     Prefix(*a,t,&owner);
     Scalar(*a,t.mActive);
@@ -66,8 +67,13 @@ template<class A> void Reclaim(A* a,void* p,int,RRef*) {                      //
 void COMMAND_RegisterCaptureAndReclaim() {
     ECON_RegisterSimArchive();
     static BlueprintType<CUnitCaptureTask> capture("CUnitCaptureTask",".?AVCUnitCaptureTask@Moho@@",Describe);
+    static BlueprintType<CUnitSacrificeCaptureTask> sacrifice("CUnitSacrificeCaptureTask",
+        ".?AVCUnitSacrificeCaptureTask@Moho@@",Describe);
     static BlueprintType<CUnitReclaimTask> reclaim("CUnitReclaimTask",".?AVCUnitReclaimTask@Moho@@",Describe);
-    static SerSaveLoadHelper<CUnitCaptureTask> captureFields(Capture<ReadArchive>,Capture<WriteArchive>);
+    static SerSaveLoadHelper<CUnitCaptureTask> captureFields(
+        Capture<ReadArchive,CUnitCaptureTask>,Capture<WriteArchive,CUnitCaptureTask>);
+    static SerSaveLoadHelper<CUnitSacrificeCaptureTask> sacrificeFields(
+        Capture<ReadArchive,CUnitSacrificeCaptureTask>,Capture<WriteArchive,CUnitSacrificeCaptureTask>);
     static SerSaveLoadHelper<CUnitReclaimTask> reclaimFields(Reclaim<ReadArchive>,Reclaim<WriteArchive>);
 }
 } // namespace Moho

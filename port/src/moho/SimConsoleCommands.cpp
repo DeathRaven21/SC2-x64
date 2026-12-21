@@ -22,6 +22,12 @@ constexpr Alias aliases[]={
     {"NeedRefuelThresholdRatio","Start looking for refueling platform when fuel ratio drops below this point"}, // 0x1074ab0
     {"NeedRepairThresholdRatio","Start looking for refueling platform when health ratio drops below this point"}, // 0x1074b30
     {"DumpSCAInfo","DumpSCAInfo(animName)"}, // 0x1075a10
+    {"SallyShears","Reveal entire map."}, // 0x10765d0
+    {"KoreProfileStart","Go faster stripes. Start Kore script profiler."}, // 0x1076640
+    {"KoreProfileStop","Stop Kore script profiler. The results are dumped to a csv file in DEVKIT root."}, // 0x10766b0
+    {"BlingBling","Cash money yo"}, // 0x1076720
+    {"AddResearchPoints","Adds research points to the focus army's economy."}, // 0x1076790
+    {"ZeroExtraStorage","Set energy and mass extra storage to 0"}, // 0x1076800
     {"gpnav_ShowCostField","Toggle gpnav wall debugging on/off."}, // 0x1076c90
     {"gpnav_ShowFlowField","Toggle gpnav flow field debugging on/off."}, // 0x1076d10
     {"gpnav_ShowAgentIds","Toggle gpnav agent ids on/off."}, // 0x1076d90

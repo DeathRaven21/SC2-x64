@@ -2,6 +2,7 @@
 #include "unit_runtime.h"
 #include "animmap_world.h"
 #include "animfsm_world.h"
+#include "anim.h"
 #include "../unitanim_fixture.h"
 
 namespace unitanim {
@@ -40,5 +41,6 @@ int main(int argc,char** argv) {
     for (std::uint32_t fn:{0x1075af0,0x1075b10,0x1075b70,0x1075bc0,0x1075c10,0x1075c40,
                           0x107b2b0,0x107b2c0,0x107b2d0,0x107b2e0,0x107b2f0,0xb661b0}) Call(fn);
     aibrain32::Describe();
+    anim32::Enum(bvser32::Lookup(0x154b224),0x71c3c0);
     return unitanim::Cases<unitanim::Original>(argc,argv);
 }

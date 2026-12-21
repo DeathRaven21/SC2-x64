@@ -95,7 +95,9 @@ void CUnitLoadUnits::Plan() {
                                                TruncatedCell(carrier.GetPosition()))) continue;
         auto delta=carrier.GetPosition()-u->GetPosition();
         float d=delta.x*delta.x+delta.y*delta.y+delta.z*delta.z;
-        mSelected.emplace_back(*u,d);
+        // 0x6fd180 grows through 0x6fdb60. Link the inserted candidate
+        // first, then copy the old range in increasing slot order.
+        InsertWeakRecords<0x15555555u>(mSelected,mSelected.size(),1,Candidate(*u,d));
     }
     GameSort(mSelected.begin(),mSelected.end(),int(mSelected.size()));
     UnitSet boarding;

@@ -42,14 +42,10 @@ protected:
     virtual CCommandTask* Upgrade(CCommandTask&,RUnitBlueprint&);             // 0x6c35e0
     virtual CCommandTask* Script(CCommandTask&,const LuaObject&);              // 0x6f7c70
     virtual CCommandTask* Repair(CCommandTask&,Unit&);                        // 0x6c4a00
-    virtual CCommandTask* Sacrifice(CCommandTask&,const SCommandTarget&) { // 0x6f6170
-        throw std::logic_error("CUnitSacrificeCaptureTask unavailable");
-    }
+    virtual CCommandTask* Sacrifice(CCommandTask&,const SCommandTarget&);      // 0x6f6170
     virtual CCommandTask* PodAssist(CCommandTask&);                           // 0x6ef820
     virtual CCommandTask* PodDock(CCommandTask&);                             // 0x6f0870
-    virtual CCommandTask* WaitForFerry(CCommandTask&,const NavigationGoal&,Unit*) { // 0x6df1a0
-        throw std::logic_error("CUnitWaitForFerryTask unavailable");
-    }
+    virtual CCommandTask* WaitForFerry(CCommandTask&,const NavigationGoal&,Unit*); // 0x6df1a0
     virtual CCommandTask* CarrierRetrieve(CCommandTask&,const CommandUnits&);   // 0x6d1180
     virtual CCommandTask* CarrierLand(CCommandTask&,Unit&);                    // 0x6d1b30
     virtual CCommandTask* Refuel(CCommandTask&,Unit&);                         // 0x6f56f0

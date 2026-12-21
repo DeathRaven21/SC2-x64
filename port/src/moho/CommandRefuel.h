@@ -17,4 +17,5 @@ private:
     int Depart(Unit&);
 };
 CUnitRefuel* CreateRefuel(CCommandTask&,Unit*);                                // 0x6f56f0
+void COMMAND_RegisterRefuelTask();
 } // namespace Moho

@@ -79,18 +79,15 @@ bool IntrBox2Circle2::Test() const {
     return mCircle.radius>=distance;
 }
 namespace {
-double Product(Point2 a,Point2 b) {
-    return double(a.x)*b.x+double(a.y)*b.y;
-}
 float Project(Point2 a,Point2 b) {
-    return float(Product(a,b));
+    return float(a.Dot(b));
 }
 float Determinant(Point2 a,Point2 b) {
     return float(double(a.x)*b.y-double(a.y)*b.x);
 }
 float VertexContact(Point2 delta,Point2 velocity,float radiusSq) {
     const float a=Project(velocity,velocity),b=Project(delta,velocity);
-    const float c=float(Product(delta,delta)-radiusSq);
+    const float c=float(delta.Dot(delta)-radiusSq);
     const float discriminant=float(double(b)*b-double(a)*c);
     const float inv=float(1./Sqrt(std::fabs(discriminant)));
     return float(double(c)*inv/(1.-double(b)*inv));
@@ -128,7 +125,7 @@ bool Side(Point2 c,Point2 v,Point2 e,float r,bool fromCorner,float& time,Point2&
 bool Corner(Point2 c,Point2 v,Point2 e,float r,float& time,Point2& hit) {
     const Point2 d{c.x+e.x,c.y+e.y};
     const float r2=r*r;
-    if (float(Product(d,d)-r2)<=0) {
+    if (float(d.Dot(d)-r2)<=0) {
         time=0;
         return false;
     }

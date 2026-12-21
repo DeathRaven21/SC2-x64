@@ -19,8 +19,11 @@
 #include "MotorLua.h"
 #include "ShieldLua.h"
 #include "RotateManipulator.h"
+#include "SlaveManipulator.h"
 #include "SlideManipulator.h"
+#include "StorageManipulator.h"
 #include "ThrustManipulator.h"
+#include "TurnManipulator.h"
 #include "ArmyImpl.h"
 #include "ArmySetupLua.h"
 #include "ArmyStatusLua.h"
@@ -155,8 +158,11 @@ void RegisterSimDataBindings(lua_State* L,SimScriptHost* host) {
     PropLuaBindings props(groups);
     AniLuaBindings manipulator(groups);
     RotateLuaBindings rotators(groups);
+    SlaveLuaBindings slaves(groups);
     SlideLuaBindings sliders(groups);
+    StorageLuaBindings storage(groups);
     ThrustLuaBindings thrusts(groups);
+    TurnLuaBindings turns(groups);
     AnimatorLuaBindings animator(groups,resources);
     AimLuaBindings aiming(groups);
     BoneEntityLuaBindings bones(groups);

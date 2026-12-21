@@ -6,6 +6,7 @@ namespace Moho::draw {
 
 struct Point2 {
     float x,y;
+    double Dot(Point2 b) const { return double(x)*b.x+double(y)*b.y; }          // 0x730170
     Point2 operator-(Point2 b) const { return {x-b.x,y-b.y}; }                  // 0x459990
 };
 

@@ -163,6 +163,10 @@ void DebugDraw::Trajectory(Vec start,Vec end,Vec velocity,Vec acceleration) {
     }
 }
 
+void DebugDraw::AddWorldText(Vec origin,Vec x,Vec y,const char* text,int height,Color color) {
+    worldText.push_back({Load(origin),Load(x),Load(y),text,height,color});
+}
+
 void DebugDraw::Clear() {
     lines.clear();
     worldText.clear();

@@ -7,6 +7,7 @@
 #include "CommandCallLandTransport.h"
 #include "CommandAssistMove.h"
 #include "CommandBuild.h"
+#include "CommandCargoReflect.h"
 #include "CommandTargetReflect.h"
 #include "CommandTeleport.h"
 #include "CoordsReflect.h"
@@ -127,5 +128,6 @@ void COMMAND_RegisterTransportTasks() {
     static BlueprintType<CUnitTeleportTask> teleport("CUnitTeleportTask",
                                                    ".?AVCUnitTeleportTask@Moho@@",Describe);
     static SerSaveLoadHelper<CUnitTeleportTask> teleportFields(Teleport<ReadArchive>,Teleport<WriteArchive>);
+    COMMAND_RegisterCargoTasks();
 }
 } // namespace Moho

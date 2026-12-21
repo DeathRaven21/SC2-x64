@@ -32,6 +32,7 @@ struct DebugDraw {
 
     void Line(Vec start,Vec end,Color first,Color last);                         // 0x455460
     void Line(Vec start,Vec end,Color color) { Line(start,end,color,color); }   // 0x4554c0
+    void AddWorldText(Vec origin,Vec x,Vec y,const char* text,int height,Color); // 0x730920, 0x7309a0
     void TerrainLine(Point2 start,Point2 end,Color,const HeightField&);           // 0x4557a0
     void Ellipse(Vec center,Vec x,Vec y,Color,unsigned segments);               // 0x455920
     void Circle(Vec center,Vec normal,float radius,Color,unsigned segments);    // 0x455ac0

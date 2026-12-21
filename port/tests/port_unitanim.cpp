@@ -1,6 +1,7 @@
 #include "ai_brain_lua.h"
 #include "animmap_native.h"
 #include "animfsm_native.h"
+#include "anim_native.h"
 #include "unitanim_fixture.h"
 #include "../src/moho/EntityClass.h"
 #include "../src/moho/UnitAnimationLua.h"
@@ -14,7 +15,10 @@ struct Native : Host {
     animfsm::Native fsm;
     Unit actor;
     explicit Native(U i) : map(i),fsm(i) {
-        if (!i) game.Describe("PopAnimSet","SendAnimEvent",true);
+        if (!i) {
+            game.Describe("PopAnimSet","SendAnimEvent",true);
+            animtest::Fixture::Enum<Moho::EAnimPackType>();
+        }
         sim.mRules=&map.rules;
         game.groups.sim.Apply(game.L);
         lua_settop(game.L,0);

@@ -8,6 +8,7 @@ struct Box { Pt center,axis[2]; float extent[2]; };
 struct Circle { Pt center; float radius; };
 void Test(const Box& b,const Circle& c,Pt v,Pt w,float time,U index) {
     const U point=P(&c.center),box=P(&b),v0=P(&v),v1=P(&w);
+    Print(CallF(0x730170,{0,v0},{v1}));
     U query[13]{},p=P(query);
     Check(Call(0xdd6240,{0,p},{point,box})==p && query[0]==0x130b7c0);
     Check(Call(0xdd6280,{0,p})==point && Call(0xdd62a0,{0,p})==box);

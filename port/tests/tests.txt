@@ -1226,3 +1226,17 @@ pod 1920
 podser 1024
 scadump 768
 reclaimrefs 512
+slavelua 512
+refuelser 768
+storagelua 512
+animkeys 1024
+waitferry 2048
+cmdsacrifice 4096
+sacrificeser 768
+turnlua 512
+scriptrefs 256
+debugreg 1024
+cargoser 1536
+simdebug 1024
+worldtext 1024
+pickuprefs 2048

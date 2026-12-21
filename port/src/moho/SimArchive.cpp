@@ -18,6 +18,7 @@
 #include "CommandPatrol.h"
 #include "CommandPod.h"
 #include "CommandReflect.h"
+#include "CommandRefuel.h"
 #include "CommandScript.h"
 #include "CommandTransportReflect.h"
 #include "DecalBufferArchive.h"
@@ -194,6 +195,7 @@ void SIM_RegisterArchive() {
     COMMAND_RegisterGroupSyncTask();
     COMMAND_RegisterPatrolTask();
     COMMAND_RegisterPodTasks();
+    COMMAND_RegisterRefuelTask();
     COMMAND_RegisterScriptTask();
     COMMAND_RegisterJumpTask();
     COMMAND_RegisterCostumeTask();

@@ -1,4 +1,5 @@
 #include "SimConsole.h"
+#include "SimDebugCommands.h"
 #include "Sim.h"
 #include "SimArmy.h"
 #include "AiReconDB.h"
@@ -239,6 +240,7 @@ void SIM_RegisterVariables() {
     }();
     static CSimConFunc flush("ReconFlush",false,ReconFlush);                  // 0x106f480
     static CSimConFunc dump("DumpSCAInfo",false,DumpSCAInfo);                // 0x1075a40
+    SIM_RegisterDebugCommands();
     PHYS_RegisterCommands();
 }
 
