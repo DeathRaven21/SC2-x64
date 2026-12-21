@@ -11,6 +11,10 @@ static void Run(U n) {
         SSTICommandVariableData copy(v);
         Check(copy.mEntities.begin()!=v.mEntities.begin() && copy.mCells.begin()!=v.mCells.begin());
         Trace(copy);
+        SSTICommandVariableData assigned;
+        Fill(assigned,i+1);
+        assigned=v;
+        Trace(assigned);
         retained=copy.mEntities;
         Show(U(retained.size()));
         Show(U(retained.capacity()));

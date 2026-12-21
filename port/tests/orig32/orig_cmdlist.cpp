@@ -17,15 +17,27 @@ struct Original {
     static void Finish() { EndList(); }
     void Push(U i) { immediate.Push(i<slots ? P(slots32+i):0); }
     void Reserve(U count) { Call(0x7f72e0,{0,P(&v)},{count}); }
-    void Resize(U count) { Call(Slot(idx,2),{0,idx},{P(&v),count}); }
+    void Resize(U count) {
+        if (count&1) Call(0x7f6310,{0,count,P(&v)});
+        else Call(Slot(idx,2),{0,idx},{P(&v),count});
+    }
     void CheckList() {
-        U count=v.Size();
+        U count=v.Size(),begin=v.begin,cap=v.cap;
+        Vector other{};
+        Call(0x7f7b30,{P(&other),0,P(&v)});
+        Check(!v.Size() && other.Size()==count && other.begin==begin);
+        Call(0x7f7b30,{P(&other),0,P(&other)});
+        Call(0x7f7d80,{P(&v),0,P(&other)});
+        Check(!other.Size() && v.Size()==count && v.begin==begin && v.cap==cap);
         Check(Call(Slot(idx,1),{0,idx},{P(&v)})==count);
         bptest::Lexical(list,P(&v));
         for (U i=0;i<count;++i) {
             U ref[2]{};
             Call(Slot(idx,0),{0,idx},{P(ref),P(&v),i});
             Check(ref[0]==v.begin+i*8 && ref[1]==weak);
+            U copy[2]{};
+            Check(Call(0x7f79a0,{ref[0],0,0,0,P(copy)})==P(copy));
+            Check(copy[0]==ref[0] && copy[1]==weak);
             auto p=v.At(i);
             Show(p ? (p-P(slots32))/sizeof(Command):slots);
         }

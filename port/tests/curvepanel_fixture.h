@@ -39,7 +39,7 @@ template<class Driver> int Cases(int argc,char** argv) {
             d.Record();
             const wchar_t* samples[]{L"-9.25",L"1.53125",L"3.125text",L"0.001",L" 2.25",L"bad",L"0.0009",L"9.8e-3"};
             for (int i=0;i<5;++i) {
-                d.Edit(0x26e+i,samples[(k+3*i)%8]);
+                d.Edit(0x26e + i,samples[(k+3*i)%8]);
                 d.Record();
             }
             d.Update();

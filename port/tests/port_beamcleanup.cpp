@@ -13,21 +13,52 @@ struct Native {
     ScopedWeakPtr<Entity> sentinels[3];
     std::vector<BeamHit> hits;
     void Fill(Plan plan) {
+        hits.reserve(plan.Capacity());
         hits.resize(plan.Count());
         for (U i=0;i<hits.size();++i) {
+            auto& h=hits[i];
+            auto point=[&](U k) {
+                return gpg::Vector3{plan.Sample(i,k),plan.Sample(i,k+1),plan.Sample(i,k+2)};
+            };
+            h.kind=EImpactType(i%7);
+            h.target.mType=i%3;
+            h.target.mBone=int(i)-1;
+            h.target.mMobile=i%2;
+            h.target.mPosition=point(0);
+            h.position=point(3);
+            h.length=plan.Sample(i,6);
+            h.segment={point(7),point(10),plan.Sample(i,13)};
             if (U id=plan.Target(i,0)) hits[i].target.mEntity.Set(&entities[id-1]);
             if (U id=plan.Target(i,1)) hits[i].entity.Set(&entities[id-1]);
         }
         for (U j=0;j<3;++j) sentinels[j].Set(&entities[j]);
     }
+    void Insert(U pos,U src) {
+        auto it=InsertBeamHit(hits,pos,hits[src]);
+        Check(it==hits.begin()+pos);
+    }
     void Trace() {
+        std::printf(" C%u",U(hits.capacity()));
+        for (const auto& h:hits) {
+            std::printf(" %u/%u/%d/%u ",U(h.kind),U(h.target.mType),h.target.mBone,U(h.target.mMobile));
+            auto point=[](gpg::Vector3 v) { PrintFloat(v.x);PrintFloat(v.y);PrintFloat(v.z); };
+            point(h.target.mPosition);
+            point(h.position);PrintFloat(h.length);
+            point(h.segment.center);point(h.segment.direction);PrintFloat(h.segment.extent);
+        }
         for (U j=0;j<3;++j) {
             U n=0;
             for (auto* v=entities[j].mWeakHead;v;v=v->mNext) {
                 Check(v->mOwner==&entities[j].mWeakHead && n<80);
+                if (v==&sentinels[j]) std::printf(" S");
+                else {
+                    U i=0;
+                    while (i<hits.size() && v!=&hits[i].target.mEntity && v!=&hits[i].entity) ++i;
+                    Check(i<hits.size());
+                    std::printf(" %c%u",v==&hits[i].target.mEntity?'t':'e',i);
+                }
                 ++n;
             }
-            Check(entities[j].mWeakHead==&sentinels[j]);
             std::printf(" %u",n);
         }
     }

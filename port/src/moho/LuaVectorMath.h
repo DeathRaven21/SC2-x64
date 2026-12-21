@@ -14,6 +14,7 @@ inline constexpr float InvTwoPi=1.f/TwoPi;
 inline constexpr float RadiansPerDegree=Pi/180.f;
 inline constexpr float DegreesPerRadian=180.f/Pi;
 
+double Asin(float value);                                                      // 0x7eb770
 double Acos(double value);                                                     // 0x50da30
 Rotation AxisAngle(gpg::Vector3 axis,float radians);                           // 0x50da70, 0x50dac0
 gpg::Vector3 RotateY(Rotation);                                                // 0x50db10

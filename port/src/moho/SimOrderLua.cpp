@@ -18,6 +18,8 @@
 #include "EntityLua.h"
 #include "IssueCommand.h"
 #include "SimLuaContext.h"
+#include "LuaDiagnostic.h"
+#include "LuaVectors.h"
 #include "Unit.h"
 
 namespace Moho {
@@ -108,6 +110,32 @@ int Attack(lua_State* L) {                                                    //
             return ReturnCommand(L,Issue(L,UNITCOMMAND_Attack,units,target.Snapshot()));
     }
     return ReturnCommand(L,nullptr);
+}
+
+int IsCommand(lua_State* L) {                                                 // 0x7f5040
+    auto* command=RequireScriptObject<CUnitCommand>(L,1,true);
+    auto* name=LuaArgument(L,2).ToString();
+    if (!name) throw LuaRuntimeError("expected string");
+    EUnitCommandType type=UNITCOMMAND_None;
+    LuaSetEnum(L,gpg::REF_Make(&type),name);
+    lua_pushboolean(L,command && command->mVariable.mType==type);
+    return 1;
+}
+
+int GetTargetUnit(lua_State* L) {                                             // 0x7f51d0
+    auto* command=RequireScriptObject<CUnitCommand>(L,1);
+    auto* entity=command->mTarget.mEntity.Get();
+    auto* unit=entity ? entity->AsUnit() : nullptr;
+    if (!unit || !unit->Table().PushArgument(L).State()) lua_pushnil(L);
+    return 1;
+}
+
+int GetTargetPosition(lua_State* L) {                                         // 0x7f5390
+    auto* command=RequireScriptObject<CUnitCommand>(L,1);
+    // The simulation reads the stored target coordinates at +0xa4, even
+    // when the live target is a moving entity.
+    SCR_VectorObject(L,command->mVariable.mTarget.mPosition).PushArgument(L);
+    return 1;
 }
 
 int IsCommandDone(lua_State* L) {                                             // 0x7ff7e0
@@ -381,6 +409,9 @@ int PodDock(lua_State* L) {                                                   //
 }
 
 const LuaBinding orders[]{
+    {"IsCommand","bool commandMatch = IsUnitState(unitCommand, commandName)",Invoke<IsCommand>},
+    {"GetTargetUnit","unit = GetTargetUnit(unitCommand)",Invoke<GetTargetUnit>},
+    {"GetTargetPosition","vector = GetTargetPosition(unitCommand)",Invoke<GetTargetPosition>},
     {"IsCommandDone","IsCommandDone",Invoke<IsCommandDone>},
     {"IssueClearCommands","IssueClearCommands",Invoke<ClearCommands>},
     {"IssueStop","IssueStop",Invoke<SimpleOrder<UNITCOMMAND_Stop>>},
@@ -427,6 +458,7 @@ const LuaBinding orders[]{
 SimOrderLuaBindings::SimOrderLuaBindings(LuaInitGroups& groups,Sim* simulation) {
     Unit::RegisterReflection();
     CUnitCommand::RegisterReflection();
+    UNITCOMMAND_RegisterEnums();
     for (auto& order:orders)
         mForms.emplace_back(std::make_unique<CScrLuaBinder>(groups.sim,order,"<global>",nullptr,simulation));
 }

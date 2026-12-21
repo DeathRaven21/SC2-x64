@@ -23,11 +23,21 @@ struct Native {
     void Reserve(U count) { ReserveCommands(v,count); }
     void Resize(U n) { idx->SetCount(&v,n); }
     void CheckList() {
+        auto count=v.size(),cap=v.capacity();
+        auto* begin=v.data();
+        CUnitCommandList other;
+        other.swap(v);
+        Check(v.empty() && other.size()==count && other.data()==begin);
+        other.swap(other);
+        v.swap(other);
+        Check(other.empty() && v.size()==count && v.data()==begin && v.capacity()==cap);
         Check(idx->GetCount(&v)==int(v.size()));
         bptest::Lexical(list,&v);
         for (U i=0;i<v.size();++i) {
             auto ref=idx->SubscriptIndex(&v,i);
             Check(ref.mObj==&v[i] && ref.mType==weak);
+            auto copy=REF_Make(&v[i]);
+            Check(copy.mObj==ref.mObj && copy.mType==weak);
             auto* obj=v[i].Get();
             Show(obj ? U(obj-objects):slots);
         }

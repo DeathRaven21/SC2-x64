@@ -72,6 +72,14 @@ struct Native : sti64::EntitySetup {
         for (U j=0;j<s.ids;++j) v.mEntities[j]={Value(i,j+13)};
         v.mUnknown70=s.tag;
 
+        SSTICommandConstantData source(c);
+        std::memcpy(&source.mOrientation,s.pose,16);
+        std::memcpy(&source.mScale,s.pose+4,4);
+        SSTICommandConstantData copy(source);
+        Trace(copy,v);
+        copy=source;
+        Trace(copy,v);
+
         BinaryWriteArchive a(std::shared_ptr<FILE>(std::shared_ptr<FILE>{},f));
         Bind(a);
         if (i%3==0) {

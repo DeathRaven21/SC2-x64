@@ -11,6 +11,14 @@ struct OriginalMath : Original {
             floats::Print(*At<float>(addr));
         std::puts("");
     }
+    void ArcSine(float x) {
+        floats::Print(CallF(0x7eb770,{},{Bits(x)}));
+        Call(0x50df20,{},{L,Bits(x)});
+        Check(Call(0xee79b0,{},{L})==1 && vm.Top()==2);
+        U arg[2]{P(vm.wrapper),2};
+        floats::Print(CallSSE(0x50dc90,{P(arg)}));
+        Call(0x426690,{},{L,2});
+    }
     void Helpers(Sample s) {
         U a=P(s.a),b=P(s.b),q=P(s.q);
         floats::Print(CallF(0x50da30,{},{Bits(s.cosine)}));

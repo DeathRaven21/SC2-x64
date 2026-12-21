@@ -49,6 +49,36 @@ struct Native {
     void Copy(U index,U source) {
         db.mHeap.insert(db.mHeap.begin()+index,db.mHeap[source]);
     }
+    void Cleanup(U i) {
+        U key=i*17;
+        auto& pool=db.mIds[key];
+        pool.Allocate();
+        pool.Release(0);
+        pool.Update();
+        if (i&1) pool.mReleased.EnsureBounds(0,257);
+        {
+            auto pair=std::make_pair(key,pool);
+            Show(U(pair.second.mReleased.mWords.size()));
+        }
+        decltype(db.mIds){}.swap(db.mIds);
+        db.mDeferred.clear();
+        Show(U(db.mIds.size()+db.mDeferred.size()));
+
+        auto* e=objects+i%4;
+        auto* old=e->mWeakHead;
+        {
+            ScopedWeakPtr<Entity> a(e),b(e);
+            Check(e->mWeakHead==&b && b.mNext==&a);
+            a.Set(nullptr);
+            Check(e->mWeakHead==&b && b.mNext==old);
+        }
+        Check(e->mWeakHead==old);
+        decltype(db.mHeap){}.swap(db.mHeap);
+        for (auto& entry:objects) Check(!entry.mWeakHead);
+        EntityDB empty;
+        Check(empty.mHeap.empty() && empty.mIndices.empty());
+        Show(U(empty.mFree));
+    }
     void Records() {
         U assigned[4]{};
         for (auto& row:db.mHeap) {

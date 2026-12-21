@@ -73,7 +73,7 @@ int main(int argc,char** argv) {
     cmd32::RegisterCommand();
     for (unsigned f:{0x107cb20,0x107cb40,0x107cb80,0x107cc50,0x10709f0,0x107cc70,
                      0xb661b0,0x5046e0,0x1066630,0x10783e0,0x1070280,
-                     0x7d1470,0x7d16b0,0x7d1ae0,0x7d2160}) Call(f);
+                     0x107bad0,0x107bae0,0x107baf0,0x107bb00}) Call(f);
     HookJump(0xb7d2b0,reinterpret_cast<void*>(unitqueuelua::Debug));
     return unitqueuelua::Run<unitqueuelua::Original>(argc,argv);
 }

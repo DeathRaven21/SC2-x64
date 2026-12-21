@@ -33,5 +33,5 @@ static void Play(U sim,const Trial& d) {
 } // namespace unitmelee
 
 int main(int argc,char** argv) {
-    return freshscript::Cases<unitmelee::Trial>(argc,argv,{0x7d0dc0,0x7d1090},unitmelee::Play);
+    return freshscript::Cases<unitmelee::Trial>(argc,argv,{0x107bab0,0x107bac0},unitmelee::Play);
 }

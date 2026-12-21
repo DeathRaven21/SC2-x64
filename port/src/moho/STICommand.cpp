@@ -74,6 +74,20 @@ SSTICommandConstantData::SSTICommandConstantData(const SUnitCommand& cmd)
     : mId(cmd.mId),mFormationId(cmd.mFormationId),mOrientation(Quaternionf::Load(cmd.mOrientation)),
       mScale(LoadX87(cmd.mScale)),mBlueprint(cmd.mBlueprint),mData(LuaEncode(cmd.mData)) {}
 
+SSTICommandConstantData::SSTICommandConstantData(const SSTICommandConstantData& c)
+    : mId(c.mId),mFormationId(c.mFormationId),mOrientation(Quaternionf::Load(c.mOrientation)),
+      mScale(LoadX87(c.mScale)),mBlueprint(c.mBlueprint),mData(c.mData) {}
+
+SSTICommandConstantData& SSTICommandConstantData::operator=(const SSTICommandConstantData& c) {
+    mId=c.mId;
+    mFormationId=c.mFormationId;
+    mOrientation=Quaternionf::Load(c.mOrientation);
+    mScale=LoadX87(c.mScale);
+    mBlueprint=c.mBlueprint;
+    mData=c.mData;
+    return *this;
+}
+
 SSTICommandVariableData::SSTICommandVariableData(const SUnitCommand& cmd)
     : mType(cmd.mType),mTarget(CopyTarget(cmd.mTarget)),mSecondaryTarget(CopyTarget(cmd.mSecondaryTarget)),
       mCells(cmd.mCells),mUnknown60(cmd.mUnknown70),mUnknown64(cmd.mUnknown74),
@@ -84,6 +98,20 @@ SSTICommandVariableData::SSTICommandVariableData(const SSTICommandVariableData& 
       mSecondaryTarget(CopyTarget(v.mSecondaryTarget)),mCells(v.mCells),
       mUnknown60(v.mUnknown60),mUnknown64(v.mUnknown64),mUnknown68(LoadX87(v.mUnknown68)),
       mUnknown6C(LoadX87(v.mUnknown6C)),mUnknown70(v.mUnknown70) {}
+
+SSTICommandVariableData& SSTICommandVariableData::operator=(const SSTICommandVariableData& v) {
+    mEntities=v.mEntities;
+    mType=v.mType;
+    mTarget=CopyTarget(v.mTarget);
+    mSecondaryTarget=CopyTarget(v.mSecondaryTarget);
+    mCells=v.mCells;
+    mUnknown60=v.mUnknown60;
+    mUnknown64=v.mUnknown64;
+    mUnknown68=LoadX87(v.mUnknown68);
+    mUnknown6C=LoadX87(v.mUnknown6C);
+    mUnknown70=v.mUnknown70;
+    return *this;
+}
 
 void STI_RegisterCommands() {
     UNITCOMMAND_RegisterEnums();

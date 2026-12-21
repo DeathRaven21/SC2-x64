@@ -31,9 +31,7 @@ public:
     virtual void CallTransport(CCommandTask&,Unit&);                          // 0x6ca5e0
     virtual void Kill(Unit&,Entity*,const char*,float);                        // 0x79aa90
     virtual void Resurrect(Unit&,Entity*,const char*,float);                   // 0x79b380
-    virtual bool ShowVendor(UnitVendor&,CommandUnits&) {                       // 0x7da840
-        throw std::logic_error("vendor interface unavailable");
-    }
+    virtual bool ShowVendor(UnitVendor&,CommandUnits&);                       // 0x7da840
     virtual bool VendCostumes(UnitVendor&,CommandUnits&,const std::vector<std::string>&) {
         throw std::logic_error("costume purchase unavailable");              // 0x7da920
     }

@@ -94,6 +94,11 @@ struct Native {
                 if (mode==4 && now) ref.mType->mSerSave(&w,ref.mObj,0,&owner);
             }
         }
+        for (U i=0;i<=listeners;++i) {
+            Entry* p=i==listeners?nullptr:entries+(i+mode)%listeners;
+            Check(&RListenerRType<Status>::WriteReference(w,p,&owner)==&w);
+        }
+        w.Write(RTYPE_Of<Channel>(),static_cast<Channel*>(q),&owner);
     }
     void Load(FILE* f,U mode) {
         BinaryReadArchive r(std::shared_ptr<FILE>(std::shared_ptr<FILE>{},f));
@@ -127,6 +132,13 @@ struct Native {
             if (now) instant.reset(il=static_cast<Immediate*>(obj));
             else next.reset(q=static_cast<Queue*>(obj));
         }
+        for (U i=0;i<=listeners;++i) {
+            Entry* p=entries;
+            Check(&RListenerRType<Status>::ReadReference(r,p,&owner)==&r);
+            Check(p==(i==listeners?nullptr:entries+(i+mode)%listeners));
+        }
+        for (auto& entry:entries) entry.Unsubscribe();
+        r.Read(RTYPE_Of<Channel>(),static_cast<Channel*>(q),&owner);
     }
 };
 } // namespace cmdqueue

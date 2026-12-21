@@ -15,6 +15,15 @@ struct NativeMath : Native {
             floats::Print(v);
         std::puts("");
     }
+    void ArcSine(float x) {
+        floats::Print(Asin(x));
+        lua_getglobal(L,"math");
+        lua_getfield(L,-1,"asin");
+        lua_pushnumber(L,x);
+        Check(!lua_pcall(L,1,1,0) && lua_gettop(L)==2);
+        floats::Print(float(lua_tonumber(L,-1)));
+        lua_pop(L,2);
+    }
     void Helpers(Sample s) {
         auto a=Load<gpg::Vector3>(s.a),b=Load<gpg::Vector3>(s.b);
         auto xy=Load<Point2>(s.a),uv=Load<Point2>(s.b);

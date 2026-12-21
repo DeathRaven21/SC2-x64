@@ -31,6 +31,14 @@ static void Play(U sim,const Trial& d) {
     U m=Word(unit+0x758);
     Verify(m);
     if (!d.mode) Word(unit+0x758)=0;
+    U current[7],previous[3];
+    std::memcpy(current,&Word(unit+0xa0),sizeof current);
+    std::memcpy(previous,&Word(unit+0xcc),sizeof previous);
+    std::memcpy(&Word(unit+0xa0),d.pose,sizeof d.pose);
+    std::memcpy(&Word(unit+0xcc),d.previous,sizeof d.previous);
+    Run(d.query);
+    std::memcpy(&Word(unit+0xa0),current,sizeof current);
+    std::memcpy(&Word(unit+0xcc),previous,sizeof previous);
     Run(d.recoil);
     Word(unit+0x758)=m;
     auto dump=[&] {
@@ -48,6 +56,7 @@ int main(int argc,char** argv) {
     return freshscript::Cases<scriptmovement::Trial>(argc,argv,
         {0x7cc720,0x7cc890,0x7cc9e0,0x7ccb50,0x7cccc0,0x7cce30,0x7ccfa0,0x7cd110,
          0x7cd280,0x7cd3b0,0x7cd5a0,0x7cd830,
+         0x107b500,0x107b950,0x107b960,
          0x83a640,0x83a7d0,0x81e2b0,0x81ec70,0x81f320,0x81f5f0,0x81f750,0x81f8a0,0x81f990,
          0x81fab0,0x81fbd0,0x81fcf0,0x820a50,0x820b60},scriptmovement::Play);
 }

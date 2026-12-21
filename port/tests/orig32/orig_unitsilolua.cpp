@@ -30,7 +30,7 @@ int main(int argc,char** argv) {
     if (!LoadOriginal(OriginalPath(argc,argv))) return 2;
     script32::Runtime runtime;
     unitmethods32::Prepare();
-    unitmethods32::Register({0x7c6b70,0x7d2920,0x7d2a80,0x7d2be0,0x7d2d60,0x7d2ec0,0x7d3020,
-                             0x7d31a0,0x7d3300,0x7d3460});
+    unitmethods32::Register({0x7c6b70,0x107bb50,0x107bb60,0x107bb70,0x107bb80,0x107bb90,0x107bba0,
+                             0x107bbb0,0x107bbc0,0x107bbd0});
     return unitsilolua::Run<unitsilolua::Original>(argc,argv);
 }

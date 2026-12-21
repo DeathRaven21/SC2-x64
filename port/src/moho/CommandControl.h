@@ -8,6 +8,7 @@ class LuaObject;
 class CUnitCostumeTask;
 struct UnitAbilityInfo;
 
+void ToggleUnitScriptBit(Unit&,int index);                                    // 0x799140
 void SetCommandPaused(Unit&,bool);                                            // 0x799060
 bool HasAnyUnitState(const Unit&,std::uint64_t mask);                         // 0x794990
 UnitAbilityInfo* FindUnitAbility(Unit&,unsigned index);                        // 0x6b0190

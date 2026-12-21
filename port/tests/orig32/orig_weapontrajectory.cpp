@@ -1,4 +1,5 @@
 #include "height_map.h"
+#include "classic_locale.h"
 #include "unit_weapon.h"
 #include "unit_runtime.h"
 #include "ref_view.h"
@@ -88,6 +89,7 @@ static void Test(terrain32::Map& heights,const Case& d) {
 
 int main(int argc,char** argv) {
     if (!LoadOriginal(OriginalPath(argc,argv))) return 2;
+    ClassicLocale32 locale;  // CRT floating-point dispatch and errno for out-of-domain pitch
     bvser32::Redirect();
     for (unsigned f:{0x10671e0,0x106c0c0,0x106c0a0,0x1098040,0x1098090,0x1098220}) Call(f);
     return trajectory::Run<terrain32::Map>(argc,argv,trajectory::Test);

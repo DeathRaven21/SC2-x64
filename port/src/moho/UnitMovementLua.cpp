@@ -1,5 +1,6 @@
 #include "UnitMovementLua.h"
 #include "AniLuaInternal.h"
+#include "BoundsTree.h"
 #include "EntityClass.h"
 #include "LuaVectors.h"
 #include "NavigationAgent.h"
@@ -55,6 +56,25 @@ template<bool vector> int AddImpulse(lua_State* L) {                          //
     return 0;
 }
 
+int CalculateWorldPositionFromRelative(lua_State* L) {                        // 0x7c77b0
+    auto* unit=Unit::Require(L,1);
+    auto relative=SCR_ReadVector3(LuaObject(L,2));
+    auto offset=unit->GetTransform().rotation.Rotate(relative);
+    SCR_VectorObject(L,unit->GetPosition()+offset).Push();
+    return 1;
+}
+
+int IsMobile(lua_State* L) {                                                  // 0x7ce4d0
+    lua_pushboolean(L,Unit::Require(L,1)->HasUnitMotion());
+    return 1;
+}
+
+int IsMoving(lua_State* L) {                                                  // 0x7ce620
+    const auto& v=Unit::Require(L,1)->mVariable;
+    lua_pushboolean(L,draw::CompareVectorBytes(v.mTransform28.position,v.mTransform44.position)!=0);
+    return 1;
+}
+
 int SetNavMaxSpeedMultiplier(lua_State* L) {                                  // 0x83a6a0
     auto& unit=*Unit::Require(L,1);
     float value=LuaArgument(L,2).ToNumber();
@@ -87,6 +107,9 @@ const LuaBinding methods[]={
     {"RecoilImpulse","RecoilImpulse(self, x, y, z)",Invoke<RecoilImpulse>},
     {"AddImpulse","AddImpulse(self, x, y, z, makeBallistic, gravityOverride)",Invoke<AddImpulse<false>>},
     {"AddImpulseEx","AddImpulse(self, impulseVec, makeBallistic, gravityOverride)",Invoke<AddImpulse<true>>},
+    {"CalculateWorldPositionFromRelative","Calculate the desired world position from the supplied relative vector from the center of the unit",Invoke<CalculateWorldPositionFromRelative>},
+    {"IsMobile","bool IsMobile() - Is this a mobile unit?",Invoke<IsMobile>},
+    {"IsMoving","bool IsMoving() - Is this unit moving?",Invoke<IsMoving>},
     {"SetNavMaxSpeedMultiplier","SetNavMaxSpeedMultiplier( value )",Invoke<SetNavMaxSpeedMultiplier>},
     {"SetNavMaxTurnSpeedMultiplier","SetNavMaxTurnSpeedMultiplier( value )",Invoke<SetNavMaxTurnSpeedMultiplier>},
 };

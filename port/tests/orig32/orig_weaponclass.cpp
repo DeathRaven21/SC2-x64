@@ -28,6 +28,11 @@ struct Original {
     unit32::Unit unit;
     U body[0x900/4]{},bp[0x3c0/4]{},u=unit.Obj();
     Original() {
+        // The exception path returns an empty object to the fallback lookup.
+        U info=Word(Word(0x7e8366)+1),block=Word(info+16),entry=Word(block+16);
+        Check(Word(info)==0x19930522 && Word(info+12)==1 && Word(block+12)==1);
+        Check(Word(entry)==8 && !std::strcmp(reinterpret_cast<const char*>(Word(entry+4)+8),".?AVruntime_error@std@@"));
+        Check(Word(entry+12)==0x7e8570 && Word(0x7e857b)==0x7e8580);
         HookJump(0x47b920,reinterpret_cast<void*>(Once));
         HookJump(0xb7d2b0,reinterpret_cast<void*>(Log));
         HookJump(0xf21edc,reinterpret_cast<void*>(Format));

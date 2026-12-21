@@ -24,7 +24,7 @@ struct EntityCategory {
     struct InsertResult { Iterator mIt; bool mInserted; };
 
     EntityCategory()=default;                                                  // 0x590a80
-    EntityCategory(const EntityCategory&)=default;                             // 0x5909c0
+    EntityCategory(const EntityCategory&)=default;                             // 0x5909c0, 0x7d96c0
     EntityCategory& operator=(const EntityCategory&);                           // 0x590a20
     bool empty() const { return mSet.empty(); }                                // 0x606de0
     Iterator begin() { return {mHelper,mSet.begin()}; }                        // 0x606db0

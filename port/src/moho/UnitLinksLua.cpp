@@ -14,6 +14,16 @@ int PushUnit(lua_State* L,Unit* unit) {
     return 1;
 }
 
+int GetGuardedUnit(lua_State* L) {                                           // 0x7cfd20
+    return PushUnit(L,Unit::Require(L,1)->GuardTarget());
+}
+
+int GetGuards(lua_State* L) {                                                // 0x7cfe80
+    auto snapshot=Unit::Require(L,1)->mGuards;
+    snapshot.ToLua(L).PushArgument(L);
+    return 1;
+}
+
 int GetEscortedUnit(lua_State* L) {                                          // 0x7d0110
     return PushUnit(L,Unit::Require(L,1)->EscortTarget());
 }
@@ -40,6 +50,8 @@ int GetTeleportBeacon(lua_State* L) {                                        // 
 }
 
 const LuaBinding methods[]={
+    {"GetGuardedUnit","Unit:GetGuardedUnit()",Invoke<GetGuardedUnit>},
+    {"GetGuards","Unit:GetGuards()",Invoke<GetGuards>},
     {"GetEscortedUnit","Unit:GetEscortedUnit()",Invoke<GetEscortedUnit>},
     {"GetEscorts","Unit:GetEscorts()",Invoke<GetEscorts>},
     {"GetTransportFerryBeacon","Unit:GetTransportFerryBeacon()",Invoke<GetTransportFerryBeacon>},

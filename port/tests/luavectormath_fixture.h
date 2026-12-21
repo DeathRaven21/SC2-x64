@@ -45,6 +45,12 @@ function evaluate()
     assert(getmetatable(axis)==meta and getmetatable(normal)==meta and getmetatable(cross)==meta)
 end
 )");
+    for (unsigned bits:{0u,0x80000000u,1u,0x80000001u,0x00800000u,0x80800000u,
+                        0x3f7fffffu,0xbf7fffffu,0x3f800000u,0xbf800000u,
+                        0x3f800001u,0xbf800001u,0x7f800000u,0xff800000u,
+                        0x7fc01042u,0xffc01042u})
+        vm.ArcSine(floats::FromBits(bits));
+    std::puts("");
     floats::Random random{0x505de0};
     for (int i=0;i<count;++i) {
         Sample sample;
@@ -70,6 +76,7 @@ end
             case 5: sample={{1,1,1},{1,1,1},{2.5f,2,-2,57},-.75f,-4,1.0001f}; break;
             case 6: sample={{-1,-1,-1},{1,1,1},{-3.5f,1,-1,15},1.25f,1,-1.0001f}; break;
         }
+        vm.ArcSine(sample.cosine);
         vm.Helpers(sample);
         vm.Set("a",XYZ,sample.a);
         vm.Set("b",XYZ,sample.b);

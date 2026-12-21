@@ -4,6 +4,7 @@
 
 namespace Moho {
 class CAniPose;
+struct STISceneRequest;
 using QueuedEntityPose=std::pair<EntId,std::shared_ptr<CAniPose>>;
 
 // The frame vectors and pose queue use the same insertion order as weak
@@ -11,6 +12,8 @@ using QueuedEntityPose=std::pair<EntId,std::shared_ptr<CAniPose>>;
 constexpr std::size_t FrameSlotWidth(const SSTIEntityConstantData*) { return 0x10; }
 constexpr std::size_t FrameSlotWidth(const STIEntityUpdate*) { return 0x128; }
 constexpr std::size_t FrameSlotWidth(const EntId*) { return 4; }
+constexpr std::size_t FrameSlotWidth(const std::pair<EntId,EntId>*) { return 8; } // 0x7d9c50
+constexpr std::size_t FrameSlotWidth(const STISceneRequest*) { return 0x10; } // 0x7dbba0
 constexpr std::size_t FrameSlotWidth(const QueuedEntityPose*) { return 0xc; }  // 0x76b8b0
 
 template<class Record>

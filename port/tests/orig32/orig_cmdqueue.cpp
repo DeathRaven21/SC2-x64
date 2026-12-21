@@ -111,6 +111,11 @@ struct Original {
                 if (mode==4 && now) Call(0x7fa490,{},{obj,P(&w)});
             }
         }
+        for (U i=0;i<=listeners;++i) {
+            U p=i==listeners?0:P(entries+(i+mode)%listeners);
+            Check(Call(0x806140,{P(owner),p},{P(&w)})==P(&w));
+        }
+        Call(0x806b00,{},{P(&w),P(q),P(owner)});
     }
     void Load(FILE* f,U mode) {
         Reader r(f);
@@ -143,6 +148,13 @@ struct Original {
             if (now) il=reinterpret_cast<Immediate*>(obj);
             else q=reinterpret_cast<Queue*>(obj);
         }
+        for (U i=0;i<=listeners;++i) {
+            U p=1;
+            Check(Call(0x8060e0,{P(owner),0,0,0,P(&r),P(&p)})==P(&r));
+            Check(p==(i==listeners?0:P(entries+(i+mode)%listeners)));
+        }
+        q->head.Clear();
+        Call(0x806ad0,{0,0,0,0,P(&r)},{P(q),P(owner)});
     }
 };
 } // namespace cmdqueue

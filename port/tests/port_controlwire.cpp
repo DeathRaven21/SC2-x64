@@ -2,6 +2,7 @@
 #include "../src/moho/ClientManager.h"
 #include "../src/moho/CommandDecoder.h"
 #include "../src/moho/ScriptState.h"
+#include "../src/moho/SimulationCoords.h"
 extern "C" {
 #include "lua.h"
 }
@@ -84,7 +85,19 @@ struct Native {
         case 0x1c: {
             BVIntSet selection;
             for (U id:x.ids) selection.Add(id);
-            send.SimCallback(x.name.c_str(),data,selection);break;
+            auto first=selection.begin(),last=selection.end();
+            Check(first.mSet==&selection && last.mSet==&selection);
+            floats::Print(first.mPos);floats::Print(last.mPos);
+            send.SimCallback(x.name.c_str(),data,selection);
+            selection.ResetStorage();
+            Check(selection.empty() && selection.mWords.capacity()==2);
+            gpg::fastvector_n<SOCellPos,4> cells;
+            gpg::fastvector_n<unsigned,4> ids;
+            cells.resize(x.ids.size(),{});
+            ids.resize(x.ids.size(),0);
+            cells.ResetStorage();ids.ResetStorage();
+            Check(cells.empty() && cells.capacity()==4 && ids.empty() && ids.capacity()==4);
+            break;
         }
         }
         auto packet=manager.Input(x);

@@ -43,7 +43,21 @@ local function single(...)
     assert(select('#',...)==1)
     local c=...
     result=result..'/'..type(c)
+    if not c then return end
+    local u=GetTargetUnit(c)
+    local pos=GetTargetPosition(c)
+    assert(select('#',GetTargetUnit(c))==1 and select('#',GetTargetPosition(c))==1)
+    result=result..(u==f and 'f' or u==a and 'a' or u==b and 'b' or u==nil and '-' or '?')
+    result=result..string.format('[%g,%g,%g]',pos[1],pos[2],pos[3])
+    for _,kind in ipairs({'Move','Attack','AggressiveMove','UNITCOMMAND_Move','move','Missing'}) do
+        local ok,matched=pcall(IsCommand,c,kind)
+        result=result..(ok and (matched and 'Y' or 'N') or 'E')
+    end
 end
+assert(not pcall(IsCommand,f,'Move'))
+assert(not pcall(GetTargetUnit,expired))
+assert(not pcall(GetTargetPosition,expired))
+assert(not pcall(GetTargetPosition,{}))
 if i%4==1 then
     local ok,message=pcall(IssueMove,{{}},p)
     assert(not ok and string.find(message,'Expected a game object.',1,true))

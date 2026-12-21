@@ -1296,3 +1296,8 @@ stunarea 128
 rebuilders 1024
 scriptcostume 256
 purge 512
+unitluacast 1024
+scriptfocus 384
+upgradequeue 1024
+unitrestrict 1024
+vendorscene 1024

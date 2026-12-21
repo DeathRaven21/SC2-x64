@@ -1,5 +1,6 @@
 #include "../src/moho/Disk.h"
 #include "../src/moho/EntityScript.h"
+#include "../src/moho/LuaCallObserver.h"
 #include "../src/moho/ScriptState.h"
 #include "../src/moho/Unit.h"
 #include "../src/moho/UnitBlueprint.h"
@@ -25,8 +26,10 @@ struct Files final : CVirtualFileSystem {
     std::vector<std::string> ListDirectories(const char*) override { std::abort(); }
 };
 struct Warnings : gpg::LogTarget {
+    bool record=true;
     void OnMessage(int category,const std::string& text,const std::vector<std::string>&,int) override {
-        Check(category==1);Warning(text.c_str());
+        Check(category==1);
+        if (record) Warning(text.c_str());
     }
 };
 struct Spec : ISpec {
@@ -66,6 +69,25 @@ struct Native {
             Check(w.InitializeScript() && !lua_gettop(L));
         }
         files->record=true;
+        {
+            struct Observer final : LuaCallObserver {
+                bool failed=false;
+                void OnError(const char* method,const char* reason) noexcept override {
+                    failed=!std::strcmp(method,"GetWeaponClass") && std::strstr(reason,"lookup failed");
+                }
+            } observer;
+            Check(!vm.Run("begin(0,0) unit.GetWeaponClass=function() error('lookup failed') end","@failed"));
+            bp.mScriptModule.clear();
+            warnings.record=false;
+            auto* head=u.Entity::mWeakHead;
+            UnitWeapon w;
+            w.InitializeAim(u,bp,nullptr,0);
+            Check(w.InitializeScript() && observer.failed);
+            CallEntityMethod(w,"Probe");
+            Check(!vm.Run("assert(string.find(result,'probefallback'))","@fallback"));
+            Check(!lua_gettop(L) && u.Entity::mWeakHead==head);
+            warnings.record=true;
+        }
     }
     void Run(const Sample& s) {
         Check(!vm.Run(s.Start(),"@case"));

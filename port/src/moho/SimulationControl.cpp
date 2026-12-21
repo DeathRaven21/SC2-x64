@@ -211,6 +211,25 @@ void SimulationCommandSink::WarpEntity(EntId id,const VTransform& pose) {
     else e->SetPose(value);
 }
 
+void ToggleUnitScriptBit(Unit& unit,int index) {
+    auto& v=unit.mUnitVariable;
+    auto mask=1u<<(unsigned(index)&31);
+    if (!(v.mAttributes.mToggleCaps&mask)) return;
+    if (unit.HasState(14)) {
+        auto* parent=unit.mParent.Get();
+        if (parent && parent->HasCategory("TRANSPORTATION")) return;
+    }
+    v.mUnknown1C=int(unsigned(v.mUnknown1C)^mask);
+    if (auto* L=unit.Table().State()) {
+        StackGuard guard{L};
+        lua_pushnumber(L,index);
+        LuaObject arg(L,-1);
+        std::vector<LuaObject> result;
+        unit.Call(v.mUnknown1C&mask?"OnScriptBitSet":"OnScriptBitClear",result,arg);
+    }
+    unit.mVariable.mUnknown116=true;
+}
+
 void SimulationCommandSink::UnitCommand(EntId id,const char* name,const char* value) {
     auto* e=mSim.mEntities ? mSim.mEntities->Find(id) : nullptr;
     if (!e || !CanControl(mSim,*e) || e->mVariable.mUnknown115) return;
@@ -247,22 +266,7 @@ void SimulationCommandSink::UnitCommand(EntId id,const char* name,const char* va
     } else if (match("CustomName")) {
         v.mUnknown78[0]=value;                                                // 0x794810
     } else if (match("ToggleScriptBit")) {                                    // 0x799140
-        int index=std::atoi(value);
-        auto mask=1u<<(unsigned(index)&31);
-        if (!(v.mAttributes.mToggleCaps&mask)) return;
-        if (unit->HasState(14)) {
-            auto* parent=unit->mParent.Get();
-            if (parent && parent->HasCategory("TRANSPORTATION")) return;
-        }
-        v.mUnknown1C=int(unsigned(v.mUnknown1C)^mask);
-        if (auto* L=unit->Table().State()) {
-            StackGuard guard{L};
-            lua_pushnumber(L,index);
-            LuaObject arg(L,-1);
-            std::vector<LuaObject> result;
-            unit->Call(v.mUnknown1C&mask?"OnScriptBitSet":"OnScriptBitClear",result,arg);
-        }
-        e->mVariable.mUnknown116=true;
+        ToggleUnitScriptBit(*unit,std::atoi(value));
     } else if (match("PlayNoStagingPlatformsVO") || match("PlayBusyStagingPlatformsVO")) {
         if (auto* brain=unit->mArmy ? unit->mArmy->GetBrain() : nullptr)
             CallEntityMethod(*brain,match("PlayNoStagingPlatformsVO")

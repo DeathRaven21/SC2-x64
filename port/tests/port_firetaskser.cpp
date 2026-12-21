@@ -63,7 +63,12 @@ struct Native {
         else WriteOwnedFireTask(a,nullptr,&owner);
         Check(!a.mResets);
         stage.DestroyThreads();
-        RRef{task,type}.Delete();
+        Check(!weapon.mTask);
+        weapon.mTask.reset();
+        Check(CFireWeaponTask::InstanceCount()==1);
+        weapon.mTask.reset(task);
+        weapon.mTask.reset();
+        Check(!CFireWeaponTask::InstanceCount());
     }
     void Load(FILE* f,U n) {
         CTaskStage stage;

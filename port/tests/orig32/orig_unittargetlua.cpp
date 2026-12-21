@@ -79,6 +79,6 @@ int main(int argc,char** argv) {
     if (!LoadOriginal(OriginalPath(argc,argv))) return 2;
     script32::Runtime runtime;
     unitmethods32::Prepare();
-    unitmethods32::Register({0x7d59a0,0x7d5b40,0x7d5d40,0x7d5f40});
+    unitmethods32::Register({0x107bcd0,0x107bce0,0x107bcf0,0x107bd00});
     return unittargetlua::Run<unittargetlua::Original>(argc,argv);
 }

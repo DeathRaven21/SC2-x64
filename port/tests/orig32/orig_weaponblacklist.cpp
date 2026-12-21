@@ -1,4 +1,5 @@
 #include "command_list.h"
+#include "vector_unwind.h"
 #include "unit_runtime.h"
 #include "taskcounts.h"
 #include "unit_weapon.h"
@@ -25,6 +26,7 @@ struct Original {
         Check(idx==list+0x64 && Word(item+20)==0x7dc8e0 && Word(item+28)==0x7dc8d0);
         Check(Word(list+20)==0x7e70f0 && Word(list+28)==0x7e6f20);
         Call(0x7e5fc0,{v});
+        vector32::Cleanup(0x7e92b0,{0x7e9344});
     }
     ~Original() {
         Call(0x7e5fd0,{0,0,0,0,v});
@@ -70,6 +72,49 @@ struct Original {
         U out=0;
         Call(0x7e60d0,{0,0,0,0,0,v},{P(&out),Begin()+12*n});
         Check(out==Begin()+12*n);
+    }
+    void Copies(U k) {
+        U temp[4]{},other=P(temp);
+        Check(Call(0x7e92b0,{},{other,v})==other);
+        auto trace=[&] {
+            Emit((temp[3]-temp[1])/12);
+            Emit((temp[2]-temp[1])/12);
+            for (U p=temp[1];p!=temp[2];p+=12) Emit(Word(p+8));
+            for (U i=0;i<slots;++i) {
+                std::putchar('/');
+                for (U p=Word(Target(i)+4);p;p=Word(p+4)) {
+                    if (p>=Begin() && p<Word(v+8)) Emit((p-Begin())/12);
+                    else {
+                        Check(p>=temp[1] && p<temp[2]);
+                        Emit(100+(p-temp[1])/12);
+                    }
+                }
+            }
+        };
+        trace();
+        if (Count()) {
+            U n=Count()/2;
+            Call(0x7e65b0,{0,idx},{other,n});
+            Check(Call(0x7e9360,{other},{v})==other);
+            trace();
+            Check(Call(0x7e9360,{other},{other})==other);
+            Call(0x7e6c00,{0,0,0,0,other});
+            Check(!temp[1] && !temp[2] && !temp[3]);
+            Check(Call(0x7e9360,{other},{v})==other);
+            trace();
+            for (U i=0;i<Count();++i) {
+                U ref[2]{},p=Begin()+12*i;
+                Check(Call(0x7e89a0,{p,0,0,0,P(ref)})==P(ref) && ref[0]==p && ref[1]==item);
+            }
+        }
+        constexpr U swaps[]={0x7e8a30,0x7e8ac0,0x7e8de0,0x7e8e30};
+        if (Count()) Call(0x7e65b0,{0,idx},{other,k%Count()});
+        U f=swaps[k%4];
+        Call(f,{other,0,other});
+        Call(f,{other,0,v});trace();
+        Call(f,{v,0,other});trace();
+        Call(0x7e6c00,{0,0,0,0,other});
+        Check(!temp[1] && !temp[2] && !temp[3]);
     }
     void Trace() {
         Check(Call(0x7e6590,{0,idx},{v})==Count());

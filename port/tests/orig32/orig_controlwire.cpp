@@ -21,7 +21,11 @@ struct Original {
         Call(0x7f0970,{P(send),P(&manager)});
         Call(0x7ee400,{P(decode),0,P(&record)},{P(send),0,P(destination.wrapper)});
     }
-    ~Original() { Call(0x7ee440,{},{P(decode)}); }
+    ~Original() {
+        Call(0x7ee440,{},{P(decode)});
+        Call(0x7f2b60,{P(send)});
+        Check(send[0]==0x137b5fc);
+    }
     void Send(const Sample& x) {
         auto* w=x.w;
         Check(!source.Run(x.script.c_str()));
@@ -61,8 +65,22 @@ struct Original {
             U ids[10]{},result[3]{};
             Call(0x402ec0,{0,P(ids+2)});
             for (U id:x.ids) Call(0x404650,{0,0,0,0,id,P(result)},{P(ids+2)});
+            U first[3]{},last[3]{};
+            Check(Call(0x7f2920,{P(ids),0,0,0,P(first)})==P(first));
+            Check(Call(0x7f2950,{P(last),0,P(ids)})==P(last));
+            Check(first[1]==P(ids+2) && last[1]==first[1]);
+            floats::Print(first[2]);floats::Print(last[2]);
             Call(0x7f20d0,{0,s},{name,data,P(ids)});
-            Call(0x402df0,{0,P(ids+2)});break;
+            Call(0x7f08e0,{0,0,0,0,P(ids)});
+            Check(ids[4]==ids[5] && ids[4]==ids[7] && ids[6]==ids[4]+8);
+            for (U cleanup:{0x7f0570,0x7f05a0}) {
+                U v[8]{};
+                Call(0x7f05d0,{},{P(v),U(x.ids.size())});
+                Check(v[1]-v[0]==x.ids.size()*4);
+                Call(cleanup,{0,0,0,0,P(v)});
+                Check(v[0]==v[1] && v[0]==v[3] && v[2]==v[0]+16);
+            }
+            break;
         }
         }
         Call(0x7ef310,{P(cmd)});

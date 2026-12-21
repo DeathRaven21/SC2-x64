@@ -61,6 +61,7 @@ bool LuaArgument::IsPresent() const { // 0x41af80
 int LuaArgument::Type() const {
     return IsPresent() ? lua_type(mState,mIndex) : LUA_TNONE;
 }
+bool LuaArgument::IsBoolean() const { return Type()==LUA_TBOOLEAN; }
 bool LuaArgument::IsNumber() const { return Type()==LUA_TNUMBER; }
 lua_State* LuaArgument::Thread() const {
     return Type()==LUA_TTHREAD ? lua_tothread(mState,mIndex) : nullptr;

@@ -2,6 +2,8 @@
 #include "unit_runtime.h"
 #include "../segmenthits_fixture.h"
 
+#include <initializer_list>
+
 namespace spatialhits {
 using namespace spatial32;
 struct SegmentHit { U entity; Point position; float distance; };
@@ -70,6 +72,30 @@ struct Original {
         Call(0x83efe0,{P(&scratch)},{P(scratch.last),P(extra+1),P(extra+4)});
         Call(0x78de30,{0,0,0,0,P(&scratch)});
         dump();
+        // WeaponBeam uses a 50-hit list and erases the current candidate
+        // in place, preserving the iterator when the tail moves down.
+        List<SegmentHit,50> beam;
+        beam.first=beam.last=beam.capacity=beam.original=nullptr;
+        Call(0x7e6740,{P(&beam)});
+        for (U n:{0u,5u,6u,7u}) {
+            for (U j=0;j<n;++j)
+                Call(0x83efe0,{P(&beam)},{P(beam.last),P(extra),P(extra+8)});
+            U total=U(beam.last-beam.first);
+            floats::Print(U(beam.capacity-beam.first));
+            floats::Print(U(beam.first==beam.local));
+            for (U i:{total,total/2,0u,total>2?total-3:0u}) {
+                auto* at=beam.first+i;
+                if (Call(0x7e6700,{0,0,0,0,P(at)},{P(&beam)})!=P(at)) std::abort();
+                floats::Print(U(beam.last-beam.first));
+            }
+            for (auto& hit:beam) {
+                floats::Print(Index(hit.entity));
+                floats::Print(hit.position);
+                floats::Print(hit.distance);
+            }
+            Call(0x7e6760,{0,0,0,0,P(&beam)});
+            if (beam.first!=beam.local || beam.last!=beam.first || beam.capacity!=beam.first+50) std::abort();
+        }
         hits.Clear();
         auto put=[&](U at,U first,U last) {
             Call(0x83efe0,{P(&hits)},{P(hits.first+at),P(extra+first),P(extra+last)});

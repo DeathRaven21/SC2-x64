@@ -19,8 +19,22 @@ extern "C" {
 }
 
 namespace Moho {
+
+std::vector<BeamHit>::iterator InsertBeamHit(std::vector<BeamHit>& hits,std::size_t index,
+                                             const BeamHit& source) {
+    // A hit owns two links. On reallocation the inserted record links
+    // first, then the prefix and suffix in order, before the old links
+    // are released. The original 0x58-byte stride limits the count.
+    return InsertWeakRecords<0x2e8ba2eu>(hits,index,1,source);
+}
+
 namespace {
 using Vec=gpg::Vector3;
+
+void Append(std::vector<BeamHit>& hits,const BeamHit& source) {               // 0x7e6790
+    if (hits.size()!=hits.capacity()) hits.push_back(source);
+    else InsertBeamHit(hits,hits.size(),source);
+}
 
 bool Accepts(Entity& e,UnitWeapon& w) {                                        // 0x7e85f0
     ScopedWeakPtr<Entity> live(&e);
@@ -110,11 +124,13 @@ void TraceWeaponBeam(UnitWeapon& w,std::vector<BeamHit>& hits,Vec origin,Vec dir
     }
     float extent=length*.5f;
     Vec center=origin+(direction*length)*.5f;
-    gpg::fastvector_n<SpatialSegmentHit,64> candidates;
+    gpg::fastvector_n<SpatialSegmentHit,50> candidates;                     // 0x7e6740/0x7e6760
     if (sim.mOccupancy) sim.mOccupancy->QuerySegment(origin,end,0xd00,candidates);
-    int count=0;
-    for (auto& c:candidates)
-        if (c.entity && Keep(*c.entity,w)) candidates.begin()[count++]=c;
+    for (auto* it=candidates.begin();it!=candidates.end();) {
+        if (it->entity && Keep(*it->entity,w)) ++it;
+        else candidates.EraseRange(it,it+1);                                 // 0x7e6700/0x7e9a10
+    }
+    int count=int(candidates.size());
     Order(candidates.begin(),0,count);
 
     SurfaceContact ground{std::numeric_limits<float>::quiet_NaN(),0,0};
@@ -126,6 +142,7 @@ void TraceWeaponBeam(UnitWeapon& w,std::vector<BeamHit>& hits,Vec origin,Vec dir
         auto* shield=dynamic_cast<Shield*>(e);
         BeamHit hit;
         hit.target=w.mTarget;
+        hit.segment={center,direction,extent};
         hit.entity.Set(e);
         hit.position=c.position;
         auto d=origin-((e->mConstant.mEntity.value>>28)==4 || e->AsUnit()?
@@ -133,7 +150,7 @@ void TraceWeaponBeam(UnitWeapon& w,std::vector<BeamHit>& hits,Vec origin,Vec dir
         hit.length=float(draw::Sqrt(d.z*d.z+d.y*d.y+d.x*d.x));
         if (onMap && hit.length>ground.time) Land(hit,point,ground);
         if (hits.empty()) Classify(hit,sim,end);
-        hits.push_back(hit);
+        Append(hits,hit);
         if (!bp.mBeamPenetrates || (shield && shield->mDamageAbsorb<=0)) break;
     }
     // Repeated rays append to a single vector. The original only adds
@@ -141,13 +158,14 @@ void TraceWeaponBeam(UnitWeapon& w,std::vector<BeamHit>& hits,Vec origin,Vec dir
     if (hits.empty()) {
         BeamHit hit;
         hit.target=w.mTarget;
+        hit.segment={center,direction,extent};
         hit.length=radius;
         if (onMap) Land(hit,point,ground);
         else {
             hit.position=end;
             hit.kind=IMPACT_Air;
         }
-        hits.push_back(hit);
+        Append(hits,hit);
     }
 }
 

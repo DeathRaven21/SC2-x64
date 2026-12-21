@@ -5,6 +5,7 @@
 #include "NavigationAgent.h"
 #include "Unit.h"
 #include "UnitWeapon.h"
+#include <algorithm>
 #include <array>
 #include <vector>
 
@@ -35,8 +36,20 @@ bool SamePathRegion(const PathGrid& grid,SOCellPos& origin,SOCellPos& goal) {
     return grid.At(goal)==region;
 }
 
+void ResizeCommandParticipants(std::vector<Unit*>& units,std::size_t count) { // 0x7f6bc0
+    // Growth uses the number of live entries, including after a shrink.
+    if (count>units.capacity())
+        units.reserve(std::max(count,units.size()+units.size()/2));
+    units.resize(count);
+}
+
 namespace {
 using Participants=std::vector<Unit*>;
+
+void Append(Participants& units,Unit* unit) {                                 // 0x7f5f70
+    ResizeCommandParticipants(units,units.size()+1);
+    units.back()=unit;
+}
 
 NavigationGroupPlanner& Planner(Sim& sim) {
     if (!sim.mGroupPlanner) throw std::logic_error("navigation group planner unavailable");
@@ -75,7 +88,7 @@ void MergeLand(Participants& from,Participants& to,const PathGrid* grid,SOCellPo
     for (auto* u:from) {
         auto* agent=u->mNavigationAgent;
         if (u->mVariable.mLayer==LAYER_Land && agent && Connected(grid,*agent,goal))
-            to.push_back(u);
+            Append(to,u);
         else from[keep++]=u;
     }
     from.resize(keep);
@@ -137,13 +150,13 @@ void FormCommandGroups(Unit& unit,CUnitCommand& cmd) {
         auto* agent=u?u->mNavigationAgent:nullptr;
         if (!agent) continue;
         if (u->mUnknown9AF && splitAir && u->mAttacker && u->mAttacker->HasEnabledWeapon(1)) {
-            air.push_back(u);
+            Append(air,u);
             continue;
         }
         int tag=tagFor(*agent,!u->mUnknown9AF && u->mVariable.mLayer==LAYER_Land);
         if (tag<minTag) minTag=tag;
         if (tag>maxTag) maxTag=tag;
-        groups[tag].push_back(u);
+        Append(groups[tag],u);
     }
     if (!air.empty()) Assign(sim,PMT_Air,air,cmd.mUnknown121);
     if (cmd.mUnknown120) {

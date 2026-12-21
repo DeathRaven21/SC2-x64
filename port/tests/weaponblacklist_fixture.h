@@ -12,6 +12,7 @@ template<class T> struct Cases : T {
         U k=s.k;
         this->Clear(k);
         this->Resize(0);
+        this->Copies(k);
         this->Trace();
         for (U i=0;i<slots+1;++i) {
             this->Move(i%slots,0);
@@ -29,6 +30,7 @@ template<class T> struct Cases : T {
         this->Trace();
         this->Erase(k%this->Count());
         this->Resize(3+k%7);
+        this->Copies(k);
         this->Trace();
         this->Add((k*3)%slots);
         this->Encode(f,k);

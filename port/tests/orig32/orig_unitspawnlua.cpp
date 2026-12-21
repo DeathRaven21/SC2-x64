@@ -96,9 +96,9 @@ int main(int argc,char** argv) {
     auto stop=aibrain32::Word(0x152933c);
     Call(0x107bbe0);
     Call(0x107bbf0);
-    Call(0x7d40c0);
-    Call(0x7d4420);
-    Call(0x7d47b0);
+    Call(0x107bc00);
+    Call(0x107bc10);
+    Call(0x107bc20);
     using aibrain32::Word;
     for (auto f=Word(0x152933c);f!=stop;f=Word(f+16))
         std::printf("%s [%s] [%s]\n",reinterpret_cast<char*>(Word(f+4)),

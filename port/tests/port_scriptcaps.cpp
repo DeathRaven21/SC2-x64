@@ -26,6 +26,13 @@ static void Play(Sim& sim,const Trial& d) {
         Show(U(unit.GetAttributes().mToggleCaps));
         Show(unit.mVariable.mUnknown116);
     }
+    unit.mUnitVariable.mUnknown1C=int(d.order*0x9e3779b9u);
+    for (auto* code:d.controls) {
+        unit.mVariable.mUnknown116=false;
+        freshscript::Probe(sim.mLua,code);
+        Show(U(unit.mUnitVariable.mUnknown1C));Show(U(unit.GetAttributes().mFireState));
+        Show(unit.mUnitVariable.mFlags68[0]);Show(unit.mVariable.mUnknown116);
+    }
     auto* agent=unit.mNavigationAgent;
     Verify(agent);
     unit.mVariable.mUnknown116=false;

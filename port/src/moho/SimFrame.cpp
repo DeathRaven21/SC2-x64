@@ -98,12 +98,14 @@ SimFrame SimFramePublisher::Publish(bool force) {
     PublishEntities(sim,frame,force);
 
     frame.mProjectileCameras.swap(sim.mProjectileCameras);
+    frame.mUnitUpgrades.swap(sim.mUnitUpgrades);                              // 0x87ac6f
     frame.mEntityPoses.swap(sim.mEntityPoses);
     // Retire objects only after all deferred hide records and poses have
     // been collected. Their IDs then enter the next allocation cycle.
     sim.mEntities->Update();                                                  // 0x87acde
     sim.mCommandManager->Update(force,frame.mUpdates);
     sim.mResearchCommands->Update(force,frame.mUpdates);
+    frame.mSceneRequests.swap(sim.mSceneRequests);                            // 0x87ad05
     frame.mArmyStatsSyncRequested=sim.mArmyStatsSyncRequested;
     sim.mArmyStatsSyncRequested=false;
     frame.mEliminatedStats=state.mEliminatedStats;

@@ -18,6 +18,21 @@ struct Trial : Plan {
         "actor:RestoreToggleCaps()",
         "sample()"
     };
+    const char* controls[13]={
+        "bit() actor:ToggleScriptBit(toggle) bit()",
+        "actor:SetScriptBit(toggle,true) actor:SetScriptBit(toggle,true) bit()",
+        "actor:SetScriptBit(toggle,false) bit()",
+        "actor:AddToggleCap(toggle)",
+        "actor:ToggleScriptBit(toggle) bit()",
+        "actor:SetScriptBit(toggle,option) bit()",
+        "actor:SetScriptBit(toggle,option) bit()",
+        "actor:SetAutoMode(option)",
+        "fire() actor:SetFireState(mode) fire()",
+        "actor:SetFireState(mode) fire()",
+        "actor:ToggleFireState() fire()",
+        "actor:ToggleFireState() fire()",
+        "actor:ToggleFireState() fire()"
+    };
     const char* push="actor:AddWorldForce({(n-90)/19,(42-n)/17,99})";
     const char* shift="actor:AddWorldForce({1.125,-2.375})";
     explicit Trial(U i):Plan(i,false,nullptr) {
@@ -44,6 +59,17 @@ local toggles={
 }
 command=commands[math.mod(n,32)+1]
 toggle=toggles[math.mod(n,9)+1]
+local options={true,false,nil,0,1,'false'}
+option=options[math.mod(math.floor(n/9),6)+1]
+local modes={'FIRESTATE_ReturnFire','FIRESTATE_HoldFire','FIRESTATE_HoldGround','FIRESTATE_Mix'}
+mode=modes[math.mod(n,4)+1]
+function actor:OnScriptBitSet(index) result=result..'+'..index end
+function actor:OnScriptBitClear(index) result=result..'-'..index end
+function bit()
+    assert(type(actor:GetScriptBit(toggle))=='boolean')
+    result=result..(actor:GetScriptBit(toggle) and 't' or 'f')
+end
+function fire() result=result..'/'..actor:GetFireState() end
 function sample()
     for _,cap in commands do result=result..(actor:TestCommandCaps(cap) and 'Y' or '-') end
     for _,cap in toggles do result=result..(actor:TestToggleCaps(cap) and 'y' or '.') end

@@ -57,6 +57,43 @@ struct Original {
         U first=db.raw[12];
         Call(0x770dc0,{},{P(db.raw+11),first+20*index,first+20*source});
     }
+    void Cleanup(U i) {
+        U key=i*17,pool=db.Pool(key);
+        Call(0x403850,{0,pool});
+        Call(0x403880,{0,pool},{0});
+        Call(0x4038c0,{},{pool});
+        if (i&1) Call(0x401630,{257},{pool+8,0});
+        alignas(8) U pair[0xcb8/4]{key};
+        Check(Call(0x76f980,{0,pool},{P(pair+2)})==P(pair+2));
+        Show((pair[7]-pair[6])/4);
+        Call(0x76eb20,{0,0,0,0,P(pair)});
+        Check(pair[6]==pair[7] && pair[6]==pair[9] && pair[0xcb0/4]==pair[0xcb4/4]);
+        Call(0x76e2a0,{db.Pools()});
+        Check(!db.raw[4] && !db.raw[5]);
+        Call(0x76e170,{0,0,0,0,db.Pools()});
+        Call(0x76e370,{db.Deferred()});
+        Check(!db.raw[9] && !db.raw[10]);
+        db.raw[9]=Call(0x76f200);
+        Show(db.raw[5]+db.raw[10]);
+
+        U a[2]{},b[2]{},head=objects[i%4].Obj()+4,old=Word(head);
+        Call(0x664000,{P(a),head-4});
+        Call(0x664000,{P(b),head-4});
+        Check(Word(head)==P(b) && b[1]==P(a));
+        Call(0x76eae0,{0,P(a)});
+        Check(Word(head)==P(b) && b[1]==old);
+        Call(0x76eae0,{0,P(b)});
+        Check(Word(head)==old);
+        Call(0x76e5b0,{0,0,0,0,0,P(db.raw+11)});
+        Check(!db.raw[12] && !db.raw[13] && !db.raw[14]);
+        for (auto& e:objects) Check(!Word(e.Obj()+4));
+        U heap[9];
+        std::memset(heap,0xa5,sizeof heap);
+        Check(Call(0x76e3e0,{},{P(heap)})==P(heap));
+        Check(!heap[1] && !heap[2] && !heap[3] && !heap[5] && !heap[6] && !heap[7]);
+        Show(heap[8]);
+        Call(0x76e5b0,{0,0,0,0,0,P(heap)});
+    }
     void Records() {
         U assigned[4]{};
         for (U p=db.raw[12];p<db.raw[13];p+=20) {

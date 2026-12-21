@@ -10,6 +10,19 @@ namespace Moho {
 namespace draw {
 using Vec=gpg::Vector3;
 
+double Asin(float value) {
+    // The x87 CRT entry at 0xf124f0 uses FPATAN on x and the positive
+    // square root. Preserve signed zero and the original domain result.
+    const double x=value;
+    if (std::isnan(x)) return x+x;
+    if (x>1 || x< -1) return -std::numeric_limits<double>::quiet_NaN();
+    const double y=std::sqrt((1+x)*(1-x));
+    double result;
+    __asm__ volatile("fldl %1\n\tfldl %2\n\tfpatan\n\tfstpl %0"
+                     : "=m"(result) : "m"(x),"m"(y) : "st","st(1)");
+    return result;
+}
+
 double Acos(double x) {
     // The x87 CRT entry at 0xf0e820 accepts a double. It uses FPATAN on
     // sqrt((1+x)*(1-x)), x and returns the indefinite for domain errors.

@@ -98,7 +98,15 @@ struct Original {
             Call(0xb66e90,{0,0,0,0,0,P(&a)},{P(ref),1,P(owner)});
         } else owned(0);
         stage.Destroy();
-        Call(0x7e7c10,{},{task});
+        // 0x103f0ca and 0x1045622 unwind the owned task at weapon+0x58.
+        U ownerSlot=weapon.Obj()+0x58;
+        Check(!Word(ownerSlot));
+        Call(0x7e5f10,{ownerSlot});
+        Check(taskcounts32::Count(0x7e71b0)==1);
+        Word(ownerSlot)=task;
+        Call(0x7e5f10,{ownerSlot});
+        Word(ownerSlot)=0;
+        Check(!taskcounts32::Count(0x7e71b0));
     }
     void Load(FILE* f,U n) {
         Stage stage;

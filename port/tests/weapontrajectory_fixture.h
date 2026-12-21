@@ -67,6 +67,17 @@ template<class Map,class Test> int Run(int argc,char** argv,Test test) {
             d.w=1;d.y=0;
             d.center=0;d.range=90;
         }
+        if (i%128>=122) {
+            // Vertical fire and the adjacent float on each side of +/-1.
+            constexpr U limits[]={0x3f7fffff,0xbf7fffff,0x3f800000,0xbf800000,
+                                  0x3f800001,0xbf800001};
+            d.direction.y=floats::FromBits(limits[i%128-122]);
+            d.arc=1;
+            d.enabled=d.solution=true;
+            d.speed=12;d.reduce=0;
+            d.min=0;d.max=24;d.height=12;
+            d.target={d.from.x+6,d.from.y+.25f,d.from.z};
+        }
         test(map,d);
         std::puts("");
     }

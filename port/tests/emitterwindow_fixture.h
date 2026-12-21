@@ -116,7 +116,7 @@ template<class Driver> int Cases(int argc,char** argv) {
         {
             Driver d(t);
             d.RecordAll();
-            if (t.Mode()!=2) for (int id:{0x29b,0x29c,0x29d,int(0x29e+i%3),0x2a8,0x29d,0x2ad,0x2ae}) {
+            if (t.Mode()!=2) for (int id:{0x29b,0x29c,0x29d,int(0x29e + i%3),0x2a8,0x29d,0x2ad,0x2ae}) {
                 t.Select(id);
                 d.Command(id);
             }

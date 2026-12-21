@@ -18,6 +18,11 @@ local value=(1+math.mod(n,62))/16
 actor:SetSpeedMult(value)
 actor:SetNavMaxSpeedMultiplier(value)
 )lua";
+    const char* query=R"lua(
+result=result..(actor:IsMobile() and 'M' or 'S')..(actor:IsMoving() and '1' or '0')
+local v=actor:CalculateWorldPositionFromRelative({(n-107)/8,-1.125,2.5})
+result=result..string.format('/%.9g,%.9g,%.9g',v[1],v[2],v[3])
+)lua";
     const char* recoil=R"lua(
 assert(not actor:RevertCollisionShape())
 actor:RecoilImpulse(n/16, -2.25, '1.0')
@@ -35,8 +40,22 @@ end
 )lua";
     U mode;
     float maxSpeed,maxTurn;
+    float pose[7]{1,0,0,0,0,0,0},previous[3]{};
     explicit Trial(U i):Plan(i,false,nullptr),mode(i%4),
         maxSpeed(0.3125f+(i*17%127)*0.37f),maxTurn(0.625f+(i*11%113)*0.23f) {
+        switch (i/4%4) {
+            case 1: pose[0]=0;pose[2]=1;break;
+            case 2: pose[0]=pose[1]=pose[2]=.5f;pose[3]=-.5f;break;
+            case 3: pose[0]=.8f;pose[3]=.6f;break;
+        }
+        pose[4]=previous[0]=float(i%27)*.37f;
+        pose[6]=previous[2]=float(i%31)*-1.25f;
+        switch (i/16%5) {
+            case 1: previous[0]+=1.f;break;
+            case 2: previous[1]=-0.f;break;
+            case 3: previous[1]=1.f;break;
+            case 4: previous[2]+=.125f;break;
+        }
         create="n="+std::to_string(i)+" actor=CreateInitialArmyUnit(1,'tank') assert(actor)";
         turn=R"lua(
 assert(actor:GetSpeedMult()==1)

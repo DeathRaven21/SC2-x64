@@ -10,6 +10,8 @@ namespace Moho {
 struct SSTICommandConstantData {
     SSTICommandConstantData()=default;                                         // 0x602f70
     explicit SSTICommandConstantData(const SUnitCommand&);                      // 0x602fc0
+    SSTICommandConstantData(const SSTICommandConstantData&);                    // 0x7f9950
+    SSTICommandConstantData& operator=(const SSTICommandConstantData&);         // 0x7f88c0
     int mId=-1,mFormationId=-1;
     Quaternionf mOrientation{1,0,0,0};
     float mScale=0;
@@ -21,7 +23,7 @@ struct SSTICommandVariableData {
     SSTICommandVariableData()=default;                                         // 0x6031f0
     explicit SSTICommandVariableData(const SUnitCommand&);                      // 0x603270
     SSTICommandVariableData(const SSTICommandVariableData&);                   // 0x61de70
-    SSTICommandVariableData& operator=(const SSTICommandVariableData&)=default;
+    SSTICommandVariableData& operator=(const SSTICommandVariableData&);         // 0x7f8980
     gpg::fastvector_n<EntId,2> mEntities;
     EUnitCommandType mType=UNITCOMMAND_None;
     SSTITarget mTarget{STITARGET_None,{0xf0000000u},{}};

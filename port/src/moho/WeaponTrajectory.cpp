@@ -122,7 +122,7 @@ bool UnitWeapon::ValidateTrajectory(Vec target) {
     float speed=AimSpeed(*mBlueprint,source,target);
     if (speed<=0 || !mHasFiringSolution) return false;
     float stepSpeed=speed*.1f;
-    double angle=std::asin(double(mAimDirection.y));
+    double angle=draw::Asin(mAimDirection.y);
     float up=float(draw::Sine(angle)*stepSpeed),horizontal=float(draw::Cosine(angle)*stepSpeed);
     float gravity=mSim->mPhysConstants->mGravity.y*(.1f*.1f*.5f);
     Vec direction{target.x-source.x,0,target.z-source.z};

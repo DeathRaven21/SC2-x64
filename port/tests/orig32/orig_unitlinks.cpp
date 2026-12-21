@@ -8,7 +8,7 @@ struct Original {
     script32::State vm;
     unit32::Unit actor,peer[count];
     U u=actor.Obj(),members[count]{},queue[11]{},commands[4]{},command[0x178/4]{};
-    U vt[49]{},transport[8]{P(vt)};
+    U vt[49]{},transport[8]{P(vt)},guards[count]{};
     Original() {
         Describe();
         Apply(vm);
@@ -27,6 +27,7 @@ struct Original {
         vt[0xbc/4]=0x6a6b50;
         vt[0xc0/4]=0x6a6c00;
         transport[3]=u;
+        Word(u+0x7b8)=P(guards);
         Word(u+0x7f8)=P(members);
         queue[4]=P(commands);
         commands[2]=P(command)+4;
@@ -39,6 +40,9 @@ struct Original {
     void Play(const Trial& t) {
         for (U i=0;i<t.size;++i) members[i]=peer[(i+t.first)%count].Entity();
         Word(u+0x7fc)=P(members+t.size);
+        for (U i=0;i<count-t.size;++i) guards[i]=peer[(i+t.first+t.size)%count].Entity();
+        Word(u+0x7bc)=P(guards+count-t.size);
+        Word(u+0x79c)=Link(t.ferry);
         Word(u+0x7dc)=Link(t.escort);
         Word(u+0x75c)=t.mode ? P(queue):0;
         queue[5]=P(commands+(t.mode<2?0:4));
@@ -63,6 +67,6 @@ int main(int argc,char** argv) {
     script32::Runtime runtime;
     aibrain32::Setup();
     unit32::RegisterUnits(false);
-    for (unsigned f:{0x1097ec0,0x10783e0,0x1070280,0x7d00b0,0x7d0210,0x7d04a0,0x7d0620,0x7d07a0}) Call(f);
+    for (unsigned f:{0x1097ec0,0x10783e0,0x1070280,0x107ba10,0x107ba20,0x107ba30,0x107ba40,0x107ba50,0x107ba60,0x107ba70}) Call(f);
     return unitlinks::Run<unitlinks::Original>(argc,argv);
 }

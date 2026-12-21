@@ -2,6 +2,7 @@
 #include "SimulationCoords.h"
 #include <memory>
 #include <stdexcept>
+#include <vector>
 
 namespace Moho {
 class Unit;
@@ -37,6 +38,7 @@ public:
 
 SOCellPos ClampPathCell(const PathGrid&,SOCellPos);                            // 0xb54a70
 bool SamePathRegion(const PathGrid&,SOCellPos& origin,SOCellPos& goal);        // 0xb583f0
+void ResizeCommandParticipants(std::vector<Unit*>&,std::size_t count);         // 0x7f5ee0
 void LeaveCommandGroup(Unit&);                                               // 0x798ef0
 void FormCommandGroups(Unit&,CUnitCommand&);                                  // 0x7f3b30
 } // namespace Moho

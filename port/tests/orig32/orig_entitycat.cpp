@@ -78,6 +78,15 @@ struct Original {
         t.Reset();
     }
     void Copies() {
+        for (auto& source:v) {
+            Category place{};
+            Check(!Call(0x7d96c0,{0,P(&source)},{0}));
+            Call(0x7d96c0,{0,P(&source)},{P(&place)});
+            Check(place.begin!=source.begin && place.helper==source.helper);
+            Show(place);
+            place.Reset();
+            Show(source);
+        }
         U ref[2]{};
         Check(Call(0x608430,{P(v),0,0,0,P(ref)})==P(ref));
         Check(ref[0]==P(v) && ref[1]==type && Call(0x608460,{P(ref)})==P(v));

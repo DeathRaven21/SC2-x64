@@ -15,7 +15,7 @@ struct Panel {
     void Init(U i,U vt,const Trial& t) {
         panel[0x134/4]=P(curve);
         for (U j=0;j<5;++j) {
-            fields[j][0]=vt;fields[j][1]=0x26e+j;
+            fields[j][0]=vt;fields[j][1]=0x26e + j;
             panel[0x138/4+j]=P(fields[j]);
         }
         curve[0]=vt;curve[1]=i;

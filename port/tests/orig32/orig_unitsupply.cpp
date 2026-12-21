@@ -44,6 +44,6 @@ int main(int argc,char** argv) {
     if (!LoadOriginal(OriginalPath(argc,argv))) return 2;
     script32::Runtime runtime;
     unitmethods32::Prepare();
-    unitmethods32::Register({0x7d4b40,0x7d4ee0,0x7d5020,0x7d5190,0x7d52d0});
+    unitmethods32::Register({0x107bc30,0x107bc50,0x107bc60,0x107bc70,0x107bc80});
     return unitsupply::Run<unitsupply::Original>(argc,argv);
 }

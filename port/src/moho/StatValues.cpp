@@ -3,6 +3,7 @@
 #include "gpg/Str.h"
 #include "gpg/Decimal.h"
 #include <climits>
+#include <cstdint>
 #include <cstdlib>
 #include <cstring>
 
@@ -37,6 +38,15 @@ void SetStatValue(StatItem& item,float value) { // 0x41a920, 0x41a960
     int bits;
     std::memcpy(&bits,&value,sizeof bits);
     item.mValue.store(bits);
+}
+void SetStatPointer(StatItem& item,const char* text) {
+    // The x86 code stores the Lua string pointer bits in the atomic scalar
+    // cell without touching the string, type or pulse mode.
+    const auto bits=std::uint32_t(reinterpret_cast<std::uintptr_t>(text));
+    int value;
+    static_assert(sizeof(value)==sizeof(bits));
+    std::memcpy(&value,&bits,sizeof value);
+    item.mValue.store(value);
 }
 void SetStatValue(StatItem& item,const std::string& value) { // 0x41b2e0
     std::lock_guard<std::recursive_mutex> lock(item.mMutex);

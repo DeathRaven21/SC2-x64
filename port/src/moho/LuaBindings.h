@@ -28,6 +28,7 @@ public:
     bool IsPresent() const;
     bool IsNil() const;
     int Type() const;                          // 0x500ab0, -1 for an absent slot
+    bool IsBoolean() const;                                                 // 0x7d9fb0
     bool IsNumber() const;                     // 0x500b30, excludes numeric strings
     lua_State* Thread() const;                 // 0x5008a0
     bool ToBoolean() const;

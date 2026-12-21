@@ -3,6 +3,7 @@
 #include "PhysConstants.h"
 #include "STIStates.h"
 #include "STISound.h"
+#include "STISceneRequest.h"
 #include "DynamicLight.h"
 #include <memory>
 #include "SimConsoleState.h"
@@ -112,6 +113,9 @@ public:
     const draw::Camera* mDebugCamera=nullptr;                                 // +0xb20, borrowed
     std::vector<std::shared_ptr<RDebugOverlay>> mDebugOverlays;               // owns the overlays on the +0x9f0 listener ring
     ScopedWeakPtr<Unit> mDebugUnit;                                           // +0xb58
+    std::vector<std::pair<EntId,EntId>> mUnitUpgrades;                         // +0xa28, old and replacement IDs
+    std::vector<STISceneRequest> mSceneRequests;                              // +0xa78
+    void QueueUnitUpgrade(EntId from,EntId to);                               // 0x7d9f80
     const draw::Camera* DebugCamera() const { return mDebugCamera; }          // 0x730800
     void QueueEntityPose(EntId,const std::shared_ptr<CAniPose>&);             // 0x76bd10
     draw::DebugDraw& PendingDraw();                                           // 0x879430

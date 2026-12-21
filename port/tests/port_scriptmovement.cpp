@@ -49,6 +49,15 @@ static void Play(Sim& sim,const Trial& d) {
     auto* m=unit.mUnitMotion;
     Verify(m!=nullptr);
     if (!d.mode) unit.mUnitMotion=nullptr;
+    auto& current=unit.mVariable.mTransform28;
+    auto& previous=unit.mVariable.mTransform44.position;
+    auto original=current;
+    auto originalPosition=previous;
+    current={{d.pose[0],d.pose[1],d.pose[2],d.pose[3]},{d.pose[4],d.pose[5],d.pose[6]}};
+    previous={d.previous[0],d.previous[1],d.previous[2]};
+    freshscript::Probe(sim.mLua,d.query);
+    current=original;
+    previous=originalPosition;
     freshscript::Probe(sim.mLua,d.recoil);
     unit.mUnitMotion=m;
     auto dump=[&] {

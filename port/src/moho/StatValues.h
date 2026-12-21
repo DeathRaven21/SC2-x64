@@ -19,6 +19,9 @@ StatItem* GetStringStat(Stats<StatItem>&, const char* path);
 void SetStatValue(StatItem&, int value);
 void SetStatValue(StatItem&, float value);
 void SetStatValue(StatItem&, const std::string& value);
+// Unit.SetStat writes an opaque 32-bit value in the string branch.
+// It is never a usable address. Do not dereference it.
+void SetStatPointer(StatItem&,const char*);                                  // 0x7d8f30
 void SetStatMode(StatItem&, EPulseMode);
 std::string StatString(const StatItem&, bool previous = false);
 int StatInteger(const StatItem&, bool previous = false);

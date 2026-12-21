@@ -83,7 +83,7 @@ bool AimAngles(const gpg::Matrix3& m,VEulers3& out) {
     float y=r[1].z;
     if (y<1 && y> -1) {
         out.yaw=float(Atan2(r[0].z,r[2].z));
-        out.pitch=float(std::asin(-double(y)));
+        out.pitch=float(Asin(-y));
         out.roll=float(Atan2(r[1].x,r[1].y));
         return true;
     }

@@ -18,6 +18,11 @@ struct Original final : OriginalWorld {
     }
     static void __thiscall Destroy(U,U effect) { Show(Word(effect+0x40)); }
     Original() {
+        // The catch by reference resumes at the false-return cleanup path.
+        U info=Word(Word(0x7e85f6)+1),block=Word(info+16),entry=Word(block+16);
+        Check(Word(info)==0x19930522 && Word(info+12)==1 && Word(block+12)==1);
+        Check(Word(entry)==8 && !std::strcmp(reinterpret_cast<const char*>(Word(entry+4)+8),".?AVruntime_error@std@@"));
+        Check(Word(entry+12)==0x7e87f6 && Word(0x7e8801)==0x7e87bc);
         ground.Fill({0,0,33,33},0);
         Word(sim+0x8d0)=P(mapInfo);
         Call(0x500e80,{0x1528284,0,0,0,0,P(vm.wrapper)});
@@ -109,6 +114,25 @@ struct Original final : OriginalWorld {
             Show(Call(0x758f70,{0,e}));
             Show(Word(e+0x2ec));Show(Word(e+0x2d8));
         }
+        // Sample the entire traced segment for repeated, penetrating and
+        // spread rays, including the no-contact sky or ground fallback.
+        blueprint32::Run(vm,d.probe);
+        int savedTop=vm.Top();
+        U hits[4]{};
+        for (float spread:{0.f,float(d.index%4)+.25f,0.f}) {
+            Call(0x7e0020,{},{w,P(hits),Bits(d.origin[0]),Bits(d.origin[1]),Bits(d.origin[2]),
+                    0,0,Bits(1.f),Bits(spread)});
+            Show((hits[2]-hits[1])/0x58);
+            Show((hits[3]-hits[1])/0x58);
+        }
+        for (U h=hits[1];h!=hits[2];h+=0x58) {
+            Show(Word(h));
+            U entity=Word(h+0x24);
+            Show(!entity?0:entity==targets[0].Entity()+4?1:2);
+            Poses(reinterpret_cast<void*>(h+0x2c),11);
+        }
+        Call(0x75aa10,{0,0,0,0,P(hits)});
+        Check(vm.Top()==savedTop);
         Show(stream[624]);
         std::printf(" [%s]",blueprint32::Result(vm).c_str());
         U fx=Word(e+0x2dc);

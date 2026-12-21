@@ -31,6 +31,23 @@ function second:OnCollisionCheckWeapon(w)
     mark('b')
     return secondAllows
 end
+function probe(i)
+    local mode=math.mod(i,8)
+    local function check(self,w)
+        assert(w==weapon)
+        mark(self==first and 'p' or 'q')
+        if mode==0 then return nil,true end
+        if mode==1 then return false,true end
+        if mode==2 then return 0,false end
+        if mode==3 then return '' end
+        if mode==4 then return {} end
+        if mode==5 then return end
+    end
+    if mode==6 then check=false end
+    if mode==7 then check=nil end
+    first.OnCollisionCheckWeapon=check
+    second.OnCollisionCheckWeapon=check
+end
 function run(i)
     allow=math.mod(i,4)~=1
     secondAllows=math.mod(i,11)~=2
@@ -69,7 +86,7 @@ end
 struct BeamPlan {
     U index,seed;
     float maximum,range,origin[3],rotation[4];
-    std::string script;
+    std::string script,probe;
     bool Obstacles() const { return index%6>=2; }
     bool Penetrate() const { return (index/4)%2; }
     gpg::Sphere Body(U i) const {
@@ -80,7 +97,7 @@ struct BeamPlan {
     }
     explicit BeamPlan(U i):index(i),seed(581+i*7919),maximum(i%3?0.f:float(1+i%27)),
         range(float(3+i%18)+.25f),origin{16.f,float(i%8)+.125f,4.f},rotation{1,0,0,0},
-        script("run("+std::to_string(i)+")") {
+        script("run("+std::to_string(i)+")"),probe("probe("+std::to_string(i)+")") {
         constexpr float angles[][4]={
             {1,0,0,0},{.8f,.6f,0,0},{.8f,-.6f,0,0},{.8f,0,.6f,0},
             {.6f,.8f,0,0},{.5f,.5f,.5f,.5f},{.96f,.28f,0,0},{.96f,.2f,.1f,-.1f}

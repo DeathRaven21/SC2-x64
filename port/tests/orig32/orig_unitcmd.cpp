@@ -79,6 +79,14 @@ struct Original {
     }
     static void Init() {
         Setup();
+        // The two handlers guard the replacement buffer and an in-place tail.
+        Check(Word(0x1482ea8)==0x7f64b1 && Word(0x1482eb8)==0x7f657b);
+        Ring head,a,b;
+        head.Add(a);head.Add(b);
+        Call(0x7f30a0,{P(&a)});
+        Check(head.next==&b && b.prev==&head && a.prev==&a && a.next==&a);
+        Call(0x7f30c0,{P(&b)});
+        Check(head.next==&head && head.prev==&head && b.next==&b && b.prev==&b);
         table[0]=Word(0x1368da0);
         table[1]=P(reinterpret_cast<void*>(&Receive));
     }
@@ -214,6 +222,8 @@ struct Original {
         Register(w,false);
         w.Write(eventType,&event);
         w.Write(channel,&slots[0].Head());
+        for (U p:{P(listeners),P(listeners+5),0u})
+            Check(Call(0x7f7b00,{0,p},{P(&w)})==P(&w));
         auto& v=slots[0].Links();
         for (auto p=v.begin;p!=v.end;++p) w.Write(weak,p);
     }
@@ -225,6 +235,11 @@ struct Original {
         r.Read(eventType,&event);
         Show(event);
         r.Read(channel,&slots[0].Head());
+        for (U p:{P(listeners),P(listeners+5),0u}) {
+            U value=~0u;
+            Check(Call(0x7f7aa0,{0,0,0,0,P(&r),P(&value)})==P(&r));
+            Check(value==p);
+        }
         auto& v=slots[0].Links();
         for (auto p=v.begin;p!=v.end;++p) {
             Call(0x630af0,{P(p),objects[1]});

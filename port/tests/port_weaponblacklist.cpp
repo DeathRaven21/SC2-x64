@@ -48,6 +48,50 @@ struct Native {
     void Resize(U n) { idx->SetCount(&v,n); }
     void Insert(U at,U n,U src) { InsertWeakRecords<0x15555555u>(v,at,n,v[src]); }
     void Erase(U n) { Check(v.erase(v.begin()+n)==v.begin()+n); }
+    void Copies(U k) {
+        std::vector<SBlackListInfo> temp(v);
+        auto trace=[&] {
+            Emit(U(temp.capacity()));
+            Emit(U(temp.size()));
+            for (const auto& entry:temp) Emit(entry.mTicks);
+            for (U i=0;i<slots;++i) {
+                std::putchar('/');
+                for (auto* p=Target(i)->mWeakHead;p;p=p->mNext) {
+                    U j=0;
+                    while (j<v.size() && p!=&v[j].mEntity) ++j;
+                    if (j<v.size()) Emit(j);
+                    else {
+                        j=0;
+                        while (j<temp.size() && p!=&temp[j].mEntity) ++j;
+                        Check(j<temp.size());Emit(100+j);
+                    }
+                }
+            }
+        };
+        trace();
+        if (Count()) {
+            U n=Count()/2;
+            temp.resize(n);
+            temp=v;
+            trace();
+            const auto& alias=temp;
+            temp=alias;
+            std::vector<SBlackListInfo>{}.swap(temp);
+            Check(!temp.capacity());
+            temp=v;
+            trace();
+            for (auto& entry:v) {
+                auto ref=REF_MakeDynamic(&entry);
+                Check(ref.mObj==&entry && ref.mType==item);
+            }
+            temp.resize(k%Count());
+        }
+        temp.swap(temp);
+        temp.swap(v);trace();
+        v.swap(temp);trace();
+        std::vector<SBlackListInfo>{}.swap(temp);
+        Check(!temp.capacity());
+    }
     void Trace() {
         Check(idx->GetCount(&v)==int(v.size()));
         bptest::Lexical(list,&v);

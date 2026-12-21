@@ -130,6 +130,21 @@ struct Original {
     }
     ~Original() { Word(0x18ca52c)=0; }
     void Probe(const Data& d) {
+        U v[2]{},n=0;
+        Check(Call(0x7f5ea0,{0,P(v)})==P(v));
+        for (U size:{d.n,d.n+1,d.n+2,2u,6u,15u,0u}) {
+            if (size>n && (size&1)) Call(0x7f6bc0,{P(v),0,size-n});
+            else Call(0x7f5ee0,{P(v),0,size});
+            Check(v[1]-v[0]==size*4);
+            for (U j=0;j<size;++j) {
+                U& slot=Word(v[0]+4*j);
+                if (j<n) Check(slot==units[j%count].Obj());
+                else slot=units[j%count].Obj();
+            }
+            Show(v[0] ? (Word(v[0]-4)-v[0])/4 : 0);
+            n=size;
+        }
+        Call(0x7f5eb0,{0,P(v)});
         for (U i=0;i<d.n;++i) {
             U p=Pack(d.members[i].cell),q=Pack(d.target),r=0;
             U grid=P(&layers[1+(i&1)]);

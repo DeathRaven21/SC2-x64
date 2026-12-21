@@ -90,6 +90,17 @@ struct Native : NavigationGroupPlanner {
         Check(a.HasGroup()); Show(20+a.index); a.mGroup.reset();
     }
     void Probe(const Data& d) {
+        std::vector<Unit*> v;
+        for (U size:{d.n,d.n+1,d.n+2,2u,6u,15u,0u}) {
+            auto n=v.size();
+            ResizeCommandParticipants(v,size);
+            Check(v.size()==size);
+            for (U j=0;j<size;++j) {
+                if (j<n) Check(v[j]==units+j%count);
+                else v[j]=units+j%count;
+            }
+            Show(U(v.capacity()));
+        }
         for (U i=0;i<d.n;++i) {
             auto p=Pos(d.members[i].cell),q=Pos(d.target);
             const auto& grid=layers[1+(i&1)];

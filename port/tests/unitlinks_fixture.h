@@ -37,6 +37,14 @@ function sample()
         if v then assert(v==_G['peer'..v.index]) end
         result=result..(v and v.index or '-')..','
     end
+    record(m.GetGuardedUnit(u))
+    local guards=m.GetGuards(u)
+    assert(type(guards)=='table' and select('#',m.GetGuards(u))==1)
+    result=result..#guards..':'
+    for _,v in ipairs(guards) do record(v) end
+    local before=guards[1]
+    guards[1]=false
+    assert(m.GetGuards(u)[1]==before)
     record(m.GetEscortedUnit(u))
     local a=m.GetEscorts(u)
     assert(type(a)=='table' and select('#',m.GetEscorts(u))==1)

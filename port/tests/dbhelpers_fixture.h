@@ -36,6 +36,7 @@ template<class Driver> int Run(int argc,char** argv) {
             d.Copy(random.Next()%(count+1),source);
         }
         d.Records();
+        d.Cleanup(k);
         std::puts("");
     }
     return 0;

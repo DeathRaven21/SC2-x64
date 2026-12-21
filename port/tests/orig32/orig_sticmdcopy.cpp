@@ -29,6 +29,11 @@ static void Run(U n) {
         CheckHelpers(v.entities);
         copy.Copy(v);
         copy.Trace();
+        CommandData assigned{};
+        assigned.Init(i+1);
+        Check(Call(0x7f8980,{0,0,0,0,P(&assigned),P(&v)})==P(&assigned));
+        assigned.Trace();
+        assigned.Destroy();
         Check(Call(0x61de10,{P(&copy.entities),0,0,0,P(&retained)})==P(&retained));
         Show(retained.size());
         Show((retained.capacity-retained.first)/4);

@@ -30,6 +30,7 @@ struct Native : Host {
         transport.mUnit=&actor;
     }
     ~Native() {
+        actor.mGuardTarget.Set(nullptr);
         actor.mEscortTarget.Set(nullptr);
         actor.mTransport=nullptr;
         actor.mCommandQueue=nullptr;
@@ -43,6 +44,11 @@ struct Native : Host {
         auto& list=actor.mEscorts.mMembers;
         list.ResetStorage();
         list.InsertRange(list.end(),members,members+t.size);
+        auto& guards=actor.mGuards.mMembers;
+        guards.ResetStorage();
+        for (U i=0;i<count-t.size;++i) members[i]=&peer[(i+t.first+t.size)%count];
+        guards.InsertRange(guards.end(),members,members+count-t.size);
+        actor.mGuardTarget.Set(Link(t.ferry));
         actor.mEscortTarget.Set(Link(t.escort));
         actor.mCommandQueue=t.mode ? &queue:nullptr;
         queue.mCommands.clear();

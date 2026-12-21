@@ -8,6 +8,8 @@
 #include "../src/moho/BlueprintType.h"
 #include "../src/moho/UnitWeapon.h"
 #include "../src/moho/WeaponBlueprint.h"
+#include "../src/moho/WeaponBeam.h"
+#include "../src/moho/LuaCallObserver.h"
 
 namespace projlaunch {
 struct Effect final : IEffect {
@@ -104,6 +106,37 @@ struct Native final : NativeWorld {
         for (int i=0;i<8;++i) {
             Show(b.Update());
             Show(b.mTicks);Show(Bits(b.mLength));
+        }
+        {
+            Check(!vm.Run(d.probe,"@probe"));
+            std::vector<BeamHit> hits;
+            for (float spread:{0.f,float(d.index%4)+.25f,0.f}) {
+                TraceWeaponBeam(weapon,hits,owner.mVariable.mTransform28.position,{0,0,1},spread);
+                Show(U(hits.size()));
+                Show(U(hits.capacity()));
+            }
+            for (const auto& hit:hits) {
+                Show(hit.kind);
+                auto* entity=hit.entity.Get();
+                Show(!entity?0:entity==&targets[0]?1:2);
+                Poses(&hit.position,3);Show(Bits(hit.length));
+                Poses(&hit.segment,7);
+            }
+        }
+        if (d.index==2) {
+            struct Observer final : LuaCallObserver {
+                bool failed=false;
+                void OnError(const char* method,const char* reason) noexcept override {
+                    failed=!std::strcmp(method,"OnCollisionCheckWeapon") && std::strstr(reason,"probe failed");
+                }
+            } observer;
+            Check(!vm.Run("first.OnCollisionCheckWeapon=function() error('probe failed') end "
+                          "second.OnCollisionCheckWeapon=first.OnCollisionCheckWeapon","@failed"));
+            auto* head=targets[1].Entity::mWeakHead;
+            std::vector<BeamHit> hits;
+            TraceWeaponBeam(weapon,hits,owner.mVariable.mTransform28.position,{0,0,1},0);
+            Check(observer.failed && hits.size()==1 && !hits[0].entity.Get());
+            Check(targets[1].Entity::mWeakHead==head && !lua_gettop(L));
         }
         Show(stream.mTwister.mIndex);
         lua_getglobal(L,"result");

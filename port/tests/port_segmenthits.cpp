@@ -4,6 +4,8 @@
 #include "../src/moho/Entity.h"
 #include "../src/moho/EntitySpatial.h"
 
+#include <initializer_list>
+
 namespace spatialhits {
 using namespace Moho;
 static gpg::Vector3 V(Point p) { return {p.x,p.y,p.z}; }
@@ -64,6 +66,25 @@ struct Native {
         scratch.InsertRange(scratch.end(),extra+1,extra+4);
         scratch.ResetStorage();
         dump();
+        gpg::fastvector_n<SpatialSegmentHit,50> beam;
+        for (U n:{0u,5u,6u,7u}) {
+            for (U j=0;j<n;++j) beam.InsertRange(beam.end(),extra,extra+8);
+            U total=U(beam.size());
+            floats::Print(U(beam.capacity()));
+            floats::Print(U(beam.begin()==beam.mInline));
+            for (U i:{total,total/2,0u,total>2?total-3:0u}) {
+                auto* at=beam.begin()+i;
+                if (at!=beam.end()) beam.EraseRange(at,at+1);
+                floats::Print(U(beam.size()));
+            }
+            for (auto& hit:beam) {
+                floats::Print(U(hit.entity-items));
+                floats::Print(hit.position);
+                floats::Print(hit.distance);
+            }
+            beam.ResetStorage();
+            if (beam.begin()!=beam.mInline || !beam.empty() || beam.capacity()!=50) std::abort();
+        }
         hits.ResetStorage();
         auto put=[&](U at,U first,U last) {
             hits.InsertRange(hits.begin()+at,extra+first,extra+last);

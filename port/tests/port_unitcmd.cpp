@@ -40,6 +40,12 @@ struct Native {
         command=bptest::Describe<CUnitCommand>();
         weak=bptest::Describe<Weak>();
         Check(weak->IsIndexed()==weak->IsPointer());
+        DListNode head,a,b;
+        a.MoveToTailOf(&head);b.MoveToTailOf(&head);
+        a.Unlink();
+        Check(head.mNext==&b && b.mPrev==&head && a.Empty() && a.mPrev==&a);
+        b.Unlink();
+        Check(head.Empty() && head.mPrev==&head && b.Empty() && b.mPrev==&b);
         CUnitCommand c;
         ScopedWeakPtr<CUnitCommand> link(&c);
         try { c.InsertLinked(0,0x20000000,link); std::abort(); }
@@ -149,6 +155,8 @@ struct Native {
         ECommandEvent e=ECommandEvent(event);
         w.Write(eventType,&e,nullptr);
         w.Write(channel,static_cast<Channel*>(&Main()),nullptr);
+        for (auto* p:{listeners+0,listeners+5,static_cast<Node*>(nullptr)})
+            Check(&RListenerRType<ECommandEvent>::WriteReference(w,p,nullptr)==&w);
         for (auto& link:Main().mLinked) w.Write(weak,static_cast<Weak*>(&link),nullptr);
         w.Close();
     }
@@ -161,6 +169,11 @@ struct Native {
         r.Read(eventType,&e,nullptr);
         Show(e);
         r.Read(channel,static_cast<Channel*>(&Main()),nullptr);
+        for (auto* p:{listeners+0,listeners+5,static_cast<Node*>(nullptr)}) {
+            Entry* value=listeners+2;
+            Check(&RListenerRType<ECommandEvent>::ReadReference(r,value,nullptr)==&r);
+            Check(value==p);
+        }
         for (auto& link:Main().mLinked) {
             link.Set(slots[1].get());
             r.Read(weak,static_cast<Weak*>(&link),nullptr);

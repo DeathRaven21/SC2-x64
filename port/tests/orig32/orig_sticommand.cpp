@@ -76,6 +76,18 @@ struct Original : sti32::EntitySetup {
         for (U j=0;j<s.ids;++j) v.entities[j]=Value(i,j+13);
         v.extra[4]=s.tag;
 
+        Constant source{},copy{};
+        Check(Call(0x7f75b0,{P(&c),P(&source)})==P(&source));
+        std::memcpy(source.values+2,s.pose,sizeof s.pose);
+        Call(0x7f9100,{0,P(&copy)},{P(&source)});
+        Trace(copy,v);
+        Check(Call(0x7f88c0,{P(&source),0,0,0,P(&copy)})==P(&copy));
+        Trace(copy,v);
+        Call(0x7f99e0,{0,0,0,0,P(&copy)});
+        Call(0x7f99e0,{0,0,0,0,P(&source)});
+        Check(!copy.data.size && !source.data.size);
+        Call(0x7f9100,{},{P(&c)});
+
         bvser32::Writer a(f);
         Bind(a);
         if (i%3==0) {

@@ -75,6 +75,7 @@
 #include "UnitEconomyLua.h"
 #include "UnitAnimationLua.h"
 #include "UnitBuffLua.h"
+#include "UnitCombatLua.h"
 #include "UnitLabelLua.h"
 #include "UnitStateLua.h"
 #include "UnitActivityLua.h"
@@ -200,6 +201,7 @@ void RegisterSimDataBindings(lua_State* L,SimScriptHost* host) {
     UnitEconomyBindings economy(groups);
     UnitAnimationLuaBindings animations(groups);
     UnitBuffLuaBindings buffs(groups);
+    UnitCombatBindings unitCombat(groups);
     UnitLabelBindings labels(groups);
     UnitStateBindings unitStates(groups);
     UnitActivityBindings unitActivity(groups);

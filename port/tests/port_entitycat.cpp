@@ -65,6 +65,15 @@ struct Native {
         Show(t);
     }
     void Copies() {
+        for (auto& source:v) {
+            alignas(EntityCategory) unsigned char place[sizeof(EntityCategory)];
+            auto* copy=new(place) EntityCategory(source);
+            Check(copy->mSet.mWords.begin()!=source.mSet.mWords.begin());
+            Check(copy->mHelper.mRules==source.mHelper.mRules);
+            Show(*copy);
+            copy->~EntityCategory();
+            Show(source);
+        }
         auto copy=reinterpret_cast<RRef*(*)(RRef*,RRef*)>(type->mFuncs[1]);
         auto construct=reinterpret_cast<RRef*(*)(RRef*,void*)>(type->mFuncs[3]);
         auto constructCopy=reinterpret_cast<RRef*(*)(RRef*,void*,RRef*)>(type->mFuncs[4]);
