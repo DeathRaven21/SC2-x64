@@ -5,6 +5,7 @@
 #include "Entity.h"
 #include "EntityDB.h"
 #include "ResearchDB.h"
+#include "ResearchFrameVector.h"
 #include "SimArmy.h"
 #include "SimEconomy.h"
 #include "StatValues.h"
@@ -32,7 +33,7 @@ void PublishArmies(Sim& sim,SimFrame& out,bool first) {
         data.mUnknown54=economy.mSharing;
         out.mUpdates.mArmies.emplace_back(data);
     }
-    out.mResearchChanges.resize(n);
+    ResizeResearchChanges(out.mResearchChanges,n);
     for (std::size_t i=0;i<n;++i)
         sim.mArmies[i]->SwapResearchChanges(out.mResearchChanges[i]);
 }

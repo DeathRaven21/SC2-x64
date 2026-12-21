@@ -1,7 +1,12 @@
 #include "UnitNavigationLua.h"
 #include "AiNavigator.h"
 #include "AniLuaInternal.h"
+#include "BoundsReflect.h"
+#include "BuildOccupancy.h"
 #include "EntityClass.h"
+#include "LuaVectors.h"
+#include "Sim.h"
+#include "UnitLuaCast.h"
 #include "LuaDiagnostic.h"
 #include "Unit.h"
 #include "UnitComponents.h"
@@ -11,6 +16,32 @@
 namespace Moho {
 namespace {
 using ani_lua::Invoke;
+
+int PathResult(lua_State* L,bool ok,const gpg::Vector3& point) {
+    lua_pushboolean(L,ok);
+    SCR_VectorObject(L,point).PushArgument(L);
+    return 2;
+}
+
+int CanPathTo(lua_State* L) {                                                 // 0x7cdc40
+    auto& unit=*Unit::Require(L,1);
+    LuaObject goal(L,2);
+    auto* target=FindScriptUnit(goal);
+    auto p=target ? target->GetPosition():SCR_ReadVector3(goal);
+    // Only the destination footprint is tested. Bit 0 ignores land obstacles.
+    auto fp=*unit.GetFootprint();
+    fp.mFlags|=1;
+    const bool ok=unit.mSim->mOccupancy->CenterLayers({p.x,p.z},fp)!=0;
+    return PathResult(L,ok,ok ? InvalidVector3f():unit.GetPosition());
+}
+
+int CanPathToRect(lua_State* L) {                                             // 0x7ce130
+    Unit::Require(L,1);
+    // The retail callback reads both corners and discards the rounded bounds.
+    SCR_ReadVector3(LuaObject(L,2));
+    SCR_ReadVector3(LuaObject(L,3));
+    return PathResult(L,true,InvalidVector3f());
+}
 
 int GetNavigator(lua_State* L) {                                              // 0x7ce770
     auto* nav=dynamic_cast<CAiNavigatorImpl*>(Unit::Require(L,1)->mNavigator);
@@ -54,6 +85,8 @@ int CreateNavigator(lua_State* L) {                                           //
 }
 
 const LuaBinding methods[]={
+    {"CanPathTo","See if the unit can path to the goal",Invoke<CanPathTo>},
+    {"CanPathToRect","See if the unit can path to the goal rectangle",Invoke<CanPathToRect>},
     {"GetNavigator","GetNavigator() - get the navigator object of this unit",Invoke<GetNavigator>},
     {"GetVelocity","GetVelocity() -> x,y,z",Invoke<GetVelocity>},
     {"SetMotionType","Sets the motion type of the unit",Invoke<SetMotionType>},

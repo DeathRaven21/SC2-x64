@@ -17,6 +17,16 @@
 #include "UnitWeapon.h"
 
 namespace Moho {
+void ReadWeaponPriorities(lua_State* L,UnitWeapon& w) {
+    w.mTargetPriorities.clear();
+    for (int i=1;i<=int(lua_objlen(L,2));++i) {
+        lua_rawgeti(L,2,i);
+        LuaObject category(L,-1);
+        lua_pop(L,1);
+        w.mTargetPriorities.push_back(AsEntityCategory(category));
+    }
+}
+
 namespace {
 using ani_lua::Invoke;
 
@@ -169,13 +179,7 @@ int SetFireTargetLayerCaps(lua_State* L,UnitWeapon& w) {                    // 0
 }
 int SetTargetingPriorities(lua_State* L,UnitWeapon& w) {                    // 0x7e5280
     if (!lua_istable(L,2)) return 0;
-    w.mTargetPriorities.clear();
-    for (int i=1;i<=int(lua_objlen(L,2));++i) {
-        lua_rawgeti(L,2,i);
-        LuaObject category(L,-1);
-        lua_pop(L,1);
-        w.mTargetPriorities.push_back(AsEntityCategory(category));
-    }
+    ReadWeaponPriorities(L,w);
     return 0;
 }
 int ResetTargetingPriorities(lua_State*,UnitWeapon& w) {                    // 0x7e54c0

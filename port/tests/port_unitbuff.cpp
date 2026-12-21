@@ -41,8 +41,11 @@ struct Native : Host {
         Check(actor.CScriptObject::Attach(Global(game.L,"actor")));
         Check(product.CScriptObject::Attach(Global(game.L,"product")));
         Check(plain.CScriptObject::Attach(Global(game.L,"plain")));
+        Check(attacker.Attach(Global(game.L,"attackManager")));
         actor.mConstant.mBlueprint=&blueprint;
         actor.GetAttributes().mBlueprint=&blueprint;
+        PutCategory(game.L,rules,"catA",{1,77});
+        PutCategory(game.L,rules,"catB",{139});
         turret.mLabel="Turret";
         numeric.mLabel="1";
         dummy.mLabel="Dummy";
@@ -52,6 +55,7 @@ struct Native : Host {
             auto weapon=std::make_unique<UnitWeapon>();
             Check(weapon->Attach(Global(game.L,j ? "w1":"w0")));
             weapon->mAttributes.mBlueprint=j ? &numeric:&turret;
+            weapon->mBlueprint=weapon->mAttributes.mBlueprint;
             attacker.mWeapons.push_back(std::move(weapon));
         }
     }
@@ -59,6 +63,7 @@ struct Native : Host {
         Entity* targets[]{nullptr,&plain,&actor,&product};
         actor.mBuildTarget.Set(targets[(i/8)%4]);
         actor.mBuilder=i%5 ? &builder:nullptr;
+        attacker.mDesired.mEntity.Set(targets[(i/3)%4]);
         attacker.SetAttackEnabled(i%2);
         actor.mAttacker=(i/4)%3 ? &attacker:nullptr;
         blueprint.mResolvedWeapons={&turret,&numeric,&dummy};
@@ -90,6 +95,13 @@ struct Native : Host {
             std::printf("%08x ",raw);
         }
         std::printf("%x ",U(attacker.AttackEnabled()));
+        for (auto& weapon:attacker.mWeapons) {
+            std::printf("%x ",U(weapon->mTargetPriorities.size()));
+            for (const auto& cat:weapon->mTargetPriorities) {
+                std::printf("%x:",cat.mSet.mFirstWord);
+                for (auto word:cat.mSet.mWords) std::printf("%x,",word);
+            }
+        }
         std::puts(Result(game.vm).c_str());
     }
 };

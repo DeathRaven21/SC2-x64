@@ -1,5 +1,6 @@
 #include "ai_brain_lua.h"
 #include "unitqueuelua_fixture.h"
+#include "../src/moho/AiBuilder.h"
 #include "../src/moho/CommandQueue.h"
 #include "../src/moho/EntityClass.h"
 #include "../src/moho/EntityLua.h"
@@ -23,6 +24,7 @@ struct Native : Host {
     CUnitCommand commands[capacity];
     CUnitCommandQueue queue{&actor};
     Debug debug;
+    CAiBuilderImpl builder;
     Native() {
         CUnitCommand::RegisterReflection();
         gpg::SER_RunHelpers();
@@ -36,16 +38,21 @@ struct Native : Host {
             auto name="cmd"+std::to_string(i+1);
             Check(commands[i].Attach(Global(game.L,name.c_str())));
         }
+        PutCategory(game.L,rules,"allowed",{0,71});
+        PutCategory(game.L,rules,"otherMask",{145});
         gpg::GetLogBuffer()->AddTarget(&debug);
     }
     ~Native() {
         gpg::GetLogBuffer()->RemoveTarget(&debug);
+        actor.mBuilder=nullptr;
         actor.mCommandQueue=nullptr;
         queue.mCommands.clear();
     }
     void Play(const Trial& t) {
         actorBp.mBlueprintId=t.unitName;
         buildBp.mBlueprintId=t.buildName;
+        actor.mBuilder=t.builder ? &builder:nullptr;
+        buildBp.mBlueprintOrdinal=int(t.ordinal);
         actor.mCommandQueue=t.present ? &queue:nullptr;
         queue.mCommands.clear();
         for (U j=0;j<t.size;++j) {
@@ -53,6 +60,7 @@ struct Native : Host {
             queue.mCommands.emplace_back(&c);
             c.mVariable.mType=EUnitCommandType(t.types[j]);
             c.mConstant.mBlueprint=&buildBp;
+            c.mVariable.mUnknown64=int(t.remaining[j]);
             auto* p=t.positions[j];
             c.mTarget=SCommandTarget(gpg::Vector3{p[0],p[1],p[2]});
             c.mVariable.mTarget.mPosition={p[3],p[4],p[5]};

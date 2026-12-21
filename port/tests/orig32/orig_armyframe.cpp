@@ -31,17 +31,46 @@ struct Original {
     ~Original() {
         Word(0x18ca63c)=0;
         Call(0xaa2470,{b+0x2a0});
-        // The test owns the output map's nodes and the strings inside them.
-        std::vector<U> nodes;
-        Walk(P(header),[&](U,U item) { nodes.push_back(item); });
-        for (U item:nodes) {
-            Call(0x4034a0,{0,item});
-            Call(0xbbc8a0,{},{item-16});
-        }
-        Call(0xbbc8a0,{},{header[1]});
+        Release(P(header));
         armyresearch32::ReleaseMap(P(sync),false);
         out.Destroy();v.Destroy();
         Call(0x81d960,{},{a+8});
+    }
+    static void Release(U map) {
+        U h=Word(map+4),next=0;
+        Check(Call(0x872580,{0,0,0,0,map,P(&next)},{Word(h),h})==P(&next));
+        Check(!Word(map+8) && next==h && Word(h)==h && Word(h+4)==h && Word(h+8)==h);
+        Call(0xbbc8a0,{},{h});
+    }
+    void CopyDefinitions(const Trial& q) {
+        U h=Call(0x885270),map[]{0,h,0},n=0,it=h;
+        Byte(h+0x31)=1;Word(h)=Word(h+4)=Word(h+8)=h;
+        Call(0x8851e0,{P(map)},{P(header)});
+        Check(map[2]==header[2]);
+        if (map[2]) {
+            Check(Call(0x81cd90,{Word(h+4)})==Word(h+8));
+            Check(Call(0x8724e0,{Word(h+4)})==Word(h));
+        }
+        for (U j=0;j<map[2];++j) {
+            Call(0x8163d0,{0,0,P(&it)});
+            Check(it!=h);Show(Word(it+12));
+        }
+        if (map[2]) {
+            for (U j=0;j<q.i%map[2];++j) Call(0x872500,{0,0,P(&it)});
+            U next=0;
+            Check(Call(0x8721f0,{},{P(map),P(&next),it})==P(&next));
+            Show(next==h?~0u:Word(next+12));
+        }
+        if (map[2]>1) {
+            U first=Word(h),end=Word(h+8),next=0;
+            Check(Call(0x872580,{0,0,0,0,P(map),P(&next)},{first,end})==P(&next));
+            Check(next==end);
+        }
+        Walk(P(map),[&](U id,U p) {
+            ++n;Show(id);Text(reinterpret_cast<stats32::Text*>(p)->c_str());Show(Word(p+28));
+        });
+        Check(n==map[2]);Show(n);
+        Release(P(map));
     }
     void Initialize(const Trial& q) {
         Word(a+8)=q.i;
@@ -65,6 +94,7 @@ struct Original {
         Walk(P(header),[](U id,U p) {
             Show(id);Text(reinterpret_cast<stats32::Text*>(p)->c_str());Show(Word(p+28));
         });
+        CopyDefinitions(q);
         Call(0xaa3500,{},{b,P(header)});
         Word(b+0x2ac)=q.Value(50);
         Walk(b+0x2a0,[&](U id,U p) {
@@ -122,5 +152,6 @@ struct Original {
 int main(int argc,char** argv) {
     if (!LoadOriginal(OriginalPath(argc,argv))) return 2;
     bvser32::Redirect();
+    armyframe::Check(bvser32::Word(0x1461914)==0x8149f1 && bvser32::Word(0x146e6a0)==0x8854e0);
     return armyframe::Run<armyframe::Original>(argc,argv);
 }

@@ -1,5 +1,7 @@
 #pragma once
+#include <array>
 #include <cstdint>
+#include <limits>
 #include <cstdio>
 #include <cstdlib>
 
@@ -18,19 +20,29 @@ struct Step {
         value=(flags>>1)^0xad82f30au;
     }
     bool Flag(U n) const { return (flags>>n)&1; }
+    std::array<float,7> Pose(bool previous) const {
+        std::array<float,7> pose{1,0,0,0,4,5,6};
+        U mode=(flags>>16)%11;
+        if (mode<7 && !previous) pose[mode]+=.25f;
+        if (mode==7) pose[1]=previous?-0.f:0.f;
+        if (mode==8) pose[6]=std::numeric_limits<float>::quiet_NaN();
+        return pose;
+    }
     U Child(U k) const { return Flag(k+12)?(0x400001u+((k+count)%6)):invalid; }
 };
 template<class Driver> int Cases(int argc,char** argv) {
     U n=argc>1?std::atoi(argv[1]):1024;
     for (U i=0;i<n;++i) {
         Show(i);
-        Driver driver;
-        for (U j=0;j<10;++j) {
-            Step s(i,j);
-            driver.Add(s,j==9);
+        for (bool prop:{false,true}) {
+            Driver driver(prop);
+            for (U j=0;j<10;++j) {
+                Step s(i,j);
+                driver.Add(s,j==9);
+            }
+            // Print after all ten passes to observe snapshot ownership.
+            driver.Output();
         }
-        // Print after all ten passes to observe snapshot ownership.
-        driver.Output();
         std::putchar('\n');
     }
     return 0;

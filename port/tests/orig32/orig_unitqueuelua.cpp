@@ -17,6 +17,7 @@ static void Id(U bp,const char* id) {
 }
 struct Original {
     script32::State vm;
+    rules32::Rules rules{0x3c};
     unit32::Unit actor;
     U commands[capacity][0x180/4]{},queue[11]{},links[capacity][2]{};
     U actorBp[0x900/4]{},buildBp[0x900/4]{};
@@ -39,6 +40,8 @@ struct Original {
             auto name="cmd"+std::to_string(i+1);
             scripttask32::Attach(vm,c,name.c_str());
         }
+        PutCategory(vm,rules,"allowed",{0,71});
+        PutCategory(vm,rules,"otherMask",{145});
         queue[4]=P(links);
     }
     ~Original() {
@@ -48,6 +51,8 @@ struct Original {
     void Play(const Trial& t) {
         Id(P(actorBp),t.unitName);
         Id(P(buildBp),t.buildName);
+        Word(actor.Obj()+0x85c)=t.builder ? P(queue):0;
+        Word(P(buildBp)+0x5c)=t.ordinal;
         Word(actor.Obj()+0x75c)=t.present ? P(queue):0;
         queue[5]=P(links+t.size);
         for (U j=0;j<t.size;++j) {
@@ -55,6 +60,7 @@ struct Original {
             links[j][0]=c+4;
             Word(c+0x98)=t.types[j];
             Word(c+0x5c)=P(buildBp);
+            Word(c+0xe4)=t.remaining[j];
             Word(c+0x124)=2;
             std::memcpy(reinterpret_cast<void*>(c+0x130),t.positions[j],12);
             std::memcpy(reinterpret_cast<void*>(c+0xa4),t.positions[j]+3,12);
@@ -73,7 +79,7 @@ int main(int argc,char** argv) {
     cmd32::RegisterCommand();
     for (unsigned f:{0x107cb20,0x107cb40,0x107cb80,0x107cc50,0x10709f0,0x107cc70,
                      0xb661b0,0x5046e0,0x1066630,0x10783e0,0x1070280,
-                     0x107bad0,0x107bae0,0x107baf0,0x107bb00}) Call(f);
+                     0x107b4e0,0x107b4f0,0x107bad0,0x107bae0,0x107baf0,0x107bb00}) Call(f);
     HookJump(0xb7d2b0,reinterpret_cast<void*>(unitqueuelua::Debug));
     return unitqueuelua::Run<unitqueuelua::Original>(argc,argv);
 }

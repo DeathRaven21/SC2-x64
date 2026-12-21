@@ -34,11 +34,37 @@ struct Native : research64::World {
         Issue(2,1,0,false);
         Check(db.mCommands.empty() && db.mRemoved.empty());
     }
+    void Copies(const ResearchCommandList& middle) {
+        const ResearchCommandList source(q.Commands()),empty;
+        ResearchCommandList assigned;
+        auto* target=source.front().Get();
+        auto* first=target->mWeakHead;
+        {
+            auto temporary=source.front();
+            Check(target->mWeakHead==&temporary);
+        }
+        Check(target->mWeakHead==first);
+        for (auto* v:{&source,&middle,&source,&empty,&middle}) {
+            assigned=*v;
+            Show(U(assigned.size()));Show(U(assigned.capacity()));
+            for (auto& link:assigned) {
+                auto* entry=link.Get();
+                Show(entry->Id().value);
+                auto it=std::find_if(assigned.begin(),assigned.end(),
+                    [entry](const auto& weak) { return weak.Get()==entry; });
+                Check(it!=assigned.end());
+                Show(U(it-assigned.begin()));
+            }
+            for (auto* p=target->mWeakHead;p;p=p->mNext)
+                for (U j=0;j<assigned.size();++j) if (p==&assigned[j]) Show(j);
+        }
+    }
     void Slice() {
         ResearchCommandList copy;
         for (const auto& ref:q.Commands()) InsertWeak(copy,copy.size(),1,ref);
         auto it=copy.erase(copy.begin()+1,copy.end()-1);
         Check(it==copy.begin()+1 && copy.size()==2);
+        Copies(copy);
         for (auto& link:copy) Show(link.Get()->Id().value);
         copy.clear();
     }
@@ -108,5 +134,8 @@ int main(int argc,char** argv) {
     CScriptObject::Register(state.Get());
     RESEARCH_RegisterList();
     gpg::SER_RunHelpers();
+    ResearchCommandList empty;
+    try { InsertWeak(empty,0,0x20000000,{});std::abort(); }
+    catch (const std::length_error&) {}
     return researchqueue::Cases<researchqueue::Native>(argc>1 ? std::atoi(argv[1]):256);
 }

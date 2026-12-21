@@ -21,6 +21,28 @@ void BuildOccupancy::QueryBox(const gpg::AxisAlignedBox& box,unsigned flags,Enti
     QueryArea(SpatialArea::FromBox(box),flags,out);
 }
 
+void BuildOccupancy::QueryEntity(Entity& source,unsigned flags,
+                                 gpg::fastvector<SpatialEntityHit>& out) const {
+    auto& spatial=source.mSpatial;
+    if (!spatial || !spatial->collision) {
+        out.ResetStorage();
+        return;
+    }
+    gpg::fastvector_n<Entity*,20> candidates;
+    QueryBox(spatial->bounds,flags,candidates);
+    out.ResetStorage();
+    SpatialEntityHit hit{&source,nullptr,0};
+    for (auto* entity:candidates) {
+        if (!entity || entity==&source || !entity->mSpatial) continue;
+        auto& candidate=*entity->mSpatial;
+        if (!Touches(spatial->bounds,candidate.bounds)) continue;
+        if (!candidate.collision ||
+            !candidate.collision->IntersectPrimitive(*spatial->collision,hit.value)) continue;
+        hit.entity=entity;
+        out.InsertRange(out.end(),&hit,&hit+1);
+    }
+}
+
 void BuildOccupancy::QueryOrientedBox(const draw::Box3f& query,unsigned flags,Hits& out) const {
     const auto box=draw::Enclose(query);
     gpg::fastvector_n<Entity*,20> entities;

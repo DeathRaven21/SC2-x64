@@ -17,6 +17,24 @@ static void Play(U sim,const Scene& d) {
         for (U off=0x98;off<0xd0;off+=4) Show(Word(p+off));
         Mask(reinterpret_cast<U*>(Word(grid)),Word(grid+16),d.props[i?i+1:0]);
     }
+    U blueprint=0;
+    for (U j=0;j<Scene::slots;++j) {
+        const auto& item=d.props[j];
+        // The cell helper reads signed shorts at +0 and +4. Vary the
+        // intervening word while the map supplies terrain and water height.
+        std::int16_t cell[]{std::int16_t(item.pose[4]),std::int16_t(-42-int(j)),
+                           std::int16_t(20+8*j)};
+        U p=j==3?Call(0x8089c0,{P(cell),0,0,0,0,sim},{blueprint})
+                :Call(0x808a90,{0,P(item.name),sim},{P(cell)});
+        Verify(bool(p)==(j!=1));
+        if (!p) continue;
+        blueprint=Word(p+0x194);
+        Verify(blueprint && !Word(p+0x1a8));
+        Call(0x809510,{p,0,0,0,0,0,mapcosts::Bits(item.scale)});
+        for (U off:{0x190,0x14c,0x7c,0x2d4}) Show(Word(p+off));
+        Show(Word(p+0x19c)&255);
+        for (U off=0x98;off<0xb4;off+=4) Show(Word(p+off));
+    }
 }
 static void Drain(U sim,const Request& request) {
     // Run the normal database release pass on records retired at shutdown.

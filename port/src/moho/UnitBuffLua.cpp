@@ -1,12 +1,13 @@
 #include "UnitBuffLua.h"
 #include "AiBuilder.h"
-#include "AiAttacker.h"
+#include "AiAttackerImpl.h"
 #include "BuilderArm.h"
 #include "CUnitCommand.h"
 #include "LuaVectors.h"
 #include "UnitBlueprint.h"
 #include "UnitWeapon.h"
 #include "WeaponBlueprint.h"
+#include "WeaponLua.h"
 #include <cstdint>
 #include "AniLuaInternal.h"
 #include "EntityClass.h"
@@ -57,6 +58,45 @@ int SetAttackerEnableState(lua_State* L) {                                     /
     auto* unit=Unit::Require(L,1);
     if (lua_isboolean(L,2) && unit->mAttacker)
         unit->mAttacker->SetAttackEnabled(lua_toboolean(L,2));
+    return 0;
+}
+
+template<bool reset> int WeaponPriorities(lua_State* L) {                    // 0x7c1cb0, 0x7c2070
+    auto* unit=Unit::Require(L,1);
+    if (!reset && !lua_istable(L,2)) return 0;
+    auto apply=[&](UnitWeapon* weapon) {
+        if (!weapon) return;
+        if constexpr (reset) weapon->ResetTargetPriorities();
+        else ReadWeaponPriorities(L,*weapon);                                 // 0x7c0060
+    };
+    // Reset tests slot two for nil but still reads the selector from slot
+    // three. The original's first conversion accepts numbers as label text.
+    if (lua_isnoneornil(L,reset?2:3)) {
+        for (unsigned i=0;i<unit->WeaponCount();++i) apply(unit->WeaponAt(i));
+    } else if (lua_isstring(L,3)) {
+        apply(unit->WeaponByLabel(lua_tostring(L,3)));
+    }
+    return 0;
+}
+
+int GetTargetEntity(lua_State* L) {                                           // 0x7c2290
+    auto* attacker=Unit::Require(L,1)->mAttacker;
+    auto* target=attacker ? attacker->DesiredTarget().Resolve():nullptr;
+    if (!target || !target->Table().PushArgument(L).IsPresent()) lua_pushnil(L);
+    return 1;
+}
+
+int GetAttacker(lua_State* L) {                                               // 0x7c2d30
+    auto* attacker=dynamic_cast<CAiAttackerImpl*>(Unit::Require(L,1)->mAttacker);
+    if (attacker) attacker->PushToLua(L);
+    else lua_pushnil(L);
+    return 1;
+}
+
+int SetAttackerEnabled(lua_State* L) {                                        // 0x7c2e80
+    auto* unit=Unit::Require(L,1);
+    bool enabled=LuaArgument(L,2).ToBoolean();
+    if (unit->mAttacker) unit->mAttacker->SetAttackEnabled(enabled);
     return 0;
 }
 
@@ -169,6 +209,11 @@ const LuaBinding units[]{
     {"GetWeaponCount","GetWeaponCount(self) -- return the number of weapons on this unit. "
         "Note that dummy weapons are not included in the count, so this may differ from the number of weapons defined in the unit's blueprint.",
         ani_lua::Invoke<GetWeaponCount>},
+    {"SetWeaponTargetPriorities","SetWeaponTargetPriorities(self, priorityTable, [index/label] ) -- Set the targeting priorities for all weapons on this unit, or for a specific weapon, by label or index.",ani_lua::Invoke<WeaponPriorities<false>>},
+    {"ResetWeaponTargetPriorities","ResetWeaponTargetPriorities(self, [index/label] ) -- Reset the targeting priorities to initial blueprint values for all weapons on this unit, or for a specific weapon, by label or index.",ani_lua::Invoke<WeaponPriorities<true>>},
+    {"GetTargetEntity","Return our target unit if we have one",ani_lua::Invoke<GetTargetEntity>},
+    {"GetAttacker","GetAttacker() - get the tactical attack manager object of this unit",ani_lua::Invoke<GetAttacker>},
+    {"SetAttackerEnabled","SetAttackerEnabled(bool) - enable/disable the attacker ai and acquire target",ani_lua::Invoke<SetAttackerEnabled>},
     {"SetExperienceGainMultiplier","SetExperienceGainMultiplier(frac) -- Set the unit experience gain multiplier.",
         ani_lua::Invoke<SetExperienceGainMultiplier>},
     {"SetUnSelectable","SetUnSelectable(unit, flag)",ani_lua::Invoke<SetUnSelectable>},

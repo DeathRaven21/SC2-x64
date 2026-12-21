@@ -200,6 +200,7 @@ void RegisterSimDataBindings(lua_State* L,SimScriptHost* host) {
     ReclaimLuaBindings reclaim(groups);
     UnitEconomyBindings economy(groups);
     UnitAnimationLuaBindings animations(groups);
+    UnitManipulatorBindings manipulators(groups);
     UnitBuffLuaBindings buffs(groups);
     UnitCombatBindings unitCombat(groups);
     UnitLabelBindings labels(groups);

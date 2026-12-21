@@ -64,7 +64,9 @@ UserEntity* UserFrameReceiver::Pick(const draw::Camera& camera,draw::Point2 scre
         if (e->mDead || (bestUnit && !unit)) continue;
         if (!e->HasCategory(rules,"SELECTABLE") && e->HasCategory(rules,"UNTARGETABLE") &&
             !e->HasCategory(rules,"FERRYBEACON")) continue;
-        auto& r=mRecords.at(e->mId.value);
+        auto* record=FindRecord(*e);
+        if (!record) continue;
+        auto& r=*record;
         if (auto* owner=parent(r);owner && owner->HasCategory(rules,"CARRIER")) continue;
         if (unit && ((unit->mFlags698&0x20) || !unit->IsSelectable(rules))) continue;
         if (Owner(e->mId)!=focus) {

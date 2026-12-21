@@ -24,6 +24,9 @@ void Test(const Input& s) {
     cell.Set(s.cx,s.cz);
     Check(cell.X()==s.cx && cell.Z()==s.cz);
     Print(cell);
+    SOCellPos opposite{std::int16_t(~s.cx),std::int16_t(~s.cz)},high{INT16_MAX,INT16_MAX};
+    for (auto dest:{cell,opposite,invalid,high}) Print(U(cell.ManhattanDistance(dest)));
+    Check(invalid.ManhattanDistance(high)==131070);
     SCoordsVec2 p{s.x,s.z};
     Check(Bits(p.X())==Bits(s.x) && Bits(p.Z())==Bits(s.z));
     Print(fp.Bounds(cell));

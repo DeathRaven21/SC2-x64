@@ -26,6 +26,15 @@ struct Driver {
             if (trial%13) tree.Add(Key(trial,i),bp[i]);
         }
         tree.Finish(P(catalog));
+        U copy[3]{};
+        Check(Call(0x812840,{},{P(copy),P(catalog)})==P(copy));
+        Check(copy[1]!=catalog[1] && copy[2]==catalog[2]);
+        if (copy[2]) {
+            Check(Word(copy[1])!=Word(catalog[1]));
+            Check(Word(Word(copy[1])+0x28)==Word(Word(catalog[1])+0x28));
+        }
+        Call(0x5bbbb0,{P(copy)});
+        Check(!copy[1] && !copy[2]);
         if (trial%3==0) {
             object=Call(0x90b370,{},{P(storage)});
             Word(object+4)=P(&sim);
@@ -77,5 +86,6 @@ int main(int argc,char** argv) {
     if (!LoadOriginal(OriginalPath(argc,argv))) return 1;
     script32::Runtime runtime;
     aibrain32::Setup();
+    blueprint32::Check(bvser32::Word(0x146f234)==0x8128af && bvser32::Word(0x14618b4)==0x8162a0);
     aiconstruction::Cases<Driver>(argc>1 ? std::atoi(argv[1]):128);
 }

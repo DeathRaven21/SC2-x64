@@ -2,6 +2,7 @@
 #include "MatrixOps.h"
 #include "BoundsTree.h"
 #include "UserFrame.h"
+#include "UISceneInterface.h"
 #include "UserHealth.h"
 #include "UserEntityPose.h"
 #include "UserMeshSight.h"
@@ -27,10 +28,17 @@ UserFrameReceiver::~UserFrameReceiver() {
     mOrders.player=nullptr;
 }
 
-VTransform UserFrameReceiver::Interpolate(const UserEntity& entity,float fraction,int bone) {
+UserFrameReceiver::Record* UserFrameReceiver::FindRecord(const UserEntity& entity) {
     auto it=mRecords.find(entity.mId.value);
-    if (it==mRecords.end() || it->second.object.get()!=&entity) return {{1,0,0,0},entity.mPosition};
-    auto& r=it->second;
+    if (it!=mRecords.end() && it->second.object.get()==&entity) return &it->second;
+    auto killed=mKilledProps.find(&entity);
+    return killed==mKilledProps.end()?nullptr:&killed->second.mapped();
+}
+
+VTransform UserFrameReceiver::Interpolate(const UserEntity& entity,float fraction,int bone) {
+    auto* record=FindRecord(entity);
+    if (!record) return {{1,0,0,0},entity.mPosition};
+    auto& r=*record;
     if (bone==-1) return r.pose.Interpolate(r.data,fraction);
     // A complete published pose supplies the transform in this player view.
     // A missing visual or pose falls back to the logical entity transform.
@@ -260,7 +268,14 @@ void UserFrameReceiver::ApplyAt(const SimFrame& f,float fraction,Broadcaster<Use
         unit->Apply(mOrders,update.mData,update.mUnknown458);                   // 0xa8a780
     }
     for (auto& update:u.mEntities) Update(update,fraction,healthChanges);
-    for (auto id:f.mHiddenEntities) Hide(id);
+    for (auto id:f.mKilledProps) {                                           // 0xa8a847
+        auto it=mRecords.find(id.value);
+        if (it==mRecords.end()) continue;
+        auto* prop=it->second.object.get();
+        prop->mHidden=true;
+        mOrders.entities.erase(id.value);
+        mKilledProps.emplace(prop,mRecords.extract(it));
+    }
     for (const auto& [id,pose]:f.mEntityPoses) {                                 // 0xa8a930
         auto found=mRecords.find(id.value);
         if (found==mRecords.end()) continue;
@@ -268,8 +283,20 @@ void UserFrameReceiver::ApplyAt(const SimFrame& f,float fraction,Broadcaster<Use
         if (!r.data.mMesh || !r.data.mScmResource) continue;
         if (auto* poses=UserEntityPoses(r.object.get())) *poses={pose,pose};    // 0xaab7d0
     }
+    for (auto id:f.mHiddenEntities) Hide(id);                                 // 0xa8a992
     UpdateCommands(u);
+    // Query the registry per record. A handler can change which scene
+    // receives the next request in this frame.
+    for (const auto& request:f.mSceneRequests) {                             // 0xa8aca7
+        if (auto* scene=UISceneInterface::Find(request.mName.Data()))
+            scene->OnRequest(request);
+    }
     fogOfWar=f.mFogOfWar;                                                     // 0xa8b15f
+    UserMeshSight sight{mPlayer,FocusArmy(),localArmy,fogOfWar};
+    for (auto it=mKilledProps.begin();it!=mKilledProps.end();) {              // 0xa8b572
+        if (sight.ShouldReleaseProp(*it->first)) it=mKilledProps.erase(it);
+        else ++it;
+    }
     for (auto& [id,item]:mRecords) {
         if (auto* unit=dynamic_cast<UserUnit*>(item.object.get()))
             unit->Advance(beat,Owner({id}),vision,f.mFocusArmy);

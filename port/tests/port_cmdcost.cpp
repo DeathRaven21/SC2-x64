@@ -8,6 +8,11 @@
 #include "../src/moho/SimArmy.h"
 #include "../src/moho/SimEconomy.h"
 #include "../src/moho/CAiBrain.h"
+#include "../src/moho/CommandQueue.h"
+#include "../src/moho/ScriptState.h"
+extern "C" {
+#include <lua.h>
+}
 
 namespace cmdcost {
 using namespace Moho;
@@ -55,6 +60,7 @@ struct Generic final : REntityBlueprint {
     gpg::RRef GetDerivedObjectRef() override { return {this,GetClass()}; }
 };
 struct Native {
+    ScriptState vm;
     Catalog spec;
     Army army;
     Silo silo{&spec};
@@ -63,6 +69,11 @@ struct Native {
     RUnitBlueprint builder{"builder",&spec},target{"target",&spec};
     Generic generic{"entity",&spec};
     Native() {
+        auto* L=vm.Get();
+        CScriptObject::Register(L);
+        Check(!vm.Run(pauseScript,"@fixture"));
+        lua_getglobal(L,"actor");
+        Check(unit.CScriptObject::Attach(LuaObject(L,-1)));lua_settop(L,0);
         target.mBlueprintOrdinal=45;
         builder.mBuild.mExcludedBuildModifiers.mSet.Add(45);
         unit.mConstant.mBlueprint=&builder;
@@ -98,6 +109,40 @@ struct Native {
     U Admit(int n) { return CanAffordCommand(&unit,&cmd,n); }
     void Pay(int n) { PayForCommand(unit,cmd,n); }
     void Refund() { RefundCommand(&unit,&cmd); }
+    void BatchCost(const Batch& d) {
+        CUnitCommand orders[Batch::slots];
+        CUnitCommandQueue queue{&unit};
+        unit.GetAttributes().mCommandCaps=ERuleBPUnitCommandCaps(d.caps);
+        unit.GetAttributes().mToggleCaps=ERuleBPUnitToggleCaps(d.toggles);
+        auto& flags=unit.mUnitVariable.mFlags68;
+        flags[3]=d.paused;
+        flags[4]=unit.mVariable.mUnknown116=false;
+        for (U j=0;j<d.count;++j) {
+            auto& order=orders[j];
+            queue.mCommands.emplace_back(&order);
+            order.mConstant.mBlueprint=d.targets[j]==2?static_cast<REntityBlueprint*>(&target):
+                d.targets[j]?&generic:nullptr;
+            order.mVariable.mType=j%2?UNITCOMMAND_BuildFactory:UNITCOMMAND_BuildMobile;
+            order.mVariable.mUnknown60=d.amounts[j];
+            order.mVariable.mUnknown68=d.mass[j];
+            order.mVariable.mUnknown6C=d.energy[j];
+            order.mDirty=order.mUnknown14B=false;
+        }
+        auto* L=vm.Get();
+        for (int pass=0;pass<2;++pass) {
+            std::putchar('/');
+            Show(PayForBuildQueue(queue,unit));
+            Show(flags[3]);Show(flags[4]);Show(unit.mVariable.mUnknown116);
+            lua_getglobal(L,"pauses");Show(U(lua_tointeger(L,-1)));lua_pop(L,1);
+            for (U j=0;j<d.count;++j) {
+                auto& order=orders[j];
+                Show(Bits(order.mVariable.mUnknown68));Show(Bits(order.mVariable.mUnknown6C));
+                Show((U(order.mDirty)<<8)|(U(order.mUnknown14B)<<24));
+            }
+        }
+        queue.mCommands.clear();
+        Check(!lua_gettop(L));
+    }
     void Trace() {
         Show(Bits(cmd.mVariable.mUnknown68)); Show(Bits(cmd.mVariable.mUnknown6C));
         Show((U(cmd.mDirty)<<8)|(U(cmd.mUnknown14B)<<24));

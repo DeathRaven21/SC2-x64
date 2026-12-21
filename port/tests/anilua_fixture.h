@@ -53,7 +53,21 @@ count(M.Enable(c))
 count(M.Disable(b))
 emit(M.SetPrecedence(c)==c)
 )lua";
+constexpr auto selectBones=R"lua(
+local choices={0,1.75,2,-1,'joint_0','joint_?','joint*','missing','1'}
+bone=choices[1+math.mod(n,#choices)]
+count(U.EnableManipulators(unit,bone,false))
+)lua";
 constexpr auto finish=R"lua(
+if math.mod(n,2)==0 then
+    emit(U.KillManipulator(unit,b)==b)
+else
+    emit(U.KillManipulator(unit,b,'done')=='done')
+end
+emit(IsDestroyed(b))
+count(U.KillManipulators(unit,bone))
+emit(IsDestroyed(a))
+emit(IsDestroyed(c))
 count(M.Destroy(a))
 count(M.Destroy(a))
 emit(IsDestroyed(a))
@@ -87,12 +101,16 @@ template<class T> int Cases(int argc,char** argv) {
         test.Trace();
         char source[512]{};
         std::snprintf(source,sizeof source,
-            "p0=%d p1=%d p2=%d y0=%d/64 y1=%d/16 l0=%d l1=%d l2=%d l3=%d l4=%d l5=%d",
-            int(i%3)-1,int(i%4)-1,int(i%7)-2,int(rng.Next()%480)-240,int(rng.Next()%180)-90,
+            "n=%u p0=%d p1=%d p2=%d y0=%d/64 y1=%d/16 l0=%d l1=%d l2=%d l3=%d l4=%d l5=%d",
+            i,int(i%3)-1,int(i%4)-1,int(i%7)-2,int(rng.Next()%480)-240,int(rng.Next()%180)-90,
             int(rng.Next()%720)-360,int(rng.Next()%720)-360,int(rng.Next()%180),
             int(rng.Next()%360)-180,int(rng.Next()%360)-180,int(rng.Next()%120));
         test.Run(source);
         test.Run(state);
+        test.Trace();
+        test.Run(selectBones);
+        test.Trace();
+        test.Run("count(U.EnableManipulators(unit,bone,true))");
         test.Trace();
         test.Run(finish);
         test.Finish(i%5==0);

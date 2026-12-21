@@ -40,6 +40,7 @@ struct Original {
                   0x1075740,0x1075750,0x1075760,0x1075770}) Call(f);
         for (U f:{0x1079a40,0x107adf0,0x107cdd0,0x107d870,0x107e760,0x107fa90,0x1081790}) Pair(f);
         Call(0x107fdf0);
+        for (U f:{0x1070280,0x107b270,0x107b280,0x107b290}) Call(f);
         for (U f=Word(0x152933c);f;f=Word(f+16))
             std::printf("%s [%s] [%s]\n",reinterpret_cast<const char*>(Word(f+4)),
                 reinterpret_cast<const char*>(Word(f+8)),reinterpret_cast<const char*>(Word(f+12)));
@@ -66,6 +67,10 @@ struct Original {
         for (int i=0;i<=int(twice);++i) Call(0x500e80,{0x1529338,0,0,0,0,P(vm.wrapper)});
         Check(vm.Top()<=1);
         if (vm.Top()) Call(0x426690,{},{vm.Get(),1});
+        U table[5]{};
+        Call(0x500cb0,{0,0,0,0,P(vm.wrapper)},{0x1577d24,P(table)});
+        blueprint32::Set(vm.Get(),table,"U");
+        blueprint32::Release(table);
         Run("unit={}");
         scripttask32::Attach(vm,unit.Entity(),"unit");
         Run(setup);
@@ -82,6 +87,7 @@ struct Original {
             U m=p-0x44;
             Check(++count<=3 && Word(m+0x70)==P(actor) && Word(m+0x74)==P(sim));
             Show(Word(m+0x4c));Show(Word(m+0x78)&255);
+            for (U b=Word(m+0x50);b!=Word(m+0x54);b+=8) Show(Word(b+4)&65535);
             Show(Word(Word(m+0x50)));Show(Word(Word(m+0x50)+8));Show(Word(m+0x90));
             Print(Word(m+0x88));Print(Word(m+0x8c));
             for (U i=0;i<6;++i) Print(Word(m+0x98+i*4));

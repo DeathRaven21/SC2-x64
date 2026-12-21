@@ -1,6 +1,7 @@
 #include "UnitAnimationLua.h"
 #include "AniLuaInternal.h"
 #include "AnimTree.h"
+#include "BuilderArm.h"
 #include "EntityClass.h"
 #include "LuaDiagnostic.h"
 #include "SerializedEnum.h"
@@ -18,6 +19,27 @@ unsigned Layer(lua_State* L,int slot) {                                     // 0
     if (!name) throw LuaRuntimeError("Missing animation layer");
     LuaSetEnum(L,gpg::REF_MakeDynamic(&layer),name);
     return unsigned(layer);
+}
+
+template<bool kill> int ManipulatorsForBone(lua_State* L) {                  // 0x7c3440, 0x7c3800
+    auto* actor=Unit::Require(L,1)->mActor.get();
+    if (!actor) return 0;
+    LuaArgument bone(L,2);
+    auto change=[&](auto selector) {
+        if constexpr (kill) actor->DestroyForBone(selector);
+        else actor->SetBoneEnabled(selector,LuaArgument(L,3).ToBoolean());
+    };
+    if (bone.IsNumber()) change(bone.ToInteger());
+    else if (auto* name=bone.ToString()) change(name);
+    return 0;
+}
+
+int KillManipulator(lua_State* L) {                                           // 0x7c3630
+    auto* unit=Unit::Require(L,1);
+    auto* manipulator=RequireScriptObject<IAniManipulator>(L,2);
+    if (unit->mActor) unit->mActor->Destroy(manipulator);
+    // The original returns the top argument left on the stack.
+    return 1;
 }
 
 int SendEvent(lua_State* L) {                                                 // 0x7c3b40
@@ -78,6 +100,12 @@ int PopSet(lua_State* L) {                                                    //
     return 0;
 }
 
+const LuaBinding boneMethods[]={
+    {"EnableManipulators","Unit:EnableManipulators([string boneName | int boneIndex], bool Enable)",Invoke<ManipulatorsForBone<false>>},
+    {"KillManipulator","Kill a specific manipulator held by a script object",Invoke<KillManipulator>},
+    {"KillManipulators","Unit:KillManipulators([boneName|boneIndex])",Invoke<ManipulatorsForBone<true>>},
+};
+
 const LuaBinding methods[]={
     {"SendAnimEvent","SendAnimEvent(event, [arg])",Invoke<SendEvent>},
     {"PushAnimPack","PushAnimPack(stateName, animPackName, override)",Invoke<PushPack>},
@@ -86,6 +114,12 @@ const LuaBinding methods[]={
     {"PopAnimSet","PopAnimSet(override)",Invoke<PopSet>},
 };
 } // namespace
+
+UnitManipulatorBindings::UnitManipulatorBindings(LuaInitGroups& groups) {
+    Unit::RegisterReflection();
+    for (auto& method:boneMethods)
+        mForms.emplace_back(std::make_unique<CScrLuaBinder>(groups.sim,method,"Unit",&UnitMethods()));
+}
 
 UnitAnimationLuaBindings::UnitAnimationLuaBindings(LuaInitGroups& groups,Sim* simulation) {
     Unit::RegisterReflection();

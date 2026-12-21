@@ -7,6 +7,7 @@
 namespace Moho {
 class Unit;
 class CUnitCommand;
+class CUnitCommandQueue;
 class RWeaponBlueprint;
 class UnitWeapon;
 
@@ -60,5 +61,6 @@ public:
 
 bool CanAffordCommand(Unit*,CUnitCommand*,int count);                          // 0x7f4a00
 void PayForCommand(Unit&,CUnitCommand&,int count);                             // 0x7f4c10
+bool PayForBuildQueue(CUnitCommandQueue&,Unit&);                              // 0x7fb880
 void RefundCommand(Unit*,CUnitCommand*);                                      // 0x7f4e40
 } // namespace Moho

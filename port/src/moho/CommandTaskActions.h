@@ -32,12 +32,8 @@ public:
     virtual void Kill(Unit&,Entity*,const char*,float);                        // 0x79aa90
     virtual void Resurrect(Unit&,Entity*,const char*,float);                   // 0x79b380
     virtual bool ShowVendor(UnitVendor&,CommandUnits&);                       // 0x7da840
-    virtual bool VendCostumes(UnitVendor&,CommandUnits&,const std::vector<std::string>&) {
-        throw std::logic_error("costume purchase unavailable");              // 0x7da920
-    }
-    virtual bool VendWeapons(UnitVendor&,CommandUnits&,const std::vector<std::string>&) {
-        throw std::logic_error("weapon purchase unavailable");               // 0x7daf40
-    }
+    virtual bool VendCostumes(UnitVendor&,CommandUnits&,const std::vector<std::string>&); // 0x7da920
+    virtual bool VendWeapons(UnitVendor&,CommandUnits&,const std::vector<std::string>&); // 0x7daf40
     virtual void RefreshCostume(Unit&);                                        // 0x7a1580
     virtual bool CostumeAnimation(CAnimTree&,const char*,int,const char*,int); // 0x71e470
 };

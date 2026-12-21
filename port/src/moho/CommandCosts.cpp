@@ -1,6 +1,8 @@
 #include "CommandCosts.h"
 #include "CAiBrain.h"
 #include "CUnitCommand.h"
+#include "CommandControl.h"
+#include "CommandQueue.h"
 #include "SimArmy.h"
 #include "SimEconomy.h"
 #include "Unit.h"
@@ -80,6 +82,54 @@ void PayForCommand(Unit& unit,CUnitCommand& command,int count) {
     command.mVariable.mUnknown68=cost.mMass;
     command.mDirty=true;
     command.mUnknown14B=true;
+}
+
+bool PayForBuildQueue(CUnitCommandQueue& queue,Unit& unit) {
+    auto stored=unit.mArmy->GetEconomy()->mTotals.mValues[0];
+    SEconValue request{};
+    auto price=[&](const RUnitBlueprint& target,float count) {
+        float energy=target.mEconomy.mEnergyValue*count;
+        float mass=target.mEconomy.mMassValue*count;
+        if (!Excluded(unit.GetUnitBlueprint()->mBuild.mExcludedBuildModifiers,target)) {
+            energy*=unit.GetAttributes().mValues[21];
+            mass*=unit.GetAttributes().mValues[22];
+        }
+        return SEconValue{energy,mass,0};
+    };
+
+    // Only entries with both cached prices at zero contribute to the debit.
+    for (auto& link:queue.mCommands) {
+        auto* command=link.Get();
+        if (!command) continue;
+        auto& data=command->mVariable;
+        if (data.mUnknown68!=0 || data.mUnknown6C!=0) continue;
+        if (auto* target=BuildTarget(*command)) {
+            auto cost=price(*target,float(data.mUnknown60));
+            request.mEnergy+=cost.mEnergy;
+            request.mMass+=cost.mMass;
+        }
+    }
+    if (!(stored.mEnergy>=request.mEnergy && stored.mMass>=request.mMass)) {
+        SetCommandPaused(unit,true);
+        return false;
+    }
+    unit.mArmy->GetEconomy()->Take(request);
+    if (unit.mArmy->GetBrain()->mCommandSpending)
+        unit.mArmy->GetBrain()->mCommandSpending->Record(unit,request);
+
+    // Re-read the queue after accounting. Refresh even the previously paid
+    // commands and store the cost of one item, independent of the count.
+    for (auto& link:queue.mCommands) {
+        auto* command=link.Get();
+        if (!command) continue;
+        if (auto* target=BuildTarget(*command)) {
+            auto cost=price(*target,1.f);
+            command->mVariable.mUnknown6C=cost.mEnergy;
+            command->mVariable.mUnknown68=cost.mMass;
+            command->mDirty=true;
+        }
+    }
+    return true;
 }
 
 void RefundCommand(Unit* unit,CUnitCommand* command) {

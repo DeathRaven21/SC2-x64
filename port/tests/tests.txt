@@ -1301,3 +1301,8 @@ scriptfocus 384
 upgradequeue 1024
 unitrestrict 1024
 vendorscene 1024
+orderpointers 512
+vendorcostume 1024
+vendorweapon 1024
+scenerequest 512
+researchvec 512

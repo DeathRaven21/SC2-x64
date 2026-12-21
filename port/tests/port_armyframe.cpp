@@ -1,4 +1,5 @@
 #include "armyframe_fixture.h"
+#include <iterator>
 #include "../src/moho/SimFrame.h"
 #include "../src/moho/CommandDB.h"
 #include "../src/moho/EntityDB.h"
@@ -38,12 +39,30 @@ struct Native {
             r.mName=q.Name(j);r.mLevel=q.Value(j+2);r.mFlags=q.Value(j);
         }
     }
+    static void CopyDefinitions(const Trial& q,STIResearchDefinitions defs) {
+        auto it=defs.end();
+        while (it!=defs.begin()) Show((--it)->first);
+        if (!defs.empty()) {
+            std::advance(it,q.i%defs.size());
+            auto next=defs.erase(it);
+            Show(next==defs.end()?~0u:next->first);
+        }
+        if (defs.size()>1) {
+            auto last=std::prev(defs.end());
+            auto next=defs.erase(defs.begin(),last);
+            Check(next==last);
+        }
+        for (auto& [id,v]:defs) { Show(id);Text(v.mName.c_str());Show(v.mFlags); }
+        Show(U(defs.size()));
+        defs.clear();
+    }
     void Start(const Trial& q,const SimFrame& frame) {
         auto& c=frame.mNewArmies.at(0);
         Show(c.mIndex);Text(c.mArmyName.c_str());Text(c.mPlayerName.c_str());Show(c.mCivilian);
         auto& defs=frame.mResearchDefinitions.at(0);
         Show(U(defs.size()));
         for (auto& [id,v]:defs) { Show(id);Text(v.mName.c_str());Show(v.mFlags); }
+        CopyDefinitions(q,defs);
         player.InitializeResearch(defs);
         player.mResearchSpent=q.Value(50);
         for (U j=0;j<q.Technologies();++j) {

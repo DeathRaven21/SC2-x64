@@ -16,6 +16,7 @@ struct Native {
     BuildOccupancy space{terrain,mask,mask,&db};
     Entity items[count];
     gpg::fastvector_n<SpatialSegmentHit,4> hits;
+    gpg::fastvector_n<SpatialEntityHit,4> contacts;
     Native() {
         for (U i=0;i<count;++i) {
             auto& s=items[i].mSpatial;
@@ -32,6 +33,8 @@ struct Native {
         else state.collision=std::make_unique<DColPrimBox>(ob,gpg::Vector3{});
         items[i].mVariable.mTransform28.position=V(p);
         state.entry->Update({V(box.low),V(box.high)});
+        if (i==11) { box.low.y+=50;box.high.y+=50; }
+        state.bounds={V(box.low),V(box.high)};
     }
     void Show() const {
         std::printf("H%u ",U(hits.capacity()));
@@ -45,6 +48,16 @@ struct Native {
     void Query(Point a,Point b,U flags) {
         space.QuerySegment(V(a),V(b),flags,hits);
         Show();
+        for (U i:{1u,2u,26u}) {
+            space.QueryEntity(items[i],flags,contacts);
+            std::printf("C%u ",U(contacts.capacity()));
+            for (const auto& hit:contacts) {
+                floats::Print(U(hit.source-items));
+                floats::Print(U(hit.entity-items));
+                floats::Print(hit.value);
+            }
+            std::putchar('\n');
+        }
     }
     void Insert() {
         SpatialSegmentHit extra[8]{};

@@ -1,6 +1,7 @@
 #include "entityframe_fixture.h"
 #include "../src/moho/SimFrame.h"
 #include "../src/moho/Entity.h"
+#include "../src/moho/Prop.h"
 #include "../src/moho/SimArmy.h"
 
 namespace entityframe {
@@ -12,9 +13,11 @@ struct Native {
         CAiBrain* GetBrain() const override { return nullptr; }
         CArmyStats* GetStats() override { return nullptr; }
     } army;
-    Entity parent,children[6],actor{&sim};
+    Entity parent,children[6],ordinary{&sim};
+    Prop prop{&sim};
+    Entity& actor;
     SimFrame frame;
-    Native() {
+    explicit Native(bool isProp) : actor(isProp?static_cast<Entity&>(prop):ordinary) {
         parent.mConstant.mEntity={0x300007};
         for (U i=0;i<6;++i) children[i].mConstant.mEntity={0x400001+i};
         army.mConstant.mIndex=0;
@@ -39,6 +42,17 @@ struct Native {
         v.mUnknown116=s.Flag(5);v.mUnknown11A=s.Flag(6);v.mUnknown115=s.Flag(7);
         v.mUnknown110=int(s.value);
         actor.mDirty.MoveToTailOf(&sim.mDirty);
+        if (&actor==&prop) {
+            prop.mKilled=s.Flag(8);
+            v.mUnknown118=s.Flag(9);
+            v.mVisibility=EVisibilityMode(s.mode);
+            auto pose=[&](bool previous) {
+                auto p=s.Pose(previous);
+                return VTransform{{p[0],p[1],p[2],p[3]},{p[4],p[5],p[6]}};
+            };
+            v.mTransform28=pose(false);
+            v.mTransform44=pose(true);
+        }
         PublishEntity(frame,actor);
         Show(v.mVisibility);
         Show(v.mUnknown118+2*actor.mUnknown1A3+4*!sim.mDirty.Empty()+8*v.mUnknown116+16*v.mUnknown11A);
@@ -51,6 +65,8 @@ struct Native {
         }
         Show(U(frame.mHiddenEntities.size()));
         for (auto e:frame.mHiddenEntities) Show(e.value);
+        Show(U(frame.mKilledProps.size()));
+        for (auto e:frame.mKilledProps) Show(e.value);
         Show(U(frame.mUpdates.mEntities.size()));
         for (auto& e:frame.mUpdates.mEntities) {
             auto& v=e.mData;

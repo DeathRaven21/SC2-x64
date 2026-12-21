@@ -3,6 +3,7 @@
 #include "gpg/Geometry.h"
 #include "gpg/Rect.h"
 #include <cstdint>
+#include <cstdlib>
 
 namespace Moho {
 class STIMap;
@@ -20,6 +21,9 @@ struct SOCellPos {
     void Set(std::int16_t x0,std::int16_t z0) { x=x0; z=z0; }                 // 0x543f40
     void Clear() { Set(INT16_MIN,INT16_MIN); }                                  // 0x543fe0
     bool IsValid() const { return x!=INT16_MIN && z!=INT16_MIN; }             // 0x6ced60
+    int ManhattanDistance(SOCellPos other) const {                            // 0x83a950
+        return std::abs(int(x)-other.x)+std::abs(int(z)-other.z);
+    }
     static const SOCellPos& Invalid();                                         // 0x541a30
     static SOCellPos FromCenter(SCoordsVec2,int sizeX,int sizeZ);              // 0x543f80
     static gpg::Rect2i Bounds(SCoordsVec2,int sizeX,int sizeZ);                // 0x541af0

@@ -64,6 +64,17 @@ struct Original {
     bool Cells(U army,U mask,const int* vision,const int* water) {
         return Call(0xaa28a0,{},{list[army],P(vision),P(water),mask&1,(mask>>1)&1})&255;
     }
+    static void __thiscall Drop(U p,U release) {
+        Check(release==1);
+        Byte(p+0x1b9)=0;
+    }
+    bool ReleaseProp() {
+        U table[]{P(reinterpret_cast<void*>(Drop))};
+        entity[0]=P(table);
+        Byte(P(entity)+0x1b9)=1;
+        Call(0xaac970,{},{P(entity)});
+        return !Byte(P(entity)+0x1b9);
+    }
     bool Hidden(U mode) {
         entity[0x120/4]=mode;
         return Call(0xaac440,{},{P(entity)})&255;

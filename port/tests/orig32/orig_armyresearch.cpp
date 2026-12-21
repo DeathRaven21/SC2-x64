@@ -1,4 +1,5 @@
 #include "army_research.h"
+#include "statvalues.h"
 #include "../armyresearch_fixture.h"
 
 namespace armyresearch {
@@ -76,12 +77,36 @@ struct Original {
             });
         });
     }
+    void ReleaseDefinitions() {
+        U map=data.definitions,h=Word(map+4);
+        while (U count=Word(map+8)) {
+            Check(Call(0x8156d0,{Word(h+4)})==Word(h));
+            Check(Call(0x817510,{Word(h+4)})==Word(h+8));
+            U it=h;
+            for (U j=0;j<=count/2;++j) Call(0x817230,{0,0,P(&it)});
+            U mods=it+24,copy[3]{},next=0;
+            Check(Call(0x811700,{},{P(copy),mods})==P(copy));
+            Check(copy[1]!=Word(mods+4) && copy[2]==Word(mods+8));
+            while (copy[2]) {
+                auto last=Call(0x814db0,{Word(copy[1]+4)});
+                Check(last==Word(copy[1]+8));
+                Show(Word(last+16));
+                Check(Call(0x816540,{},{P(copy),P(&next),last})==P(&next) && next==copy[1]);
+            }
+            Call(0x813230,{P(copy)});
+            Check(!copy[1] && !copy[2]);
+            Show(Word(it+12));
+            Check(Call(0x816cb0,{},{map,P(&next),it})==P(&next));
+            Show(next==h?~0u:Word(next+12));
+        }
+        Check(Word(h)==h && Word(h+4)==h && Word(h+8)==h);
+    }
     void Done() {
         Call(0x810650,{0,army});
         U digest[4]{};
         Call(0xb7fcd0,{0,0,0,0,P(&sim)+0x58,P(digest)});
         for (U v:digest) Show(v);
-        ClearMap(data.definitions,true);
+        ReleaseDefinitions();
         ClearMap(data.changes,false);
         ClearMap(P(changes),false);
     }
@@ -91,5 +116,17 @@ int main(int argc,char** argv) {
     if (!LoadOriginal(OriginalPath(argc,argv))) return 2;
     script32::Runtime runtime;
     armyresearch32::Prepare();
+    using namespace armyresearch32;
+    Check(Word(0x146196c)==0x81176f && Word(0x14504ac)==0x814d3f);
+    Check(Word(0x1450454)==0x814f04 && Word(0x1494f98)==0x8157d2);
+    for (U entry:{0x81d0d0u,0x81d100u}) {
+        for (const char* s:{"tech","ability-name-that-needs-an-allocation"}) {
+            U item[10]{};
+            auto& name=*reinterpret_cast<stats32::Text*>(item+1);
+            stats32::Init(name,s);
+            Call(entry,{0,0,0,0,entry==0x81d0d0?P(item):P(item+1)});
+            Check(name.size==0 && name.capacity==15 && !name.small[0]);
+        }
+    }
     return armyresearch::Cases<armyresearch::Original>(argc>1 ? std::atoi(argv[1]):256);
 }

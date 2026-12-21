@@ -1,5 +1,6 @@
 #include "UnitQueueLua.h"
 #include "AniLuaInternal.h"
+#include "CategoryLua.h"
 #include "CommandQueue.h"
 #include "EntityClass.h"
 #include "LuaTableInsert.h"
@@ -11,6 +12,36 @@
 namespace Moho {
 namespace {
 using ani_lua::Invoke;
+
+int GetNumBuildOrders(lua_State* L) {                                         // 0x7c73a0
+    auto* unit=Unit::Require(L,1);
+    LuaObject value(L,2);
+    const auto& mask=AsEntityCategory(value).mSet;
+    unsigned count=0;
+    if (unit->mBuilder && unit->mCommandQueue) {
+        auto commands=unit->mCommandQueue->mCommands;
+        for (auto& link:commands) {
+            auto* cmd=link.Get();
+            if (!cmd) continue;
+            auto type=cmd->mVariable.mType;
+            if (type!=UNITCOMMAND_BuildFactory && type!=UNITCOMMAND_BuildMobile) continue;
+            auto* bp=cmd->mConstant.mBlueprint;
+            if (bp && mask.Contains(unsigned(bp->mBlueprintOrdinal)))
+                count+=unsigned(cmd->mVariable.mUnknown64);
+        }
+    }
+    lua_pushnumber(L,float(int(count)));
+    return 1;
+}
+
+int GetBuildOrder(lua_State* L) {                                             // 0x7c75f0
+    auto* queue=Unit::Require(L,1)->mCommandQueue;
+    // Extra arguments select the first order, just like an omitted index.
+    int index=queue && lua_gettop(L)==2 ? LuaArgument(L,2).ToInteger() : 1;
+    auto* cmd=queue ? queue->At(index>1 ? unsigned(index-1):0) : nullptr;
+    if (!cmd || !cmd->Table().PushArgument(L).IsPresent()) lua_pushnil(L);
+    return 1;
+}
 
 int GetCommandQueue(lua_State* L) {                                          // 0x7d14d0
     auto* unit=Unit::RequireLiveOrExpired(L,1);
@@ -92,6 +123,8 @@ int GetCurrentMoveLocation(lua_State* L) {                                   // 
 }
 
 const LuaBinding methods[]={
+    {"GetNumBuildOrders","Get number of factory/engineer build orders that fit in the specified category",Invoke<GetNumBuildOrders>},
+    {"GetBuildOrder","GetBuildOrder(orderNum). Gets the current build order or build order # orderNum if supplied",Invoke<GetBuildOrder>},
     {"GetCommandQueue","Unit:GetCommandQueue()",Invoke<GetCommandQueue>},
     {"GetDetailedCommandQueue","Unit:GetDetailedCommandQueue()",Invoke<GetDetailedCommandQueue>},
     {"PrintCommandQueue","Unit:PrintCommandQueue()",Invoke<PrintCommandQueue>},

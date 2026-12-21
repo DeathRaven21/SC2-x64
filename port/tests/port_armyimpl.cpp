@@ -1,6 +1,12 @@
 #include "armyimpl_fixture.h"
 #include "blueprint_types.h"
 #include "../src/moho/ArmyImpl.h"
+#include "../src/moho/AiReconDB.h"
+#include "../src/moho/ArmyStats.h"
+#include "../src/moho/CAiBrain.h"
+#include "../src/moho/InfluenceMap.h"
+#include "../src/moho/ResearchTask.h"
+#include "../src/moho/SimEconomy.h"
 #include "../src/moho/HeightMap.h"
 #include "../src/moho/RandomStream.h"
 #include "../src/moho/STIMap.h"
@@ -9,6 +15,34 @@
 
 namespace armyimpl {
 using namespace Moho;
+template<class Base> struct Owner final : Base {
+    U& calls;
+    explicit Owner(U& n):calls(n) {}
+    ~Owner() override { ++calls; }
+};
+void Owners(CArmyImpl& a) {
+    U calls=0;
+    a.mBrain=std::make_unique<Owner<CAiBrain>>(calls);
+    a.mBrain.reset();Show(calls);
+    calls=0;
+    a.mReconOwner=std::make_unique<Owner<CAiReconDBImpl>>(calls);
+    a.mReconOwner.reset();Show(calls);
+    calls=0;
+    gpg::DListNode ring;
+    a.mEconomy=std::make_unique<CEconomy>();
+    a.mEconomy->mRequests.MoveToTailOf(&ring);
+    a.mEconomy.reset();Show(calls);
+    Require(ring.Empty() && ring.mPrev==&ring);
+    a.mQueueOwner=std::make_unique<CResearchQueue>(&a);
+    a.mQueueOwner.reset();Show(calls);
+    a.mDispatchOwner=std::make_unique<Owner<IResearchDispatch>>(calls);
+    a.mDispatchOwner.reset();Show(calls);
+    calls=0;
+    a.mStats=std::make_unique<CArmyStats>();
+    a.mStats.reset();Show(calls);
+    a.mInfluenceOwner=std::make_unique<CInfluenceMap>();
+    a.mInfluenceOwner.reset();Show(calls);
+}
 void Test(gpg::RType* type,U i) {
     alignas(CArmyImpl) unsigned char storage[sizeof(CArmyImpl)];
     using Make=gpg::RRef*(*)(gpg::RRef*,void*);
@@ -22,6 +56,7 @@ void Test(gpg::RType* type,U i) {
     Require(!army.GetInfluenceMap() && !army.GetResearchDispatch() && !army.GetRecon());
     Require(!*army.GetCreateArgument() && army.mResearch.empty() && army.mResearchSync.empty());
     Require(army.mPlatoons.empty() && army.mUnitSets.empty());
+    Owners(a);
     Case d(i);
     a.SetCreateArgument(d.argument);
     Require(d.argument==army.GetCreateArgument());

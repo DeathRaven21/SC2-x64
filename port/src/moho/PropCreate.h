@@ -6,6 +6,10 @@ class Prop;
 class RPropBlueprint;
 class Sim;
 class SimArmy;
+struct SOCellPos;
+
+Prop* CreatePropAtCell(Sim&,RPropBlueprint*,SOCellPos);                        // 0x8089c0
+Prop* CreatePropAtCell(Sim&,const char*,SOCellPos);                            // 0x808a90
 
 int ActivePropInstances();                                                    // 0x807da0
 // Active props belong to the same spawn service as units and projectiles.

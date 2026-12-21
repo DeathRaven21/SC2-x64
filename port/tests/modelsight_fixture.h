@@ -70,6 +70,7 @@ int Run(int argc,char** argv) {
             Out(t.Update(mode,true));
             if (mode==1) Out(t.Update(4u,false));
         }
+        Out(t.ReleaseProp());
         std::putchar('\n');
     }
     return 0;

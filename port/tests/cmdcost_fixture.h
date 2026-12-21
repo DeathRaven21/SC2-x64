@@ -28,6 +28,26 @@ struct Sample {
           silo((n/4)%4),target(n%13==4?0:n%13==7?1:2) {}
 };
 
+inline constexpr char pauseScript[]="pauses=0; actor={OnPaused=function(self) "
+    "assert(self==actor); pauses=pauses+1 end}";
+struct Batch {
+    static constexpr U slots=5;
+    U count,caps,toggles,targets[slots];
+    bool paused;
+    int amounts[slots];
+    float energy[slots]{},mass[slots]{};
+    explicit Batch(U i) : count(i%(slots+1)),caps(i&1 ? 0x100000u:0),
+        toggles(i&2 ? 0x40u:0),paused((i&4)!=0) {
+        for (U j=0;j<count;++j) {
+            targets[j]=j==1 ? 1:j==2 ? 0:2;
+            amounts[j]=int((i+j)%5)+1;
+            if (j && (i+j)%3==0) mass[j]=11.75f;
+            if (j && (i+j)%4==0) energy[j]=-1.f;
+            if (j==3 && (i&8)) amounts[j]=0;
+        }
+    }
+};
+
 template<class T> int Cases(U n) {
     T d;
     d.Nulls();
@@ -40,6 +60,14 @@ template<class T> int Cases(U n) {
         if (i%7!=3) d.Pay(s.count);
         d.Trace();
         d.Refund();
+        d.Trace();
+
+        s.energy=float(i%23+1)/3.f;s.mass=float(i%17+1)/7.f;
+        s.energyScale=float(i%11+1)/5.f;s.massScale=float(i%13+1)/9.f;
+        s.storedEnergy=i%5==1 || i%5==3 ? 0.125f:512.f;
+        s.storedMass=i%5==2 || i%5==3 ? 0.25f:512.f;
+        d.Prepare(s);
+        d.BatchCost(Batch(i));
         d.Trace();
         std::puts("");
     }

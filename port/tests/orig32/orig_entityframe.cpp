@@ -6,11 +6,15 @@ namespace entityframe {
 using bvser32::Word;
 inline unsigned char& Byte(U address) { return *reinterpret_cast<unsigned char*>(address); }
 struct Original {
-    unit32::Entity actor,parent,children[6];
-    U frame[0x94/4]{},sim[0xb30/4]{},army[5]{},links[6]{};
-    U e=actor.Obj(),a=P(frame),head=P(sim)+0xae8;
+    alignas(8) U actor[0x2f0/4]{};
+    unit32::Entity parent,children[6];
+    U frame[0xa4/4]{},sim[0xb30/4]{},army[5]{},links[6]{};
+    U e=P(actor),a=P(frame),head=P(sim)+0xae8;
     sti32::Variable& v=*reinterpret_cast<sti32::Variable*>(e+0x70);
-    Original() {
+    bool prop;
+    explicit Original(bool isProp) : prop(isProp) {
+        unit32::SetupEntity(e);
+        if (prop) Word(e)=0x137bf74;
         v.Init();
         Word(e+0x1a4)=P(sim);
         Word(head)=Word(head+4)=head;
@@ -20,7 +24,7 @@ struct Original {
     ~Original() {
         v.Drop();
         Call(0x6213a0,{Word(a+0x68),0,0,0,0,Word(a+0x6c)});
-        for (U offset:{0x48,0x68,0x88}) if (Word(a+offset))
+        for (U offset:{0x48,0x68,0x88,0x98}) if (Word(a+offset))
             Call(0x6213c0,{Word(a+offset)});
     }
     void Add(Step s,bool last) {
@@ -41,7 +45,16 @@ struct Original {
         v.i110=int(s.value);
         Word(head)=Word(head+4)=e+0x60;
         Word(e+0x60)=Word(e+0x64)=head;
-        Call(0x7606c0,{0,e},{a});
+        if (prop) {
+            Byte(e+0x2e4)=s.Flag(8);
+            v.flags[4]=s.Flag(9);
+            v.visibility=int(s.mode);
+            for (U i=0;i<2;++i) {
+                auto p=s.Pose(i!=0);
+                std::memcpy(v.pose[i],p.data(),sizeof(v.pose[i]));
+            }
+        }
+        Call(Word(Word(e)+0x38),{0,e},{a});
         Show(v.visibility);
         Show(v.flags[4]+2*Byte(e+0x1a3)+4*(Word(head)!=head)+8*v.flags[2]+16*v.flags[6]);
         Show(v.id);Show((v.arrays.attach[1]-v.arrays.attach[0])/4);
@@ -53,6 +66,8 @@ struct Original {
         }
         Show((Word(a+0x8c)-Word(a+0x88))/4);
         for (U p=Word(a+0x88);p!=Word(a+0x8c);p+=4) Show(Word(p));
+        Show((Word(a+0x9c)-Word(a+0x98))/4);
+        for (U p=Word(a+0x98);p!=Word(a+0x9c);p+=4) Show(Word(p));
         Show((Word(a+0x6c)-Word(a+0x68))/sizeof(sti32::EntityPair));
         for (U p=Word(a+0x68);p!=Word(a+0x6c);p+=sizeof(sti32::EntityPair)) {
             const auto& value=reinterpret_cast<sti32::EntityPair*>(p)->value;

@@ -10,6 +10,8 @@
 #include "Entity.h"
 #include "EntityFrameVector.h"
 #include "EntityDisplay.h"
+#include "MatrixOps.h"
+#include "Prop.h"
 #include "ReconBlip.h"
 #include "SimArmy.h"
 #include "../gpg/FloatMath.h"
@@ -50,6 +52,20 @@ void Update(SimFrame& frame,Entity& entity) {                                 //
     auto& entry=AppendFrameRecord(frame.mUpdates.mEntities,STIEntityUpdate{EntId{0xf0000000u},{}});
     entry.mId=entity.mConstant.mEntity;
     entry.mData=data;
+}
+
+void PublishProp(SimFrame& frame,Prop& prop) {                              // 0x807550
+    if (!prop.mUnknown1A2) {
+        if (!prop.mUnknown1A3) Reveal(frame,prop);
+        Update(frame,prop);
+    } else if (prop.mUnknown1A3) {
+        auto& ids=prop.mKilled?frame.mKilledProps:frame.mHiddenEntities;
+        AppendFrameRecord(ids,prop.mConstant.mEntity);
+        prop.mUnknown1A3=false;
+    }
+    // Moving props stay on the dirty list for the next interpolated pose.
+    const auto& v=prop.mVariable;
+    if (draw::Equal(v.mTransform28,v.mTransform44)) prop.mDirty.Unlink();
 }
 
 void SampleWeapons(Unit& unit) {
@@ -167,6 +183,7 @@ void UpdateBlip(SimFrame& frame,ReconBlip& blip) {                             /
 } // namespace
 
 void PublishEntity(SimFrame& frame,Entity& entity) {
+    if (auto* prop=entity.AsProp()) return PublishProp(frame,*prop);
     if (auto* unit=entity.AsUnit()) SampleUnit(*unit);
     RefreshEntityVisibility(entity);
     auto& data=entity.mVariable;

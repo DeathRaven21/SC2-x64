@@ -14,6 +14,7 @@ struct UserMeshSight {
     unsigned focus,local;
     bool fogOfWar;
 
+    bool ShouldReleaseProp(const UserEntity&) const;                            // 0xaac970
     bool VisibleCell(const UserArmy&,IntelCell,unsigned mask) const;           // 0xaa26e0
     bool VisibleAt(const UserArmy&,gpg::Vector3,unsigned mask) const;          // 0xaa3130
     bool VisibleCells(const UserArmy&,gpg::Rect2i vision,gpg::Rect2i water,unsigned mask) const; // 0xaa28a0

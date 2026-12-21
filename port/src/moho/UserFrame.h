@@ -53,6 +53,10 @@ private:
     std::vector<std::unique_ptr<UserArmy>> mArmies;
     SpatialTree mScene;                                                        // outlives all entries
     std::map<unsigned,Record> mRecords;
+    // A killed prop can outlive its ID while outside the viewer's vision.
+    // Extracted nodes retain their spatial entry addresses until removal.
+    std::map<const UserEntity*,decltype(mRecords)::node_type> mKilledProps;          // +0x448
+    Record* FindRecord(const UserEntity&);
     UserArmy* Owner(EntId) const;
     void UpdateArmies(const SimFrame&);
     void Create(const SSTIEntityConstantData&,const SSTIUnitConstantData*);

@@ -39,22 +39,37 @@ function sample()
         assert(noReturn(m.GetCommandQueue(u)) and noReturn(m.GetDetailedCommandQueue(u)))
         result=result..'missing'
     end
+    local function order(...)
+        assert(select('#',...)==1)
+        local entry=...
+        if entry then assert(_G['cmd'..entry.id]==entry) end
+        result=result..(entry and entry.id or '-')..','
+    end
+    order(m.GetBuildOrder(u))
+    for _,i in ipairs({-1,0,1,2,3.75,'4',8,9,999,false}) do order(m.GetBuildOrder(u,i)) end
+    order(m.GetBuildOrder(u,3,2))
+    result=result..m.GetNumBuildOrders(u,allowed)..':'..m.GetNumBuildOrders(u,otherMask)..';'
     local v=m.GetCurrentMoveLocation(u)
     assert(select('#',m.GetCurrentMoveLocation(u))==1)
     result=result..(v and point(v) or tostring(v))
 end
 )";
 struct Trial {
-    bool present;
+    bool present,builder;
+    U ordinal,remaining[capacity];
     U size,offset;
     U types[capacity];
     float positions[capacity][6];
     const char* unitName;
     const char* buildName;
     explicit Trial(U i) : present(i%19!=3),size((i/7)%9),offset((i/3)%capacity) {
+        builder=i%5!=0;
+        ordinal=i%3==0 ? 0:i%3==1 ? 71:145;
         floats::Random r{0x7d14d0+i};
         for (U j=0;j<capacity;++j) {
-            types[j]=(i+13*j)%46;
+            types[j]=i%4 ? (i+13*j)%46:9+(j%2);
+            remaining[j]=(i*11+j*13)%81;
+            if ((i+j)%7==1) remaining[j]=~U(0);
             for (auto& f:positions[j]) f=r.Value();
         }
         unitName=i&1 ? "uef_mobile_artillery":"unit";

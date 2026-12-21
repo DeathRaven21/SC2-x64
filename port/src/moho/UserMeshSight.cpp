@@ -18,6 +18,11 @@ std::shared_ptr<CIntelGrid> WaterVision(const UserArmy& army) {                /
 }
 } // namespace
 
+bool UserMeshSight::ShouldReleaseProp(const UserEntity& entity) const {
+    auto* army=player.Army(focus);
+    return !army || (unsigned(entity.mLayer)&6u) || VisibleAt(*army,entity.mPosition,1);
+}
+
 bool UserMeshSight::VisibleCell(const UserArmy& army,IntelCell cell,unsigned mask) const {
     const auto& grids=army.mConstant.mGrids;
     if (!grids[0] || !fogOfWar) return true;

@@ -10,6 +10,7 @@
 #include "ProjectileBlueprint.h"
 #include "Prop.h"
 #include "Sim.h"
+#include "STIMap.h"
 #include "SimSpawn.h"
 #include "StructureObstacle.h"
 #include "UnitContacts.h"
@@ -43,6 +44,18 @@ void Prop::RestoreBoundedHandle() {
     if (mBoundedHandle==-1 || OwnsBoundedHandle()) return;
     if (!mSim || !mSim->mEntities) throw std::logic_error("missing bounded prop database");
     mBoundedHandle=mSim->mEntities->QueueBoundedProp(*this);
+}
+
+Prop* CreatePropAtCell(Sim& sim,RPropBlueprint* bp,SOCellPos cell) {
+    if (!sim.mMap) throw std::logic_error("prop placement requires a map");
+    float x=float(cell.x)+.5f,z=float(cell.z)+.5f;
+    VTransform pose{{1,0,0,0},{x,sim.mMap->SurfaceHeight(x,z),z}};
+    return CreateProp(sim,bp,pose,1,true);
+}
+
+Prop* CreatePropAtCell(Sim& sim,const char* name,SOCellPos cell) {
+    if (!sim.mRules) throw std::logic_error("prop lookup requires game rules");
+    return CreatePropAtCell(sim,sim.mRules->FindProp(RResId(name)),cell);
 }
 
 Prop* CreateProp(Sim& sim,const char* name,const VTransform& pose,float scale,bool flag,SimArmy* army) {

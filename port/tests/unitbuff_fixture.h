@@ -7,7 +7,7 @@
 namespace unitbuff {
 using U=std::uint32_t;
 inline constexpr char init[]=R"lua(
-brain,other={},{}
+brain,other,attackManager={},{},{}
 local mt={__index=moho.entity_methods}
 actor,plain,product=setmetatable({},mt),setmetatable({},mt),{}
 arms,weapons={{},{}},{{},{}}
@@ -23,6 +23,22 @@ function sample(i)
     assert(select('#',unit_methods.SetBuilderAutoRepair(actor,flags[i%7+1]))==0)
     assert(select('#',unit_methods.BuildManipulatorsSetEnabled(actor,flags[(i+1)%7+1]))==0)
     assert(select('#',unit_methods.SetAttackerEnableState(actor,flags[(i+4)%7+1]))==0)
+    if i%3~=1 then
+        assert(select('#',unit_methods.SetAttackerEnabled(actor,flags[(i+3)%7+1]))==0)
+    end
+    local choice={0,1,'1',-1,1.75,'Turret','turret','unknown',false,7,0.5}
+    local slot=choice[math.mod(i+math.floor(i/96),12)+1]
+    local set,reset=unit_methods.SetWeaponTargetPriorities,unit_methods.ResetWeaponTargetPriorities
+    assert(select('#',set(actor,{catA,catB,catA}))==0)
+    local mode=math.mod(math.floor(i/12),8)
+    if mode==0 then assert(select('#',reset(actor,slot))==0)
+    elseif mode==1 then assert(select('#',set(actor,{catB},slot))==0)
+    elseif mode==2 then set(actor,false,slot)
+    elseif mode==3 then set(actor,{},slot)
+    elseif mode==4 then reset(actor)
+    elseif mode==5 then reset(actor,true,slot)
+    elseif mode==6 then reset(actor,nil,slot)
+    else set(actor,{catB,catA},slot,'extra') end
     local boost=(i%31-8)*0.0625
     if i%7==1 then boost=tostring(boost) end
     if i%7==3 then boost=nil end
@@ -43,6 +59,10 @@ function sample(i)
     result=tostring(actor:IsDeadForever()).." "..tostring(plain:IsDeadForever()).." "..label
     result=result.." "..unit_methods.GetShieldCurrentValue(actor).." "..unit_methods.GetShieldMAxValue(actor)
     assert(select('#',unit_methods.GetRallyPoint(actor))==1)
+    assert(select('#',unit_methods.GetAttacker(actor))==1)
+    assert(select('#',unit_methods.GetTargetEntity(actor))==1)
+    result=result.." atk"..id(unit_methods.GetAttacker(actor),{attackManager})
+        .." target"..id(unit_methods.GetTargetEntity(actor),{actor,plain,product})
     local rally=unit_methods.GetRallyPoint(actor)
     if rally then
         assert(type(rally)=='table' and type(getmetatable(rally))=='table')

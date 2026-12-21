@@ -22,6 +22,11 @@ void Test(const Input& s) {
     Call(0x543f40,{c},{U(s.cx),U(s.cz)});
     Check(int16_t(Call(0x543f30,{c}))==s.cx && int16_t(Call(0x543f20,{c}))==s.cz);
     Print(cell);
+    U packed=U(std::uint16_t(s.cx))|(U(std::uint16_t(s.cz))<<16);
+    U opposite=packed^0xffffffffu;
+    for (U dest:{packed,opposite,0x80008000u,0x7fff7fffu})
+        Print(Call(0x83a950,{},{packed,dest}));
+    Check(Call(0x83a950,{},{0x80008000,0x7fff7fff})==131070);
     float coords[]{s.x,s.z};
     U p=P(coords);
     Check(CallSSE(0x543f70,{p})==Bits(s.x) && CallSSE(0x543f60,{p})==Bits(s.z));

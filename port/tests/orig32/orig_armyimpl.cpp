@@ -3,6 +3,57 @@
 
 namespace armyimpl {
 using bvser32::Word;
+struct Owner {
+    U* vt;
+    U calls=0;
+    static void __thiscall Release(Owner* self,U deleting) {
+        Require(deleting==1);
+        ++self->calls;
+    }
+};
+void Owners(U a) {
+    struct Field { U offset,cleanup,edge; };
+    const Field fields[]{
+        {0x26c,0x8121c0,0x1024910},{0x270,0x812220,0x102491d},
+        {0x274,0x812280,0x102492a},{0x278,0x8122c0,0x1024937},
+        {0x27c,0x812330,0x1024944},{0x2b4,0x812530,0x1024979},
+        {0x2b8,0x8125a0,0x1024986}
+    };
+    for (auto f:fields) {
+        // Both CArmyImpl lifetime tables select the same field and deleter.
+        for (U edge:{f.edge,f.edge+0xc0}) {
+            Require(Word(edge-4)==f.offset);
+            Require(edge+5+Word(edge+1)==f.cleanup);
+        }
+        U slot=a+f.offset;
+        Require(!Word(slot));
+        Call(f.cleanup,{slot});
+        U table[3]{};
+        Owner probe{table};
+        U ring[2]{};
+        switch (f.offset) {
+        case 0x274: {
+            U economy=Call(0xefe00e,{},{0x84});
+            Call(0x8a2f60,{economy});
+            Word(slot)=economy;
+            ring[0]=ring[1]=economy+0x7c;
+            Word(economy+0x7c)=Word(economy+0x80)=P(ring);
+            break;
+        }
+        case 0x278: Word(slot)=Call(0x80b010,{},{Call(0xefe00e,{},{0x28}),a});break;
+        case 0x2b4: Word(slot)=Call(0x80ae40,{},{Call(0xefe00e,{},{0x2c}),0});break;
+        case 0x2b8: Word(slot)=Call(0x82ce90,{},{Call(0xefe00e,{},{0x30})});break;
+        default:
+            table[f.offset==0x26c ? 2:0]=P(reinterpret_cast<void*>(Owner::Release));
+            Word(slot)=P(&probe);
+        }
+        Require(Word(slot)!=0);
+        Call(f.cleanup,{slot});
+        Word(slot)=0;
+        if (f.offset==0x274) Require(ring[0]==P(ring) && ring[1]==P(ring));
+        Show(probe.calls);
+    }
+}
 void Test(U type,U i) {
     alignas(8) U storage[0x320/4]{},ref[2]{};
     if (i&1) Call(0x816120,{},{P(ref),P(storage)});
@@ -13,6 +64,7 @@ void Test(U type,U i) {
         Require(!Call(getter,{0,a}));
     Require(!*reinterpret_cast<const char*>(Call(0x80b690,{0,a})));
     Require(!Word(a+0x288) && !Word(a+0x294) && !Word(a+0x2f4) && Word(a+0x2c0)==Word(a+0x2c4));
+    Owners(a);
     Case d(i);
     alignas(8) U text[7]{};
     text[6]=15;

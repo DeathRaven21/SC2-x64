@@ -21,8 +21,23 @@
 #include "LuaDiagnostic.h"
 #include "LuaVectors.h"
 #include "Unit.h"
+#include <algorithm>
+#include <stdexcept>
 
 namespace Moho {
+void InsertCoordinatedCommand(std::vector<CUnitCommand*>& v,std::size_t index,CUnitCommand* command) {
+    // The x86 array grows from its capacity and is capped at UINT_MAX/4.
+    // Snapshot the incoming pointer before reserve can move its source.
+    constexpr std::size_t limit=0x3fffffffu;
+    if (index>v.size()) throw std::out_of_range("command index");
+    if (v.size()>=limit) throw std::length_error("vector<T> too long");
+    if (v.size()==v.capacity()) {
+        const auto growth=v.capacity()+v.capacity()/2;
+        v.reserve(growth<=limit?std::max(growth,v.size()+1):v.size()+1);
+    }
+    v.insert(v.begin()+index,command);
+}
+
 namespace {
 using ani_lua::Invoke;
 
@@ -228,7 +243,8 @@ int CoordinateAttacks(lua_State* L) {                                         //
     std::vector<CUnitCommand*> commands;
     for (int i=1;i<=n;++i) {
         lua_rawgeti(L,1,i);
-        commands.push_back(RequireScriptObject<CUnitCommand>(L,-1));           // 0x7f7890, 0x805c60
+        auto* command=RequireScriptObject<CUnitCommand>(L,-1);                // 0x7f7890
+        InsertCoordinatedCommand(commands,commands.size(),command);
         lua_pop(L,1);
     }
     // Retain repeated elements. The original count-1 loop assumes nonempty input.

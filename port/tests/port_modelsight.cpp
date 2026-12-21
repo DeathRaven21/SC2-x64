@@ -46,6 +46,7 @@ struct Native {
     bool Cells(U army,U mask,const int* a,const int* b) const {
         return sight.VisibleCells(armies[army],{a[0],a[1],a[2],a[3]},{b[0],b[1],b[2],b[3]},mask);
     }
+    bool ReleaseProp() const { return sight.ShouldReleaseProp(entity); }
     bool Hidden(U mode) const { return sight.Hidden(entity,EVisibilityMode(mode),shown); }
     bool Update(U mode,bool enabled) {
         data.mVisibility=EVisibilityMode(mode);

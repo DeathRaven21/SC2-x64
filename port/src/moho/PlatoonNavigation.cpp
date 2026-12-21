@@ -71,7 +71,7 @@ bool FindWaterCell(const Sim& sim,SOCellPos& cell,int span) {
     for (int z=-half;z<half;z+=2) for (int x=-half;x<half;x+=2) {
         SOCellPos p{std::int16_t(origin.x+x),std::int16_t(origin.z+z)};
         if (!PathWater(sim,p.x,p.z)) continue;
-        int distance=std::abs(p.x-origin.x)+std::abs(p.z-origin.z);
+        int distance=p.ManhattanDistance(origin);
         if (distance<best) {
             best=distance;
             cell=p;

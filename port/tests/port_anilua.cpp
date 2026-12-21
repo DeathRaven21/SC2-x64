@@ -1,5 +1,7 @@
 #include "../src/moho/AniLua.h"
 #include "../src/moho/BuilderArm.h"
+#include "../src/moho/EntityClass.h"
+#include "../src/moho/UnitAnimationLua.h"
 #include "../src/moho/ScmResource.h"
 #include "../src/moho/ScriptState.h"
 #include "../src/moho/Sim.h"
@@ -17,12 +19,14 @@ struct Native {
     lua_State* L=vm.Get();
     LuaInitGroups groups;
     AniLuaBindings bindings{groups};
+    UnitManipulatorBindings methods{groups};
     Sim sim;
     Unit unit{&sim};
     static void Setup() {
         LuaInitGroups groups;
         {
             AniLuaBindings docs(groups);
+            UnitManipulatorBindings controls(groups);
             for (auto* f=groups.sim.First();f;f=f->Next())
                 std::printf("%s [%s] [%s]\n",f->Name(),f->Category(),f->Help());
         }
@@ -47,6 +51,8 @@ struct Native {
         for (int i=0;i<=int(twice);++i) groups.sim.Apply(L);
         Check(lua_gettop(L)<=1);
         lua_settop(L,0);
+        Check(UnitMethods().Get(L).Push());
+        lua_setglobal(L,"U");
         Run("unit={}");
         lua_getglobal(L,"unit");
         Check(unit.CScriptObject::Attach(LuaObject(L,-1)));
@@ -66,6 +72,7 @@ struct Native {
             auto* m=static_cast<CBuilderArmManipulator*>(link->owner);
             Check(++count<=3 && m->mController==unit.mActor.get() && m->mSim==&sim);
             Show(m->mPriority);Show(m->mEnabled);
+            for (const auto& bone:m->mBones) Show(bone.flags);
             Show(m->mBones[0].index);Show(m->mBones[1].index);Show(m->mAimBone);
             Print(floats::Bits(m->mYaw));Print(floats::Bits(m->mPitch));
             for (float x:{m->mYawCenter,m->mYawRange,m->mYawStep,m->mPitchCenter,m->mPitchRange,m->mPitchStep})

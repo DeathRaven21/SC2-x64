@@ -26,6 +26,28 @@ struct Trial : Plan {
         create="n="+std::to_string(i)+R"lua(
 actor=CreateInitialArmyUnit(1,'tank')
 assert(actor)
+local function show(t)
+    if not t then result=result..'/none' return end
+    result=result..'/'..t.Name..':'..tostring(t.Type)..'='..tostring(t.Value)
+    if t.Children then
+        local names={}
+        for k in pairs(t.Children) do names[#names+1]=k end
+        table.sort(names)
+        for _,k in ipairs(names) do show(t.Children[k]) end
+    end
+end
+assert(actor:GetStat('Meter',nil)==nil)
+show(actor:GetStat('Meter_Hits',123.75))
+assert(select('#',actor:SetStat('Meter_Hits',(n-423)/16))==0)
+show(actor:GetStat('Meter_Hits',nil))
+show(actor:GetStat('Meter_Text','unused'))
+actor:SetStat('Meter_Text','sample')
+show(actor:GetStat('Meter_Text',nil))
+show(actor:GetStat('Meter',nil))
+show(actor:GetStat('Meter_Hits','still int'))
+local stats={false,1e20,-123.625,126.75,2147483648,0,true}
+actor:SetStat('Meter_Hits',stats[math.mod(n,8)+1])
+show(actor:GetStat('Meter_Hits',nil))
 function actor:OnAwardExperience(amount,total) result=result..'A'..amount..'/'..total end
 function snapshot()
     result=result..'/'..actor:GetDamageReductionMultiplier()

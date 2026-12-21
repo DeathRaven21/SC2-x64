@@ -1,6 +1,7 @@
 #include "ai_brain_lua.h"
 #include "armyresearch_fixture.h"
 #include <windows.h>
+#include <iterator>
 
 namespace armyresearch {
 using namespace Moho;
@@ -66,12 +67,29 @@ struct Native {
             }
         }
     }
+    void ReleaseDefinitions() {
+        auto& defs=army.mResearch;
+        while (!defs.empty()) {
+            auto it=defs.end();
+            for (U j=0;j<=defs.size()/2;++j) --it;
+            auto copy=it->second.mModifiers;
+            while (!copy.empty()) {
+                auto last=std::prev(copy.end());
+                Show(last->first);
+                auto next=copy.erase(last);
+                Verify(next==copy.end());
+            }
+            Show(it->first);
+            auto next=defs.erase(it);
+            Show(next==defs.end()?~0u:next->first);
+        }
+    }
     void Done() {
         army.SyncResearch();
         U digest[4]{};
         sim.mSync.Final(digest);
         for (U v:digest) Show(v);
-        army.mResearch.clear();
+        ReleaseDefinitions();
         army.mResearchSync.clear();
         changes.clear();
     }

@@ -20,6 +20,14 @@ struct SpatialHit {
     float value;
 };
 
+// The first word of an entity contact is a second entity pointer. Keep
+// both pointers at native width when crossing the spatial query boundary.
+struct SpatialEntityHit {
+    Entity* source;
+    Entity* entity;
+    float value;
+};
+
 struct SpatialSegmentHit {
     Entity* entity;
     gpg::Vector3 position;
@@ -54,6 +62,8 @@ struct BuildOccupancy {
     void QueryRadius(const gpg::Vector3& center,float radius,unsigned flags,Hits&) const; // 0x83e190
 
     void QueryBox(const gpg::AxisAlignedBox&,unsigned flags,Entities&) const;  // 0x83db20
+    void QueryEntity(Entity& source,unsigned flags,
+                     gpg::fastvector<SpatialEntityHit>&) const;                // 0x83e570
     void QueryOrientedBox(const draw::Box3f&,unsigned flags,Hits&) const;     // 0x83dce0
     void QuerySphere(const gpg::Sphere&,unsigned flags,Hits&) const;          // 0x83de90
     void QueryRing(const gpg::Vector3&,float inner,float outer,Hits&) const;   // 0x83e360

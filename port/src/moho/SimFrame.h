@@ -44,6 +44,7 @@ struct SimFrame {
     std::vector<gpg::Rect2i> mRects;                                           // +0x1cc
     std::vector<std::pair<EntId,EntId>> mUnitUpgrades;                         // +0x18c
     std::vector<STISceneRequest> mSceneRequests;                              // +0x248
+    std::vector<EntId> mKilledProps;                                          // +0x94
 };
 
 // The publisher belongs to one simulation. Constant army data is sent once.

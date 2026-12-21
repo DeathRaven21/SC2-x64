@@ -1,4 +1,5 @@
 #include "research_queue.h"
+#include "vector_length.h"
 #include "../researchqueue_fixture.h"
 
 namespace researchqueue {
@@ -35,6 +36,33 @@ struct Original : research32::World {
         for (auto& observer:observers) Call(0x80b140,{P(&observer.link)});
         Check(queue.head.next==&queue.head);
     }
+    void Copies(const research32::List& middle) {
+        research32::List source,assigned,empty;
+        Check(Call(0x8ba8e0,{},{P(&source),P(&queue.values)})==P(&source));
+        U target=source.Get(0),first=Word(target+4),temporary[2]{};
+        Check(Call(0x8bbd10,{P(temporary)},{source.first,source.first+8})==P(temporary)+8);
+        Check(Word(target+4)==P(temporary));
+        Call(0x81afd0,{0,P(temporary)});
+        Check(Word(target+4)==first);
+        const research32::List* lists[]{&source,&middle,&source,&empty,&middle};
+        for (auto* v:lists) {
+            Check(Call(0x8ba9a0,{P(&assigned)},{P(v)})==P(&assigned));
+            Show(assigned.Size());Show((assigned.cap-assigned.first)/8);
+            for (U i=0;i<assigned.Size();++i) {
+                U entry=assigned.Get(i),it=0;
+                Show(Word(entry+0x40));
+                Call(0x8baaf0,{P(&it),0,P(&entry)},{assigned.first,assigned.last});
+                Check(it>=assigned.first && it<assigned.last);
+                Show((it-assigned.first)/8);
+            }
+            for (U p=Word(target+4);p;p=Word(p+4))
+                if (assigned.first<=p && p<assigned.last) Show((p-assigned.first)/8);
+        }
+        Call(0x813470,{0,0,0,0,P(&assigned)});
+        Call(0x8119d0,{0,0,0,0,P(&source)});
+        Check(!assigned.first && !assigned.last && !assigned.cap);
+        Check(!source.first && !source.last && !source.cap);
+    }
     void Slice() {
         research32::List copy;
         for (U i=0;i<Count();++i)
@@ -43,6 +71,7 @@ struct Original : research32::World {
         U result=0;
         Call(0x8133d0,{0,0,0,0,0,P(&copy)},{P(&result),copy.first+8,copy.last-8});
         Check(result==copy.first+8 && copy.Size()==2);
+        Copies(copy);
         for (U i=0;i<copy.Size();++i) Show(Word(copy.Get(i)+0x40));
         Call(0x8133d0,{0,0,0,0,0,P(&copy)},{P(&result),copy.first,copy.last});
         Check(!copy.Size());
@@ -111,5 +140,9 @@ int main(int argc,char** argv) {
         status=researchqueue::Cases<researchqueue::Original>(argc>1 ? std::atoi(argv[1]):256);
     }
     Call(0x109bca0);Call(0x109bc40);Call(0x109bbb0);
+    researchqueue::Check(bvser32::Word(0x1480b0c)==0x8ba989);
+    HookJump(0xf0dc2a,reinterpret_cast<void*>(vector32::CaptureThrow));
+    Call(0x8151a0);
+    researchqueue::Check(vector32::captured);
     return status;
 }

@@ -18,6 +18,7 @@ struct Trial : Plan {
     const char* activate="actor:CreateNavigator() actor:CreateNavigator()";
     const char* sample=R"lua(
 local nav=actor:GetNavigator()
+path(actor:CanPathTo(actor))
 local x,y,z=actor:GetVelocity()
 result=result..'/'..(nav and (nav==original and 'same' or 'new') or 'absent')
     ..':'..x..','..y..','..z
@@ -33,10 +34,23 @@ result=result..'/'..(nav and (nav==original and 'same' or 'new') or 'absent')
         } else if (i%3==2) {
             records.replace(records.rfind("RULEUMT_Land"),12,"RULEUMT_None");
         }
-        create=R"lua(
+        if (i%5==2) records.replace(records.rfind("Footprint={SizeX=1,SizeZ=1"),26,"Footprint={SizeX=3,SizeZ=2");
+        create="n="+std::to_string(i)+R"lua(
 actor=CreateInitialArmyUnit(1,'tank')
 assert(actor)
 original=actor:GetNavigator()
+local function v(x) return x==x and tostring(x) or 'nan' end
+function path(ok,p,...)
+    assert(select('#',...)==0)
+    result=result..'/'..tostring(ok)..':'..v(p[1])..','..v(p[2])..','..v(p[3])
+end
+local a={math.mod(n,68)-1.5,100,math.mod(n*3,66)-1}
+local b={32.5,-70,31.5}
+path(actor:CanPathTo(a))
+path(actor:CanPathTo(b))
+path(actor:CanPathTo({-100,92,111}))
+path(actor:CanPathToRect(a,b))
+path(actor:CanPathToRect(b,a))
 )lua";
         const char* types[]={"None","Land","Air","Water","Biped","SurfacingSub","Amphibious","Hover",
                              "Jump","AmphibiousFloating","Special"};

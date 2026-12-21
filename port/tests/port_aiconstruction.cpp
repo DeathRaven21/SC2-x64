@@ -25,6 +25,14 @@ struct Driver : Catalog {
             bp[i]=std::make_unique<RUnitBlueprint>(ids[i],this);
             if (trial%13) index[Key(trial,i)]=bp[i].get();
         }
+        {
+            auto copy=index;
+            Check(copy.size()==index.size());
+            if (!copy.empty()) {
+                Check(&*copy.begin()!=&*index.begin());
+                Check(copy.begin()->second==index.begin()->second);
+            }
+        }
         if (trial%3==0) {
             object=std::make_unique<AiConstructionUtility>();
             object->mSim=&sim;

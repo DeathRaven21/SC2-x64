@@ -25634,6 +25634,7 @@
 7bfc50	ported	Lua OnImpact on the seabed	test ballistic
 7bfe54	runtime	Lua runtime error recovery for seabed impacts	test ballistic
 7c0000	inline	Unit teleport range attribute assignment	test scriptattributes
+7c0060	inline	Unit weapon clear target priority list	test unitbuff
 7c0110	inline	Unit::GetUnitId Lua stack adapter	test entitysensors
 7c0120	inline	Unit::GetUnitId simulation registration	test entitysensors
 7c0180	ported	Unit::GetUnitId Lua method	test entitysensors
@@ -25677,6 +25678,13 @@
 7c1ae0	inline	Unit.GetWeaponCount stack adapter	test unitbuff
 7c1af0	inline	Unit.GetWeaponCount registration	test unitbuff
 7c1b50	ported	Unit.GetWeaponCount Lua callback	test unitbuff
+7c1c40	inline	Unit.SetWeaponTargetPriorities Lua stack adapter	test unitbuff
+7c1c50	inline	Unit.SetWeaponTargetPriorities Lua registration	test unitbuff
+7c1cb0	ported	Unit.SetWeaponTargetPriorities Lua callback	test unitbuff
+7c2010	inline	Unit.ResetWeaponTargetPriorities Lua registration	test unitbuff
+7c2070	ported	Unit.ResetWeaponTargetPriorities Lua callback	test unitbuff
+7c2220	inline	Unit.GetTargetEntity Lua registration and stack adapter	test unitbuff
+7c2290	ported	Unit.GetTargetEntity Lua callback	test unitbuff
 7c2390	inline	Unit.GetHealth Lua stack adapter	test entitystate
 7c23a0	inline	Unit.GetHealth registration	test entitystate
 7c2400	ported	Unit.GetHealth simulation callback	test entitystate
@@ -25695,12 +25703,27 @@
 7c2b50	inline	Unit.SetCaptureRate Lua entry via ani_lua::Invoke	test scriptattributes
 7c2b60	ported	UnitAttributeBindings SetCaptureRate binder	test scriptattributes
 7c2bc0	ported	Unit.SetCaptureRate raw capture rate +0x6c	test scriptattributes
+7c2cc0	inline	Unit.GetAttacker Lua stack adapter	test unitbuff
+7c2cd0	inline	Unit.GetAttacker Lua registration	test unitbuff
+7c2d30	ported	Unit.GetAttacker Lua callback	test unitbuff
+7c2e10	inline	Unit.SetAttackerEnabled Lua stack adapter	test unitbuff
+7c2e20	inline	Unit.SetAttackerEnabled Lua registration	test unitbuff
+7c2e80	ported	Unit.SetAttackerEnabled Lua callback	test unitbuff
 7c2f70	inline	Unit.TrackDamageToUnit Lua stack adapter	test scriptfocus
 7c2f80	inline	Unit.TrackDamageToUnit Lua registration	test scriptfocus
 7c2fe0	ported	Unit.TrackDamageToUnit Lua callback	test scriptfocus
 7c3190	inline	Lua Unit.TakeDamage state thunk	test damageactions
 7c31a0	ported	Moho::DamageActionBindings register Unit.TakeDamage	test damageactions
 7c3200	ported	Lua Unit.TakeDamage typed instigator and amount	test damageactions
+7c33d0	inline	Unit.EnableManipulators Lua stack adapter	test anilua
+7c33e0	inline	Unit.EnableManipulators Lua registration	test anilua
+7c3440	ported	Unit.EnableManipulators Lua callback	test anilua
+7c35c0	inline	Unit.KillManipulator Lua stack adapter	test anilua
+7c35d0	inline	Unit.KillManipulator Lua registration	test anilua
+7c3630	ported	Unit.KillManipulator Lua callback	test anilua
+7c3790	inline	Unit.KillManipulators Lua stack adapter	test anilua
+7c37a0	inline	Unit.KillManipulators Lua registration	test anilua
+7c3800	ported	Unit.KillManipulators Lua callback	test anilua
 7c3960	inline	Unit.SetStrategicUnderlay Lua stack adapter	test underlay
 7c3970	ported	Unit.SetStrategicUnderlay Lua registration	test underlay
 7c39d0	ported	Unit.SetStrategicUnderlay Lua handler	test underlay
@@ -25806,6 +25829,11 @@
 7c70d0	ported	Unit.AwardExperience Lua callback	test scriptattributes
 7c71f0	inline	Unit.GetCurrentExperience Lua registration	test unitactivity
 7c7250	ported	Unit.GetCurrentExperience Lua callback	test unitactivity
+7c7330	inline	Unit.GetNumBuildOrders Lua registration and stack adapter	test unitqueuelua
+7c73a0	ported	Unit.GetNumBuildOrders Lua callback	test unitqueuelua
+7c7580	inline	Unit.GetBuildOrder Lua stack adapter	test unitqueuelua
+7c7590	inline	Unit.GetBuildOrder Lua registration	test unitqueuelua
+7c75f0	ported	Unit.GetBuildOrder Lua callback	test unitqueuelua
 7c7740	inline	Unit.CalculateWorldPositionFromRelative Lua registration and stack adapter	test scriptmovement
 7c77b0	ported	Unit.CalculateWorldPositionFromRelative Lua callback	test scriptmovement
 7c79e0	inline	Unit.GetScriptBit Lua stack adapter	test scriptcaps
@@ -26000,6 +26028,10 @@
 7cda80	inline	Unit.GetCurrentLayer Lua stack adapter	test reclaimlua
 7cda90	inline	Unit.GetCurrentLayer registration	test reclaimlua
 7cdaf0	ported	Unit.GetCurrentLayer simulation callback	test reclaimlua
+7cdbd0	inline	Unit.CanPathTo Lua registration and stack adapter	test scriptmotion
+7cdc40	ported	Unit.CanPathTo Lua callback	test scriptmotion
+7ce0c0	inline	Unit.CanPathToRect Lua registration and stack adapter	test scriptmotion
+7ce130	ported	Unit.CanPathToRect Lua callback	test scriptmotion
 7ce460	inline	Unit.IsMobile Lua stack adapter	test scriptmovement
 7ce470	inline	Unit.IsMobile Lua registration	test scriptmovement
 7ce4d0	ported	Unit.IsMobile Lua callback	test scriptmovement
@@ -26021,6 +26053,11 @@
 7ceca0	inline	Unit.CreateNavigator Lua entry via ani_lua::Invoke	test scriptmotion
 7cecb0	ported	UnitNavigationBindings CreateNavigator binder	test scriptmotion
 7ced10	ported	Unit.CreateNavigator install motion provider and navigation only if no controller was present	test scriptmotion
+7cedf0	inline	Unit.GetStat Lua stack adapter	test scriptattributes
+7cee00	inline	Unit.GetStat Lua registration	test scriptattributes
+7cee60	ported	Unit.GetStat Lua callback	test scriptattributes
+7cf120	inline	Unit.SetStat Lua registration	test scriptattributes
+7cf180	ported	Unit.SetStat Lua callback	test scriptattributes
 7cf350	inline	Unit.SetWorkProgress Lua stack adapter	test scriptattributes
 7cf360	inline	Unit.SetWorkProgress Lua registration	test scriptattributes
 7cf3c0	ported	Unit.SetWorkProgress Lua callback	test scriptattributes
@@ -26302,6 +26339,8 @@
 7da780	ported	Moho::UnitVendor::Use	test cmdinteract
 7da7f0	ported	Moho::UnitVendor::AutoVend	test cmdinteract
 7da840	ported	CommandTaskActions::ShowVendor enqueue vendor ID and toggle	test vendorscene
+7da920	ported	CommandTaskActions::VendCostumes issue SetCostume for eligible selections	test vendorcostume
+7daf40	ported	CommandTaskActions::VendWeapons collect labels and update firing tasks in order	test vendorweapon
 7db350	runtime	vector<STISceneRequest> length error	test vendorscene
 7db3e0	runtime	allocator<STISceneRequest>::allocate	test vendorscene
 7db470	runtime	vector<STISceneRequest> uninitialized fill	test vendorscene
@@ -27165,6 +27204,7 @@
 7fb2d0	ported	Moho::CUnitCommandQueue::CountFactoryOrders	test cmdops
 7fb310	ported	CUnitCommandQueue::Retarget active entity and notify listeners	test guardassist
 7fb390	ported	RecheckBuildQueue after cancellation of an upgrade	test recheckbuild
+7fb880	ported	PayForBuildQueue evaluate, debit and refresh build orders or pause the unit	test cmdcost
 7fbd30	ported	Moho::SaveOwner<CUnitCommandQueue>	test cmdqueue
 7fbde0	ported	Moho::SaveOwner<CUnitCommandQueue> archive wrapper	test cmdqueue
 7fbe20	ported	Moho::SaveOwner<CUnitCommandQueue> callee cleanup wrapper	test cmdqueue
@@ -27314,18 +27354,33 @@
 8055a0	ported	Moho::RBroadcasterRType<EUnitCommandQueueStatus>::Init	test cmdqueue
 8055c0	ported	Moho::RListenerRType<EUnitCommandQueueStatus>::GetName	test cmdqueue
 805660	ported	Moho::RListenerRType<EUnitCommandQueueStatus>::Init	test cmdqueue
+805680	runtime	Coordinated command pointer vector release	test orderpointers
+8056b0	inline	Coordinated command pointer vector begin	test orderpointers
+8056c0	inline	Coordinated command pointer vector end	test orderpointers
+8056d0	inline	Coordinated command pointer vector size	test orderpointers
+8056e0	inline	Coordinated command pointer vector index	test orderpointers
+8056f0	ported	InsertCoordinatedCommand append	test orderpointers
+805730	inline	Coordinated command iterator dereference	test orderpointers
+805740	inline	Coordinated command iterator increment	test orderpointers
+805750	inline	Coordinated command iterator inequality	test orderpointers
 805790	ported	gpg::SerSaveConstructHelper<Moho::CUnitCommandQueue>::Init	test cmdqueue
 8057f0	ported	gpg::SerConstructHelper<Moho::CUnitCommandQueue>::Init	test cmdqueue
 805850	ported	gpg::SerSaveLoadHelper<Moho::CUnitCommandQueue>::Init	test cmdqueue
 8058e0	ported	Moho::RBroadcasterRType<EUnitCommandQueueStatus>::Load	test cmdqueue
 8059c0	ported	Moho::RBroadcasterRType<EUnitCommandQueueStatus>::Save	test cmdqueue
+805b10	inline	Coordinated command placement fill	test orderpointers
 805c60	inline	Append coordinated command pointer to vector	test simorders
+805e20	runtime	Coordinated command vector length error	test orderpointers
 805f80	ported	Moho::DescribeQueue	test cmdqueue
 805fe0	ported	Moho::SaveOwner<CUnitCommandQueue> unit reference	test cmdqueue
 806020	ported	Moho::CUnitCommandQueue delete	test cmdqueue
 806050	ported	gpg::REF_Make<Moho::CUnitCommandQueue> wrapper	test cmdqueue
 8060a0	dup	UnitSet ordered insertion of members	test platoontask
 8060e0	inline	RListenerRType<EUnitCommandQueueStatus>::ReadReference	test cmdqueue
+8061a0	inline	Coordinated command forward pointer copy	test orderpointers
+8061d0	inline	Coordinated command pointer fill	test orderpointers
+8061f0	inline	Coordinated command backward pointer copy	test orderpointers
+806220	runtime	Coordinated command slot allocation	test orderpointers
 8062f0	ported	Moho::RBroadcasterRType<EUnitCommandQueueStatus>::RBroadcasterRType	test cmdqueue
 806350	ported	Moho::RListenerRType<EUnitCommandQueueStatus>::RListenerRType	test cmdqueue
 8063d0	runtime	Moho::RBroadcasterRType<EUnitCommandQueueStatus>::~RBroadcasterRType	test cmdqueue
@@ -27358,6 +27413,7 @@
 807260	ported	Moho::Prop::~Prop active and bounded prop release	test proplua
 807400	ported	Prop::Kill	test mobileprops
 807430	ported	Prop::Materialize reclamation, dirty list and destruction callbacks	test propmaterial
+807550	ported	PublishProp distinct removal streams and transform dirty check	test entityframe
 807650	ported	PropContact owner entry	test unitcontacts
 8076d0	inline	Prop::ClearContact	test unitcontacts
 807700	ported	Prop::HandleDestructiveCollision	test unitcontacts
@@ -27416,9 +27472,13 @@
 808800	inline	gpg::ReadArchive typed Moho::SPropPriorityInfo	test propser
 808830	inline	gpg::WriteArchive typed Moho::SPropPriorityInfo	test propser
 808870	inline	Moho::Prop deleting destructor from CTask base	test propser
+808880	dup	MSVC CRT _gmtime64 adapter (5909f0)	identical push EAX, call 0xefe585, adjust stack and return
 808890	inline	Moho::Prop to CTask adjustor	test propser
 8088a0	ported	Moho::CreateProp by blueprint	test propcreate
 808920	ported	Moho::CreateProp by resource name	test propcreate
+8089c0	ported	CreatePropAtCell by blueprint at mapped surface height	test propcreate
+808a90	ported	CreatePropAtCell by resource name	test propcreate
+809510	inline	Prop mReclaimTime assignment	test propcreate
 809540	inline	CreatePropHPR Lua stack adapter	test mapobjectlua
 809550	inline	CreatePropHPR simulation registration	test mapobjectlua
 8095b0	ported	CreatePropHPR prop transform with degree arguments	test mapobjectlua
@@ -27580,12 +27640,14 @@
 8115a0	inline	ResearchChanges insert	test armyresearch
 811660	inline	ResearchChanges find	test armyresearch
 811700	inline	Research modifier map copy	test armyresearch
+81176f	runtime	Research modifier map copy failure cleanup	test armyresearch
 8117c0	inline	Research modifier map insert	test armyresearch
 811880	inline	Stats<CArmyStatItem> root initialization	test armystats
 811920	runtime	army stat cache initialize	test armystats
 811950	runtime	army stat cache destroy	test armystats
 811980	runtime	STrigger list constructor	test armytrigger
 8119a0	runtime	STrigger list destructor	test armytrigger
+8119d0	runtime	ResearchCommandList unlink and release	test researchqueue
 811a60	ported	Research modifier map name	test researchmap
 811b20	ported	Research modifier map init	test researchmap
 811b40	ported	Research modifier map lexical	test researchmap
@@ -27608,18 +27670,30 @@
 812110	inline	RVectorType<UnitSet> indexed access	test entityset
 812130	inline	RVectorType<UnitSet> indexed access	test entityset
 812170	inline	RVectorType<UnitSet> indexed access	test entityset
+8121c0	runtime	CArmyImpl brain owner virtual destruction	test armyimpl
+812220	runtime	CArmyImpl recon database owner virtual destruction	test armyimpl
+812280	runtime	CArmyImpl economy owner destruction	test armyimpl
+8122c0	runtime	CArmyImpl research queue owner destruction	test armyimpl
+812330	runtime	CArmyImpl research dispatch owner virtual destruction	test armyimpl
 812400	inline	ResearchDefinitions insert	test armyresearch
 8124c0	inline	ResearchDefinitions find	test armyresearch
+812530	runtime	CArmyImpl stats owner destruction	test armyimpl
+8125a0	runtime	CArmyImpl influence map owner destruction	test armyimpl
 812620	inline	fastvector_n<CPlatoon*,8> copy via SimArmy::GetPlatoons	test platoon
 812840	inline	Unit blueprint catalog copy for template selection	test aiconstruction
+8128af	runtime	Unit blueprint catalog copy failure cleanup	test aiconstruction
 8128d0	inline	gpg::SerSaveLoadHelper<Moho::CArmyImpl> constructor variant	test armyser
 812900	inline	gpg::SerSaveLoadHelper<Moho::CArmyImpl>::Init	test armyser
 812ab0	runtime	std::vector<SimArmy*>::uninitialized_fill_n	test armyecon
+812b00	runtime	STIResearchDefinitions tree insertion and rebalancing	test armyframe
 812d40	runtime	ResearchChanges tree insertion and balance	test armyresearch
 812fb0	runtime	Research modifier tree copy	test armyresearch
 813070	runtime	Research modifier tree insertion and balance	test armyresearch
+813230	runtime	Research modifier map release after construction failure	test armyresearch
 813340	runtime	STrigger list allocate sentinel	test armytrigger
 8133d0	inline	ResearchCommandList erase range	test researchqueue
+813420	runtime	ResearchCommandList checked allocation	test researchqueue
+813470	dup	ResearchCommandList cleanup duplicate of 8119d0	test researchqueue
 813510	ported	Research modifier map load unsigned key and entity category	test researchmap
 8136f0	ported	Research modifier map save	test researchmap
 8137c0	ported	ResearchDefinitions load	test researchmap
@@ -27635,13 +27709,21 @@
 814690	inline	Unit blueprint catalog copy tree root and extrema	test aiconstruction
 814760	inline	CArmyImpl type lookup	test armyimpl
 814780	runtime	std::vector<SimArmy*>::insert	test armyecon
+814980	runtime	STIResearchDefinitions construct node	test armyframe
+8149f1	runtime	STIResearchDefinitions node construction failure cleanup	test armyframe
 814ab0	runtime	ResearchChanges node construct	test armyresearch
 814bc0	inline	Research modifier map clear	test armyresearch
 814cb0	runtime	Research modifier subtree copy	test armyresearch
+814d3f	runtime	Research modifier subtree copy failure cleanup	test armyresearch
+814d60	runtime	Research modifier tree rotate left	test armyresearch
+814db0	inline	Research modifier tree rightmost descendant	test armyresearch
+814de0	runtime	Research modifier tree rotate right	test armyresearch
 814e30	runtime	Research modifier map sentinel	test armyresearch
 814e70	runtime	Research modifier node construct	test armyresearch
+814f04	runtime	Research modifier node construction failure cleanup	test armyresearch
 814f60	runtime	CArmyStats cache erase range	test armytrigger
 8150a0	runtime	STrigger list clear	test armytrigger
+8151a0	runtime	ResearchCommandList length error	test researchqueue
 815260	ported	ResearchDef new reference	test researchmap
 815310	ported	ResearchDef copy to new reference	test researchmap
 8153a0	inline	ResearchDef delete	test researchmap
@@ -27649,7 +27731,11 @@
 815450	ported	ResearchDef placement copy	test researchmap
 8154c0	inline	ResearchDef destroy	test researchmap
 815530	inline	ResearchDefinitions clear	test armyresearch
+815680	runtime	ResearchDefinitions rotate left	test armyresearch
+8156d0	inline	ResearchDefinitions leftmost descendant	test armyresearch
+815700	runtime	ResearchDefinitions rotate right	test armyresearch
 815750	runtime	ResearchDefinitions node construct	test armyresearch
+8157d2	runtime	ResearchDefinitions node construction failure cleanup	test armyresearch
 815850	inline	fastvector<CPlatoon*> copy assignment via std::vector	test platoon
 815910	inline	fastvector<CPlatoon*> allocate and copy via std::vector	test platoon
 8159c0	inline	fastvector<CPlatoon*> pointer copy via std::vector	test platoon
@@ -27667,18 +27753,25 @@
 816120	ported	CArmyImpl type Construct	test armyimpl
 816180	ported	CArmyImpl type Destroy	test armyimpl
 816210	inline	Unit blueprint catalog copy subtree	test aiconstruction
+8162a0	runtime	Unit blueprint catalog subtree copy failure cleanup	test aiconstruction
 816360	runtime	ResearchChanges sentinel	test armyresearch
+8163d0	inline	STIResearchDefinitions predecessor	test armyframe
 816430	runtime	ResearchChanges predecessor	test armyresearch
+816490	runtime	STIResearchDefinitions copy key and named technology into node	test armyframe
+816540	runtime	Research modifier map erase one and return successor	test armyresearch
 816820	runtime	Research modifier subtree release	test armyresearch
 8168d0	runtime	CArmyStats cache erase node	test armytrigger
 816bf0	runtime	CArmyStats cache allocate sentinel	test armytrigger
+816cb0	runtime	ResearchDefinitions erase one and return successor	test armyresearch
 816f80	runtime	ResearchDefinitions subtree release	test armyresearch
 817010	runtime	ResearchDefinitions sentinel	test armyresearch
 8170a0	inline	fastvector<CPlatoon*> erase range via std::vector	test platoon
 817110	runtime	vector<UnitSet> resize reserve append erase and insert	test entityset
 817180	runtime	vector<UnitSet> resize reserve append erase and insert	test entityset
 8171c0	runtime	Research modifier predecessor	test armyresearch
+817230	inline	ResearchDefinitions predecessor	test armyresearch
 817450	runtime	CArmyStats cache release subtree	test armytrigger
+817510	inline	ResearchDefinitions rightmost descendant	test armyresearch
 817630	adapted	CArmyStats removal under a single timed mutex lock	test armytrigger
 8176e0	inline	ResearchDef load forwarding	test researchmap
 8176f0	inline	ResearchDef save forwarding	test researchmap
@@ -27691,6 +27784,7 @@
 8179c0	inline	Research definition map key and initial data	test armyframe
 817b00	inline	UnitSet insert range from each selected blueprint	test aiunits
 817b40	ported	OnResearchedTechnologyAdded unit notification	test airesearch
+817ff0	inline	Research weak-link copy assignment wrapper	test researchqueue
 818020	inline	ResearchDef typed input	test researchmap
 818060	inline	ResearchDef typed output	test researchmap
 8180a0	inline	SResearchSyncInfo typed input	test researchmap
@@ -27698,12 +27792,14 @@
 8181d0	runtime	std::vector<SimArmy*>::uninitialized_copy	test armyecon
 818200	runtime	std::vector<SimArmy*>::fill	test armyecon
 818290	runtime	STrigger list allocator	test armytrigger
+818310	runtime	Research command weak vector allocation	test researchqueue
 818360	inline	ResearchDef placement reference adapter	test researchmap
 818460	runtime	vector<UnitSet> copy fill cleanup and unwind	test entityset
 818490	runtime	vector<UnitSet> copy fill cleanup and unwind	test entityset
 8184c0	runtime	vector<UnitSet> copy fill cleanup and unwind	test entityset
 8184f0	runtime	vector<UnitSet> allocator and length checks	test entityset
 818550	inline	CArmyImpl placement reference	test armyimpl
+818580	runtime	STIResearchDefinitions node allocator	test armyframe
 8185e0	runtime	ResearchChanges node allocation	test armyresearch
 818650	runtime	Research modifier node allocation	test armyresearch
 818730	runtime	ResearchDefinitions node allocation	test armyresearch
@@ -27723,6 +27819,12 @@
 8190b0	runtime	ResearchDefinitions type cleanup	test researchmap
 819110	runtime	ResearchChanges type cleanup	test researchmap
 819170	runtime	RVectorType<UnitSet> cleanup	test entityset
+8191d0	runtime	ResearchChanges copy construction	test researchvec
+81923f	runtime	ResearchChanges copy failure cleanup	test researchvec
+819260	runtime	ResearchChanges copy assignment	test researchvec
+8194d0	runtime	ResearchChanges copy and repair extrema	test researchvec
+8195a0	runtime	ResearchChanges recursive subtree copy	test researchvec
+81962f	runtime	ResearchChanges subtree copy failure cleanup	test researchvec
 819650	inline	ResearchDef load forwarding alias	test researchmap
 819660	inline	ResearchDef save forwarding alias	test researchmap
 8196f0	inline	Army statistic floating item creation for Units_Active	test armycreate
@@ -27744,6 +27846,7 @@
 81aa80	ported	Moho::CArmyImpl::Archive::Transfer save	test armyser
 81ad50	runtime	fill_n<unsigned> repeated word (0x81ad50)	test armyser
 81ae30	runtime	vector<UnitSet> copy fill cleanup and unwind	test entityset
+81afd0	inline	ScopedWeakPtr<CResearchCommand> unlink	test researchqueue
 81aff0	inline	Research modifier map typed input	test researchmap
 81b030	inline	Research modifier map typed output	test researchmap
 81b190	inline	gpg::ReadArchive SimArmy base fields	test armyser
@@ -27832,11 +27935,24 @@
 81cce0	inline	gpg::RTYPE_Of<Moho::CArmyStats>	test armyser
 81cd00	inline	gpg::RTYPE_Of<Moho::CResearchQueue>	test armyser
 81cd20	inline	gpg::RTYPE_Of<Moho::IResearchDispatch>	test armyser
+81cd90	inline	STIResearchDefinitions rightmost descendant	test armyframe
+81cdc0	runtime	STIResearchDefinitions rotate right	test armyframe
+81ce10	runtime	STIResearchDefinitions rotate left	test armyframe
 81cf30	ported	Moho::ArmyAbilityInfo::ArmyAbilityInfo blueprint and Lua settings	test armyability
+81d0d0	runtime	Destroy name in keyed initial technology record	test armyresearch
+81d100	runtime	Destroy name in temporary research record	test armyresearch
 81d130	inline	Initial user research record from the name and flags	test armyframe
 81d1f0	runtime	ResearchChanges subtree release	test armyresearch
+81d2a0	inline	ResearchChanges rightmost descendant	test researchvec
+81d2c0	runtime	ResearchChanges tree rotation left	test researchvec
+81d320	runtime	ResearchChanges tree rotation right	test researchvec
+81d3a0	runtime	ResearchChanges erase one record and return successor	test researchvec
+81d660	inline	ResearchChanges leftmost descendant	test researchvec
 81d690	inline	ResearchChanges iterator increment	test researchmap
 81d710	inline	ResearchChanges clear	test armyresearch
+81d810	inline	ResearchChanges begin iterator	test researchvec
+81d880	runtime	ResearchChanges destroy after copy failure	test researchvec
+81d8e0	dup	ResearchChanges destruction alias of 81d880	test researchvec
 81d910	ported	Moho::SSTIArmyConstantData::SSTIArmyConstantData	test armyvariable
 81d960	ported	Moho::SSTIArmyConstantData destructor	test armyvariable
 81dc10	ported	Moho::SSTIArmyVariableData::SSTIArmyVariableData	test armyvariable
@@ -28589,6 +28705,7 @@
 83a7c0	inline	Unit.SetNavMaxTurnSpeedMultiplier Lua entry via ani_lua::Invoke	test scriptmovement
 83a7d0	ported	UnitMovementBindings SetNavMaxTurnSpeedMultiplier binder	test scriptmovement
 83a830	ported	Unit.SetNavMaxTurnSpeedMultiplier scale base turn rate without touching the group	test scriptmovement
+83a950	inline	SOCellPos::ManhattanDistance signed cell coordinates	test simcoords
 83a9d0	inline	Moho::PathGrid::Passable	test cmdpath
 83aa10	ported	Moho::TransportSurface clamped terrain and water sample	test platoonflight
 83aa80	ported	Moho::NavigationGoal::PointFor	test navdest
@@ -28650,6 +28767,7 @@
 83de90	ported	BuildOccupancy::QuerySphere	test creationsite
 83e190	ported	BuildOccupancy XZ radius entity query	test spatialhits
 83e360	ported	Moho::BuildOccupancy::QueryRing outer sphere hits excluding inner contacts	test damagearea
+83e570	ported	BuildOccupancy::QueryEntity ordered pairwise collision contacts	test segmenthits
 83e740	ported	Moho::BuildOccupancy::QuerySegment	test segmenthits
 83e8d0	ported	Moho::BlueprintType<Moho::BuildOccupancy>::BlueprintType (COGrid)	test occupancyser
 83e930	ported	Moho::BlueprintType<Moho::BuildOccupancy>::Init	test occupancyser
@@ -29257,6 +29375,15 @@
 86c820	ported	Moho::SimSaveDriver::ReleaseSim	test driversave
 86c830	ported	Moho::SimSaveDriver::Request	test driversave
 871cd0	runtime	std::vector<Moho::SDecalInfo> destroy range	test decal
+871ed0	dup	ResearchChanges destruction alias of 81d880	test researchvec
+871f00	runtime	ResearchChanges range destruction	test researchvec
+871f70	runtime	ResearchChanges vector partial construction unwind	test researchvec
+871fe0	runtime	ResearchChanges vector destroy and release	test researchvec
+872090	runtime	STIResearchDefinitions release subtree	test armyframe
+8721f0	runtime	STIResearchDefinitions erase node and return successor	test armyframe
+8724e0	inline	STIResearchDefinitions leftmost descendant	test armyframe
+872500	inline	STIResearchDefinitions successor	test armyframe
+872580	runtime	STIResearchDefinitions erase range	test armyframe
 8737f0	ported	SimTypeInfo registration	test cmddbser
 873850	inline	SimTypeInfo Init, version and GetName	test cmddbser
 873870	inline	SimTypeInfo Init, version and GetName	test cmddbser
@@ -29386,6 +29513,7 @@
 881410	runtime	Moho::Sim archive registration base	test simfields
 881440	ported	Moho::Sim archive field installation	test simfields
 881520	ported	Moho::SIM_SaveGameRecord operation-ended predicate	test simresume
+881820	ported	ResizeResearchChanges	test researchvec
 882170	runtime	ScreenText initial empty allocation	test neuraltext
 8821c0	runtime	ScreenText vector rollback destructor	test neuraltext
 8822f0	ported	gpg::RVectorType<SimArmy*> load	test aiglobal
@@ -29394,6 +29522,10 @@
 882570	ported	gpg::RListType<Moho::Shield*>::Save	test shieldlist
 882670	inline	Moho::SimArmy* type lookup	test aiglobal
 8826f0	ported	gpg::RPointerType<Moho::Shield>::Get	test shieldlist
+8833a0	ported	EraseResearchChanges	test researchvec
+883400	ported	InsertResearchChanges	test researchvec
+8835cf	runtime	ResearchChanges vector reallocation cleanup	test researchvec
+8836aa	runtime	ResearchChanges vector insertion cleanup	test researchvec
 883c90	runtime	SimArmy* vector reserve on load	test aiglobal
 883d90	runtime	Simulation army vector erase range	test simarmies
 883df0	inline	simulation console variable pointer vector erase	test simconser
@@ -29418,11 +29550,16 @@
 884b10	ported	gpg::RPointerType<Moho::Shield>::AssignPointer	test shieldlist
 884bd0	runtime	Moho::SimArmy* type release	test aiglobal
 884c30	runtime	gpg::RPointerType<Moho::Shield> deleting destructor	test shieldlist
+884db0	inline	ResearchChanges vector uninitialized fill wrapper	test researchvec
 885180	dup	gpg::RPointerType<Moho::Shield>::Init	test shieldlist
+8851e0	runtime	STIResearchDefinitions copy contents and repair extrema	test armyframe
+885270	runtime	STIResearchDefinitions allocate header	test armyframe
 8853c0	runtime	Moho::SimArmy* slot delete	test aiglobal
 8853f0	ported	gpg::RPointerType<Moho::Shield>::DeleteSlot	test shieldlist
 885400	inline	gpg::RPointerType<Moho::Shield>::Init default constructors	test shieldlist
 885410	inline	gpg::RPointerType<Moho::Shield>::Init copy constructors	test shieldlist
+885450	runtime	STIResearchDefinitions deep copy subtree	test armyframe
+8854e0	runtime	STIResearchDefinitions subtree copy failure cleanup	test armyframe
 885520	inline	Moho::SimArmy* slot new	test aiglobal
 885560	inline	Moho::SimArmy* slot copy	test aiglobal
 8855f0	inline	Moho::SimArmy* slot construct	test aiglobal
@@ -29449,6 +29586,8 @@
 8864e0	inline	Moho::AiSkirmishGlobalUtility make reference	test aiglobal
 886520	inline	gpg::REF_MakeDynamic<Moho::AiConstructionUtility> placement wrapper	test constructionser
 886560	inline	gpg::REF_MakeDynamic<Moho::AiMarkerUtility> placement wrapper	test markerser
+886870	inline	ResearchChanges vector relocation wrapper	test researchvec
+8868b0	inline	ResearchChanges vector backward shift wrapper	test researchvec
 886c60	inline	gpg::RPointerType<Moho::Shield>::MakeRef forwarding wrapper	test shieldlist
 886c90	inline	gpg::RPointerType<Moho::Shield>::FromRef forwarding wrapper	test shieldlist
 887030	runtime	SimFramePublisher::Publish swap pending unit upgrades	test vendorscene
@@ -29469,7 +29608,12 @@
 889550	inline	Moho::AiSkirmishGlobalUtility make reference	test aiglobal
 889700	ported	gpg::REF_MakeDynamic<Moho::AiConstructionUtility>	test constructionser
 8898b0	ported	gpg::REF_MakeDynamic<Moho::AiMarkerUtility>	test markerser
+889dc0	inline	ResearchChanges vector assign surviving suffix	test researchvec
+889e20	inline	ResearchChanges vector fill by assignment	test researchvec
+889e70	inline	ResearchChanges vector shift backward by swap	test researchvec
 88a0e0	inline	gpg::REF_MakeDynamic<Shield>	test shieldser
+88a440	inline	ResearchChanges vector uninitialized fill	test researchvec
+88a498	runtime	ResearchChanges partial fill cleanup	test researchvec
 88a4f0	inline	Moho::SimArmy* slot upcast	test aiglobal
 88a520	ported	gpg::RPointerType<Moho::Shield>::MakeRef	test shieldlist
 88a6a0	ported	gpg::RPointerType<Moho::Shield>::FromRef	test shieldlist
@@ -29484,6 +29628,8 @@
 88c890	ported	Moho::Merge changed entity runs	test simbeat
 88c950	runtime	uninitialized copy of launch command sources	test siminit
 88c99c	runtime	command source copy unwind	test siminit
+88cbd0	inline	ResearchChanges vector relocate by transferring tree headers	test researchvec
+88cc70	runtime	ResearchChanges partial relocation cleanup	test researchvec
 88ce00	inline	gpg::REF_UpcastStatic to Moho::Shield	test shieldlist
 88d640	runtime	shared_ptr<CDebugCanvas> dispose	test armydebug
 88d660	runtime	shared_ptr<CDebugCanvas> get_deleter	test armydebug
@@ -29537,6 +29683,8 @@
 890b80	inline	gpg::REF_UpcastStatic to Moho::AiConstructionUtility	test constructionser
 890bc0	inline	gpg::REF_UpcastStatic to Moho::AiMarkerUtility	test markerser
 890ff0	ported	construct discrepancy with beat source local and remote	test simcontrols
+891c60	runtime	ResearchChanges vector length error	test researchvec
+891cd0	runtime	ResearchChanges vector allocator	test researchvec
 892bb0	ported	terrain definition for truncated simulation coordinates	test terrainlua
 892c50	ported	terrain HeightOffset from Lua type table	test terrainlua
 892de0	inline	Sim IsXbox Lua entry	test uilanguage
@@ -30738,6 +30886,10 @@
 8ba7c0	inline	Research event broadcaster type destructor	test researchdb
 8ba820	inline	Research weak command type destructor	test researchdb
 8ba880	inline	ResearchCommandList type destructor	test researchdb
+8ba8e0	runtime	ResearchCommandList copy constructor	test researchqueue
+8ba989	runtime	ResearchCommandList copy failure cleanup	test researchqueue
+8ba9a0	runtime	ResearchCommandList copy assignment	test researchqueue
+8baaf0	inline	ResearchCommandList find by command pointer	test researchqueue
 8bab30	ported	CResearchCommand dynamic reference	test researcharchive
 8baea0	inline	Research constant snapshot fill	test researchdb
 8baed0	inline	Research variable snapshot fill	test researchdb
@@ -30745,8 +30897,10 @@
 8bb030	inline	Listener<EResearchCommandEvent> dynamic reference	test researchgraph
 8bb3d0	inline	Research weak pointer fill	test researchdb
 8bb420	ported	CResearchCommand pointer input	test researchgraph
+8bb4f0	inline	ResearchCommandList uninitialized copy wrapper	test researchqueue
 8bb5e0	ported	CResearchCommand archive load	test researcharchive
 8bb700	ported	CResearchCommand archive save	test researcharchive
+8bbd10	inline	Research weak-link range copy	test researchqueue
 8bbd60	inline	Research weak pointer range copy	test researchdb
 8bbe00	inline	SSTIResearchCommandConstantData read	test researcharchive
 8bbe30	inline	SSTIResearchCommandConstantData write	test researcharchive
@@ -35768,6 +35922,7 @@ aac310	ported	Refit selection bounds when the blueprint's mesh scale or offset c
 aac440	ported	Moho::UserMeshSight::Hidden	test modelsight
 aac560	ported	Moho::UserMeshSight::Update	test modelsight
 aac5a0	ported	Refresh the player entity ornament slots, visibility, instance effect and transforms	test ornaments
+aac970	ported	UserMeshSight::ShouldReleaseProp focus and visibility gate	test modelsight
 aac9c0	ported	Read the rendered bounding sphere or return the invalid sentinel	test userpose
 aac9f0	ported	UserBounds::Model	test userbounds
 aacac0	ported	Read the rendered box or construct an interpolated half-unit fallback	test userpose
@@ -36180,11 +36335,15 @@ b20fc0	ported	Moho::ui::FindControl	test uicontrol
 b210c0	ported	Moho::ui::Scene::Find by control id	test uiscene
 b21240	ported	Moho::ui::Scene::Arrange	test uiscene
 b212a0	ported	Moho::ui::Scene::Pick	test uiscene
+b226c0	runtime	UISceneInterface deleting destructor	test scenerequest
+b226e0	ported	UISceneInterface::~UISceneInterface retire first registration	test scenerequest
 b258d0	inline	LanguageSettings::SetSubtitleChannel	test uilanguage
 b258e0	inline	LanguageSettings::SetAudioTrack	test uilanguage
 b258f0	inline	LanguageSettings::SetWhitespaceWrap	test uilanguage
 b25900	ported	LanguageSettings::SetLanguageId by value	test uilanguage
 b25960	ported	LanguageSettings::GetLanguageId copy	test uilanguage
+b26d50	ported	UISceneInterface::Find first exact name including null buffers	test scenerequest
+b26dc0	ported	UISceneInterface registration append	test scenerequest
 b28b80	inline	UISetMovieSubtitleChannel Lua entry	test uilanguage
 b28b90	ported	UISetMovieSubtitleChannel core registration	test uilanguage
 b28bf0	ported	UISetMovieSubtitleChannel Lua callback	test uilanguage
@@ -36197,6 +36356,13 @@ b28d90	ported	UISetEnableWhitespaceWordWrap Lua callback	test uilanguage
 b28dc0	inline	UISetLanguageId Lua entry	test uilanguage
 b28dd0	ported	UISetLanguageId core registration	test uilanguage
 b28e30	ported	UISetLanguageId Lua callback	test uilanguage
+b2a970	runtime	vector<UISceneInterface*> uninitialized fill	test scenerequest
+b2c460	runtime	vector<UISceneInterface*> insert pointer	test scenerequest
+b2c620	runtime	vector<UISceneInterface*> length error	test scenerequest
+b2fb30	runtime	vector<UISceneInterface*> copy tail	test scenerequest
+b2fb60	runtime	vector<UISceneInterface*> fill assignment	test scenerequest
+b2fb80	runtime	vector<UISceneInterface*> copy backward	test scenerequest
+b2fbb0	runtime	allocator<UISceneInterface*>::allocate	test scenerequest
 b30e70	ported	AnimSampleContext register	test animarchive
 b30ed0	ported	AnimSampleContext Init	test animarchive
 b30f00	inline	AnimSampleContext GetName	test animarchive
@@ -41916,9 +42082,17 @@ eee0e0	ported	luaB_ipairs	test koreiter
 107b170	inline	Unit.GetWeapon startup	test unitbuff
 107b180	inline	Unit.GetUnitWeaponBlueprint startup	test unitbuff
 107b190	inline	Unit.GetWeaponCount startup	test unitbuff
+107b1a0	inline	Unit.SetWeaponTargetPriorities Lua startup registration	test unitbuff
+107b1b0	inline	Unit.ResetWeaponTargetPriorities Lua startup registration	test unitbuff
+107b1c0	inline	Unit.GetTargetEntity Lua startup registration	test unitbuff
 107b210	inline	Unit.SetExperienceGainMultiplier startup	test unitbuff
+107b230	inline	Unit.GetAttacker Lua startup registration	test unitbuff
+107b240	inline	Unit.SetAttackerEnabled Lua startup registration	test unitbuff
 107b250	inline	Unit.TrackDamageToUnit Lua startup registration	test scriptfocus
 107b260	inline	Lua Unit.TakeDamage startup	test damageactions
+107b270	inline	Unit.EnableManipulators Lua startup registration	test anilua
+107b280	inline	Unit.KillManipulator Lua startup registration	test anilua
+107b290	inline	Unit.KillManipulators Lua startup registration	test anilua
 107b2a0	inline	Unit.SetStrategicUnderlay startup	test underlay
 107b2b0	inline	Unit SendAnimEvent startup	test unitanim
 107b2c0	inline	Unit PushAnimPack startup	test unitanim
@@ -41935,6 +42109,8 @@ eee0e0	ported	luaB_ipairs	test koreiter
 107b450	inline	Unit.SetUnSelectable startup	test unitbuff
 107b460	inline	Unit.SetDoNotTarget startup	test unitbuff
 107b4c0	inline	Unit.AwardExperience Lua startup registration	test scriptattributes
+107b4e0	inline	Unit.GetNumBuildOrders Lua startup registration	test unitqueuelua
+107b4f0	inline	Unit.GetBuildOrder Lua startup registration	test unitqueuelua
 107b500	inline	Unit.CalculateWorldPositionFromRelative Lua startup registration	test scriptmovement
 107b510	inline	Unit.GetScriptBit Lua startup registration	test scriptcaps
 107b520	inline	Unit.SetScriptBit Lua startup registration	test scriptcaps
@@ -41974,8 +42150,17 @@ eee0e0	ported	luaB_ipairs	test koreiter
 107b830	inline	Unit.RevertMaxCaptureDistance static initializer	test unitrates
 107b840	inline	Unit.SetElevation Lua startup registration	test scriptattributes
 107b850	inline	Unit.RevertElevation Lua startup registration	test scriptattributes
+107b930	inline	Unit.CanPathTo Lua startup registration	test scriptmotion
+107b940	inline	Unit.CanPathToRect Lua startup registration	test scriptmotion
 107b950	inline	Unit.IsMobile Lua startup registration	test scriptmovement
 107b960	inline	Unit.IsMoving Lua startup registration	test scriptmovement
+107b970	inline	Unit.GetNavigator Lua startup registration	test scriptmotion
+107b980	inline	Unit.GetVelocity Lua startup registration	test scriptmotion
+107b990	inline	Unit.SetMotionType Lua startup registration	test scriptmotion
+107b9a0	inline	Unit.OccupyGround Lua startup registration	test scriptmotion
+107b9b0	inline	Unit.CreateNavigator Lua startup registration	test scriptmotion
+107b9c0	inline	Unit.GetStat Lua startup registration	test scriptattributes
+107b9d0	inline	Unit.SetStat Lua startup registration	test scriptattributes
 107b9e0	inline	Unit.SetWorkProgress Lua startup registration	test scriptattributes
 107b9f0	inline	Unit.GetWorkProgress Lua startup registration	test scriptattributes
 107ba10	inline	Unit.GetGuardedUnit Lua startup registration	test unitlinks

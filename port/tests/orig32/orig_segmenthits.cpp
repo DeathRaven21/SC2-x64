@@ -11,6 +11,7 @@ struct Original {
     Space space{64,64};
     unit32::Entity items[count];
     List<SegmentHit,4> hits;
+    List<Hit,4> contacts;
     U primitives[count][19]{};
     Original() {
         for (U i=0;i<count;++i) space.Add(items[i].Obj(),Layer(i));
@@ -32,6 +33,8 @@ struct Original {
         else Call(0x531320,{P(&ob),0,0,0,shape,P(&zero)});
         *reinterpret_cast<U*>(items[i].Obj()+0x1d4)=shape;
         space.Update(items[i].Obj(),&point,&box);
+        if (i==11) { box.low.y+=50;box.high.y+=50; }
+        std::memcpy(reinterpret_cast<void*>(items[i].Obj()+0x24c),&box,sizeof box);
     }
     void Show() const {
         std::printf("H%u ",U(hits.capacity-hits.first));
@@ -45,6 +48,16 @@ struct Original {
     void Query(Point a,Point b,U flags) {
         Call(0x83e740,{0,0,0,0,P(&hits)},{P(&space),flags,P(&a),P(&b)});
         Show();
+        for (U i:{1u,2u,26u}) {
+            Call(0x83e570,{},{P(&space),flags,items[i].Obj(),P(&contacts)});
+            std::printf("C%u ",U(contacts.capacity-contacts.first));
+            for (auto& hit:contacts) {
+                floats::Print(Index(hit.type));
+                floats::Print(Index(hit.entity));
+                floats::Print(hit.value);
+            }
+            std::putchar('\n');
+        }
     }
     void Insert() {
         SegmentHit extra[8]{};

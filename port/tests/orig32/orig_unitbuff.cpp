@@ -9,10 +9,11 @@ struct Original {
     unit32::Unit actor,product;
     U plain[0x2e0/4]{};
     U vt[28]{},builder[0x70/4]{P(vt)};
-    U atkVt[39]{},attacker[0xb0/4]{P(atkVt)};
-    U objects[4][0xb0/4]{};
+    U atkVt[43]{},attacker[0xb0/4]{P(atkVt)};
+    rules32::Rules rules{0x3c};
+    U objects[4][0x1c0/4]{};
     U arms[2]{P(objects[0]),P(objects[1])},weapons[2]{P(objects[2]),P(objects[3])};
-    U bp[0x8f0/4]{},data[3][0x304/4]{},resolved[3]{};
+    U bp[0x8f0/4]{},data[3][0x3d0/4]{},resolved[3]{};
     static void __thiscall AutoRepair(void*,U active) { std::printf("repair%u ",active&255); }
     static void __thiscall Arms(void*,U active) { std::printf("arms%u ",active&255); }
     Original() {
@@ -25,7 +26,9 @@ struct Original {
         atkVt[0x18/4]=0x692fa0;
         atkVt[0x1c/4]=0x694a80;
         atkVt[0x20/4]=0x694ab0;
+        atkVt[0x28/4]=0x692f80;
         atkVt[0x98/4]=0x692fd0;
+        atkVt[0xa8/4]=0x693000;
         attacker[0x90/4]=P(weapons);
         attacker[0x94/4]=P(weapons+2);
         Word(actor.Obj()+0x19c)=P(bp);
@@ -48,11 +51,19 @@ struct Original {
         blueprint32::Set(vm.Get(),table,"unit_methods");
         blueprint32::Release(table);
         blueprint32::Run(vm,init);
+        Call(0x4fb060,{},{P(attacker)+0xc});
+        scripttask32::Attach(vm,P(attacker)+0xc,"attackManager");
         const char* names[]{"arm0","arm1","w0","w1"};
         for (U j=0;j<4;++j) {
             // Both controllers place the CScriptObject base at +0x10.
             Call(0x4fb060,{},{P(objects[j])+0x10});
             scripttask32::Attach(vm,P(objects[j])+0x10,names[j]);
+        }
+        PutCategory(vm,rules,"catA",{1,77});
+        PutCategory(vm,rules,"catB",{139});
+        for (U i=0;i<2;++i) {
+            Word(weapons[i]+0x48)=resolved[i];
+            Call(0x7e5f70,{weapons[i]+0x160});
         }
         Word(weapons[0]+0xa4)=resolved[0];
         Word(weapons[1]+0xa4)=resolved[1];
@@ -63,6 +74,8 @@ struct Original {
         }
     }
     ~Original() {
+        for (U w:weapons) Call(0x7e5f80,{0,0,0,0,w+0x160});
+        Call(0x4fb400,{},{P(attacker)+0xc});
         for (auto& o:objects) Call(0x4fb400,{},{P(o)+0x10});
         for (U e:{actor.Entity(),product.Entity(),P(plain)}) Call(0x4fb400,{},{e});
     }
@@ -70,6 +83,7 @@ struct Original {
         U targets[]{0,P(plain)+4,actor.Entity()+4,product.Entity()+4};
         Word(actor.Obj()+0x78c)=targets[(i/8)%4];
         Word(actor.Obj()+0x85c)=i%5 ? P(&builder):0;
+        attacker[0x6c/4]=targets[(i/3)%4];
         attacker[0xac/4]=i%2;
         Word(actor.Obj()+0x848)=(i/4)%3 ? P(attacker):0;
         bp[0x8e8/4]=P(resolved+(i/39)%4);
@@ -97,6 +111,15 @@ struct Original {
         for (U a:{e+0x318,e+0x31c,e+0x90,e+0x9c,P(plain)+0x94,e+0x720,e+0x728,e+0x328,e+0x32c})
             std::printf("%08x ",Word(a));
         std::printf("%x ",attacker[0xac/4]);
+        for (U w:weapons) {
+            U begin=Word(w+0x164),end=Word(w+0x168);
+            std::printf("%x ",(end-begin)/40);
+            for (U p=begin;p<end;p+=40) {
+                auto& cat=*reinterpret_cast<category32::Category*>(p);
+                std::printf("%x:",cat.first);
+                for (U* q=cat.begin;q!=cat.end;++q) std::printf("%x,",*q);
+            }
+        }
         std::puts(Result(vm).c_str());
     }
 };
@@ -119,6 +142,7 @@ int main(int argc,char** argv) {
     Call(0x107b170);
     Call(0x107b180);
     Call(0x107b190);
+    for (unsigned f:{0x107b1a0,0x107b1b0,0x107b1c0,0x107b230,0x107b240}) Call(f);
     Call(0x107b210);
     for (unsigned start:{0x107b450,0x107b460,0x107b640,0x107b650,0x107bc40,0x107bc90,0x107bca0,0x107bcb0,0x107bcc0})
         Call(start);

@@ -43,6 +43,25 @@ static void Play(Sim& s,const Scene& d) {
         auto& grid=s.mOccupancy->ground;
         Mask(grid.mBits,grid.mStride,d.props[i?i+1:0]);
     }
+    RPropBlueprint* blueprint=nullptr;
+    for (U j=0;j<Scene::slots;++j) {
+        const auto& item=d.props[j];
+        SOCellPos cell{std::int16_t(item.pose[4]),std::int16_t(20+8*j)};
+        auto* p=j==3?CreatePropAtCell(s,blueprint,cell):CreatePropAtCell(s,item.name,cell);
+        Verify(bool(p)==(j!=1));
+        if (!p) continue;
+        blueprint=p->GetPropBlueprint();
+        Verify(blueprint && !p->mArmy);
+        p->mReclaimTime=item.scale;
+        Show(p->mConstant.mEntity.value);
+        Show(p->mVariable.mLayer);
+        Show(mapcosts::Bits(p->mVariable.mUnknown0C.x));
+        Show(mapcosts::Bits(p->mReclaimTime));
+        Show(p->mConstant.mUnknown0C);
+        U pose[7];
+        std::memcpy(pose,&p->mVariable.mTransform28,sizeof pose);
+        for (auto word:pose) Show(word);
+    }
 }
 static void Test(const Scene& d,MapFiles& files) {
     bindtest::EntitiesSession catalog(d.records.c_str());
