@@ -49,6 +49,7 @@ constexpr Alias aliases[]={
     {"efx_AttachEmitter","Attach an emitter to selected unit, must specify bone name and blueprint"}, // 0x1077560
     {"AddLightParticle","Add a light to the world under the cursor"}, // 0x10777b0
     {"NoDamage","Disables all damage to units when set."}, // 0x1078020
+    {"Purge","Purge all entities of a specified type <shield|projectile|unit|all>.  If any optional army indices are supplied, destroy those army's entities."}, // 0x1078320
     {"tree_AccelFactor","How quickly falling trees accelerate"}, // 0x1078c20
     {"tree_SpringFactor","How quickly swaying trees spring back"}, // 0x1078ca0
     {"tree_DampFactor","Damping on swaying trees (0 to 1)"}, // 0x1078d20
@@ -59,9 +60,17 @@ constexpr Alias aliases[]={
     {"ShowRaisedPlatforms","Turns on or off rendering of raised platform for tweaking and setting up purposes"}, // 0x1079cc0
     {"ShowUnitSnapToGround","Turns on or off rendering of rotated mobile unit footprint "}, // 0x1079d40
     {"ren_ShowAnimTreeState","Turns on or off debug rendering of current anim tree state"}, // 0x1079dc0
+    {"KillAll","Kill all units"}, // 0x107a120
+    {"DestroyAll","Destroy all units.  If any optional army indices are supplied, destroy those army's units."}, // 0x107a190
     {"RandomElevationOffset","Alter random non-combat elevation offset so plane don't all stick on the same plane"}, // 0x107a440
     {"AirLookAheadMult","Alter the air units look ahead distance"}, // 0x107aa10
     {"ShowAirHeight","show air height when flying on/off?"}, // 0x107aa90
+    {"DebugSetConsumptionActive","debug function to turn selected units consumption of resources into active state"}, // 0x107bd60
+    {"DebugSetConsumptionInActive","debug function to turn selected units consumption of resources into inactive state"}, // 0x107bdd0
+    {"DebugSetProductionActive","debug function to turn selected units production of resources into active state"}, // 0x107be40
+    {"DebugSetProductionInActive","debug function to turn selected units production of resources into inactive state"}, // 0x107beb0
+    {"DebugAIStatesOn","debug function to show some AI states"}, // 0x107bf20
+    {"DebugAIStatesOff","debug function to show some AI states"}, // 0x107bf90
     {"dbg_BombDropZone","Toggle on/off rendering of bomb drop zone"}, // 0x107c420
     {"path_ArmyBudget","Budget for each army to do pathfinding each tick"}, // 0x107d910
     {"imap_debug","Toggle influence map debug info."}, // 0x107e1e0

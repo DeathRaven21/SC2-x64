@@ -6,6 +6,7 @@
 #include "../src/moho/UnitBlueprint.h"
 #include "blueprint_types.h"
 #include "cmdcostume_fixture.h"
+#include <algorithm>
 
 #include "../src/moho/AnimTree.h"
 namespace cmdcostume {
@@ -21,6 +22,11 @@ static void Storage() {
     Show(U(tree.size()));
     std::vector<U> dst;
     U sample[]{1,2,3,4,5,6};
+    for (U n:{0,2,5}) {
+        U words[]{1,2,3,4,5,6};
+        Check(std::copy_backward(words,words+n,words+n+1)==words+1);
+        for (U item:words) Show(item);
+    }
     for (U n:{6,2,3}) dst.assign(sample,sample+n);
     dst.push_back(7);dst.insert(dst.begin()+1,8);
     for (U item:dst) Show(item);

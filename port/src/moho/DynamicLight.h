@@ -1,6 +1,7 @@
 #pragma once
 #include "STIStates.h"
 #include "../gpg/FloatMath.h"
+#include <stdexcept>
 #include <vector>
 #include "gpg/Geometry.h"
 
@@ -31,5 +32,13 @@ inline void AppendDynamicLight(std::vector<DynamicLight>& dst,const DynamicLight
     value.duration=gpg::LoadX87(light.duration);
     value.fadeOutTime=gpg::LoadX87(light.fadeOutTime);
     dst.push_back(value);
+}
+
+inline std::vector<DynamicLight> CopyDynamicLights(const std::vector<DynamicLight>& src) { // 0x8880d0
+    if (src.size()>0xffffffffu/60) throw std::length_error("vector<T> too long");
+    std::vector<DynamicLight> dst;
+    dst.reserve(src.size());
+    for (const auto& light:src) AppendDynamicLight(dst,light);                 // 0x88e600
+    return dst;
 }
 } // namespace Moho

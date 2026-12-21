@@ -7,7 +7,7 @@
 namespace unitspawnlua {
 using U=unsigned;
 inline constexpr char init[]=R"lua(
-created={} data={speed=3.25}
+created={} parent={} data={speed=3.25}
 function request(n)
     local id=n%2==0 and "sCAfFoLD" or "/units/Under_Construction_01"
     local name=n%4==0 and "ARMY_1" or 1
@@ -30,6 +30,17 @@ function request(n)
     end
     assert(unit==created)
     assert(CreateUnitHPR(id,name,x,y,z,a,b,c,args)==created)
+    assert(CreateUnit2(id,1,layer or 'None',x,z,(n-100)*.375)==created)
+    local bone=({-2,-1,0,1,'unknown','3',false})[n%8+1]
+    local other=({2.75,-4,17,'missing',-1})[n%6+1]
+    if n%7==4 then bone=-1 end
+    assert(CreateUnitAtBone(id,name,parent,bone)==created)
+    local child=CreateAttachedUnit(id,name,parent,bone,other)
+    if n%7==4 or n%7==5 then assert(child==nil) else assert(child==created) end
+end
+function missing()
+    assert(CreateUnitAtBone('missing',1,parent,-2)==nil)
+    assert(CreateAttachedUnit('missing',1,parent,1,2)==nil)
 end
 )lua";
 inline void Show(const std::string& name,const void* pose,bool f24,bool f25,int layer,bool f30,
@@ -41,10 +52,12 @@ inline void Show(const std::string& name,const void* pose,bool f24,bool f25,int 
 }
 template<class Driver> int Cases(int argc,char** argv) {
     Driver d;
+    d.Missing();
+    std::puts("");
     int count=argc>1?std::atoi(argv[1]):512;
     for (int i=0;i<count;++i) {
         std::printf("%d",i);
-        d.RunCase("request("+std::to_string(i)+")");
+        d.RunCase("request("+std::to_string(i)+")",i);
         std::puts("");
     }
     return 0;

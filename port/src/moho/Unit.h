@@ -54,6 +54,8 @@ public:
     static void RegisterReflection();
     gpg::RType* GetClass() const override;                                     // 0x7946d0
     gpg::RRef GetDerivedObjectRef() override;                                  // 0x7946f0
+    using IUnit::AsUnit;
+    using Entity::GetNavigationAgent;
     Unit* AsUnit() override { return this; }
     EntId GetId() const { return mConstant.mEntity; }                          // 0x794740
     const gpg::Vector3& GetPosition() const { return mVariable.mTransform28.position; }
@@ -151,6 +153,9 @@ public:
     float TransportLoad();                                                    // 0x79ba80
     float Materialize(float amount);                                           // 0x79d260
     void AwardExperience(int amount);                                          // 0x79d0f0
+    void NotifyRebuilders() const;                                             // 0x79a7f0
+    bool HasAbilities() const { return !mUnitVariable.mAbilities.empty(); }    // 0x794a50
+    void DisableAllAbilities();                                               // 0x799520
     bool CanBuildUpgradeModule(const std::string&) const;                     // 0x799590
     void SetUpgrade(const std::string&,bool);                                  // 0x799730, 0x7998a0
     void UpdateSpeed();                                                       // 0x79c600

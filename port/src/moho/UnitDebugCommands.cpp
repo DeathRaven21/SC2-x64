@@ -1,10 +1,17 @@
 #include "UnitDebugCommands.h"
+#include "ArmyStats.h"
 #include "CommandUnits.h"
+#include "CommandTaskActions.h"
+#include "EntityDB.h"
+#include "EntityRuntime.h"
+#include "SimArmy.h"
 #include "Damage.h"
 #include "LuaUtility.h"
 #include "Sim.h"
 #include "SimConsole.h"
 #include "Unit.h"
+#include "UnitEconomy.h"
+#include "UnitLifecycle.h"
 #include "UnitMotion.h"
 #include "UnitTerrain.h"
 #include <cstdlib>
@@ -51,6 +58,43 @@ void AddImpulse(Sim& sim,const ConsoleArgs& args,SimCommandArgs context) {    //
     }
 }
 
+template<class F>
+void VisitUnits(Sim& sim,const ConsoleArgs& args,F visit) {
+    auto scan=[&](EntityDB::Range range) {
+        for (auto& entry:range) {
+            if (!entry.second) break;
+            if (auto* unit=entry.second->AsUnit()) visit(*unit);
+        }
+    };
+    if (args.size()<=1) {
+        if (sim.mEntities) scan(sim.mEntities->Units());
+        return;
+    }
+    for (std::size_t i=1;i<args.size();++i) {
+        auto index=unsigned(std::atoi(args[i].c_str()));
+        if (index>=sim.mArmies.size()) continue;
+        if (auto* army=sim.mArmies[index]) {
+            auto* owner=army->GetSim();
+            if (owner && owner->mEntities)
+                scan(owner->mEntities->ArmyRange(army->mConstant.mIndex));
+        }
+    }
+}
+
+void KillAll(Sim& sim,const ConsoleArgs& args,SimCommandArgs) {               // 0x7b1530
+    if (!SIM_CheckCheats(sim)) return;
+    // Kill can run unit scripts. Finish scanning before the first callback.
+    CommandUnits selected;
+    VisitUnits(sim,args,[&](Unit& unit) { selected.Insert(&unit); });
+    for (auto* entity:selected.mMembers)
+        RequireCommandActions(&sim).Kill(*entity->AsUnit(),nullptr,"",0.f);
+}
+
+void DestroyAll(Sim& sim,const ConsoleArgs& args,SimCommandArgs) {            // 0x7b1740
+    if (!SIM_CheckCheats(sim)) return;
+    VisitUnits(sim,args,[](Unit& unit) { MarkDestroyed(unit); });
+}
+
 void ForrestsCane(Sim& sim,const ConsoleArgs&,SimCommandArgs context) {      // 0x72af10
     auto* L=sim.mLua;
     if (!L) return;
@@ -74,11 +118,48 @@ void ForrestsCane(Sim& sim,const ConsoleArgs&,SimCommandArgs context) {      // 
         }
     }
 }
+// 0x7d6990, 0x7d69c0, 0x7d69f0 and 0x7d6a40
+template<void (*set)(Unit&,bool),bool active>
+void ChangeEconomy(Sim&,const ConsoleArgs&,SimCommandArgs context) {
+    if (!context.units) return;
+    for (auto* entity:context.units->mMembers)
+        if (auto* unit=entity ? entity->AsUnit():nullptr) set(*unit,active);
+}
+
+void ClearAIStateStats(Unit& unit) {                                          // 0x79ff90
+    std::string path="AIDebug_"+unit.StatsName();
+    if (unit.mArmy) {
+        if (auto* stats=unit.mArmy->GetStats()) stats->Remove(path.c_str());
+    }
+}
+
+template<bool enabled>
+void DebugAIStates(Sim&,const ConsoleArgs&,SimCommandArgs context) {          // 0x7d6a90, 0x7d6ac0
+    if (!context.units) return;
+    for (auto* entity:context.units->mMembers) {
+        auto* unit=entity ? entity->AsUnit():nullptr;
+        if (!unit) continue;
+        unit->EnsureLifecycle().mUnknown9AA=enabled;
+        if (!enabled) ClearAIStateStats(*unit);
+    }
+}
 } // namespace
 
 void SIM_RegisterUnitDebugCommands() {
     static CSimConFunc damage("DamageUnit",false,DamageUnit);                 // 0x10768a0
     static CSimConFunc impulse("AddImpulse",false,AddImpulse);                // 0x1076910
     static CSimConFunc buff("ForrestsCane",false,ForrestsCane);              // 0x1076980
+    static CSimConFunc kill("KillAll",false,KillAll);                         // 0x107a150
+    static CSimConFunc destroy("DestroyAll",false,DestroyAll);                // 0x107a1c0
+    static CSimConFunc consumeOn("DebugSetConsumptionActive",false,
+        ChangeEconomy<SetUnitConsumption,true>);                                     // 0x107bd90
+    static CSimConFunc consumeOff("DebugSetConsumptionInActive",false,
+        ChangeEconomy<SetUnitConsumption,false>);                                     // 0x107be00
+    static CSimConFunc produceOn("DebugSetProductionActive",false,
+        ChangeEconomy<SetUnitProduction,true>);                                     // 0x107be70
+    static CSimConFunc produceOff("DebugSetProductionInActive",false,
+        ChangeEconomy<SetUnitProduction,false>);                                     // 0x107bee0
+    static CSimConFunc statesOn("DebugAIStatesOn",false,DebugAIStates<true>);   // 0x107bf50
+    static CSimConFunc statesOff("DebugAIStatesOff",false,DebugAIStates<false>); // 0x107bfc0
 }
 } // namespace Moho

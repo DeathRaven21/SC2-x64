@@ -2,12 +2,17 @@
 #include "UnitCreate.h"
 #include "UnitMotion.h"
 #include "AiAttacker.h"
+#include "AiBuilder.h"
+#include "GameRules.h"
+#include "NavigationGoal.h"
+#include "SimArmy.h"
 #include "../gpg/FloatMath.h"
 #include "CommandQueue.h"
 #include "AniPose.h"
 #include "MatrixOps.h"
 #include "UnitBlueprint.h"
 #include <algorithm>
+#include <cmath>
 
 namespace Moho {
 Unit::~Unit() {
@@ -24,6 +29,34 @@ gpg::Vector3 Unit::GetVelocity() const {
     auto v=mUnitMotion->mVelocity;
     return {gpg::LoadX87(v.x),gpg::LoadX87(v.y),gpg::LoadX87(v.z)};
 }
+void Unit::NotifyRebuilders() const {
+    const auto& category=mSim->mRules->LookupCategory("REBUILDER");
+    auto units=mArmy->CollectUnits(category);
+    for (auto* entity:units.mMembers) {
+        auto* unit=static_cast<Unit*>(entity);
+        if (!unit || unit->IsDead() || unit->IsDestroyed() || unit->IsBeingBuilt() ||
+            !unit->mBuilder || !unit->mCommandQueue) continue;
+        // Keep an independent set of weak links while notifying the builder.
+        auto commands=unit->mCommandQueue->mCommands;
+        for (auto& ref:commands) {
+            auto* command=ref.Get();
+            if (!command || command->mVariable.mType!=UNITCOMMAND_Guard ||
+                command->mConstant.mBlueprint!=GetUnitBlueprint()) continue;
+            auto p=command->mTarget.Position(false);
+            float dz=p.z-GetPosition().z,dx=p.x-GetPosition().x;
+            if (std::sqrt(double(dz*dz+dx*dx))<.001f) {
+                unit->mBuilder->SetSite(FootprintCell(*GetFootprint(),GetPosition()),GetUnitBlueprint());
+                break;
+            }
+        }
+    }
+}
+
+void Unit::DisableAllAbilities() {
+    auto& abilities=mUnitVariable.mAbilities;
+    for (std::size_t i=0;i<abilities.size();++i) abilities[i].SetEnabled(false);
+}
+
 unsigned Unit::WeaponCount() const { return mAttacker ? mAttacker->WeaponCount():0; }
 
 UnitWeapon* Unit::WeaponAt(unsigned index) const {

@@ -2,10 +2,12 @@
 #include "BoundsTree.h"
 #include "BuildOccupancy.h"
 #include "EntitySpatial.h"
+#include "RotationMath.h"
 #include "Sim.h"
 #include "Unit.h"
 #include "UnitBlueprint.h"
 #include "UnitLifecycle.h"
+#include <cmath>
 
 namespace Moho {
 namespace {
@@ -76,6 +78,11 @@ bool UnitHasPathPriority(const Unit& a,const Unit& b) {
     return a.GetId().value<b.GetId().value;
 }
 
+bool IgnoreFormationMate(const Unit& mover,const Unit& other) {
+    return !mover.HasState(UNITSTATE_Attacking) && !other.HasState(UNITSTATE_Attacking) &&
+        SameFormation(mover,other);
+}
+
 bool IgnorePathUnit(const Unit& mover,const Unit* other,int mode) {
     if (!other || other->IsDead() || other->IsDestroyed() || other==&mover ||
         !other->HasUnitMotion()) return true;
@@ -119,8 +126,7 @@ bool PathUnitBlocked(const BuildOccupancy& world,SOCellPos cell,const Unit& move
         if (layer==LAYER_Land) {
             if ((fp.mFlags&1) && !(other->GetFootprint()->mFlags&1)) continue;
         } else if (layer==LAYER_Air || layer==LAYER_Sub) continue;
-        if (!mover.HasState(UNITSTATE_Attacking) && !other->HasState(UNITSTATE_Attacking) &&
-            SameFormation(mover,*other)) continue;
+        if (IgnoreFormationMate(mover,*other)) continue;
         if (IgnorePathUnit(mover,other,mode)) continue;
         if (!other->HasUnitMotion() || PathUnitSize(*other)<=1) return true;
         draw::Box3f box{{float(cell.x)+side*.5f,0,float(cell.z)+side*.5f},
@@ -129,6 +135,39 @@ bool PathUnitBlocked(const BuildOccupancy& world,SOCellPos cell,const Unit& move
         if (IntersectPathBox(*other,box,contact)) return true;
     }
     return false;
+}
+
+bool PathUnitBlocked(const BuildOccupancy& world,const Unit& mover,gpg::Vector3 from,
+                     gpg::Vector3 to,int mode) {
+    if (draw::EqualVectorBytes(from,to)) return false;
+    float dx=to.x-from.x,dz=to.z-from.z;
+    auto direction=draw::Unit({dx,0,dz});
+    // 0x107e890 stores a quarter turn about Y for the lateral axis.
+    static const auto turn=draw::RotationY(1.5707963705062866f);
+    float width=mover.GetUnitBlueprint()->mSizeX*.5555555820465088f;
+    float length=float(std::sqrt(double(dz*dz+dx*dx))*.5);
+    draw::Box3f box{(from+to)*.5f,{turn.Rotate(direction),{0,1,0},direction},
+                    {width,1000.f,length}};
+    gpg::fastvector_n<SpatialHit,10> hits;
+    world.QueryOrientedBox(box,0x100,hits);
+    for (auto& hit:hits) {
+        auto* other=hit.entity ? hit.entity->AsUnit():nullptr;
+        if (!other || other->mVariable.mLayer==LAYER_Air || other->mVariable.mLayer==LAYER_Sub)
+            continue;
+        if (IgnoreFormationMate(mover,*other)) continue;
+        if (!IgnorePathUnit(mover,other,mode)) return true;
+    }
+    return false;
+}
+
+bool PathUnitBlocked(const BuildOccupancy& world,const Unit& mover,SOCellPos from,
+                     SOCellPos to,int mode) {
+    if (from.x==to.x && from.z==to.z) return PathUnitBlocked(world,from,mover,mode);
+    auto& fp=*mover.GetFootprint();
+    auto center=[&](SOCellPos cell) {
+        return gpg::Vector3{cell.x+fp.mSizeX*.5f,0,cell.z+fp.mSizeZ*.5f};
+    };
+    return PathUnitBlocked(world,mover,center(from),center(to),mode);
 }
 
 bool PathUnitBlocked(const Unit& mover,gpg::Vector3 location) {

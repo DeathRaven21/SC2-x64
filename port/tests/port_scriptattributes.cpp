@@ -20,6 +20,9 @@ static void Play(Sim& sim,const Trial& d) {
     auto& unit=*sim.mEntities->Find(EntId{0})->AsUnit();
     auto* transport=dynamic_cast<CAiTransportImpl*>(unit.mTransport);
     Verify(bool(transport)==d.carrier);
+    unit.GetAttributes().mValues[28]=float(d.order)*.25f;
+    Show(FloatBits(unit.GetAttributes().mValues[28]));
+    unit.mUnitVariable.mFlags68[6]=d.order%7==1;
     if (transport) {
         transport->mUsed=2;
         transport->mReserved=1;
@@ -31,6 +34,8 @@ static void Play(Sim& sim,const Trial& d) {
         for (unsigned i:{15,20,25,27,28}) Show(FloatBits(attrs.mValues[i]));
         Show(unit.mVariable.mUnknown116);
         Show(U(attrs.mUnknownA4));
+        Show(FloatBits(attrs.mValues[1]));Show(FloatBits(unit.mUnitVariable.mUnknown2C[3]));
+        Show(unit.mUnitVariable.mUnknown18);
         if (transport) {
             Show(U(transport->StorageSlots()));
             Show(U(transport->FreeSlots()));

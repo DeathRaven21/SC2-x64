@@ -33,6 +33,12 @@ public:
     virtual bool IntersectSphere(const Sphere&,float& depth) const=0;
     virtual bool Contains(Vec point) const=0;
     virtual ~CColPrimitiveBase()=default;
+
+    bool IntersectPrimitive(const CColPrimitiveBase& other,float& depth) const { // 0x76c040
+        if (const auto* box=other.GetBox()) return IntersectBox(*box,depth);
+        if (const auto* sphere=other.GetSphere()) return IntersectSphere(*sphere,depth);
+        return false;
+    }
 };
 
 template<class Shape>

@@ -134,6 +134,12 @@ struct Native : CommandTaskFactory {
             };
             insert(0,1,8);insert(2,0,2);insert(8,0,6);insert(1,0,8);
             list.ResetStorage();attacker.Print(list);
+            for (U n:{0u,1u,3u}) {
+                for (U j=0;j<n;++j) insert(0,0,8);
+                list.ResetStorage();
+                Check(list.empty() && list.capacity()==20);
+                attacker.Print(list);
+            }
         }
         CheckHeads();
     }

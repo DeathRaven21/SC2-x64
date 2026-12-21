@@ -1,6 +1,8 @@
 #include "blueprint_types.h"
 #include "entattachser_fixture.h"
 #include "../src/moho/EntityRecords.h"
+#include "../src/moho/ArchiveFields.h"
+#include "gpg/RVectorType.h"
 #include "../src/moho/Unit.h"
 
 namespace records {
@@ -21,6 +23,16 @@ struct Native {
         attachment=bptest::Describe<SEntAttachInfo>();
         history=bptest::Describe<PositionHistory>();
         vector=bptest::Describe<Vector>();
+        auto* type=static_cast<gpg::RVectorType<Entity*>*>(vector);
+        {
+            auto copy=*type;
+            copy.mBases.reserve(1);
+            copy.mFields.reserve(1);
+            gpg::RType* heap=new gpg::RVectorType<Entity*>(copy);
+            heap->mFields.reserve(1);
+            heap->mBases.reserve(1);
+            delete heap;
+        }
         pointer=gpg::RTYPE_Of<Entity*>();
         index=vector->IsIndexed();
         using Copy=gpg::RRef*(*)(gpg::RRef*,gpg::RRef*);
@@ -59,6 +71,27 @@ struct Native {
         Check(ref.mObj==&v[i] && ref.mType==pointer);
         return v[i];
     }
+    static void Snapshots(const Vector& src) {
+        Vector dst(src);
+        Check(dst==src && dst.capacity()==src.size());
+        const Vector& alias=dst;
+        dst=alias;
+        Check(dst==src);
+        const Vector empty;
+        dst=empty;
+        Check(dst.empty() && dst.capacity()==src.size());
+        for (int pass=0;pass<3;++pass) {
+            if (pass==1 && !dst.empty()) dst.pop_back();
+            if (pass==2) Vector{}.swap(dst);
+            dst=src;
+            Check(dst==src && dst.capacity()==src.size());
+        }
+        if (src.size()>1) {
+            Vector shorter(src.begin(),src.end()-1);
+            dst=shorter;
+            Check(dst==shorter && dst.capacity()==src.size());
+        }
+    }
     void Save(FILE* f,U count) {
         gpg::BinaryWriteArchive a(std::shared_ptr<FILE>(std::shared_ptr<FILE>{},f));
         a.PreRegisterOwned(gpg::REF_MakeDynamic(&actor));
@@ -78,6 +111,8 @@ struct Native {
             index->SetCount(&v,Count(i));
             for (U j=0;j<Count(i);++j) At(v,j)=Object(Target(i,j));
             a.Write(vector,&v,nullptr);
+            Snapshots(v);
+            archive_fields::TransferUnowned(a,Object(Target(i,1)));
         }
     }
     void Load(FILE* f,U count) {
@@ -96,6 +131,9 @@ struct Native {
             a.Read(history,&h,nullptr);
             s.Expect(h.poses,h.index);
             a.Read(vector,&v,nullptr);
+            Entity* value=&plain;
+            archive_fields::TransferUnowned(a,value);
+            Check(value==Object(Target(i,1)));
             Check(index->GetCount(&v)==int(Count(i)));
             bptest::Lexical(vector,&v);
             for (U j=0;j<Count(i);++j) Check(At(v,j)==Object(Target(i,j)));

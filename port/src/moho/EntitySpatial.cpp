@@ -1,5 +1,6 @@
 #include "Entity.h"
 #include "EntitySpatial.h"
+#include "EntityFrameVector.h"
 #include "EntityIntel.h"
 #include "PhysBody.h"
 #include "TextureScroller.h"
@@ -14,7 +15,7 @@ EntitySpatialState::EntitySpatialState()=default;
 EntitySpatialState::~EntitySpatialState()=default;
 
 void Sim::QueueEntityPose(EntId id,const std::shared_ptr<CAniPose>& pose) {
-    mEntityPoses.emplace_back(id,pose);
+    AppendFrameRecord(mEntityPoses,QueuedEntityPose{id,pose});                // 0x76bc90
 }
 
 namespace {

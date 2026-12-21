@@ -25,18 +25,30 @@ void BuildOccupancy::QueryLine(gpg::Vector3 from,gpg::Vector3 to,unsigned flags,
     CopyOwners(entries,entities);
 }
 
+bool IntersectEntitySegment(Entity& entity,gpg::Vector3 from,gpg::Vector3 to,SpatialSegmentHit& hit) {
+    auto* primitive=entity.mSpatial ? entity.mSpatial->collision.get():nullptr;
+    CollisionHit contact{};
+    if (!primitive || !primitive->IntersectSegment(from,to,contact)) return false;
+    hit={&entity,contact.position,contact.distance};
+    return true;
+}
+
+bool IntersectEntityPrimitive(Entity& entity,const CColPrimitiveBase& shape,SpatialHit& hit) {
+    auto* primitive=entity.mSpatial ? entity.mSpatial->collision.get():nullptr;
+    if (!primitive || !primitive->IntersectPrimitive(shape,hit.value)) return false;
+    hit.entity=&entity;
+    return true;
+}
+
 void BuildOccupancy::QuerySegment(gpg::Vector3 from,gpg::Vector3 to,unsigned flags,
                                   gpg::fastvector<SpatialSegmentHit>& hits) const {
     gpg::fastvector_n<Entity*,20> candidates;
     QueryLine(from,to,flags,candidates);
     hits.ResetStorage();
     for (auto* entity:candidates) {
-        if (!entity || !entity->mSpatial || !entity->mSpatial->collision) continue;
-        CollisionHit contact{};
-        if (entity->mSpatial->collision->IntersectSegment(from,to,contact)) {
-            SpatialSegmentHit hit{entity,contact.position,contact.distance};
+        SpatialSegmentHit hit{};
+        if (entity && IntersectEntitySegment(*entity,from,to,hit))
             hits.InsertRange(hits.end(),&hit,&hit+1);
-        }
     }
 }
 

@@ -1,6 +1,7 @@
 #include "UnitMotion.h"
 #include "EntityHull.h"
-#include "PhysBody.h"
+#include "GroundContacts.h"
+#include "../gpg/FloatMath.h"
 #include "STIMap.h"
 #include "Unit.h"
 #include "UnitBlueprint.h"
@@ -10,6 +11,23 @@ namespace Moho {
 namespace {
 using Vec=gpg::Vector3;
 
+GroundContact LoadContact(const GroundContact& value) {
+    using gpg::LoadX87;
+    const auto& v=value.point;
+    return {{LoadX87(v.x),LoadX87(v.y),LoadX87(v.z)},LoadX87(value.height)};
+}
+
+GroundContact* Copy(const GroundContact* first,const GroundContact* last,      // 0x7bbbb0
+                    GroundContact* dest) {
+    while (first!=last) *dest++=LoadContact(*first++);
+    return dest;
+}
+
+void CopyBack(const GroundContact* first,const GroundContact* last,
+              GroundContact* end) {                                           // 0x7bbce0, 0x7bbd40
+    while (last!=first) *--end=LoadContact(*--last);
+}
+
 Vec WorldPoint(const gpg::Matrix4& transform,Vec v) {
     auto& r=transform.row;
     auto at=[&](int i) {
@@ -18,6 +36,30 @@ Vec WorldPoint(const gpg::Matrix4& transform,Vec v) {
     return {at(0),at(1),at(2)};
 }
 } // namespace
+
+void GroundContacts::InsertRange(GroundContact* pos,const GroundContact* first,
+                                 const GroundContact* last) {
+    auto n=last-first;
+    auto required=size()+n;
+    if (required>capacity()) {
+        GrowInsert(std::max(required,2*capacity()),pos,first,last);           // 0x7bbb30
+        Copy(mStart,mEnd,mStart);
+        return;
+    }
+    // Preserve the order of copies when the input aliases live records.
+    auto* old=mEnd;
+    auto tail=old-pos;
+    if (n>tail) {
+        auto* split=first+tail;
+        mEnd=Copy(split,last,old);
+        mEnd=Copy(pos,old,mEnd);
+        CopyBack(first,split,old);
+    } else {
+        mEnd=Copy(old-n,old,old);
+        CopyBack(pos,old-n,old);
+        CopyBack(first,last,pos+n);
+    }
+}
 
 void SPhysBody::ResolveGroundContacts(const GroundContact* points,unsigned count) {
     auto spin=AngularVelocity();
@@ -52,8 +94,7 @@ bool CUnitMotion::CheckGroundContact() {
     EntityHull samples;
     samples.Sample(*mUnit);
     auto transform=body.GetTransform().ToMatrix();
-    GroundContact contacts[8];
-    unsigned count=0;
+    GroundContacts contacts;
     bool submerged=false;
     for (unsigned i=0;i<samples.size();++i) {
         auto point=WorldPoint(transform,samples[i].center);
@@ -61,10 +102,10 @@ bool CUnitMotion::CheckGroundContact() {
         // Radius and collision offset affect the initial test only. The
         // impulse calculation receives the unadjusted terrain height.
         if (terrain+samples[i].radius-bp.mPhysics.mGroundCollisionOffset>=point.y)
-            contacts[count++]={point,terrain};
+            contacts.Append({point,terrain});
         if (!bp.mAir.mFlyInWater && water>=point.y) submerged=true;
     }
-    if (count) body.ResolveGroundContacts(contacts,count);
-    return count || submerged;
+    if (!contacts.empty()) body.ResolveGroundContacts(contacts.begin(),unsigned(contacts.size()));
+    return !contacts.empty() || submerged;
 }
 } // namespace Moho

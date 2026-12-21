@@ -1,3 +1,6 @@
+#include "../src/moho/ArmyStats.h"
+#include "../src/moho/SimArmy.h"
+#include "../src/moho/UnitLifecycle.h"
 #include "../src/moho/CommandUnits.h"
 #include "../src/moho/Damage.h"
 #include "../src/moho/ScriptState.h"
@@ -14,6 +17,14 @@ extern "C" {
 
 namespace unitdebug {
 using namespace Moho;
+struct Army : SimArmy {
+    CArmyStats stats;
+    CEconomy economy;
+    CEconomy* GetEconomy() override { return &economy; }
+    Sim* GetSim() const override { return nullptr; }
+    CAiBrain* GetBrain() const override { return nullptr; }
+    CArmyStats* GetStats() override { return &stats; }
+};
 struct Native {
     struct Spec final : ISpec {
         int NextBlueprintOrdinal() override { return 0; }
@@ -23,6 +34,7 @@ struct Native {
     lua_State* L=vm.Get();
     Sim sim;
     RUnitBlueprint bp{"unitdebug",&spec};
+    Army army;
     Unit units[3];
     CUnitMotion motion[3];
     Native() {
@@ -38,7 +50,10 @@ struct Native {
         for (U j=0;j<3;++j) {
             auto& unit=units[j];
             unit.mSim=&sim;
+            unit.mStatsName=statsNames[j];
             unit.mConstant.mBlueprint=&bp;
+            unit.GetAttributes().mValues[9]=32.f+j;
+            unit.GetAttributes().mValues[10]=11.5f*j;
             unit.mConstant.mEntity.value=j+1;
             lua_getglobal(L,("u"+std::to_string(j)).c_str());
             Check(unit.CScriptObject::Attach(LuaObject(L,-1)));lua_settop(L,0);
@@ -79,6 +94,24 @@ struct Native {
         sim.mConsole.mCheatsEnabled=s.cheats;
         Check(!vm.Run("result=''","@reset"));
         SIM_ExecuteCommand(sim,s.command.c_str(),{nullptr,nullptr,&selection});
+        for (U j=0;j<3;++j) {
+            units[j].mArmy=&army;
+            Check(army.stats.GetItem(DebugPath(j).c_str()));
+        }
+        SIM_ExecuteCommand(sim,s.debug,{nullptr,nullptr,&selection});
+        SIM_ExecuteCommand(sim,s.economy,{nullptr,nullptr,&selection});
+        for (U j=0;j<3;++j) {
+            units[j].mArmy=nullptr;
+            Emit(units[j].EnsureLifecycle().mUnknown9AA);
+            Emit(army.stats.GetItem(DebugPath(j).c_str(),false)!=nullptr);
+            auto& state=units[j].mEconomy;
+            Emit(state.mConsumptionActive);Emit(state.mProductionActive);
+            auto* request=state.mRequest.get();
+            Emit(request!=nullptr);
+            if (request) {
+                Emit(Bits(request->mRequested[0]));Emit(Bits(request->mRequested[1]));
+            }
+        }
         for (auto& message:sim.mConsole.mMessages) std::printf("[%s]",message.c_str());
         sim.mConsole.mMessages.clear();
         for (U j=0;j<3;++j) {

@@ -23319,6 +23319,7 @@
 7614a0	ported	Entity ambient sound loop changes	test entitymarkers
 7616d0	inline	Construct a copy of the ambient sound tag map	test entityloops
 761700	ported	Moho::IntersectPathBox, narrow spatial collision and matched entity	test pathoccupancy
+761750	ported	IntersectEntityPrimitive and mark contact owner	test colprimitive
 761790	ported	HullSamples for entity collision boxes and spheres	test aircontact
 761990	ported	Moho::Entity::ResetCollision box shape and enrollment	test entityspawn
 761a90	ported	Moho::Entity::ResetCollision sphere shape and enrollment	test entityspawn
@@ -23493,7 +23494,10 @@
 766c30	inline	Entity dynamic archive reference	test entityser
 766c60	inline	serialized Entity load adapters	test entityser
 766c70	inline	serialized Entity save adapters	test entityser
+766c80	runtime	Copy Entity pointer prefix into existing vector slots	test entattachser
 766d60	inline	RPointerType<Entity> slot RRefs	test entityset
+766ee0	inline	Read borrowed Entity pointer returning archive	test entattachser
+766ef0	inline	Write borrowed Entity pointer returning archive	test entattachser
 766f30	inline	Sphere forward shift on erase	test entityhull
 766f60	runtime	Entity constant tail copy	test framevec
 766fa0	runtime	Entity constant backward copy adapter	test framevec
@@ -23512,8 +23516,16 @@
 767440	runtime	std::vector<Entity*> swap	test entattachser
 7674b0	ported	Register WeakPtr<Entity>	test unitruntime
 767520	ported	gpg::RVectorType<Entity*> registration	test entattachser
+767590	inline	Lua metatable factory for Projectile	test luafactory
+7675c0	inline	Lua metatable factory for Prop	test luafactory
+7675f0	inline	Read borrowed Entity pointer adapter	test entattachser
+767600	inline	Write borrowed Entity pointer adapter	test entattachser
 767630	runtime	RWeakPtrType<Entity> deleting destructor	test unitruntime
+767690	runtime	RVectorType<Entity*> deleting destructor	test entattachser
 7676f0	runtime	EntityChildren vector snapshot	test nucplan
+767799	runtime	Entity pointer vector partial copy cleanup	test entattachser
+7677b0	runtime	Entity pointer vector copy assignment	test entattachser
+7678c0	runtime	Entity pointer vector clear	test entattachser
 767920	ported	OnHealthChanged protected call with two float arguments	test unithealth
 767a30	runtime	STISharedStrings control block construction	test entityloops
 767a9e	runtime	STISharedStrings failed control block cleanup	test entityloops
@@ -23536,6 +23548,7 @@
 7686b0	inline	RPointerType<Entity> slot RRefs	test entityset
 768700	ported	RWeakPtrType<Entity>::ReadTarget	test unitruntime
 768770	inline	serialized Entity unowned write	test entityser
+7687d0	runtime	Copy Entity pointer range into spare or new storage	test entattachser
 768800	ported	Moho::ProjectileMethods	test entityclass
 768820	ported	Moho::PropMethods	test entityclass
 768930	runtime	STISharedStrings control block dispose	test entityloops
@@ -23627,7 +23640,19 @@
 76b150	inline	gpg::RTYPE_Of<CTextureScroller>	test entityser
 76b170	inline	gpg::RTYPE_Of<SPhysBody>	test physbodyser
 76b190	inline	gpg::RTYPE_Of<Motor>	test motorser
+76b200	inline	Entity deleting destructor adjustment through CTask	test entityspawn
+76b250	runtime	Entity pose queue vector length error	test entityposequeue
+76b2e0	runtime	Entity pose queue storage allocation	test entityposequeue
 76b380	runtime	entity pose queue shared pointer copy	test entityposequeue
+76b3e0	inline	Entity pose queue uninitialized fill	test entityposequeue
+76b410	runtime	Entity pose queue range cleanup	test entityposequeue
+76b480	inline	Entity pose queue rollback adapter	test entityposequeue
+76b4a0	inline	Copy entity ID and shared pose slot	test entityposequeue
+76b5f0	runtime	Entity pose queue range copy with reference acquisition	test entityposequeue
+76b690	inline	Entity pose queue tail copy adapter	test entityposequeue
+76b6c0	runtime	Entity pose queue backward assignment	test entityposequeue
+76b7b0	inline	Entity pose queue backward assignment adapter	test entityposequeue
+76b820	runtime	Entity pose queue range assignment	test entityposequeue
 76b8b0	runtime	entity pose queue vector insertion	test entityposequeue
 76ba5c	runtime	entity pose queue insertion cleanup	test entityposequeue
 76bb24	runtime	entity pose queue insertion cleanup	test entityposequeue
@@ -23639,8 +23664,10 @@
 76be30	runtime	Hidden ID vector length error	test framevec
 76bf40	runtime	Entity constant vector allocation	test framevec
 76bfb0	runtime	Entity constant vector length error	test framevec
+76c040	ported	CColPrimitiveBase::IntersectPrimitive box and sphere dispatch	test colprimitive
 76c0c0	ported	Align attachment including inverse local rotation	test entitypose
 76c2d0	inline	SSTIUserThreadAnimationInfo for the command marker clip, shared resource, ID, start tick, rate and loop flag	test uifeedback
+76c470	runtime	DynamicLight vector release and reset	test lightqueue
 76c4a0	runtime	Entity dynamic light vector cleanup	test entitycleanup
 76c580	inline	EntityDB army lower bound	test aiunits
 76c5b0	inline	EntityDB army end bound	test aiunits
@@ -23692,6 +23719,7 @@
 76d600	ported	Moho::EntityDB save set links	test entitydbser
 76d670	ported	Moho::EntityDB::QueueBoundedProp	test proplua
 76d740	inline	Moho::EntityDB::RemoveBoundedProp	test proplua
+76d760	ported	Purge simulation command, entity selection and ordered destruction	test purge
 76dd90	runtime	std::map<unsigned,Entity*> insert unique	test entitydb
 76de50	runtime	std::map<unsigned,Entity*> erase iterator	test entitydb
 76e110	ported	EntityDB::Find by unsigned ID	test cmdtarget
@@ -24777,6 +24805,11 @@
 7943a0	ported	Moho::RequireScriptObject<Projectile> allow expired	test projmethods
 794490	inline	Projectile static cast via gpg::REF_UpcastStatic	test projmethods
 7944f0	ported	Moho::CEconRequest::Consume	test unitecon
+7945c0	ported	Moho::IUnit::AsUnit default null	test unitiface
+7945d0	ported	Moho::IUnit::AsUnit const default null	test unitiface
+7945e0	ported	Moho::IUnit::AsUserUnit default null	test unitiface
+7945f0	ported	Moho::IUnit::AsUserUnit const default null	test unitiface
+794600	ported	Moho::IUnit::GetNavigationAgent default null	test unitiface
 794640	ported	TrackedDamage::TrackedDamage	test experience
 7946d0	ported	Unit::GetClass	test unitruntime
 7946f0	ported	Unit::GetDerivedObjectRef from Entity base	test unitruntime
@@ -24799,6 +24832,11 @@
 794910	inline	Unit developer text copy	test entitysensors
 794950	ported	Unit::HasState bit lookup with original shift count	test unitruntime
 794990	ported	Moho::HasAnyUnitState	test cmdcontrol
+7949d0	ported	Moho::IUnit::FindStat simulation lookup	test unitiface
+7949f0	ported	Moho::IUnit::GetStat simulation get or create	test unitiface
+794a10	ported	Moho::IUnit::GetFloatStat simulation typed lookup	test unitiface
+794a30	ported	Moho::IUnit::GetStringStat simulation typed lookup	test unitiface
+794a50	inline	Moho::Unit::HasAbilities	test scriptunitstate
 794a90	ported	Unit::AsUnit	test unitruntime
 794aa0	ported	Moho::Unit IUnit identity via Entity::AsIUnit	test entityaccess
 794ab0	ported	Moho::Unit navigation agent via Entity::GetNavigationAgent	test entityaccess
@@ -24869,6 +24907,7 @@
 799320	ported	Moho::AddUnitAbility	test unitinitial
 7993c0	ported	Moho::FindUnitAbility(Unit&,const std::string&)	test cmdcontrol
 799470	ported	Moho::FindUnitAbilitySlot	test cmdcontrol
+799520	ported	Moho::Unit::DisableAllAbilities	test scriptunitstate
 799590	ported	Unit::CanBuildUpgradeModule	test aicondfactory
 799730	ported	Moho::Unit::SetUpgrade (enable)	test materialize
 7998a0	ported	Moho::Unit::SetUpgrade (disable)	test materialize
@@ -24884,6 +24923,8 @@
 79a5f0	ported	Unit IsIdle via current command	test aiunits
 79a620	ported	Moho::NotifyCommandIdle	test cmdnav
 79a640	ported	Moho::ChangeMovement	test unitnav
+79a7b0	ported	Moho::IUnit::IsNavigatorIdle simulation status and missing navigator	test unitiface
+79a7f0	ported	Moho::Unit::NotifyRebuilders matches Guard orders to the target blueprint and footprint	test rebuilders
 79aa90	ported	CommandTaskActions::Kill default Unit implementation	test unitdeath
 79b240	ported	Unit::CleanupAfterDeath and SimBeatServices default cleanup	test unitcleanup
 79b380	ported	CommandTaskActions::Resurrect restores command queues, AI, weapons and dispatchers	test revive
@@ -24891,6 +24932,7 @@
 79b930	ported	Unit retirement before common Entity cleanup	test freshreclaim
 79ba70	ported	Unit::GetUnitBlueprint	test unitruntime
 79ba80	ported	Unit::TransportLoad	test unitspeed
+79bc10	ported	Moho::IgnoreFormationMate non-attacking units in the same formation	test pathoccupancy
 79bc50	ported	Moho::UnitHasPathPriority, guard/transport/formation/motion tie breaks	test pathoccupancy
 79bee0	ported	Unit::Update scheduled motion, event, actor, health, economy and contact pass	test simdrive
 79c4f0	ported	Unit::ReleaseCommandHandlers	test unitcleanup
@@ -24940,6 +24982,7 @@
 79f480	ported	Unit samples targets, ammunition, weapons and actor poses before a frame	test unitsample
 79fd00	ported	Unit constant record for a newly visible unit	test unitframe
 79fda0	ported	Unit update with primary, alternate and builder command lists	test unitframe
+79ff90	ported	ClearAIStateStats removes the AIDebug_ unit stats subtree	test unitdebug
 7a0060	ported	RaisedPlatformIndex::RefreshBounds	test platformindex
 7a06c0	ported	PrintDebugCommandQueue unit navigation status and queued target overlay	test debugcmdqueue
 7a0c90	ported	Moho::UpdateCommandSpeed	test cmdnav
@@ -25370,9 +25413,12 @@
 7b1100	runtime	costume pointer insertion backward copy	test cmdcostume
 7b1130	runtime	costume pointer array allocation	test cmdcostume
 7b1190	runtime	costume category node allocation	test cmdcostume
+7b1310	runtime	Costume pointer range move and return end iterator	test cmdcostume
 7b13f0	ported	Iterate unit entities within the army ID range	test aiunits
 7b1460	inline	Advance an army entity iterator	test aiunits
 7b1490	ported	Moho::EntityDB::Units iterator over the unit prefix	test simbeat
+7b1530	ported	KillAll simulation command collects sorted units before killing	test bulkunit
+7b1740	ported	DestroyAll simulation command schedules matching entities for destruction	test bulkunit
 7b18b0	ported	Moho::CUnitMotion mass-scaled SPhysBody velocity impulse	test unitimpulse
 7b1940	inline	Moho::EUnitMotionState type registration	test motionsymbols
 7b19a0	inline	Moho::EUnitMotionState type initialization	test motionsymbols
@@ -25462,6 +25508,7 @@
 7b47c0	inline	gpg::SerSaveLoadHelper<CUnitMotion>	test motionser
 7b47f0	runtime	CUnitMotion archive field helper unlink	test motionser
 7b4820	runtime	CUnitMotion archive field helper unlink	test motionser
+7b4870	runtime	ScopedWeakPtr<Entity> fastvector reset and unlink	test patrolattack
 7b48b0	inline	gpg::SerSaveLoadHelper<EUnitMotionState>	test motionsymbols
 7b48e0	inline	EUnitMotionState install field callbacks	test motionsymbols
 7b4910	inline	gpg::SerSaveLoadHelper<EUnitMotionCarrierEvent>	test motionsymbols
@@ -25551,6 +25598,13 @@
 7b8900	ported	CUnitMotion::AirForces	test circle
 7b9440	ported	CUnitMotion::AdvanceAir from navigation through motion callbacks and pose writeback	test airframe
 7bad60	ported	CUnitMotion::AdvanceBallistic for falling units in air	test ballistic
+7bb820	runtime	Local hull sphere buffer cleanup	test entityhull
+7bb870	runtime	World ground contact buffer cleanup	test groundcontacts
+7bb950	ported	GroundContacts::InsertRange	test groundcontacts
+7bbb30	inline	Ground contact storage growth	test groundcontacts
+7bbbb0	inline	Ground contact uninitialized component copy	test groundcontacts
+7bbce0	inline	Ground contact reverse copy	test groundcontacts
+7bbd40	dup	Ground contact reverse copy	test groundcontacts
 7bbdd0	inline	MotionRotationVector axis-angle calculation	test circle
 7bbeb0	ported	MotionRotationVector	test circle
 7bbf60	inline	PathGrid::At >= 254	test navplacement
@@ -25570,6 +25624,7 @@
 7bf110	ported	CUnitMotion::AdvanceBallistic for sinking and seabed contact	test ballistic
 7bfc50	ported	Lua OnImpact on the seabed	test ballistic
 7bfe54	runtime	Lua runtime error recovery for seabed impacts	test ballistic
+7c0000	inline	Unit teleport range attribute assignment	test scriptattributes
 7c0110	inline	Unit::GetUnitId Lua stack adapter	test entitysensors
 7c0120	inline	Unit::GetUnitId simulation registration	test entitysensors
 7c0180	ported	Unit::GetUnitId Lua method	test entitysensors
@@ -25644,9 +25699,26 @@
 7c47b0	inline	Unit.IsUnitState Lua stack adapter	test freshreclaim
 7c47c0	inline	Unit.IsUnitState registration	test freshreclaim
 7c4820	ported	Unit.IsUnitState simulation callback	test freshreclaim
+7c4940	inline	Unit.IsIdleState Lua stack adapter	test unitactivity
+7c4950	inline	Unit.IsIdleState Lua registration	test unitactivity
+7c49b0	ported	Unit.IsIdleState Lua callback	test unitactivity
+7c4ab0	inline	Unit.IsStunned Lua stack adapter	test unitactivity
+7c4ac0	inline	Unit.IsStunned Lua registration	test unitactivity
+7c4b20	ported	Unit.IsStunned Lua callback	test unitactivity
+7c4c00	inline	Unit.IsInvulnerable Lua stack adapter	test unitactivity
+7c4c10	inline	Unit.IsInvulnerable Lua registration	test unitactivity
+7c4c70	ported	Unit.IsInvulnerable Lua callback	test unitactivity
 7c4d50	inline	Unit.IsBeingBuilt Lua stack adapter	test freshreclaim
 7c4d60	inline	Unit.IsBeingBuilt registration	test freshreclaim
 7c4dc0	ported	Unit.IsBeingBuilt simulation callback	test freshreclaim
+7c4eb0	inline	Unit.IsPaused Lua stack adapter	test unitactivity
+7c4ec0	inline	Unit.IsPaused Lua registration	test unitactivity
+7c4f20	ported	Unit.IsPaused Lua callback	test unitactivity
+7c5000	inline	Unit.SetPaused Lua registration and stack adapter	test unitactivity
+7c5070	ported	Unit.SetPaused Lua callback	test unitactivity
+7c5150	inline	Unit.IsBuildDisabled Lua stack adapter	test unitactivity
+7c5160	inline	Unit.IsBuildDisabled Lua registration	test unitactivity
+7c51c0	ported	Unit.IsBuildDisabled Lua callback	test unitactivity
 7c52a0	inline	Unit.SetBuildDisabled Lua stack adapter	test scriptunitstate
 7c52b0	inline	Unit.SetBuildDisabled method registration	test scriptunitstate
 7c5310	ported	Unit.SetBuildDisabled build suppression and entity refresh	test scriptunitstate
@@ -25662,9 +25734,26 @@
 7c5820	inline	Unit.SetBlockCommandQueue Lua stack adapter	test unitrates
 7c5830	inline	Unit.SetBlockCommandQueue registration	test unitrates
 7c5890	ported	Unit.SetBlockCommandQueue simulation Lua method	test unitrates
+7c59a0	inline	Unit.SetIgnoreFriction Lua stack adapter	test unitactivity
+7c59b0	inline	Unit.SetIgnoreFriction Lua registration	test unitactivity
+7c5a10	ported	Unit.SetIgnoreFriction Lua callback	test unitactivity
 7c5af0	inline	Unit.SetIgnoreWorldForces Lua stack adapter	test scriptunitstate
 7c5b00	inline	Unit.SetIgnoreWorldForces method registration	test scriptunitstate
 7c5b60	ported	Unit.SetIgnoreWorldForces navigation flag	test scriptunitstate
+7c5c40	inline	Unit.SetIgnoreSteering Lua stack adapter	test unitactivity
+7c5c50	inline	Unit.SetIgnoreSteering Lua registration	test unitactivity
+7c5cb0	ported	Unit.SetIgnoreSteering Lua callback	test unitactivity
+7c5da0	inline	Unit.SetImmobile Lua stack adapter	test unitactivity
+7c5db0	inline	Unit.SetImmobile Lua registration	test unitactivity
+7c5e10	ported	Unit.SetImmobile Lua callback	test unitactivity
+7c5f30	inline	Unit.SetStunned Lua stack adapter	test unitactivity
+7c5f40	inline	Unit.SetStunned Lua registration	test unitactivity
+7c5fa0	ported	Unit.SetStunned Lua callback	test unitactivity
+7c60f0	inline	Unit.SetInvulnerable Lua stack adapter	test unitactivity
+7c6100	inline	Unit.SetInvulnerable Lua registration	test unitactivity
+7c6160	ported	Unit.SetInvulnerable Lua callback	test unitactivity
+7c6260	inline	StunArea global registration and Lua adapter	test stunarea
+7c62d0	ported	StunArea sphere query, army filter and conditional stun	test stunarea
 7c66e0	inline	Unit.SetUnSelectable stack adapter	test unitbuff
 7c66f0	inline	Unit.SetUnSelectable registration	test unitbuff
 7c6750	ported	Unit.SetUnSelectable Lua callback	test unitbuff
@@ -25674,6 +25763,23 @@
 7c69b0	inline	Unit SetUnitState Lua adapter	test scriptunitstate
 7c69c0	ported	Unit SetUnitState simulation binding	test scriptunitstate
 7c6a20	ported	Unit SetUnitState lexical flag update	test scriptunitstate
+7c6b60	inline	Unit.StopSiloBuild Lua stack adapter	test unitsilolua
+7c6b70	inline	Unit.StopSiloBuild Lua registration	test unitsilolua
+7c6bd0	ported	Unit.StopSiloBuild Lua callback	test unitsilolua
+7c6ca0	inline	Unit.SetIsValidTarget Lua stack adapter	test unitactivity
+7c6cb0	inline	Unit.SetIsValidTarget Lua registration	test unitactivity
+7c6d10	ported	Unit.SetIsValidTarget Lua callback	test unitactivity
+7c6de0	inline	Unit.IsValidTarget Lua stack adapter	test unitactivity
+7c6df0	inline	Unit.IsValidTarget Lua registration	test unitactivity
+7c6e50	ported	Unit.IsValidTarget Lua callback	test unitactivity
+7c6f20	inline	Unit.SetExperienceDisabled Lua stack adapter	test unitactivity
+7c6f30	inline	Unit.SetExperienceDisabled Lua registration	test unitactivity
+7c6f90	ported	Unit.SetExperienceDisabled Lua callback	test unitactivity
+7c7060	inline	Unit.AwardExperience Lua stack adapter	test scriptattributes
+7c7070	inline	Unit.AwardExperience Lua registration	test scriptattributes
+7c70d0	ported	Unit.AwardExperience Lua callback	test scriptattributes
+7c71f0	inline	Unit.GetCurrentExperience Lua registration	test unitactivity
+7c7250	ported	Unit.GetCurrentExperience Lua callback	test unitactivity
 7c88d0	inline	Unit.AddCommandCap Lua entry via ani_lua::Invoke	test scriptcaps
 7c88e0	ported	UnitCapabilityBindings AddCommandCap binder	test scriptcaps
 7c8940	ported	Unit.AddCommandCap add named command bit and request a snapshot	test scriptcaps
@@ -25797,6 +25903,12 @@
 7cc320	inline	Unit.RevertMaxCaptureDistance Lua stack adapter	test unitrates
 7cc330	inline	Unit.RevertMaxCaptureDistance registration	test unitrates
 7cc390	ported	Unit.RevertMaxCaptureDistance simulation Lua method	test unitrates
+7cc460	inline	Unit.SetElevation Lua stack adapter	test scriptattributes
+7cc470	inline	Unit.SetElevation Lua registration	test scriptattributes
+7cc4d0	ported	Unit.SetElevation Lua callback	test scriptattributes
+7cc5d0	inline	Unit.RevertElevation Lua stack adapter	test scriptattributes
+7cc5e0	inline	Unit.RevertElevation Lua registration	test scriptattributes
+7cc640	ported	Unit.RevertElevation Lua callback	test scriptattributes
 7cc710	inline	Unit.SetSpeedMult Lua entry via ani_lua::Invoke	test scriptmovement
 7cc720	ported	UnitMovementBindings SetSpeedMult binder	test scriptmovement
 7cc780	ported	Unit.SetSpeedMult raw movement speed attribute +0x38	test scriptmovement
@@ -25850,6 +25962,12 @@
 7ceca0	inline	Unit.CreateNavigator Lua entry via ani_lua::Invoke	test scriptmotion
 7cecb0	ported	UnitNavigationBindings CreateNavigator binder	test scriptmotion
 7ced10	ported	Unit.CreateNavigator install motion provider and navigation only if no controller was present	test scriptmotion
+7cf350	inline	Unit.SetWorkProgress Lua stack adapter	test scriptattributes
+7cf360	inline	Unit.SetWorkProgress Lua registration	test scriptattributes
+7cf3c0	ported	Unit.SetWorkProgress Lua callback	test scriptattributes
+7cf4c0	inline	Unit.GetWorkProgress Lua stack adapter	test scriptattributes
+7cf4d0	inline	Unit.GetWorkProgress Lua registration	test scriptattributes
+7cf530	ported	Unit.GetWorkProgress Lua callback	test scriptattributes
 7d00a0	inline	Unit.GetEscortedUnit Lua stack adapter	test unitlinks
 7d00b0	inline	Unit.GetEscortedUnit registration	test unitlinks
 7d0110	ported	Unit.GetEscortedUnit weak target	test unitlinks
@@ -25900,15 +26018,63 @@
 7d27a0	inline	Unit.SetTeleportRange Lua entry via ani_lua::Invoke	test scriptattributes
 7d27b0	ported	UnitAttributeBindings SetTeleportRange binder	test scriptattributes
 7d2810	ported	Unit.SetTeleportRange write unit +0x730	test scriptattributes
+7d2910	inline	Unit.GiveNukeSiloAmmo Lua stack adapter	test unitsilolua
+7d2920	inline	Unit.GiveNukeSiloAmmo registration	test unitsilolua
+7d2980	ported	Unit.GiveNukeSiloAmmo add slot 2	test unitsilolua
+7d2a70	inline	Unit.RemoveNukeSiloAmmo Lua stack adapter	test unitsilolua
+7d2a80	inline	Unit.RemoveNukeSiloAmmo registration	test unitsilolua
+7d2ae0	ported	Unit.RemoveNukeSiloAmmo subtract slot 2	test unitsilolua
+7d2bd0	inline	Unit.GetNukeSiloAmmoCount Lua stack adapter	test unitsilolua
+7d2be0	inline	Unit.GetNukeSiloAmmoCount registration	test unitsilolua
+7d2c40	ported	Unit.GetNukeSiloAmmoCount count slot 2	test unitsilolua
+7d2d50	inline	Unit.GiveTacticalSiloAmmo Lua stack adapter	test unitsilolua
+7d2d60	inline	Unit.GiveTacticalSiloAmmo registration	test unitsilolua
+7d2dc0	ported	Unit.GiveTacticalSiloAmmo add slot 0	test unitsilolua
+7d2eb0	inline	Unit.RemoveTacticalSiloAmmo Lua stack adapter	test unitsilolua
+7d2ec0	inline	Unit.RemoveTacticalSiloAmmo registration	test unitsilolua
+7d2f20	ported	Unit.RemoveTacticalSiloAmmo subtract slot 0	test unitsilolua
+7d3010	inline	Unit.GetTacticalSiloAmmoCount Lua stack adapter	test unitsilolua
+7d3020	inline	Unit.GetTacticalSiloAmmoCount registration	test unitsilolua
+7d3080	ported	Unit.GetTacticalSiloAmmoCount count slot 0	test unitsilolua
+7d3190	inline	Unit.GiveAntiNukeSiloAmmo Lua stack adapter	test unitsilolua
+7d31a0	inline	Unit.GiveAntiNukeSiloAmmo registration	test unitsilolua
+7d3200	ported	Unit.GiveAntiNukeSiloAmmo add slot 1	test unitsilolua
+7d32f0	inline	Unit.RemoveAntiNukeSiloAmmo Lua stack adapter	test unitsilolua
+7d3300	inline	Unit.RemoveAntiNukeSiloAmmo registration	test unitsilolua
+7d3360	ported	Unit.RemoveAntiNukeSiloAmmo subtract slot 1	test unitsilolua
+7d3450	inline	Unit.GetAntiNukeSiloAmmoCount Lua stack adapter	test unitsilolua
+7d3460	inline	Unit.GetAntiNukeSiloAmmoCount registration	test unitsilolua
+7d34c0	ported	Unit.GetAntiNukeSiloAmmoCount count slot 1	test unitsilolua
 7d35d0	inline	CreateUnit Lua stack adapter	test unitspawnlua
 7d35e0	inline	CreateUnit simulation registration	test unitspawnlua
 7d3640	ported	CreateUnit Lua method	test unitspawnlua
 7d3b60	inline	CreateUnitHPR Lua stack adapter	test unitspawnlua
 7d3b70	inline	CreateUnitHPR simulation registration	test unitspawnlua
 7d3bd0	ported	CreateUnitHPR Lua method	test unitspawnlua
+7d40b0	inline	CreateUnit2 Lua stack adapter	test unitspawnlua
+7d40c0	inline	CreateUnit2 registration	test unitspawnlua
+7d4120	ported	CreateUnit2 one-based army, layer and heading	test unitspawnlua
+7d4410	inline	CreateUnitAtBone Lua stack adapter and registration	test unitspawnlua
+7d4480	ported	CreateUnitAtBone pending parent bone world transform	test unitspawnlua
+7d47a0	inline	CreateAttachedUnit Lua stack adapter and registration	test unitspawnlua
+7d4810	ported	CreateAttachedUnit child hierarchy and actor bone lookup	test unitspawnlua
+7d4b30	inline	Unit.CanBuild Lua stack adapter	test unitsupply
+7d4b40	inline	Unit.CanBuild registration	test unitsupply
+7d4ba0	ported	Unit.CanBuild resource lookup and construction categories	test unitsupply
 7d4d00	inline	Unit.GetRallyPoint stack adapter	test unitbuff
 7d4d10	inline	Unit.GetRallyPoint registration	test unitbuff
 7d4d70	ported	Unit.GetRallyPoint Lua callback	test unitbuff
+7d4ed0	inline	Unit.GetFuelUseTime Lua stack adapter	test unitsupply
+7d4ee0	inline	Unit.GetFuelUseTime registration	test unitsupply
+7d4f40	ported	Unit.GetFuelUseTime motion fuel use time	test unitsupply
+7d5020	inline	Unit.SetFuelUseTime registration	test unitsupply
+7d5080	ported	Unit.SetFuelUseTime motion fuel use time update	test unitsupply
+7d5180	inline	Unit.GetFuelRatio Lua stack adapter	test unitsupply
+7d5190	inline	Unit.GetFuelRatio registration	test unitsupply
+7d51f0	ported	Unit.GetFuelRatio unit fuel ratio	test unitsupply
+7d52c0	inline	Unit.SetFuelRatio Lua stack adapter	test unitsupply
+7d52d0	inline	Unit.SetFuelRatio registration	test unitsupply
+7d5330	ported	Unit.SetFuelRatio unit fuel ratio update	test unitsupply
 7d5430	inline	Unit.SetShieldCurrentValue stack adapter	test unitbuff
 7d5440	inline	Unit.SetShieldCurrentValue registration	test unitbuff
 7d54a0	ported	Unit.SetShieldCurrentValue Lua callback	test unitbuff
@@ -25921,6 +26087,17 @@
 7d5850	inline	Unit.GetShieldMAxValue stack adapter	test unitbuff
 7d5860	inline	Unit.GetShieldMAxValue registration	test unitbuff
 7d58c0	ported	Unit.GetShieldMAxValue Lua callback	test unitbuff
+7d5990	inline	Unit.GetBlip Lua stack adapter	test unittargetlua
+7d59a0	inline	Unit.GetBlip registration	test unittargetlua
+7d5a00	ported	Unit.GetBlip army recon lookup	test unittargetlua
+7d5b40	inline	Unit.TransportHasSpaceFor registration	test unittargetlua
+7d5ba0	ported	Unit.TransportHasSpaceFor transport attachment point query	test unittargetlua
+7d5d30	inline	Unit.TransportHasAvailableStorage Lua stack adapter	test unittargetlua
+7d5d40	inline	Unit.TransportHasAvailableStorage registration	test unittargetlua
+7d5da0	ported	Unit.TransportHasAvailableStorage storage capacity query	test unittargetlua
+7d5f30	inline	Unit.TransportAddUnitToStorage Lua stack adapter	test unittargetlua
+7d5f40	inline	Unit.TransportAddUnitToStorage registration	test unittargetlua
+7d5fa0	ported	Unit.TransportAddUnitToStorage storage admission and attachment	test unittargetlua
 7d6150	inline	Unit.GetNumberOfStorageSlots Lua entry via ani_lua::Invoke	test scriptattributes
 7d6160	ported	UnitAttributeBindings GetNumberOfStorageSlots binder	test scriptattributes
 7d61c0	ported	Unit.GetNumberOfStorageSlots carrier storage capacity or zero	test scriptattributes
@@ -25936,12 +26113,25 @@
 7d6790	inline	Unit::HideBone Lua stack adapter	test entitymarkers
 7d67a0	inline	Unit::HideBone simulation registration	test entitymarkers
 7d6800	ported	Unit::HideBone Lua method	test entitymarkers
+7d6990	ported	DebugSetConsumptionActive selected unit economy changes	test unitdebug
+7d69c0	ported	DebugSetConsumptionInActive selected unit economy changes	test unitdebug
+7d69f0	ported	DebugSetProductionActive selected unit economy changes	test unitdebug
+7d6a40	ported	DebugSetProductionInActive selected unit economy changes	test unitdebug
+7d6a90	ported	DebugAIStatesOn selected unit flags	test unitdebug
+7d6ac0	ported	DebugAIStatesOff selected unit flags and stats removal	test unitdebug
+7d6b00	inline	Unit.AddAbility Lua stack adapter	test scriptunitstate
+7d6b70	ported	Unit.AddAbility lowercased ability lookup and optional slot	test scriptunitstate
 7d6d80	inline	Unit SetAbilityEnabled Lua adapter	test scriptunitstate
 7d6d90	ported	Unit SetAbilityEnabled simulation binding	test scriptunitstate
 7d6df0	ported	Unit SetAbilityEnabled resource query and refresh request	test scriptunitstate
 7d6f30	inline	Unit IsAbilityActive Lua adapter	test scriptunitstate
 7d6f40	ported	Unit IsAbilityActive simulation binding	test scriptunitstate
 7d6fa0	ported	Unit IsAbilityActive lowercased resource lookup	test scriptunitstate
+7d70e0	inline	IsUnitAbilityState Lua stack adapter	test scriptunitstate
+7d7150	ported	Unit.IsUnitAbilityState Lua callback	test scriptunitstate
+7d72c0	inline	DisableAllAbilities Lua stack adapter	test scriptunitstate
+7d72d0	ported	Unit.DisableAllAbilities Lua registration	test scriptunitstate
+7d7330	ported	Unit.DisableAllAbilities Lua callback	test scriptunitstate
 7d73f0	inline	Unit.GetActualBuildTime Lua stack adapter	test reclaimlua
 7d7400	inline	Unit.GetActualBuildTime registration	test reclaimlua
 7d7460	ported	Unit.GetActualBuildTime simulation callback	test reclaimlua
@@ -25951,6 +26141,15 @@
 7d7670	inline	Unit.GetActualBuildEnergy Lua stack adapter	test reclaimlua
 7d7680	inline	Unit.GetActualBuildEnergy registration	test reclaimlua
 7d76e0	ported	Unit.GetActualBuildEnergy simulation callback	test reclaimlua
+7d77b0	inline	Unit.AddCostumeSet Lua stack adapter	test scriptcostume
+7d77c0	inline	Unit.AddCostumeSet registration	test scriptcostume
+7d7820	ported	Unit.AddCostumeSet costume set lookup and layer insert	test scriptcostume
+7d79a0	inline	Unit.RemoveCostumeSet Lua stack adapter	test scriptcostume
+7d79b0	inline	Unit.RemoveCostumeSet registration	test scriptcostume
+7d7a10	ported	Unit.RemoveCostumeSet costume set lookup and layer erase	test scriptcostume
+7d7b90	inline	Unit.ApplyCostume Lua stack adapter	test scriptcostume
+7d7ba0	inline	Unit.ApplyCostume registration	test scriptcostume
+7d7c00	ported	Unit.ApplyCostume refresh unit costume and animation	test scriptcostume
 7d7cc0	inline	Unit::PrefetchMeshes Lua stack adapter	test unitprefetch
 7d7cd0	inline	Unit::PrefetchMeshes simulation registration	test unitprefetch
 7d7d30	ported	Unit::PrefetchMeshes Lua method	test unitprefetch
@@ -25973,6 +26172,7 @@
 7d8820	inline	REF_Make<ERuleBPUnitToggleCaps> for selected toggles	test commanddata
 7d89c0	ported	REF_MakeDynamic<EFireState>	test worldbuttons
 7d8b60	ported	REF_Make<ERuleBPUnitCommandCaps>	test worldevents
+7d8f80	inline	gpg::REF_MakeDynamic<EAbilityStateType>	test scriptunitstate
 7d9120	runtime	vector<EntityCategory> forward copy	test weaponpriority
 7d9190	runtime	vector<EntityCategory> uninitialized copy	test weaponpriority
 7d91d0	runtime	vector<EntityCategory> backward copy	test weaponpriority
@@ -28270,6 +28470,8 @@
 83ce80	ported	CommandUnitsClear spatial unit and layer filtering	test cmddestination
 83d190	ported	Moho::CommandCenterClear convert active footprint center to unit query cell	test cmdfootprint
 83d230	ported	Moho::PathUnitBlocked, cell broad query and footprint intersection	test pathoccupancy
+83d5f0	ported	Moho::PathUnitBlocked oriented box between world positions	test pathoccupancy
+83d890	ported	Moho::PathUnitBlocked footprint centers or equal-cell query	test pathoccupancy
 83d9c0	ported	BuildOccupancy::MarkFootprint(area,true)	test buildcheck
 83da20	ported	BuildOccupancy::MarkFootprint(cell,true)	test buildcheck
 83da70	ported	BuildOccupancy::MarkFootprint(area,false)	test buildcheck
@@ -29087,6 +29289,8 @@
 8875c0	inline	Moho::WriteArchive simulation forwarding	test simfields
 887630	runtime	gpg::RVectorType<SimArmy*> type release	test aiglobal
 887690	runtime	gpg::RListType<Moho::Shield*> deleting destructor	test shieldlist
+8880d0	ported	CopyDynamicLights	test lightqueue
+888191	runtime	DynamicLight vector copy rollback	test lightqueue
 8890d0	inline	Moho::Sim read fields forwarding alternate	test simfields
 8890e0	inline	Moho::Sim write fields forwarding alternate	test simfields
 889110	inline	Moho::ReadMapAreas frame rectangle copy	test mapareas
@@ -29120,6 +29324,7 @@
 88dde0	runtime	CDebugCanvas checked delete	test armydebug
 88de20	runtime	std::sort pivot selection for pending destruction entries	test simbeat
 88e060	runtime	std::sort short-range insertion for pending destruction entries	test simbeat
+88e600	inline	DynamicLight range construction with x87 conversions	test lightqueue
 88e8a0	runtime	command source record copy	test siminit
 88e970	runtime	Moho::draw::DebugDraw destructor	test armydebug
 88ec90	inline	Moho::archive_fields::Field<Moho::BuildOccupancy> read	test occupancyser
@@ -35476,6 +35681,7 @@ ab51b0	inline	UserUnit dead flag	test userselection
 ab51c0	ported	Moho::UserUnit::HasState (UNITSTATE_Resurrectable)	test worldcontext
 ab51e0	inline	UserUnit false secondary selection gate	test userselection
 ab51f0	inline	UserUnit::mBeingBuilt	test worldorders
+ab5200	inline	Moho::IUnit::IsNavigatorIdle user unit false result	test unitiface
 ab5210	inline	UserUnit::mUnitVariable auto mode accessor via IsAutoMode	test userpanel
 ab5220	inline	UserUnit::mUnitVariable surface mode accessor via IsAutoSurfaceMode	test userpanel
 ab5230	inline	UserUnit::mUnitVariable repeat mode accessor via IsRepeatQueue	test userpanel
@@ -35485,7 +35691,12 @@ ab5270	ported	Moho::UserUnit::HasState	test userselection
 ab52c0	inline	UserUnit::mUnitVariable fuel ratio accessor via GetFuelRatio	test userpanel
 ab52d0	inline	UserUnit shield health via mUnknown2C[1]	test hoverunit
 ab52e0	inline	UserUnit shield capacity via mUnknown2C[2]	test hoverunit
+ab52f0	ported	Moho::IUnit::FindStat user lookup	test unitiface
+ab5310	ported	Moho::IUnit::GetStat user get or create	test unitiface
+ab5330	ported	Moho::IUnit::GetFloatStat user typed lookup	test unitiface
+ab5350	ported	Moho::IUnit::GetStringStat user typed lookup	test unitiface
 ab53c0	inline	Moho::UserUnit as unit via dynamic_cast	test userorders
+ab53d0	inline	Moho::IUnit::AsUserUnit const identity	test unitiface
 ab53e0	inline	Moho::UserUnit::mQueue access	test userorders
 ab53f0	inline	Moho::UserUnit::mAlternateQueue access	test userorders
 ab5400	inline	UserUnit factory queue	test userorders
@@ -35600,6 +35811,8 @@ abe250	inline	UserUnit script object base registration	test userselection
 abe2b0	inline	UserUnit IUnit base registration	test userselection
 abe310	ported	UserUnitMethods metatable lookup	test worldsnapshot
 abe360	ported	AddUnitToSelectionSet name and unit Lua call	test worldsnapshot
+abe890	inline	UserUnit adjustment for IUnit::AsUserUnit	test unitiface
+abe8a0	inline	UserUnit adjustment for IUnit::AsUserUnit const	test unitiface
 ac14d0	adapted	SkirmishSetup::Map default strings, dimensions and start entries	test skirmishmaps
 ac16f0	adapted	SkirmishSetup::Load PC baseline map packs with no external service or grants	test skirmishmaps
 ac1950	adapted	SkirmishSetup::Map value copy with owned army and start data	test skirmishmaps
@@ -41315,6 +41528,8 @@ eee0e0	ported	luaB_ipairs	test koreiter
 1078290	inline	Moho::PropMethods factory index startup	test entityclass
 10782c0	inline	Moho::EntityDBTypeInfo startup	test entitydbser
 10782e0	inline	Moho::EntityDB serializer startup	test entitydbser
+1078320	inline	Register Purge alias forwarding to DoSimCommand Purge	test simalias
+1078350	ported	Purge CSimConFunc registration	test purge
 1078390	inline	gpg::RMapType<unsigned,IdPool> startup	test dbcollections
 10783b0	inline	gpg::RListType<Entity*> startup	test dbcollections
 10783e0	inline	Entity methods Lua class registration	test boneentity
@@ -41483,6 +41698,10 @@ eee0e0	ported	luaB_ipairs	test koreiter
 107a090	inline	vector<SUnitTrackedDamage*> type startup	test unitcontainers
 107a0b0	inline	WeakPtr<CAnimationManipulator> type startup	test unitrefs
 107a100	ported	Moho::EUnitCostumeLayer type startup	test cmdcostume
+107a120	inline	Register KillAll simulation command alias	test simalias
+107a150	inline	Register KillAll simulation command	test bulkunit
+107a190	inline	Register DestroyAll simulation command alias	test simalias
+107a1c0	inline	Register DestroyAll simulation command	test bulkunit
 107a440	inline	Register RandomElevationOffset console alias	test simalias
 107a470	ported	Register simulation variable RandomElevationOffset	test simconsole
 107a4c0	inline	Moho::EUnitMotionState type registration startup	test motionsymbols
@@ -41540,6 +41759,7 @@ eee0e0	ported	luaB_ipairs	test koreiter
 107b3f0	inline	Unit.SetIgnoreWorldForces startup	test scriptunitstate
 107b450	inline	Unit.SetUnSelectable startup	test unitbuff
 107b460	inline	Unit.SetDoNotTarget startup	test unitbuff
+107b4c0	inline	Unit.AwardExperience Lua startup registration	test scriptattributes
 107b640	inline	Unit.SetRegenRate startup	test unitbuff
 107b650	inline	Unit.RevertRegenRate startup	test unitbuff
 107b6c0	inline	Unit.SetBuildRate static initializer	test unitrates
@@ -41566,6 +41786,10 @@ eee0e0	ported	luaB_ipairs	test koreiter
 107b810	inline	Unit.RevertMaxRepairDistance static initializer	test unitrates
 107b820	inline	Unit.SetMaxCaptureDistance static initializer	test unitrates
 107b830	inline	Unit.RevertMaxCaptureDistance static initializer	test unitrates
+107b840	inline	Unit.SetElevation Lua startup registration	test scriptattributes
+107b850	inline	Unit.RevertElevation Lua startup registration	test scriptattributes
+107b9e0	inline	Unit.SetWorkProgress Lua startup registration	test scriptattributes
+107b9f0	inline	Unit.GetWorkProgress Lua startup registration	test scriptattributes
 107bbe0	inline	CreateUnit registration startup	test unitspawnlua
 107bbf0	inline	CreateUnitHPR registration startup	test unitspawnlua
 107bc40	inline	Unit.GetRallyPoint startup	test unitbuff
@@ -41573,6 +41797,26 @@ eee0e0	ported	luaB_ipairs	test koreiter
 107bca0	inline	Unit.SetShieldMaxValue startup	test unitbuff
 107bcb0	inline	Unit.GetShieldCurrentValue startup	test unitbuff
 107bcc0	inline	Unit.GetShieldMAxValue startup	test unitbuff
+107bd60	inline	DebugSetConsumptionActive console alias registration	test simalias
+107bd90	inline	DebugSetConsumptionActive simulation command registration	test unitdebug
+107bdd0	inline	DebugSetConsumptionInActive console alias registration	test simalias
+107be00	inline	DebugSetConsumptionInActive simulation command registration	test unitdebug
+107be40	inline	DebugSetProductionActive console alias registration	test simalias
+107be70	inline	DebugSetProductionActive simulation command registration	test unitdebug
+107beb0	inline	DebugSetProductionInActive console alias registration	test simalias
+107bee0	inline	DebugSetProductionInActive simulation command registration	test unitdebug
+107bf20	inline	DebugAIStatesOn console alias registration	test simalias
+107bf50	inline	DebugAIStatesOn simulation command registration	test unitdebug
+107bf90	inline	DebugAIStatesOff console alias registration	test simalias
+107bfc0	inline	DebugAIStatesOff simulation command registration	test unitdebug
+107c000	inline	Unit.AddAbility Lua registration via 0x7d6b10	test scriptunitstate
+107c010	inline	Unit.SetAbilityEnabled Lua registration startup	test scriptunitstate
+107c020	inline	Unit.IsAbilityActive Lua registration startup	test scriptunitstate
+107c030	ported	Unit.IsUnitAbilityState Lua registration via 0x7d70f0	test scriptunitstate
+107c040	inline	Unit.DisableAllAbilities Lua registration startup	test scriptunitstate
+107c080	inline	Unit.AddCostumeSet Lua registration startup	test scriptcostume
+107c090	inline	Unit.RemoveCostumeSet Lua registration startup	test scriptcostume
+107c0a0	inline	Unit.ApplyCostume Lua registration startup	test scriptcostume
 107c0b0	inline	PrefetchMeshes registration startup	test unitprefetch
 107c0f0	ported	UnitSetTypeInfo registration	test entityset
 107c110	inline	UnitSetSerializer registration and Init	test entityset
@@ -41778,6 +42022,7 @@ eee0e0	ported	luaB_ipairs	test koreiter
 107e780	inline	CBuilderArmManipulator base binding	test anilua
 107e7a0	inline	Register gpnav_Stats console alias	test simalias
 107e7d0	ported	Register simulation variable gpnav_Stats	test simconsole
+107e890	inline	Quarter-turn rotation for swept path lateral axis	test pathoccupancy
 107eac0	ported	Moho::OCCUPANCY_RegisterArchive COGrid descriptor	test occupancyser
 107eae0	ported	Moho::OCCUPANCY_RegisterArchive serializer	test occupancyser
 107eb90	inline	ESquadClass startup	test ailuaenum
@@ -43305,6 +43550,8 @@ eee0e0	ported	luaB_ipairs	test koreiter
 10acc00	runtime	gpg::RVectorType<Entity*> shutdown	test entattachser
 10acce0	runtime	Moho::EntityDBTypeInfo static destruction	test entitydbser
 10acd40	inline	Moho::EntityDB serializer shutdown	test entitydbser
+10acd70	inline	Remove Purge console alias and release target text	test simalias
+10acdd0	runtime	Purge CSimConFunc destruction	test purge
 10acde0	runtime	gpg::RListType<Entity*> type name release	test dbcollections
 10ace10	runtime	gpg::RMapType<unsigned,IdPool> type name release	test dbcollections
 10ace40	runtime	gpg::RListType<Entity*> static destruction	test dbcollections
@@ -43389,6 +43636,10 @@ eee0e0	ported	luaB_ipairs	test koreiter
 10ae310	runtime	gpg::RPointerType<CEconomyEvent> destructor and name release	test econeventser
 10ae370	runtime	gpg::RPointerType<CEconomyEvent> destructor and name release	test econeventser
 10ae3c0	runtime	Moho::EUnitCostumeLayer cleanup	test cmdcostume
+10ae3d0	inline	Release KillAll simulation command alias	test simalias
+10ae430	inline	Release KillAll simulation command	test bulkunit
+10ae440	inline	Release DestroyAll simulation command alias	test simalias
+10ae4a0	inline	Release DestroyAll simulation command	test bulkunit
 10ae4b0	inline	Unregister RandomElevationOffset console alias	test simalias
 10ae510	runtime	Unregister simulation variable RandomElevationOffset	test simconsole
 10ae520	runtime	EUnitMotionState enum cleanup	test motionsymbols
@@ -43410,6 +43661,18 @@ eee0e0	ported	luaB_ipairs	test koreiter
 10ae7e0	runtime	Unregister simulation variable AirLookAheadMult	test simconsole
 10ae7f0	inline	Unregister ShowAirHeight console alias	test simalias
 10ae850	runtime	Unregister simulation variable ShowAirHeight	test simconsole
+10ae8a0	runtime	DebugSetConsumptionActive console alias destructor	test simalias
+10ae900	runtime	DebugSetConsumptionActive simulation command destructor	test unitdebug
+10ae910	runtime	DebugSetConsumptionInActive console alias destructor	test simalias
+10ae970	runtime	DebugSetConsumptionInActive simulation command destructor	test unitdebug
+10ae980	runtime	DebugSetProductionActive console alias destructor	test simalias
+10ae9e0	runtime	DebugSetProductionActive simulation command destructor	test unitdebug
+10ae9f0	runtime	DebugSetProductionInActive console alias destructor	test simalias
+10aea50	runtime	DebugSetProductionInActive simulation command destructor	test unitdebug
+10aea60	runtime	DebugAIStatesOn console alias destructor	test simalias
+10aeac0	runtime	DebugAIStatesOn simulation command destructor	test unitdebug
+10aead0	runtime	DebugAIStatesOff console alias destructor	test simalias
+10aeb30	runtime	DebugAIStatesOff simulation command destructor	test unitdebug
 10aeb60	runtime	UnitSetTypeInfo cleanup	test entityset
 10aebc0	runtime	UnitSetSerializer cleanup	test entityset
 10aebf0	runtime	WeakUnitSetTypeInfo cleanup	test entityset

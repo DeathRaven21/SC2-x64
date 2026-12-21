@@ -42,6 +42,7 @@ struct Native {
             auto& a=s.a[i];auto& u=units[i];
             bp[i].mFootprint={a.x,a.z,15,a.flags,0,-50,50};
             bp[i].mAir.mCanFly=a.air;
+            bp[i].mSizeX=a.x*.75f;
             u.mConstant.mEntity=EntId{a.id};
             u.mVariable.mLayer=ELayer(a.layer);
             u.mVariable.mUnknown115=a.dead;u.mUnknown1A1=a.destroyed;
@@ -74,6 +75,7 @@ struct Native {
         auto* leader=FacingPriority(a,b);
         Print(U(leader==&a ? 1:leader==&b ? 2:0));
         Print(U(PathUnitSize(b)));
+        Print(U(IgnoreFormationMate(a,b)));Print(U(IgnoreFormationMate(b,a)));
         Print(U(UnitHasPathPriority(a,b)));
         Print(U(UnitHasPathPriority(b,a)));
         SpatialHit hit{13,nullptr,7};
@@ -82,6 +84,13 @@ struct Native {
         for (int mode=0;mode<3;++mode) {
             Print(U(IgnorePathUnit(a,&b,mode)));
             Print(U(PathUnitBlocked(world.view,{7,7},a,mode)));
+            auto p=a.GetPosition();
+            Print(U(PathUnitBlocked(world.view,a,p,p,mode)));
+            Print(U(PathUnitBlocked(world.view,a,p,s.target,mode)));
+            Print(U(PathUnitBlocked(world.view,a,s.target,p,mode)));
+            SOCellPos first{7,7},last{10,7};
+            Print(U(PathUnitBlocked(world.view,a,first,first,mode)));
+            Print(U(PathUnitBlocked(world.view,a,first,last,mode)));
         }
         Print(U(PathUnitBlocked(a,s.target)));
     }

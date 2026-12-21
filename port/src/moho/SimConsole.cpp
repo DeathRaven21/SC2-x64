@@ -5,6 +5,9 @@
 #include "SimDebugCommands.h"
 #include "SimOverlayCommand.h"
 #include "Sim.h"
+#include "Entity.h"
+#include "EntityDB.h"
+#include "EntityRuntime.h"
 #include "SimArmy.h"
 #include "AiReconDB.h"
 #include "PhysicsCommands.h"
@@ -15,6 +18,8 @@
 #include "gpg/Str.h"
 #include <algorithm>
 #include <cstdarg>
+#include <cstdlib>
+#include <cstring>
 #include <exception>
 #include <map>
 #include <stdexcept>
@@ -33,6 +38,47 @@ struct Registry {
 Registry& Commands() {
     static Registry registry;
     return registry;
+}
+
+void Purge(Sim& sim,const ConsoleArgs& args,SimCommandArgs) {                 // 0x76d760
+    if (!SIM_CheckCheats(sim)) return;
+    if (args.size()<2) {
+        SIM_Message(sim,"Usage: purge <type> [army]");
+        return;
+    }
+    auto* db=sim.mEntities;
+    if (!db) return;
+    const char* name=args[1].c_str();
+    int army=args.size()>2 ? std::atoi(args[2].c_str()) : -1;
+    if (!_stricmp(name,"all") || !_strnicmp(name,"entity",4)) {
+        // The full pass ignores the optional army and skips recon blips.
+        for (const auto& entry:db->Entries())
+            if (auto* e=entry.second; e && !e->AsBlip()) MarkDestroyed(*e);
+        return;
+    }
+
+    unsigned type;
+    if (!_strnicmp(name,"projectile",4)) type=1;
+    else if (!_strnicmp(name,"unit",4)) type=0;
+    else if (!_strnicmp(name,"shield",6)) type=4;
+    else if (!_strnicmp(name,"other",5)) type=5;
+    else if (!_strnicmp(name,"prop",4)) type=2;
+    else {
+        SIM_Message(sim,"Unknown type %s",name);
+        return;
+    }
+
+    auto range=db->ByType(type);
+    if (army>=0) {
+        // In the original the army is incremented before ORing in the type.
+        // Stop at an inverted interval instead of incrementing past end().
+        unsigned first=((type<<8)|unsigned(army)) & 0xfff;
+        unsigned last=((type<<8)|(unsigned(army)+1)) & 0xfff;
+        if (first>=last) return;
+        range={db->ArmyRange(first).first,db->ArmyRange(last).first};
+    }
+    for (const auto& entry:range)
+        if (entry.second) MarkDestroyed(*entry.second);
 }
 
 void ReconFlush(Sim& sim,const ConsoleArgs&,SimCommandArgs) {               // 0x6809f0
@@ -244,6 +290,7 @@ void SIM_RegisterVariables() {
     }();
     static CSimConFunc flush("ReconFlush",false,ReconFlush);                  // 0x106f480
     static CSimConFunc dump("DumpSCAInfo",false,DumpSCAInfo);                // 0x1075a40
+    static CSimConFunc purge("Purge",false,Purge);                            // 0x1078350
     EFFECT_RegisterCommands();
     SIM_RegisterDebugCommands();
     SIM_RegisterUnitDebugCommands();

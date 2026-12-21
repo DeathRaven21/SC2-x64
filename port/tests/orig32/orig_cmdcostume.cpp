@@ -1,5 +1,6 @@
 #include "command_build.h"
 #include "vector_length.h"
+#include "spatial_entities.h"
 #include "../cmdcostume_fixture.h"
 
 namespace cmdcostume {
@@ -110,6 +111,13 @@ static void Storage() {
     Call(0xbbc8a0,{},{tree[1]});
     Vector dst,source;
     U sample[6]{1,2,3,4,5,6};
+    HookJump(0xefde0a,reinterpret_cast<void*>(spatial32::Move));
+    for (U n:{0,2,5}) {
+        U words[6]{1,2,3,4,5,6};
+        U finish=P(words+1+n);
+        Check(Call(0x7b1310,{n,P(words)},{P(words+1),finish})==finish);
+        for (U item:words) Show(item);
+    }
     for (U n:{6,2,3}) {
         source.Point(P(sample),4*n);
         Check(Call(0x7b02a0,{},{P(&dst),P(&source)})==P(&dst));

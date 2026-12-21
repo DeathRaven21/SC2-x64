@@ -61,7 +61,8 @@ struct Original : World {
             Call(0x761b90,{e});
             Check(!Word(e+0x1d4) && !Word(e+0x4c) && !Word(e+0x50));
         }
-        if (i&1) Check(Call(0x75d720,{0,e},{0})==e);
+        if ((i&3)==3) Check(Call(0x76b200,{0,e+0x34},{0})==e);
+        else if (i&1) Check(Call(0x75d720,{0,e},{0})==e);
         else Call(0x75e140,{0,e});
         Check(!Find(id) && Word(head)==head && !taskcounts32::Count(0x763d10));
         if (s.kind==2) for (U off:{8,0x24}) Call(0x4034a0,{0,P(bp)+off});

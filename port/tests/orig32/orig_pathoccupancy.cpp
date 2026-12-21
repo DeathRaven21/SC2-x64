@@ -23,6 +23,7 @@ struct Original {
             placement::Footprint fp{a.x,a.z,15,a.flags,0,-50,50};
             std::memcpy(bp[i].data+0xdc/4,&fp,16);
             *reinterpret_cast<B*>(bp[i].Obj()+0x2d6)=a.air;
+            bp[i].data[0xb0/4]=floats::Bits(a.x*.75f);
             v[0x1ac/4]=P(sim);v[0x198/4]=a.id;v[0x154/4]=a.layer;
             flag(0x18d,a.dead);flag(0x1a9,a.destroyed);
             v[0x318/4]=a.state;
@@ -55,6 +56,7 @@ struct Original {
         U leader=Call(0x705530,{0,0,0,0,a,b});
         Print(U(leader==a ? 1:leader==b ? 2:0));
         Print(Call(0x799280,{0,b}));
+        Print(Call(0x79bc10,{a,0,0,0,0,b})&255);Print(Call(0x79bc10,{b,0,0,0,0,a})&255);
         Print(Call(0x79bc50,{b,a})&255);
         Print(Call(0x79bc50,{a,b})&255);
         U hit[]{13,0,floats::Bits(7)};
@@ -66,6 +68,12 @@ struct Original {
             U cell=7|(7<<16);
             Print(Call(0x7058f0,{0,0,0,0,b,a},{mode})&255);
             Print(Call(0x83d230,{0,P(&cell)},{world.Obj(),a,mode})&255);
+            U p=a+0xb0,last=10|(7<<16);
+            Print(Call(0x83d5f0,{},{world.Obj(),a,p,p,mode})&255);
+            Print(Call(0x83d5f0,{},{world.Obj(),a,p,P(&s.target),mode})&255);
+            Print(Call(0x83d5f0,{},{world.Obj(),a,P(&s.target),p,mode})&255);
+            Print(Call(0x83d890,{0,P(&cell),a,0,0,P(&cell)},{world.Obj(),mode})&255);
+            Print(Call(0x83d890,{0,P(&cell),a,0,0,P(&last)},{world.Obj(),mode})&255);
         }
         Print(Call(0x7011a0,{0,a,0,0,P(&s.target)})&255);
     }
@@ -77,5 +85,6 @@ int main(int argc,char** argv) {
     bvser32::Redirect();
     buildcheck::Prepare();
     Call(0x10677f0);
+    Call(0x107e890);
     return pathoccupancy::Run<pathoccupancy::Original>(argc,argv);
 }

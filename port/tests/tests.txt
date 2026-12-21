@@ -1285,3 +1285,14 @@ unitlinks 1024
 framevec 512
 unitmelee 128
 unitqueuelua 512
+unitsilolua 512
+unitiface 1024
+bulkunit 128
+groundcontacts 512
+unitsupply 512
+unitactivity 2048
+unittargetlua 512
+stunarea 128
+rebuilders 1024
+scriptcostume 256
+purge 512

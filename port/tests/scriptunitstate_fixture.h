@@ -11,10 +11,30 @@ local flag=values[1+math.mod(n,8)]
 assert(select('#',actor:SetBuildDisabled(flag))==0)
 assert(select('#',actor:SetIgnoreWorldForces(flag))==0)
 )lua";
+    inline static constexpr auto disable=R"lua(
+assert(select('#',actor:DisableAllAbilities())==0)
+for j,id in {'pulse','OTHER','first','missing'} do
+    for k,state in {'Ready','Activated','InCooldown','Interrupted'} do
+        result=result..(actor:IsUnitAbilityState(id,state) and 'Y' or 'n')
+    end
+end
+)lua";
+    inline static constexpr auto add=R"lua(
+assert(select('#',actor:AddAbility('missing','free'))==0)
+assert(select('#',actor:AddAbility('PuLsE','free'))==0)
+actor:AddAbility('THIRD','first')
+local slots={'MiXeD','second','first','',42,'a_long_ability_slot_here'}
+local slot=slots[1+math.mod(n,7)]
+if slot then actor:AddAbility('tHiRd',slot) else actor:AddAbility('tHiRd') end
+actor:AddAbility('fourth',slot or 'free')
+actor:AddAbility('fourth')
+)lua";
     explicit Trial(U i):Plan(i,false,nullptr) {
         records.insert(0,R"lua(
 RegisterAbilityBlueprint { BlueprintId='pulse',Source='/abilities/pulse_ability.bp' }
 RegisterAbilityBlueprint { BlueprintId='other',Source='/abilities/other_ability.bp' }
+RegisterAbilityBlueprint { BlueprintId='third',Source='/abilities/third_ability.bp' }
+RegisterAbilityBlueprint { BlueprintId='fourth',Source='/abilities/fourth_ability.bp' }
 )lua");
         records.insert(records.rfind("Defense="),
             "Abilities={{Blueprint='pulse',Slot='first'},{Blueprint='other',Slot='second'}},");

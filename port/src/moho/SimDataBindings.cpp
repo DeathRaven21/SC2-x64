@@ -77,6 +77,7 @@
 #include "UnitBuffLua.h"
 #include "UnitLabelLua.h"
 #include "UnitStateLua.h"
+#include "UnitActivityLua.h"
 #include "UnitMovementLua.h"
 #include "UnitNavigationLua.h"
 #include "UnitAttributeLua.h"
@@ -86,6 +87,10 @@
 #include "UnitLinksLua.h"
 #include "UnitMeleeLua.h"
 #include "UnitQueueLua.h"
+#include "UnitSiloLua.h"
+#include "UnitSupplyLua.h"
+#include "UnitTargetLua.h"
+#include "UnitCostumeLua.h"
 #include "UnitSpawnLua.h"
 #include "WeaponLua.h"
 #include "CollisionBeamLua.h"
@@ -197,6 +202,8 @@ void RegisterSimDataBindings(lua_State* L,SimScriptHost* host) {
     UnitBuffLuaBindings buffs(groups);
     UnitLabelBindings labels(groups);
     UnitStateBindings unitStates(groups);
+    UnitActivityBindings unitActivity(groups);
+    StunAreaBinding stunArea(groups);
     UnitMovementBindings movement(groups);
     UnitNavigationBindings unitNavigation(groups);
     UnitAttributeBindings attributes(groups);
@@ -206,6 +213,10 @@ void RegisterSimDataBindings(lua_State* L,SimScriptHost* host) {
     UnitLinksBindings unitLinks(groups);
     UnitMeleeBindings unitMelee(groups);
     UnitQueueBindings unitQueue(groups);
+    UnitSiloBindings unitSilo(groups);
+    UnitSupplyBindings unitSupply(groups);
+    UnitTargetBindings unitTarget(groups);
+    UnitCostumeBindings unitCostume(groups,resources);
     UnitSpawnLuaBindings spawn(groups);
     UnitWeaponLuaBindings weapons(groups);
     CollisionBeamBindings beams(groups);

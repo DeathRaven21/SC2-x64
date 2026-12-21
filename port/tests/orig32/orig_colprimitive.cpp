@@ -22,6 +22,11 @@ void Test(Sample<Box> s,unsigned index) {
     Check(Call(0x531110,{0,P(&s.sphere),P(&s.velocity0)},{P(sphere)})==P(sphere));
     Check(Call(0x531320,{P(&s.box),0,0,0,P(box),P(&s.velocity0)})==P(box));
     Check(*sphere==0x134c560 && *box==0x134c5ec);
+    U entity[0x2c8/4]{};
+    struct Contact { U type,owner; float depth; };
+    Contact miss{155,0,19};
+    Check(!(Call(0x761750,{0,0,0,0,P(sphere)},{P(entity),P(&miss)})&255));
+    Check(!miss.owner && miss.depth==19);
     for (U* object:{sphere+0,box+0}) {
         auto* methods=reinterpret_cast<U*>(*object);
         U self=P(object);
@@ -31,6 +36,14 @@ void Test(Sample<Box> s,unsigned index) {
                 Pose pose{{s.time,s.velocity0.x,s.velocity0.y,s.velocity0.z},s.start};
                 call(5,{P(&s.velocity1)});
                 call(3,{P(&pose)});
+            }
+            entity[0x1d4/4]=self;
+            for (U target:{P(sphere),P(box)}) {
+                Contact result{155,0,19};
+                U found=Call(0x761750,{0,0,0,0,target},{P(entity),P(&result)})&255;
+                Check(result.type==155 && result.owner==(found ? P(entity):0));
+                Print(found);
+                Print(result.depth);
             }
             Check(call(0,{P(&bounds)})==P(&bounds));
             Print(bounds);
@@ -45,6 +58,12 @@ void Test(Sample<Box> s,unsigned index) {
                 struct { U guard; Vector3 position; float distance; } hit{155,{4,5,6},7};
                 Print(call(6,{P(&s.start),P(end),P(&hit)})&255);
                 Check(hit.guard==155);
+                Print(hit.position);
+                Print(hit.distance);
+                hit={0,{4,5,6},7};
+                U found=Call(0x761720,{0,0,P(end),0,P(&hit),P(entity)},{P(&s.start)})&255;
+                Check(hit.guard==(found ? P(entity):0));
+                Print(found);
                 Print(hit.position);
                 Print(hit.distance);
             }

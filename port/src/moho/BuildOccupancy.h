@@ -5,6 +5,7 @@
 
 namespace Moho {
 namespace draw { struct Box3f; }
+class CColPrimitiveBase;
 class IResources;
 class UnitContactIndex;
 class RaisedPlatformIndex;
@@ -24,6 +25,9 @@ struct SpatialSegmentHit {
     gpg::Vector3 position;
     float distance;
 };
+
+bool IntersectEntitySegment(Entity&,gpg::Vector3 from,gpg::Vector3 to,SpatialSegmentHit&); // 0x761720
+bool IntersectEntityPrimitive(Entity&,const CColPrimitiveBase&,SpatialHit&);               // 0x761750
 
 // Non-owning view of the terrain, occupancy masks at +0x50138 and +0x5014c,
 // the optional spatial database and reservation mask at +0x50160.

@@ -29,12 +29,24 @@ template<class T> inline void Show(const T& item) {
     std::memcpy(values,&item,sizeof item);
     for (U v:values) Out(v);
 }
+inline Light Source(U i,U j) {
+    Light record=Make(i,j);
+    U raw[15];
+    std::memcpy(raw,&record,sizeof raw);
+    // Copy construction loads every float through x87. Integer slots with
+    // identical bit patterns must remain unchanged.
+    for (U k=0;k<15;++k) if ((k+i+j)%3==1)
+        raw[k]=0x7f800001u|((i+j+k)<<31)|k*7919;
+    std::memcpy(&record,raw,sizeof record);
+    return record;
+}
 template<class Host> int Run(int argc,char** argv) {
     const U count=argc>1?U(std::atoi(argv[1])):512;
     for (U i=0;i<count;++i) {
         std::printf("%u",i);
         Host host;
         U n=i%11,m=(i/3)%10;
+        host.Copy(i,n);
         host.Begin(0,(i&1)?18:n);
         host.Begin(1,(i&2)?17:m);
         for (U j=0;j<n;++j) host.Push(0,Make(i,j));

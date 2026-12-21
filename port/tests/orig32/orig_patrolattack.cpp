@@ -117,6 +117,14 @@ struct Original {
         };
         insert(0,1,8);insert(2,0,2);insert(8,0,6);insert(1,0,8);
         Call(0x6ee8f0,{0,0,0,0,0,P(list)});attacker.Print(list);
+        // The other owner releases these weak references from its unwind path.
+        for (U n:{0u,1u,3u}) {
+            for (U j=0;j<n;++j) insert(0,0,8);
+            Call(0x7b4870,{0,0,0,0,0,P(list)});
+            Check(list[0]==list[3] && list[1]==list[0] && list[2]==list[0]+8*20);
+            attacker.Print(list);
+            for (U e:attacker.entities) Check(!Word(e+4));
+        }
         for (U e:attacker.entities) Check(!Word(e+4));
     }
     void Acquire() {

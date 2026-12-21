@@ -22,7 +22,7 @@ struct Original {
     void Erase(U first,U last) {
         Check(Call(0x7642f0,{0,At(last),0,0,0,At(first)},{P(vec)})==At(first));
     }
-    void Reset() { Call(0x402e60,{0,0,0,0,P(vec)}); }
+    void Reset() { Call(0x7bb820,{0,0,0,0,P(vec)}); }
     void SampleHull(U kind,const Shape& data) {
         entity[0x1d4/4]=kind?P(shape):0;
         if (kind==1) {

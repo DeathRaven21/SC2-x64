@@ -6,13 +6,14 @@
 #include "Unit.h"
 #include "UnitBlueprint.h"
 #include "../gpg/FloatMath.h"
+#include <cstdint>
 
 namespace Moho {
 namespace {
 using ani_lua::Invoke;
 
 // Indices into the float block starting at UnitAttributes +0x30.
-enum Attribute : unsigned { Capture=15,RepairRegen=20,DamageReduction=25,Jump=27,Teleport=28 };
+enum Attribute : unsigned { Elevation=1,Capture=15,RepairRegen=20,DamageReduction=25,Jump=27,Teleport=28 };
 
 template<Attribute slot> int Get(lua_State* L) {
     lua_pushnumber(L,Unit::Require(L,1)->GetAttributes().mValues[slot]);
@@ -26,6 +27,32 @@ template<Attribute slot> int Set(lua_State* L) {
         if (value<0) value=0;
     unit.GetAttributes().mValues[slot]=value;
     return 0;
+}
+
+int AwardExperience(lua_State* L) {                                            // 0x7c70d0
+    auto* unit=Unit::Require(L,1);
+    float value=LuaArgument(L,2).ToNumber();
+    // The original truncates to a signed 64-bit integer, then passes its low word.
+    int amount=value>=-0x1p63f && value<0x1p63f ? int(std::int64_t(value)):0;
+    unit->AwardExperience(amount);
+    return 0;
+}
+
+int RevertElevation(lua_State* L) {                                          // 0x7cc640
+    auto& attrs=Unit::Require(L,1)->GetAttributes();
+    attrs.mValues[Elevation]=gpg::LoadX87(attrs.mBlueprint->mPhysics.mElevation);
+    return 0;
+}
+
+int SetWorkProgress(lua_State* L) {                                          // 0x7cf3c0
+    auto* unit=Unit::Require(L,1);
+    unit->mUnitVariable.mUnknown2C[3]=LuaArgument(L,2).ToNumber();
+    return 0;
+}
+
+int GetWorkProgress(lua_State* L) {                                          // 0x7cf530
+    lua_pushnumber(L,Unit::Require(L,1)->mUnitVariable.mUnknown2C[3]);
+    return 1;
 }
 
 int RevertRepairRegenRate(lua_State* L) {                                     // 0x7ca0d0
@@ -60,6 +87,11 @@ const LuaBinding methods[]={
     {"SetCaptureRate","SetCaptureRate(newRate) -- Set the unit capture rate.",Invoke<Set<Capture>>},
     {"SetRepairRegenRate","unit:SetRepairRegenRate(rate) -- Set the repair regen rate of a unit.",Invoke<Set<RepairRegen>>},
     {"RevertRepairRegenRate","Restore repair regen rate of the unit back to blueprint spec.",Invoke<RevertRepairRegenRate>},
+    {"AwardExperience","unit:AwardExperience(amount)",Invoke<AwardExperience>},
+    {"SetElevation","Set the elevation of the unit",Invoke<Set<Elevation>>},
+    {"RevertElevation","Revert the elevation of the unit back to the blueperint spec",Invoke<RevertElevation>},
+    {"SetWorkProgress","SetWorkProgress(float)",Invoke<SetWorkProgress>},
+    {"GetWorkProgress","GetWorkProgress()",Invoke<GetWorkProgress>},
     {"GetJumpRange","Unit:GetJumpRange()",Invoke<Get<Jump>>},
     {"SetJumpRange","Unit:SetJumpRange(float)",Invoke<Set<Jump>>},
     {"GetTeleportRange","Unit:GetTeleportRange()",Invoke<Get<Teleport>>},

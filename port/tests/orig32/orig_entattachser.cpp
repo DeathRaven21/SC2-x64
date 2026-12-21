@@ -1,4 +1,5 @@
 #include "unit_runtime.h"
+#include "vector_unwind.h"
 #include "taskcounts.h"
 #include "blueprint_types.h"
 #include "../entattachser_fixture.h"
@@ -40,7 +41,19 @@ struct Original {
         index=Call(Slot(vector,6),{0,vector});
         Release(attachment,0x75c890);
         Release(history,0x75cab0);
+        Check(Slot(vector,2)==0x767690);
         bptest::ReleaseType(vector);
+        auto temp=Call(0xefe00e,{},{104});
+        Call(0xb5cb00,{0,temp});
+        Word(temp)=Word(vector);
+        Call(Slot(vector,9),{0,temp});
+        for (U offset:{0x2c,0x3c}) {
+            auto block=Call(0xefe00e,{},{20});
+            Word(temp+offset)=Word(temp+offset+4)=block;
+            Word(temp+offset+8)=block+20;
+        }
+        Check(Call(Slot(vector,2),{0,temp},{1})==temp);
+        vector32::Cleanup(0x7676f0,{0x767799});
         U init[25]{};
         for (U f:{0x75caf0,0x7631e0,0x763200,0x764050,0x764060,0x764070}) Call(f,{P(init)});
         Check(!std::memcmp(init+18,reinterpret_cast<void*>(history+0x48),24));
@@ -97,6 +110,33 @@ struct Original {
         Check(ref[0]==v[1]+4*i && ref[1]==pointer);
         return Word(ref[0]);
     }
+    void Snapshots(U* src,U count) {
+        U dst[4]{};
+        Check(Call(0x7676f0,{},{P(dst),P(src)})==P(dst));
+        Check(dst[2]-dst[1]==count*4 && dst[2]==dst[3]);
+        for (U i=0;i<count;++i) Check(At(dst,i)==At(src,i));
+        Check(Call(0x7677b0,{},{P(dst),P(dst)})==P(dst));
+        U empty[4]{};
+        Call(0x7677b0,{},{P(dst),P(empty)});
+        Check(dst[1]==dst[2] && dst[3]-dst[1]==count*4);
+        for (int pass=0;pass<3;++pass) {
+            if (pass==1 && count) dst[2]-=4;
+            if (pass==2) {
+                Call(0x69a240,{0,0,0,0,P(dst)});
+                Check(!dst[1] && !dst[2] && !dst[3]);
+            }
+            Check(Call(0x7677b0,{},{P(dst),P(src)})==P(dst));
+            Check(dst[2]-dst[1]==count*4 && dst[2]==dst[3]);
+            for (U i=0;i<count;++i) Check(At(dst,i)==At(src,i));
+        }
+        if (count>1) {
+            U shortList[]{0,src[1],src[2]-4,src[3]};
+            Call(0x7677b0,{},{P(dst),P(shortList)});
+            Check(dst[2]+4==dst[3]);
+            for (U i=0;i<count-1;++i) Check(At(dst,i)==At(src,i));
+        }
+        Call(0x69a240,{0,0,0,0,P(dst)});
+    }
     void Save(FILE* f,U count) {
         Writer a(f);
         Bind(P(&a),false);
@@ -115,6 +155,10 @@ struct Original {
             Call(Slot(index,2),{0,index},{P(v),Count(i)});
             for (U j=0;j<Count(i);++j) At(v,j)=Object(Target(i,j));
             a.Write(vector,v);
+            Snapshots(v,Count(i));
+            U owner[2]{},value=Object(Target(i,1));
+            if (i&1) Check(Call(0x766ef0,{P(&value),P(owner)},{P(&a)})==P(&a));
+            else Call(0x767600,{P(&value),P(owner),0,0,0,P(&a)});
         }
         link.Set(0);
         if (v[1]) Call(0xbbc8a0,{},{v[1]});
@@ -134,6 +178,10 @@ struct Original {
             a.Read(history,&h);
             s.Expect(h.poses,h.index);
             a.Read(vector,v);
+            U owner[2]{},value=~0u;
+            if (i&1) Check(Call(0x766ee0,{P(owner),P(&a),0,0,0,P(&value)})==P(&a));
+            else Check(Call(0x7675f0,{P(owner),0,0,0,P(&a),P(&value)})==P(&a));
+            Check(value==Object(Target(i,1)));
             Check(Call(Slot(index,1),{0,index},{P(v)})==Count(i));
             bptest::Lexical(vector,P(v));
             for (U j=0;j<Count(i);++j) Check(At(v,j)==Object(Target(i,j)));

@@ -108,7 +108,10 @@ struct Native {
             e.ResetCollision();
             Check(!e.mSpatial->collision && e.mSpatial->entry->Area()==SpatialArea{});
         }
-        created.reset();
+        if ((i&3)==3) {
+            // A task holder sees the secondary base and owns the complete Entity.
+            std::unique_ptr<CTask> task(created.release());
+        } else created.reset();
         Check(!db.Find(id) && sim.mDirty.Empty() && !Entity::InstanceCount());
         sim.mStage958.Tick();
         if (i%5==0) db.Update();

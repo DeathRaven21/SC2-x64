@@ -9,6 +9,16 @@ Moho::DynamicLight Convert(const Light& v) {
 }
 struct Native {
     decltype(Moho::SimFrame::mNewLights) lists[2];
+    void Copy(U sequence,U count) {
+        std::vector<Moho::DynamicLight> src;
+        src.reserve(11);
+        for (U i=0;i<count;++i) src.push_back(Convert(Source(sequence,i)));
+        auto dst=Moho::CopyDynamicLights(src);
+        Check(dst.size()==count && dst.capacity()==count);
+        for (auto& light:dst) Show(light);
+        decltype(dst){}.swap(dst);
+        Check(dst.empty() && !dst.capacity());
+    }
     void Begin(U k,U room) { lists[k].reserve(room); }
     void Push(U k,Light v) { lists[k].push_back(Convert(v)); }
     void Assign(U to,U from) { Check(&(lists[to]=lists[from])==lists+to); }

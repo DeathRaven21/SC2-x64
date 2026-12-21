@@ -8,6 +8,16 @@ struct Original {
     ~Original() {
         for (auto& list:lists) if (list.begin) Call(0xbbc8a0,{},{P(list.begin)});
     }
+    void Copy(U sequence,U count) {
+        Light input[11]{};
+        for (U i=0;i<count;++i) input[i]=Source(sequence,i);
+        stats32::Vector<Light> src{0,input,input+count,input+11},dst{};
+        Check(Call(0x8880d0,{},{P(&dst),P(&src)})==P(&dst));
+        Check(P(dst.end)-P(dst.begin)==count*60 && dst.end==dst.cap);
+        for (auto p=dst.begin;p!=dst.end;++p) Show(*p);
+        Call(0x76c470,{0,0,0,0,P(&dst)});
+        Check(!dst.begin && !dst.end && !dst.cap);
+    }
     void Begin(U k,U room) {
         if (room) Check(Call(0x68bdb0,{0,0,0,0,room,P(lists+k)})&255);
     }
@@ -40,6 +50,7 @@ struct Original {
 } // namespace lightqueue
 int main(int argc,char** argv) {
     if (!LoadOriginal(OriginalPath(argc,argv))) return 2;
+    vector32::Cleanup(0x8880d0,{0x888191});
     vector32::Cleanup(0x68c790,{0x68c93d,0x68c949});
     int rc=lightqueue::Run<lightqueue::Original>(argc,argv);
     HookJump(0xf0dc2a,reinterpret_cast<void*>(vector32::CaptureThrow));
