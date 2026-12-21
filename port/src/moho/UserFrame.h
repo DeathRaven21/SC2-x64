@@ -1,0 +1,63 @@
+#pragma once
+#include "SimFrame.h"
+#include "UserOrder.h"
+#include "SpatialTree.h"
+#include "UserBounds.h"
+#include "UserResearch.h"
+#include <memory>
+
+namespace Moho {
+
+// Objects belong to the player session. Simulation entities can already
+// have been retired by the time the frame reaches the user thread.
+class UserFrameReceiver {
+public:
+    struct Record {
+        SSTIEntityConstantData constant;
+        SSTIEntityVariableData data;
+        std::unique_ptr<UserEntity> object;
+        mutable UserBounds pose;                                             // interpolation cache
+        gpg::AxisAlignedBox bounds{};
+        SpatialTreeEntry entry;
+        gpg::Vector3 selectionScale{1,1,1},selectionOffset{};
+        void RefreshSelection(float fraction);                                 // 0xaac310
+    };
+    UserFrameReceiver(UserOrderContext&,int width,int height);
+    ~UserFrameReceiver();
+    UserFrameReceiver(const UserFrameReceiver&)=delete;
+    UserFrameReceiver& operator=(const UserFrameReceiver&)=delete;
+    void Apply(const SimFrame&);
+    void Apply(const SimFrame&,Broadcaster<UserUnit*>* healthChanges);
+    void ApplyAt(const SimFrame&,float fraction,Broadcaster<UserUnit*>* healthChanges=nullptr);
+    const std::map<unsigned,Record>& Entries() const { return mRecords; }
+    SpatialTree& Scene() { return mScene; }
+    UserEntity* Pick(const draw::Camera&,draw::Point2 screen,float distance,
+                     float radius=4,float fraction=1);                         // 0xc21830
+    VTransform Interpolate(const UserEntity&,float fraction,int bone=-1);
+    bool ModelBounds(const UserUnit&,draw::Box3f&,float fraction=1);
+    std::vector<UserEntity*> Visible(const draw::Camera&) const;
+    UserUnit* FindUnit(EntId) const;
+    UserArmyContext& Player() { return mPlayer; }
+
+    VisionDB* vision=nullptr;                                                 // optional, borrowed
+    void (*researchChanged)(unsigned)=nullptr;
+    unsigned beat=0;
+    int tick=0;
+    bool stopped=false;
+    bool fogOfWar=true;                                                        // 0x15268bb
+    unsigned localArmy=~0u;                                                    // +0x4c4
+    unsigned FocusArmy() const { return mOrders.view.army; }
+private:
+    UserOrderContext& mOrders;
+    UserArmyContext mPlayer;
+    std::vector<std::unique_ptr<UserArmy>> mArmies;
+    SpatialTree mScene;                                                        // outlives all entries
+    std::map<unsigned,Record> mRecords;
+    UserArmy* Owner(EntId) const;
+    void UpdateArmies(const SimFrame&);
+    void Create(const SSTIEntityConstantData&,const SSTIUnitConstantData*);
+    void Update(const STIEntityUpdate&,float fraction,Broadcaster<UserUnit*>*);
+    void Hide(EntId);
+    void UpdateCommands(const STISnapshotVectors&);
+};
+} // namespace Moho

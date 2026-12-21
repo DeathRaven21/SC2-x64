@@ -1,0 +1,948 @@
+// Developer play window driven by the stock map, scripts, player frames
+// and local command stream. Window creation is hidden unless explicitly requested.
+#include "stock_production_check.h"
+#include "stock_cursor.h"
+#include "stock_map_check.h"
+#include "stock_play_lobby.h"
+#include "stock_replay_session.h"
+#include "../src/moho/SimulationTime.h"
+#include "../src/moho/UserPanel.h"
+#include "../src/moho/PrimBatcher.h"
+#include "../src/moho/VisionPass.h"
+#include "../src/moho/UnitOverlay.h"
+#include "../src/moho/PlacementOverlay.h"
+#include "../src/moho/GroundDecals.h"
+#include "../src/moho/GroundDecalAtlas.h"
+#include "../src/moho/SceneEffects.h"
+#include "../src/moho/SceneShadows.h"
+#include "../src/moho/SceneWater.h"
+#include "../src/moho/SceneLights.h"
+#include "../src/moho/SkyDome.h"
+#include "gpg/PipelineState.h"
+#include "../src/moho/DoScript.h"
+#include "../src/moho/GameColors.h"
+#include <chrono>
+#include "stock_team_save.h"
+
+namespace stockplay {
+Window* window=nullptr;
+CD3DDeviceResources* device=nullptr;
+Launch launch;
+bool exercise=false,ai=false;
+const char* output=nullptr;
+SessionChange nextSession;
+bool checkFiles=false,checkTeam=false;
+TeamSaveCheck team;
+unsigned checkPhase=0;
+
+// The view's batched icons belong to its atlas. Restore the rule data's
+// original textures before destroying the overlay or unloading the session.
+struct IconBindings {
+    using Icons=decltype(REntityBlueprint::mStrategicIcons);
+    std::map<REntityBlueprint*,Icons> original;
+    draw::UnitOverlay& hud;
+    explicit IconBindings(draw::UnitOverlay& h):hud(h) {
+        ScriptState ui;
+        GameColors colors;
+        Require(DoScript(ui.Get(),"/lua/ui/game/strategicIcons.lua"),"Icon module");
+        Require(!ui.Run("function import(path) assert(path=='/lua/ui/game/strategicIcons.lua'); "
+                        "return _G end","@module"),"Icon import");
+        auto& state=hud.LoadIcons(colors.Environment(),ui.Get());
+        for (auto& image:state.icons.generic) Require(bool(image),"Generic icon");
+        Require(state.colors.self && state.colors.unidentified,"Player colors");
+    }
+    void Prepare(const UserFrameReceiver& frame) {
+        for (auto& [id,record]:frame.Entries()) {
+            auto* bp=record.object->mBlueprint;
+            if (!bp || bp->mStrategicIconName.mName.empty()) continue;
+            if (original.try_emplace(bp,bp->mStrategicIcons).second)
+                bp->REntityBlueprint::PostLoad(hud.ResourceHost(),hud.Textures());
+        }
+    }
+    ~IconBindings() {
+        for (auto& [bp,icons]:original) bp->mStrategicIcons=std::move(icons);
+    }
+};
+
+struct Player final : draw::SceneGeometry {
+    Window& host;
+    stockworld::Session& s;
+    draw::VisionPass fog;
+    draw::SkyDome sky;
+    draw::CommandMarkers markers;
+    draw::ScenePostProcess post;
+    stockframe::View v;
+    Controls controls;
+    draw::UnitOverlay hud;
+    CommandFeedback feedback{ResourceManager::Get()};
+    CommandFeedbackLuaBindings feedbackBindings{s.groups,feedback};
+    IconBindings icons{hud};
+    std::unique_ptr<UserPanel> user;
+    MauiCursorUI pointer{v.device,hud};
+    PlayerUI panels{controls};
+    draw::PlacementOverlay placement{host.renderer,v.library,v.device,hud};
+    draw::GroundDecals decals{host.renderer,v.library,v.device,*v.world.terrain};
+    draw::GroundDecalAtlas atlas;
+    draw::SceneEffects effects{host.renderer,v.library,v.device};
+    draw::SceneShadows shadows{host.renderer,v.library,v.device,*v.world.map};
+    draw::SceneWater water{host.renderer,v.library,v.device,*v.world.map};
+    draw::SceneLights lights;
+    SharedRandom visual{1550000000,777};
+    double accumulator=0;
+    float fraction=1,elapsed=0;
+    unsigned draws=0,worldIcons=0,worldResources=0;
+    ProductionCheck<Player> construction{*this};
+
+    Player(Window& w,stockworld::Session& session,stocksave::Session* slot)
+        :host(w),s(session),v(s,host.renderer,*device,[this](const gpg::Bdf& file) {
+             Require(fog.ReadInfo(file),"Visibility settings");
+             Require(sky.ReadInfo(file),"Map sky");
+         },launch.match.id,&post),controls{host,s,v},hud(v.library) {
+        v.frame.width=width;
+        v.frame.height=height;
+        sky.SetBounds(*v.world.map);
+        Require(shadows.Initialize(v.directory,2),"Shadow settings");
+        Require(water.Initialize(v.directory,3),"Water settings");
+        Require(placement.LoadLighting(v.directory),"Building preview lighting");
+        BasicBDFLoadInterface io;
+        Require(atlas.Load(io,Resolve(v.base+".decals.bdf").c_str()),"Map decal atlas");
+        // Map decal additions arrive on the first player frame, before
+        // the stock input fixture finishes binding the commander at tick 10.
+        feedback.rules=s.sim.mRules;
+        feedback.textures=&hud.Textures();
+        s.Prepare(shortcuts,[this](const SimFrame& f) {
+            feedback.tick=f.mTick;
+            v.controller.shake.Apply(f);
+            lights.Apply(f);
+            Require(effects.Apply(f),"Particle updates");
+            Require(decals.Apply(f),"Map decal geometry");
+        });
+        user=std::make_unique<UserPanel>(s.L,s.orders);
+        if (!pointer.Attach(s.widget,s.input,s.world,s.services,s.cursorState,stockcursor::setup,&s.orders))
+            throw std::runtime_error(pointer.Error());
+        v.Focus(s.initialFocus.x,s.initialFocus.z,55);
+        user->AttachUnits();
+        s.receiver.localArmy=s.view.army;
+        panels.Bind(slot);
+        if (slot) slot->Restore(s);
+        v.Prepare();
+    }
+
+    bool ProjectDecals(const draw::Camera& camera,unsigned head,draw::TerrainTargets& targets) override {
+        return decals.ProjectDecals(camera,head,targets,atlas);
+    }
+    void Depth(const draw::Camera& camera,gal::RenderTarget* fog,bool water,unsigned mask) override {
+        v.scene.Depth(camera,fog,water,mask);
+    }
+    void Opaque(const draw::Camera& camera,const draw::TerrainTargets& targets) override {
+        Require(sky.Draw(host.renderer,v.library,v.device,camera),"Draw sky");
+        lights.Bind(v.library);
+        v.scene.Opaque(camera,targets);
+        Require(effects.Draw(camera,true,fraction),"Underwater effects");
+    }
+    void Blended(const draw::Camera& camera,const draw::TerrainTargets& targets) override {
+        // 0xa03260, 0xa03275. Ground indicators are drawn after water and
+        // before the second group of models and the above-water effects.
+        Require(hud.DrawSelection(camera,s.receiver,s.orders,fraction,elapsed),"Selection markers");
+        feedback.Draw(hud.Primitives(),camera.matrices.view,camera.matrices.projection);
+        lights.Bind(v.library);
+        v.scene.Blended(camera,targets);
+        Require(placement.Draw(camera,targets),"Building preview");
+        Require(effects.Draw(camera,false,fraction),"View effects");
+    }
+    void Overlays(const draw::Camera& camera) {
+        auto& r=host.renderer;
+        gal::OutputContext previous;
+        gal::Viewport viewport{};
+        r.GetOutput(previous);
+        r.GetViewport(viewport);
+        r.SetOutput({v.target.Color(),v.target.DepthStencil(),~0u,~0u});
+        r.SetViewport({0,0,width,height,0,1});
+        r.BeginScene();
+        Require(hud.DrawResources(camera,*s.sim.mResources,*s.sim.mMap,elapsed),"Resource markers");
+        Require(hud.DrawIcons(s.receiver,s.orders,{camera,v.controller.Focus(),s.view.army,
+                    fraction,false,v.controller.Distance(),v.controller.MaxDistance(),{}}),"Strategic icons");
+        Require(hud.DrawBars(s.receiver,s.orders,{camera,v.controller.Focus(),0,fraction,false,false}),
+                "Health bars");
+        Require(hud.DrawBuildOrders(camera,s.orders,*s.sim.mMap),"Queued orders");
+        Require(placement.DrawBox(s.input,camera),"Selection box");
+        worldIcons=hud.IconCount();
+        worldResources=hud.ResourceCount();
+        panels.Draw(hud,fog,fraction,elapsed);
+        Require(pointer.Draw(camera,{float(controls.x),float(controls.y)}),"Player cursor");
+        r.EndScene();
+        r.GetPipelineState()->ClearTextures();
+        r.SetOutput(previous);
+        r.SetViewport(viewport);
+    }
+    void Beat() {
+        if (s.sim.mStopped) return;
+        SIM_Control(s.sim).mCameras={s.camera};
+        s.client.Advance();
+        v.SyncArea();
+        user->AttachUnits();
+    }
+    void Update(double dt) {
+        if (!controls.paused && !s.sim.mStopped) {
+            accumulator+=dt*GameSpeedMultiplier(s.client.clients.GameSpeed());
+            while (accumulator>=.1) { Beat();accumulator-=.1; }
+            fraction=float(accumulator*10);
+        }
+        if (s.sim.mStopped) fraction=1;
+        elapsed=float(dt);
+        feedback.Advance(elapsed);
+        if (!panels.Modal()) controls.Scroll(elapsed);
+        v.controller.Advance(*s.sim.mMap,fraction,elapsed);
+        v.controller.RefreshView(false,&visual);
+        v.SyncCamera();
+        s.cursorState.fraction=fraction;
+        if (!panels.Over() && s.input.mouse.inside && !s.input.mouse.captured)
+            s.input.UpdateCursor(s.cursorState,{float(controls.x),float(controls.y)});
+        if (!pointer.Advance(elapsed,!panels.Over())) throw std::runtime_error(pointer.Error());
+    }
+    void Render(bool check=false,const char* file=nullptr) {
+        icons.Prepare(s.receiver);
+        lights.Prepare(s.receiver,s.camera,fraction);
+        markers.Prepare(feedback,ResourceManager::Get(),s.camera,s.receiver.tick,fraction);
+        v.Prepare(fraction,check,lights.Lights(),&markers);
+        Require(shadows.Prepare(s.receiver,ResourceManager::Get(),v.controller,fraction,
+                                *v.world.environment),"Shadow casters");
+        Require(water.Prepare(s.receiver,ResourceManager::Get(),s.camera,fraction,
+                              *v.world.environment,*v.world.terrain),"Reflection geometry");
+        auto cursor=s.cursorState.current;
+        if (!s.input.mouse.inside || panels.Over()) cursor.valid=false;
+        Require(placement.Prepare(s.input,s.orders,s.world,s.services,cursor,s.camera),"Preview geometry");
+        if (check) {
+            auto ready=[&] {
+                return placement.Ready() && decals.Ready() && effects.Ready() &&
+                       shadows.Ready() && water.Ready();
+            };
+            for (int i=0;i<3000 && !ready();++i) Sleep(2);
+            Require(ready(),"Preview, decal, effect, water or shadow textures");
+        }
+        draw::TerrainTargets inputs;
+        Require(fog.Project(host.renderer,v.library,s.receiver,s.camera,fraction,v.frame,inputs),
+                "Vision mask");
+        Require(shadows.Draw(inputs),"Shadow map");
+        Require(water.Draw(v.gpu,*v.world.terrain,*v.world.environment,s.camera,v.frame,sky,
+                           inputs,&shadows.Layout()),"Water reflection");
+        v.Draw(this,inputs,lights.Lights());
+        Require(decals.Good(),"Terrain decal projection");
+        Require(effects.Refract(s.camera,fraction,v.target.Color(),v.target.DepthStencil()),"Refraction");
+        Overlays(s.camera);
+        auto& r=host.renderer;
+        auto back=r.GetHeadOutput(0).colors[0];
+        Require(bool(back),"Window back buffer");
+        r.Stretch(v.target.Color(),back,nullptr,nullptr,false);
+        if (check) {
+            auto expected=Readback(r,v.target.Color(),nullptr);
+            auto shown=Readback(r,back,file);
+            Require(shown==expected,"Window and scene differ");
+        }
+        r.Present(0);
+        ++draws;
+    }
+    void Caption() {
+        auto mode=GetUserCommandMode(s.L).name;
+        auto* label=mode=="build" && controls.choice?controls.choice:mode.empty()?"Select":mode.c_str();
+        auto speed=s.client.clients.GameSpeed();
+        auto& match=launch.match;
+        std::string opponent="Sandbox";
+        if (match.sides.size()>2) opponent=std::to_string(match.sides.size())+" armies";
+        else if (ai && match.sides.size()>1) opponent=match.sides[1].personality+" AI";
+        if (speed) opponent+=(speed>0?"  +":"  ")+std::to_string(speed);
+        char line[260];
+        std::snprintf(line,sizeof(line),"Supreme Commander 2  |  x64 test  |  %s  |  %s  |  tick %d"
+                      "  |  %zu selected  |  %s  |  Home  Center    Q  Pause    Esc  Cancel / Menu",
+                      opponent.c_str(),s.sim.mStopped?"Finished":controls.paused?"Paused":"Running",
+                      s.sim.mTick,s.view.selected.size(),label);
+        SetWindowTextA(host.window,line);
+    }
+    void Play() {
+        using Clock=std::chrono::steady_clock;
+        Caption();
+        if (!exercise) ShowWindow(host.window,SW_SHOWNORMAL);
+        auto start=draws;
+        auto last=Clock::now();
+        auto title=last;
+        while (!host.quit) {
+            controls.Poll();
+            if (host.quit || panels.files.change) break;
+            if (host.minimized) {
+                WaitMessage();
+                last=Clock::now();
+                continue;
+            }
+            auto now=Clock::now();
+            auto delta=std::chrono::duration<double>(now-last).count();
+            if (delta<1./60) {
+                MsgWaitForMultipleObjects(0,nullptr,FALSE,DWORD((1./60-delta)*1000)+1,QS_ALLINPUT);
+                continue;
+            }
+            last=now;
+            Update(std::min(.25,delta));
+            Render();
+            if (exercise && draws-start>=32) {
+                if (ai) {
+                    PanelClick("menu");
+                    PanelClick("b_quit");
+                    PanelClick("b_1_2");
+                    Require(host.quit,"End via menu");
+                } else host.Post(WM_CLOSE);
+            }
+            if (now>=title) {
+                Caption();
+                title=now+std::chrono::milliseconds(150);
+            }
+        }
+    }
+
+    // Exercise the same window message pump, hit tests, player orders,
+    // rendering and presentation without ever activating the window.
+    void Key(int code) {
+        host.Post(WM_KEYDOWN,code);
+        host.Post(WM_KEYUP,code);
+        controls.Poll();
+    }
+    void Hover(gpg::Vector3 p,draw::PlacementState expected) {
+        auto pt=s.camera.Project(p);
+        host.Post(WM_MOUSEMOVE,0,MAKELPARAM(std::lround(pt.x),std::lround(pt.y)));
+        controls.Poll();
+        if (!pointer.Advance(0)) throw std::runtime_error(pointer.Error());
+        Render(true);
+        Require(pointer.Current(),"Placement cursor");
+        auto& ghosts=placement.Ghosts();
+        Require(ghosts.size()==1,"Expected a single building preview");
+        const auto& ghost=ghosts.front();
+        std::printf("Placement at %.0f %.0f status %d tiles %u draws %u\n",ghost.position.x,
+                    ghost.position.z,int(ghost.state),placement.Tiles(),placement.ModelDraws());
+        Require(ghost.state==expected && placement.Tiles()>0 && placement.ModelDraws()>0,
+                "Building preview geometry");
+    }
+    void Click(gpg::Vector3 p,bool right=false) {
+        auto pixel=s.camera.Project(p);
+        int x=int(std::lround(pixel.x)),y=int(std::lround(pixel.y));
+        Require(x>=0 && x<int(width) && y>=0 && y<int(height),"Test click outside viewport");
+        auto pos=MAKELPARAM(x,y);
+        host.Post(WM_MOUSEMOVE,0,pos);
+        host.Post(right?WM_RBUTTONDOWN:WM_LBUTTONDOWN,right?MK_RBUTTON:MK_LBUTTON,pos);
+        host.Post(right?WM_RBUTTONUP:WM_LBUTTONUP,0,pos);
+        host.Post(WM_CAPTURECHANGED);
+        controls.Poll();
+    }
+    // Start production exclusively through player messages. Observe the
+    // order in both queues and wait for the completed mobile unit.
+    void Production() {
+        auto& commander=*s.receiver.FindUnit({0});
+        auto* factory=s.sim.mRules->FindUnit(RResId("uub0001"));
+        auto* tank=s.sim.mRules->FindUnit(RResId("uul0101"));
+        Require(factory && tank,"Factory blueprints");
+        if (ai) construction.Select("uub0001"); else Key('F');
+        Require(GetUserCommandMode(s.L).name=="build","Factory placement mode");
+        gpg::Vector3 site{688,s.sim.mMap->SurfaceHeight(688,330),330};
+        BuildSite valid{};
+        Require(s.world.CanBuild(s.services,*factory,{site.x,site.z},valid),"Factory site");
+        Click(site);
+        auto* order=commander.mQueue->First();
+        Require(order && order->Type()==UNITCOMMAND_BuildMobile &&
+                order->mConstant.mBlueprint==factory,"Factory prediction");
+        auto find=[&](RUnitBlueprint* blueprint) -> UserUnit* {
+            for (auto& [id,e]:s.sim.mEntities->Units()) {
+                auto* unit=e->AsUnit();
+                if (unit && (id>>20)==0 && unit->GetUnitBlueprint()==blueprint && !unit->IsBeingBuilt())
+                    return s.receiver.FindUnit({id});
+            }
+            return nullptr;
+        };
+        for (int i=0;i<980 && !find(factory);++i) {
+            Update(.1);
+            if (i%40==0) Render();
+        }
+        auto* owner=find(factory);
+        Require(owner,"Land factory did not complete");
+        auto position=owner->mPosition;
+        std::printf("Factory ready tick %d at %.2f %.2f unit %u\n",
+                    s.sim.mTick,position.x,position.z,owner->mId.value);
+        v.Focus(position.x,position.z,60);
+        Render(true);
+        Click(position);
+        Require(s.driver.mSelection.Contains(owner->mId.value),"Factory selection");
+        Render(true);
+        if (ai) construction.Select("uul0101"); else Key('T');
+        auto* command=owner->mQueue?owner->mQueue->First():nullptr;
+        Require(command && command->mPending && command->Type()==UNITCOMMAND_BuildFactory &&
+                command->mConstant.mBlueprint==tank,"Tank prediction");
+        auto productionId=command->mConstant.mId;
+        bool confirmed=false;
+        for (int i=0;i<800 && !find(tank);++i) {
+            Update(.1);
+            if (auto* job=s.db.Find(productionId);job && !job->mPending) confirmed=true;
+            if (i%25==0) Render();
+        }
+        auto* mobile=find(tank);
+        Require(mobile && confirmed,"Factory did not produce tank");
+        for (int i=0;i<60;++i) Update(.1);
+        Render(true,output);
+        Require(v.scene.Find(mobile->mId.value) && v.scene.Find(owner->mId.value),"Factory and tank models");
+        std::printf("Tank ready tick %d at %.2f %.2f unit %u\n",
+                    s.sim.mTick,mobile->mPosition.x,mobile->mPosition.z,mobile->mId.value);
+        auto start=mobile->mPosition;
+        Click(start);
+        Require(s.driver.mSelection.Contains(mobile->mId.value),"Tank selection");
+        auto destination=start+gpg::Vector3{8,0,-2};
+        destination.y=s.sim.mMap->SurfaceHeight(destination.x,destination.z);
+        Click(destination,true);
+        auto* move=mobile->mQueue->First();
+        Require(move && move->mPending && move->Type()==UNITCOMMAND_FormMove,"Tank move prediction");
+        for (int i=0;i<180;++i) {
+            Update(.1);
+            if (!(i%20)) Render();
+        }
+        auto current=mobile->mPosition;
+        std::printf("Tank moved to %.2f %.2f distance %.2f tick %d\n",current.x,current.z,
+                    std::hypot(current.x-start.x,current.z-start.z),s.sim.mTick);
+        Require(!mobile->mQueue->First() &&
+                std::hypot(current.x-destination.x,current.z-destination.z)<2,"Tank move result");
+        CheckOrders(*mobile);
+    }
+    void CheckOrders(UserUnit& tank) {
+        Render(true);
+        auto currentFire=[&] { return tank.mUnitVariable.mAttributes.mFireState; };
+        auto previous=currentFire();
+        auto next=previous==FIRESTATE_HoldFire?FIRESTATE_ReturnFire:FIRESTATE_HoldFire;
+        PanelClick("orders_firemode");
+        PanelClick(next==FIRESTATE_HoldFire?"firemode_holdfire":"firemode_returnfire");
+        Require(!panels.hud.ShowingFireOptions(),"Retaliation mode selection");
+        for (int i=0;i<20 && currentFire()!=next;++i) Update(.1);
+        std::printf("HUD fire mode %d requested %d received %d\n",int(previous),int(next),int(currentFire()));
+        Require(currentFire()==next,"Tank fire state");
+        auto p=tank.mPosition;
+        auto goal=p+gpg::Vector3{-3,0,10};
+        goal.y=s.sim.mMap->SurfaceHeight(goal.x,goal.z);
+        Render(true);
+        PanelClick("orders_move");
+        Require(GetUserCommandMode(s.L).name=="order","Move button");
+        auto pixel=s.camera.Project(goal);
+        auto* covered=panels.At(int(std::lround(pixel.x)),int(std::lround(pixel.y)));
+        if (covered) {
+            std::printf("Order blocked by %s at %.0f %.0f\n",covered->name.c_str(),pixel.x,pixel.y);
+            Click(goal);
+            Require(!tank.mQueue->First() && GetUserCommandMode(s.L).name=="order",
+                    "Selection bar consumed move");
+            goal=p+gpg::Vector3{-10,0,2};
+            goal.y=s.sim.mMap->SurfaceHeight(goal.x,goal.z);
+            pixel=s.camera.Project(goal);
+        }
+        Require(!panels.At(int(std::lround(pixel.x)),int(std::lround(pixel.y))),"Clear move target");
+        Click(goal);
+        auto* move=tank.mQueue->First();
+        Require(move && move->mPending,"Move button prediction");
+        auto kind=move->Type();
+        Require(kind==UNITCOMMAND_FormMove || kind==UNITCOMMAND_Move,"Tank move button");
+        for (int i=0;i<20;++i) Update(.1);
+        Render(true);
+        auto distance=std::hypot(tank.mPosition.x-p.x,tank.mPosition.z-p.z);
+        Require(distance>.1f,"Move from user panel");
+        PanelClick("orders_stop");
+        for (int i=0;i<30;++i) Update(.1);
+        Require(!tank.mQueue->First(),"Stop from user panel");
+        Render(true);
+        PanelClick("btn_land");
+        Require(s.view.selected.size()==1,"Idle land factory");
+        auto* owner=dynamic_cast<UserUnit*>(s.view.selected.begin()->second.Get());
+        Require(owner && owner->mBlueprint->mBlueprintId=="uub0001","Factory builder shortcut");
+        std::printf("HUD tank moved %.2f and stopped, factory %u selected tick %d\n",distance,
+                    owner->mId.value,s.sim.mTick);
+        construction.Queue(*owner,ai);
+    }
+    LPARAM ControlPoint(const char* name) {
+        auto* e=panels.Find(name);
+        if (!e) throw std::runtime_error(std::string("Unknown panel button ")+name);
+        int x=(e->rect.x0+e->rect.x1)/2,y=(e->rect.y0+e->rect.y1)/2;
+        auto* hit=panels.At(x,y);
+        if (hit!=e || x<0 || x>=int(width) || y<0 || y>=int(height)) {
+            std::printf("Button %s at %d %d visible %d enabled %d hit %s\n",
+                        name,x,y,e->visible,e->enabled,hit?hit->name.c_str():"world");
+            throw std::runtime_error("HUD hit testing");
+        }
+        return MAKELPARAM(x,y);
+    }
+    void PanelClick(const char* name,bool right=false,unsigned mods=0) {
+        auto pos=ControlPoint(name);
+        host.Post(WM_MOUSEMOVE,mods,pos);
+        host.Post(right?WM_RBUTTONDOWN:WM_LBUTTONDOWN,mods|(right?MK_RBUTTON:MK_LBUTTON),pos);
+        host.Post(right?WM_RBUTTONUP:WM_LBUTTONUP,mods,pos);
+        host.Post(WM_CAPTURECHANGED);
+        controls.Poll();
+    }
+    void CapturePanel(const char* suffix) {
+        auto path=output?std::string(output)+suffix:std::string{};
+        Render(true,output?path.c_str():nullptr);
+    }
+    void CheckPanels(UserUnit& commander) {
+        auto tick=s.sim.mTick;
+        auto& ui=panels.hud;
+        const auto& status=ui.Status();
+        std::printf("HUD clock %s mass %s energy %s units %s minimap %u ACU %d engineers %zu\n",
+                    status.clock.c_str(),status.mass.c_str(),status.energy.c_str(),status.units.c_str(),
+                    panels.map.IconCount(),ui.Find("btn_acu")->enabled,
+                    ui.BuildersFor(*ui.Find("btn_eng")).size());
+        Require(!status.clock.empty() && !status.mass.empty() && !status.energy.empty() &&
+                ui.CommandsVisible() && ui.MapVisible() && panels.map.IconCount()>=3,"Live HUD");
+        CapturePanel(".commander.png");
+        construction.Tabs();
+        PanelClick("menu");
+        Update(.25);
+        Require(ui.MenuVisible() && controls.paused && s.sim.mTick==tick,"Menu pause");
+        CapturePanel(".menu.png");
+        PanelClick("b_save");
+        Require(panels.files.panel.Visible() && controls.paused,"Save panel");
+        Key(VK_ESCAPE);
+        Require(!panels.files.panel.Visible() && ui.MenuVisible(),"Cancel save");
+        PanelClick("b_resume",true);
+        Key('B');
+        Click(commander.mPosition,true);
+        Require(ui.MenuVisible() && !host.quit && GetUserCommandMode(s.L).name.empty() &&
+                !commander.mQueue->First() && s.driver.mSelection.Contains(0),"Menu blocked world input");
+        PanelClick("b_quit");
+        Require(ui.ConfirmingExit() && !host.quit,"End confirmation");
+        CapturePanel(".confirm.png");
+        PanelClick("b_2_2");
+        Require(!ui.ConfirmingExit() && ui.MenuVisible() && !host.quit,"Return to menu");
+        PanelClick("b_resume");
+        Require(!ui.MenuVisible() && !controls.paused,"Resume button");
+        Key('Q');
+        Key(VK_ESCAPE);
+        Require(ui.MenuVisible() && controls.paused,"Escape menu");
+        Key(VK_ESCAPE);
+        Require(!ui.MenuVisible() && controls.paused,"Preserve existing pause");
+        Key('Q');
+        auto center=ControlPoint("map_image");
+        PanelClick("b_minimap");
+        Require(!ui.MapVisible() && !ui.At(LOWORD(center),HIWORD(center)),"Minimap close");
+        Render(true);
+        PanelClick("b_minimap");
+        Require(ui.MapVisible() && center==ControlPoint("map_image"),"Minimap open");
+        auto dest=MAKELPARAM(LOWORD(center)+14,HIWORD(center)-9);
+        auto expected=draw::MiniMap::WorldAt(*s.sim.mMap,ui.MapRect(),
+                                           {float(LOWORD(dest)),float(HIWORD(dest))});
+        host.Post(WM_MOUSEMOVE,0,center);
+        host.Post(WM_LBUTTONDOWN,MK_LBUTTON,center);
+        host.Post(WM_MOUSEMOVE,MK_LBUTTON,dest);
+        host.Post(WM_LBUTTONUP,0,dest);
+        host.Post(WM_CAPTURECHANGED);
+        controls.Poll();
+        auto target=v.controller.Focus();
+        Require(std::hypot(expected.x-target.x,expected.y-target.z)<.1f &&
+                !commander.mQueue->First() && s.driver.mSelection.Contains(0),"Minimap drag");
+        Key(VK_HOME);
+        auto button=ControlPoint("menu");
+        auto middle=MAKELPARAM(int(width)/2,int(height)/2);
+        host.Post(WM_LBUTTONDOWN,MK_LBUTTON,button);
+        host.Post(WM_MOUSEMOVE,MK_LBUTTON,middle);
+        host.Post(WM_LBUTTONUP,0,middle);
+        host.Post(WM_CAPTURECHANGED);
+        controls.Poll();
+        Require(!ui.MenuVisible() && s.driver.mSelection.Contains(0),"Cancelled panel press");
+        PanelClick("orders_attack");
+        Require(GetUserCommandMode(s.L).name=="order","Attack button");
+        Key(VK_ESCAPE);
+        PanelClick("orders_patrol");
+        Require(GetUserCommandMode(s.L).name=="order","Patrol button");
+        Key(VK_ESCAPE);
+        PanelClick("orders_assist");
+        Require(GetUserCommandMode(s.L).name=="order","Assist button");
+        Key(VK_ESCAPE);
+        PanelClick("orders_firemode");
+        Require(ui.ShowingFireOptions(),"Fire options");
+        Render(true);
+        Key(VK_ESCAPE);
+        Require(!ui.ShowingFireOptions() && !ui.MenuVisible(),"Close fire options");
+        PanelClick("btn_eng");
+        Require(!s.driver.mSelection.Contains(0) && s.view.selected.size()==1,"Idle engineer button");
+        Render(true);
+        PanelClick("btn_acu");
+        Require(s.driver.mSelection.Contains(0) && s.view.selected.size()==1,"Commander button");
+        Key(VK_HOME);
+        Require(s.sim.mTick==tick && !controls.paused && !host.quit && !commander.mQueue->First() &&
+                GetUserCommandMode(s.L).name.empty() && !lua_gettop(s.L),"HUD did not issue orders");
+        std::printf("HUD menu, confirmation, pause, minimap drag, builders and orders passed at tick %d\n",tick);
+    }
+    void CheckGroups() {
+        auto& ui=panels.hud;
+        auto mixed=[&] {
+            // The opening viewport includes the commander and its two
+            // engineers. Enclose their projected positions with a drag.
+            int x0=int(width),y0=int(height),x1=0,y1=0;
+            for (unsigned id=0;id<3;++id) {
+                auto* unit=s.receiver.FindUnit({id});
+                Require(unit,"Unit for box selection");
+                auto point=s.camera.Project(unit->mPosition);
+                x0=std::min(x0,int(point.x)-60);y0=std::min(y0,int(point.y)-100);
+                x1=std::max(x1,int(point.x)+60);y1=std::max(y1,int(point.y)+50);
+            }
+            host.Post(WM_MOUSEMOVE,0,MAKELPARAM(x0,y0));
+            host.Post(WM_LBUTTONDOWN,MK_LBUTTON,MAKELPARAM(x0,y0));
+            host.Post(WM_MOUSEMOVE,MK_LBUTTON,MAKELPARAM(x1,y1));
+            host.Post(WM_LBUTTONUP,0,MAKELPARAM(x1,y1));
+            host.Post(WM_CAPTURECHANGED);
+            controls.Poll();
+            Render(true);
+            Require(s.view.selected.size()==3 && ui.SelectionVisible() && !ui.ProductionVisible(),
+                    "Three-unit selection");
+            for (auto& slot:ui.Groups().Slots())
+                if (slot.control && slot.blueprint && slot.blueprint->mBlueprintId=="uul0002" && slot.count==2)
+                    return slot.control->name;
+            throw std::runtime_error("Engineer selection group");
+        };
+        auto group=mixed();
+        CapturePanel(".selection.png");
+        PanelClick(group.c_str());
+        Require(s.view.selected.size()==2 && s.driver.mSelection.Contains(1) &&
+                s.driver.mSelection.Contains(2),"Select both engineers");
+        Render(true);
+        group=mixed();
+        PanelClick(group.c_str(),true);
+        Render(true);
+        Require(s.view.selected.size()==1 && s.driver.mSelection.Contains(0) &&
+                !ui.SelectionVisible() && ui.ProductionVisible(),"Exclude engineers");
+        std::printf("Box selection 3 units 2 groups, selected 2 engineers then excluded them\n");
+    }
+    void CheckResearch() {
+        auto& tree=*panels.research;
+        int tick=s.sim.mTick;
+        PanelClick("b_research");
+        auto points=tree.Available();
+        Require(tree.Open() && tree.Group()=="LAND" && points>=5,"Research HUD open");
+        std::printf("Research tree %u land nodes %u links %d points\n",
+                    tree.Nodes(),tree.Links(),tree.Available());
+        Require(tree.Nodes()>0 && tree.Links()>0,"Research node links");
+        CapturePanel(".research.png");
+        for (auto* tab:{"rb_air","rb_naval","rb_structures","rb_commander","rb_land"}) {
+            PanelClick(tab);
+            Require(tree.Open() && tree.Nodes()>0,"Research tab");
+            std::printf("Tab %s %u nodes\n",tree.Group().c_str(),tree.Nodes());
+            Render(true);
+        }
+        PanelClick("button_close");
+        Require(!tree.Open(),"Close research by button");
+        Key(VK_TAB);
+        Require(tree.Open() && tree.Group()=="LAND","Tab research shortcut");
+        PanelClick("ULB_RADAR");
+        Require(!tree.LastPurchase() && tree.Available()==points,"Locked item");
+        host.Post(WM_MOUSEMOVE,0,ControlPoint("ULB_REGENERATION"));
+        controls.Poll();
+        CapturePanel(".research-tip.png");
+        PanelClick("ULB_REGENERATION");
+        Require(tree.LastPurchase() && tree.Available()==points-2,"Research regeneration cost");
+        PanelClick("ULB_REGENERATION");
+        Require(!tree.LastPurchase() && tree.Available()==points-2,"Duplicate item");
+        PanelClick("ULB_RADAR");
+        Require(tree.LastPurchase() && tree.Available()==points-3,"Predicted prerequisite and cost");
+        host.Post(WM_MOUSEMOVE,0,MAKELPARAM(20,210));
+        controls.Poll();
+        // 0xbe4a1d reads the last published economy. The PC research window
+        // subtracts pending charges before the next economy update arrives.
+        Render(true);
+        const auto& stored=panels.hud.Status().research;
+        Require(stored==std::to_string(points),"Published balance before confirmation");
+        int delay=0;
+        for (int i=1;i<=24;++i) {
+            Update(.1);
+            if (!delay) {
+                Render(true);
+                if (stored==std::to_string(tree.Available())) delay=i;
+            }
+        }
+        CapturePanel(".researched.png");
+        Require(delay && tree.Available()==points-3 && stored==std::to_string(points-3),
+                "Research balance reconciliation");
+        std::printf("Research balance %d to %d, HUD caught up after %d ticks\n",
+                    points,tree.Available(),delay);
+        Key(VK_ESCAPE);
+        Require(!tree.Open() && !panels.hud.MenuVisible() && !host.quit && s.sim.mTick==tick+24,
+                "Leave research safely");
+        stockskirmish::Script(s.L,
+            "assert(IsCompletedResearch(GetResearchId('ULB_REGENERATION')) and "
+            "IsCompletedResearch(GetResearchId('ULB_RADAR')) and GetResearchCosts()==0)");
+        std::printf("HUD research confirmed regeneration and radar at tick %d\n",s.sim.mTick);
+    }
+    void CheckFiles(stocksave::Session& slot) {
+        auto* commander=s.receiver.FindUnit({0});
+        Require(commander && commander->mBlueprint->mBlueprintId=="ucl0001","Open Palms Cybran commander");
+        auto& files=panels.files;
+        const auto stem="Resume_"+std::to_string(GetCurrentProcessId());
+        auto& dialog=files.panel;
+        auto show=[&](const char* name) {
+            PanelClick(name);
+            if (!dialog.Visible()) throw std::runtime_error(std::string("File panel ")+name);
+        };
+        auto type=[&](const std::string& name) {
+            for (unsigned char c:name) host.Post(WM_CHAR,c);
+            controls.Poll();
+        };
+        Update(0);
+        Render(true);
+        if (!checkPhase) {
+            Require(!slot.Loaded() && s.sim.mTick==10,"Fresh match");
+            commander->AddSelectionSet("primary");
+            while (s.sim.mTick<45) Beat();
+            Update(0);
+            PanelClick("menu");
+            show("b_load");
+            Key(VK_ESCAPE);
+            Require(!dialog.Visible() && panels.hud.MenuVisible(),"Escape to pause menu");
+            show("b_save");
+            type(stem);
+            CapturePanel(".save.png");
+            PanelClick("b_01");
+            if (dialog.Visible()) throw std::runtime_error("Save failed "+dialog.LastError());
+            Require(files.lastSaved==stem+".sav" && !files.change && controls.paused &&
+                    s.sim.mTick==45,"Saved while paused");
+            show("b_save");
+            type(stem);
+            Key(VK_RETURN);
+            Require(dialog.Visible() && !dialog.Find("b_01")->enabled,"Duplicate save blocked");
+            PanelClick("b_03");
+            PanelClick("b_resume");
+            for (int i=0;i<20;++i) Beat();
+            Update(0);
+            PanelClick("menu");
+            show("b_load");
+            PanelClick("save_row_0");
+            CapturePanel(".load.png");
+            PanelClick("b_01");
+            Require(files.change.kind==SessionChange::Kind::Load && files.change.file==stem+".sav" &&
+                    s.sim.mTick==65 && !host.quit,"Load chosen from a later tick");
+            std::printf("Load requested tick %d\n",s.sim.mTick);
+        } else if (checkPhase==1) {
+            Require(slot.Loaded() && s.sim.mTick==45 && commander->mSelectionSets.count("primary") &&
+                    launch.map.id=="sc2_mp_002" && launch.start==3 && launch.enemyStart==6 &&
+                    launch.match.sides.size()==2 && ai,"Reload map, army and named selection");
+            CapturePanel(".loaded.png");
+            PanelClick("btn_acu");
+            Require(s.driver.mSelection.Contains(0),"Loaded selection");
+            auto goal=commander->mPosition;
+            goal.x+=8;
+            Click(goal,true);
+            for (int i=0;i<90;++i) Beat();
+            Update(0);
+            auto at=commander->mPosition;
+            std::printf("Resumed tick %d move %.2f %.2f expected %.2f %.2f\n",
+                        s.sim.mTick,at.x,at.z,goal.x,goal.z);
+            Require(s.sim.mTick==135 && std::hypot(at.x-goal.x,at.z-goal.z)<1.f,"Move after load");
+            PanelClick("menu");
+            PanelClick("b_restart");
+            Require(panels.hud.ConfirmingExit(),"Restart confirmation");
+            PanelClick("b_2_2");
+            Require(panels.hud.MenuVisible() && !files.change,"Restart cancelled");
+            PanelClick("b_restart");
+            CapturePanel(".restart.png");
+            PanelClick("b_1_2");
+            Require(files.change.kind==SessionChange::Kind::Restart && !host.quit,"Restart requested");
+        } else {
+            Require(!slot.Loaded() && s.sim.mTick==10 && !commander->mSelectionSets.count("primary") &&
+                    launch.map.id=="sc2_mp_002" && ai && launch.start==3 && launch.enemyStart==6,
+                    "Restarted match");
+            for (int i=0;i<20;++i) Beat();
+            Update(0);
+            CapturePanel(".restarted.png");
+            std::printf("Restarted %s tick %d\n",launch.map.id.c_str(),s.sim.mTick);
+            Require(!IsWindowVisible(host.window),"Hidden file test");
+            host.quit=true;
+        }
+        ++checkPhase;
+    }
+    void Exercise() {
+        Require(!IsWindowVisible(host.window),"Visibility at startup");
+        Render(true);
+        Require(fog.Enabled(),"Expected player fog");
+        std::printf("Player fog enabled at tick %d\n",s.sim.mTick);
+        auto shadow=shadows.Counts();
+        Require(shadow.casters && shadow.draws,"Player shadow submission");
+        std::printf("Player shadows %u casters %u draws %u texture\n",
+                    shadow.casters,shadow.draws,shadows.Layout().color.width);
+        auto count=decals.Counts();
+        std::printf("Terrain decals %u groups %u draws %u indices %u\n",count.retained,count.groups,
+                    count.draws,count.indices);
+        Require(count.retained==72 && count.draws>0 && count.indices>0,"First player decals");
+        auto& commander=*s.receiver.FindUnit({0});
+        Click(commander.mPosition);
+        Require(s.driver.mSelection.Contains(0),"Player selection");
+        Render();
+        std::printf("Player selection %zu markers %u bars %u\n",s.view.selected.size(),
+                    hud.bracketCount,hud.barCount);
+        Require(s.view.selected.size()==1 && hud.bracketCount>0,"Commander indicator");
+        CheckPanels(commander);
+        CheckGroups();
+        Key('Q');
+        auto start=s.sim.mTick;
+        Update(.25);
+        Require(s.sim.mTick==start,"Pause");
+        Key('Q');
+        auto before=v.controller.TargetDistance();
+        POINT pt{LONG(width/2),LONG(height/2)};
+        ClientToScreen(host.window,&pt);
+        host.Post(WM_MOUSEWHEEL,MAKEWPARAM(0,WHEEL_DELTA),MAKELPARAM(pt.x,pt.y));
+        controls.Poll();
+        Update(.04);
+        Render();
+        Require(v.controller.TargetDistance()<before,"Mouse wheel");
+        Key(VK_HOME);
+        auto from=v.controller.Focus();
+        host.Post(WM_KEYDOWN,VK_RIGHT);
+        controls.Poll();
+        Update(.05);
+        host.Post(WM_KEYUP,VK_RIGHT);
+        controls.Poll();
+        Require(v.controller.Focus().x>from.x,"Camera pan");
+        Key(VK_HOME);
+        std::printf("Window hidden, selection, pause, wheel, pan and home passed\n");
+
+        v.Focus(commander.mPosition.x,commander.mPosition.z,330);
+        Render(true);
+        std::printf("Strategic icons %u resources %u at distance %.0f\n",
+                    worldIcons,worldResources,v.controller.Distance());
+        Require(worldIcons>=3 && worldResources>0,"Strategic zoom");
+        Key(VK_HOME);
+        Render();
+        if (ai) construction.Select("uub0702"); else Key('B');
+        Require(GetUserCommandMode(s.L).name=="build","Generator placement mode");
+        auto site=gpg::Vector3{662,s.sim.mMap->TerrainSample(662,351),351};
+        Hover(site,draw::PlacementState::Valid);
+        Click(site);
+        auto* build=commander.mQueue->First();
+        Require(build && build->mPending && build->Type()==UNITCOMMAND_BuildMobile,"Build prediction");
+        Render();
+        // Keep the particle queue active even in the accelerated test. Wait
+        // for the construction textures at one known point during the build.
+        for (int i=0;i<170;++i) {
+            Update(.1);
+            if (i==45) Render(true);
+            else if (!(i%4)) Render();
+        }
+        bool complete=false;
+        auto* bp=s.sim.mRules->FindUnit(RResId("uub0702"));
+        for (auto& [id,e]:s.sim.mEntities->Units()) {
+            auto* u=e->AsUnit();
+            if (!u || u->GetUnitBlueprint()!=bp || u->IsBeingBuilt()) continue;
+            auto p=u->GetPosition();
+            if (p.x==site.x && p.z==site.z) complete=true;
+        }
+        Require(complete && !commander.mQueue->First(),"Completed generator");
+        Render(true);
+        Key('B');
+        Hover(site,draw::PlacementState::Blocked);
+        Key(VK_ESCAPE);
+        Render();
+        Require(!host.quit && placement.Ghosts().empty() && !commander.mQueue->First(),
+                "Cancel placement without issuing");
+        auto& fx=effects.Counts();
+        std::printf("Construction effects %llu particles %llu beams %llu draws\n",
+                    fx.particleQuads,fx.beamQuads,fx.draws);
+        Require(fx.particleQuads && fx.beamQuads && fx.draws,"Construction effects");
+        std::printf("Window build completed at %.0f %.0f tick %d\n",site.x,site.z,s.sim.mTick);
+        auto dest=commander.mPosition+gpg::Vector3{5,0,-4};
+        dest.y=s.sim.mMap->SurfaceHeight(dest.x,dest.z);
+        Click(dest,true);
+        auto* move=commander.mQueue->First();
+        Require(move && move->Type()==UNITCOMMAND_FormMove && move->mPending,"Right click move");
+        for (int i=0;i<120;++i) { Update(.1); if (!(i%12)) Render(); }
+        auto p=commander.mPosition;
+        Require(!commander.mQueue->First() && std::hypot(p.x-dest.x,p.z-dest.z)<2,"Move result");
+        Render(true);
+        Require(!lua_gettop(s.L) && !lua_gettop(s.sim.mLua),"Lua stack balance");
+        std::printf("Window move to %.3f %.3f tick %d frames %u\n",p.x,p.z,s.sim.mTick,draws);
+        Production();
+        CheckResearch();
+        Require(!lua_gettop(s.L) && !lua_gettop(s.sim.mLua),"Lua after factory commands");
+        v.library.Verify();
+        auto tick=s.sim.mTick;
+        auto frame=draws;
+        Play();
+        Require(s.sim.mTick>tick && draws==frame+32,"Real-time game loop");
+        std::printf("Timed window loop %u frames %d ticks\n",draws-frame,s.sim.mTick-tick);
+        Require(host.quit && !IsWindowVisible(host.window),"Hidden window shutdown");
+    }
+};
+
+void Observe(Sim& sim,freshproduction::LocalClient& client,stocksave::Session& slot) {
+    if (slot.Loaded()) launch.Recover(stockreplay::detail::Describe(slot.Original(),ai));
+    VisionDB vision(float(sim.mMap->Width()),float(sim.mMap->Height()));
+    stockworld::Session s(sim,client);
+    s.receiver.vision=&vision;
+    Player p(*window,s,&slot);
+    if (checkTeam) team.Verify(p);
+    else if (checkFiles) p.CheckFiles(slot);
+    else if (launch.inspect) CheckMap(p,launch,output);
+    else if (exercise) p.Exercise();
+    else p.Play();
+    nextSession=std::move(p.panels.files.change);
+    if (checkTeam && team.index<team.times.size())
+        nextSession={SessionChange::Kind::Load,team.File(team.index)};
+    client.onFrame={};
+}
+} // namespace stockplay
+
+int main(int argc,char** argv) {
+    using namespace stockplay;
+    if (argc<4) return 2;
+    std::string mode=argv[3];
+    const bool fixed=mode=="--exercise" || mode=="--exercise-ai";
+    const bool testLobby=mode=="--test-lobby" || mode=="--test-team" || mode=="--test-solo";
+    const bool setup=testLobby || mode=="--lobby";
+    checkFiles=mode=="--check-load";
+    checkTeam=mode=="--check-team-load";
+    exercise=fixed || testLobby || checkFiles || checkTeam;
+    ai=checkTeam || mode=="--ai" || mode=="--exercise-ai";
+    if ((exercise && argc>5) || (mode=="--lobby" && argc!=4)) return 2;
+    if (argc==5 && exercise) output=argv[4];
+    std::setvbuf(stdout,nullptr,_IONBF,0);
+    try {
+        if (!fixed && !setup && !checkFiles && !checkTeam) launch.Read(argc,argv,ai,output);
+        exercise=exercise || launch.inspect;
+        Window host(!exercise);
+        window=&host;
+        if (setup && !Setup(host,launch,ai,argv[1],argv[2],output,testLobby,mode)) return 0;
+        UserUnit::RegisterReflection();
+        if (checkFiles) {
+            launch.match.id="sc2_mp_002";
+            launch.match.sides[0].faction=2;
+            launch.match.sides[0].army="ARMY_3";
+            launch.match.sides[1].faction=3;
+            launch.match.sides[1].army="ARMY_6";
+            launch.start=3;
+            launch.enemyStart=6;
+            ai=true;
+        }
+        std::string loadFile;
+        if (checkTeam) {
+            int rc=team.Create(argv[1]);
+            if (rc) return rc;
+            loadFile=team.File(0);
+        }
+        do {
+            nextSession={};
+            host.events.clear();
+            CDiskWatchHost watch;
+            D3DResourceCalls calls;
+            calls.watch=&watch;
+            calls.resources=&ResourceManager::Get();
+            calls.read=DISK_CopyFile;
+            CD3DDeviceResources resources(calls);
+            device=&resources;
+            const auto* choice=fixed?nullptr:&launch.match;
+            int rc=stocksave::Run(ai,Observe,argv[1],argv[2],device,
+                                  loadFile.empty()?nullptr:loadFile.c_str(),choice);
+            device=nullptr;
+            if (rc) return rc;
+            loadFile=nextSession.kind==SessionChange::Kind::Load?nextSession.file:std::string{};
+        } while (nextSession && !host.quit);
+        if (checkTeam) Require(team.index==team.times.size(),"Incomplete team save checks");
+        if (checkFiles) Require(checkPhase==3,"Missing save transitions");
+        return 0;
+    } catch (const std::exception& e) {
+        std::fprintf(stderr,"Skirmish window failed at %s\n",e.what());
+        return 1;
+    }
+}

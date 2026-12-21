@@ -1,0 +1,340 @@
+#include "UISceneDraw.h"
+#include "D3DFont.h"
+#include "Disk.h"
+#include "DiskBdf.h"
+#include "DoScript.h"
+#include "Localization.h"
+#include "PrimBatcher.h"
+#include "QuadPrimitives.h"
+#include "ScriptColor.h"
+#include "VirtualFileSystem.h"
+#include <algorithm>
+#include <cmath>
+#include <map>
+extern "C" {
+#include <lua.h>
+}
+
+namespace Moho::ui {
+namespace {
+struct FontFiles {
+    std::vector<HANDLE> memory;
+    bool Add(const char* path) {
+        auto key=DISK_GetFileSystem()->Resolve(path);
+        if (key.empty()) return false;
+        auto bytes=DISK_CopyFile(key.c_str());
+        if (!bytes.mBegin || !bytes.Size() || bytes.Size()>UINT32_MAX) return false;
+        DWORD count=0;
+        HANDLE handle=AddFontMemResourceEx(bytes.mBegin,DWORD(bytes.Size()),nullptr,&count);
+        if (!handle) return false;
+        memory.push_back(handle);
+        return count!=0;
+    }
+    ~FontFiles() { for (auto handle:memory) RemoveFontMemResourceEx(handle); }
+};
+struct Stack {
+    lua_State* L;
+    int depth=lua_gettop(L);
+    ~Stack() { lua_settop(L,depth); }
+};
+gpg::Rect2f Bounds(const Element& e) {
+    return {float(e.rect.x0),float(e.rect.y0),float(e.rect.x1),float(e.rect.y1)};
+}
+bool Screen(PrimBatcher& batch,const ScenePainter::State& state) {
+    float w=float(state.width),h=float(state.height);
+    if (w<=0 || h<=0) return false;
+    batch.Select("TAlphaBlendLinearSampleNoDepth");
+    if (batch.Programs().Program()<0) return false;
+    batch.SetProjection({{{2/w,0,0,0},{0,2/-h,0,0},{0,0,-.5f,0},
+                          {-1-1/w,1+1/h,.5f,1}}});
+    batch.SetView({{{1,0,0,0},{0,1,0,0},{0,0,1,0},{0,0,0,1}}});
+    return true;
+}
+} // namespace
+
+struct ScenePainter::Graphics {
+    ID3DDeviceResources& device;
+    FontFiles files;
+    CD3DFont::Cache cache;
+    struct Font { std::string family; int size; };
+    std::map<std::string,Font> families;
+    std::map<std::string,CD3DFont::Ptr> fonts;
+    std::map<std::string,PrimBatcher::Sheet> textures;
+    std::map<std::string,unsigned> colors;
+    std::string error;
+    unsigned images=0,labels=0;
+
+    explicit Graphics(ID3DDeviceResources& r) : device(r) {}
+    bool Fail(const std::string& what) {
+        error=what;
+        return false;
+    }
+    bool Tables(lua_State* L) {
+        Stack stack{L};
+        lua_newtable(L);
+        LuaReference env(L,-1);
+        if (!DoScript(L,"/ui/fonts/fonts.lua",&env) ||
+            !DoScript(L,"/lua/ui/ui_colors.lua",&env)) return Fail("HUD font or color script");
+        lua_getfield(L,-1,"Fonts");
+        if (!lua_istable(L,-1)) return Fail("Missing Fonts");
+        lua_pushnil(L);
+        while (lua_next(L,-2)) {
+            if (lua_type(L,-2)==LUA_TSTRING && lua_istable(L,-1)) {
+                lua_getfield(L,-1,"family");
+                lua_getfield(L,-2,"size");
+                const char* face=lua_tostring(L,-2);
+                int size=int(lua_tointeger(L,-1));
+                if (face && size>0) families[lua_tostring(L,-4)]={face,size};
+                lua_pop(L,2);
+            }
+            lua_pop(L,1);
+        }
+        lua_pop(L,1);
+        lua_getfield(L,-1,"ui_colors");
+        if (!lua_istable(L,-1)) return Fail("Missing ui_colors");
+        lua_pushnil(L);
+        while (lua_next(L,-2)) {
+            unsigned color=0;
+            if (lua_type(L,-2)==LUA_TSTRING && lua_isstring(L,-1) && SCR_ParseColor(lua_tostring(L,-1),color))
+                colors[lua_tostring(L,-2)]=color;
+            lua_pop(L,1);
+        }
+        return !families.empty() && !colors.empty();
+    }
+    bool Prepare(const Element& e) {
+        auto& style=e.style;
+        if (e.kind==Kind::Label && !fonts.count(style.font)) {
+            auto found=families.find(style.font);
+            if (found==families.end()) return Fail("Unknown font "+style.font);
+            auto& spec=found->second;
+            auto font=cache.Get(spec.size,spec.family.c_str());
+            if (!font || font->Metrics().height<=0) return Fail("Missing font "+spec.family);
+            fonts.emplace(style.font,std::move(font));
+        }
+        for (auto& name:style.textures) if (!name.empty() && !textures.count(name)) {
+            auto sheet=device.LoadTexture(name.c_str(),nullptr,false);
+            if (!sheet) return Fail("HUD texture "+name);
+            textures.emplace(name,std::move(sheet));
+        }
+        return true;
+    }
+    bool Label(PrimBatcher& batch,const Element& e) {
+        auto& s=e.style;
+        if (s.text.empty()) return true;
+        auto found=fonts.find(s.font);
+        if (found==fonts.end()) return Fail("Unprepared font "+s.font);
+        auto& font=found->second;
+        const auto& metrics=font->Metrics();
+        auto r=Bounds(e);
+        auto lines=1+std::count(s.text.begin(),s.text.end(),'\n');
+        float h=metrics.height*lines,y=r.y0+metrics.ascent;
+        if (s.vertical==1) y+=std::nearbyint((r.y1-r.y0-h)*.5f);
+        if (s.vertical==2) y=r.y1-h+metrics.ascent;
+        auto write=[&](const char* text) {
+            float w=font->Width(text),x=r.x0;
+            if (s.horizontal==1) x+=std::nearbyint((r.x1-r.x0-w)*.5f);
+            if (s.horizontal==2) x=r.x1-w;
+            if (s.shadow) font->Draw(text,batch,{x+1,y+1},s.color&0xff000000u);
+            font->Draw(text,batch,{x,y},s.color);
+            y+=metrics.height;
+        };
+        if (lines==1) write(s.text.c_str());
+        else {
+            std::size_t from=0;
+            for (;;) {
+                auto to=s.text.find('\n',from);
+                write(s.text.substr(from,to-from).c_str());
+                if (to==std::string::npos) break;
+                from=to+1;
+            }
+        }
+        ++labels;
+        return true;
+    }
+    bool Paint(PrimBatcher& batch,const Element& e,const State& state) {
+        auto r=Bounds(e);
+        if (r.x0>=r.x1 || r.y0>=r.y1) return true;
+        auto& s=e.style;
+        if (e.kind==Kind::Label) return Label(batch,e);
+        if (e.kind==Kind::Image && s.textures[0].empty() && state.surface) {
+            batch.Flush();
+            if (!state.surface(e) || !Screen(batch,state)) return Fail("Custom image "+e.name);
+            return true;
+        }
+        unsigned color=(s.color&0xffffffu)|
+            unsigned(std::clamp(s.opacity,0.f,1.f)*float(s.color>>24))<<24;
+        auto image=[&](unsigned index,gpg::Rect2f dest,gpg::Rect2f uv) {
+            if (s.textures[index].empty()) return true;
+            auto t=textures.find(s.textures[index]);
+            if (t==textures.end()) return Fail("Unprepared texture "+s.textures[index]);
+            batch.SetSheet(t->second);
+            if (e.rotation==0.f)
+                draw::DrawClippedQuad(batch,dest,uv,dest,color);
+            else {
+                draw::Point2 center{(dest.x0+dest.x1)*.5f,(dest.y0+dest.y1)*.5f};
+                draw::DrawRotatedQuad(batch,dest,uv,dest,color,center,e.rotation);
+            }
+            ++images;
+            return true;
+        };
+        switch (e.kind) {
+        case Kind::Image: return image(0,r,s.uv);
+        case Kind::Toggle: {
+            unsigned base=e.checked?3u:0u;
+            unsigned index=!e.enabled?6u+unsigned(e.checked):
+                           base+(state.hover!=&e?0u:state.pressed==&e?2u:1u);
+            if (s.textures[index].empty()) index=base;
+            return image(index,r,s.uv);
+        }
+        case Kind::Button: {
+            unsigned index=!e.enabled?3u:state.hover!=&e?0u:state.pressed==&e?2u:1u;
+            if (s.textures[index].empty()) index=0;
+            return image(index,r,s.uv);
+        }
+        case Kind::Frame: {
+            auto width=[&](unsigned i) {
+                auto it=textures.find(s.textures[i]);
+                return it==textures.end()?0.f:it->second->GetSize().x;
+            };
+            float middle=(r.x0+r.x1)*.5f;
+            float left=std::min(middle,r.x0+width(0)),right=std::max(middle,r.x1-width(2));
+            return image(0,{r.x0,r.y0,left,r.y1},s.uv) &&
+                   image(1,{left,r.y0,right,r.y1},s.uv) &&
+                   image(2,{right,r.y0,r.x1,r.y1},s.uv);
+        }
+        case Kind::Frame9: {
+            // Keep the corners at their own texel size. Stretch the edge
+            // and center sections to the current dimensions of the box.
+            auto size=[&](unsigned i) {
+                auto it=textures.find(s.textures[i]);
+                if (it==textures.end()) return draw::Point2{};
+                auto d=it->second->GetSize();
+                return draw::Point2{float(d.x),float(d.y)};
+            };
+            auto tl=size(0),br=size(8);
+            const float midX=(r.x0+r.x1)*.5f,midY=(r.y0+r.y1)*.5f;
+            const float x[]={r.x0,std::min(midX,r.x0+tl.x),std::max(midX,r.x1-br.x),r.x1};
+            const float y[]={r.y0,std::min(midY,r.y0+tl.y),std::max(midY,r.y1-br.y),r.y1};
+            for (unsigned j=0;j<3;++j) for (unsigned i=0;i<3;++i)
+                if (x[i+1]>x[i] && y[j+1]>y[j] &&
+                    !image(3*j+i,{x[i],y[j],x[i+1],y[j+1]},s.uv)) return false;
+            return true;
+        }
+        case Kind::Bar: {
+            if (s.fill<=0) return true;
+            auto uv=s.uv;
+            float f=std::min(1.f,s.fill);
+            r.x1=r.x0+f*(r.x1-r.x0);
+            uv.x1=uv.x0+f*(uv.x1-uv.x0);
+            return image(0,r,uv);
+        }
+        default: return true;
+        }
+    }
+};
+
+ScenePainter::ScenePainter(ID3DDeviceResources& r):g(std::make_unique<Graphics>(r)) {}
+ScenePainter::~ScenePainter()=default;
+bool ScenePainter::Initialize(lua_State* L) {
+    if (!g->files.Add("/fonts/MGS65__U.TTF") || !g->files.Add("/fonts/ARIALN.TTF"))
+        return g->Fail("PC interface fonts");
+    return g->Tables(L);
+}
+bool ScenePainter::Load(Scene& scene,lua_State* L,const char* name,int w,int h) {
+    std::string key=std::string("/ui/scenes/")+name+"/pc_"+name+".win.bdf";
+    auto path=DISK_GetFileSystem()->Resolve(key.c_str());
+    BasicBDFLoadInterface io;
+    gpg::Bdf file(io);
+    Scene next;
+    if (path.empty() || DISK_LoadBdf(file,path.c_str())!=gpg::Bdf::Ok || !next.Load(file,w,h))
+        return g->Fail("HUD scene "+key);
+    for (auto* e:next.Layers()) {
+        if (e->style.localize) {
+            auto& s=e->style.text;
+            s=LOC(L,s.c_str());
+            if (s.compare(0,5,"<LOC ")==0) {
+                auto end=s.find('>');
+                if (end!=std::string::npos) s.erase(0,end+1);
+            }
+        }
+        if (!Prepare(*e)) return false;
+    }
+    scene=std::move(next);
+    return true;
+}
+bool ScenePainter::Prepare(const Element& e) { return g->Prepare(e); }
+unsigned ScenePainter::Color(const char* name,unsigned fallback) const {
+    auto it=g->colors.find(name);
+    return it==g->colors.end()?fallback:it->second;
+}
+bool ScenePainter::Draw(PrimBatcher& batch,const Scene& scene,const State& state) {
+    g->images=g->labels=0;
+    if (!Screen(batch,state)) return g->Fail("HUD shader");
+    bool ok=true;
+    scene.Draw([&](const Element& e) { if (ok) ok=g->Paint(batch,e,state); });
+    batch.Flush();
+    return ok;
+}
+// Dynamic labels and icons are prepared once their script values are known.
+bool ScenePainter::Draw(PrimBatcher& batch,const std::vector<Element>& elements,const State& state) {
+    if (!Screen(batch,state)) return g->Fail("HUD shader");
+    bool ok=true;
+    for (const auto& e:elements)
+        if (e.visible && !g->Paint(batch,e,state)) { ok=false;break; }
+    batch.Flush();
+    return ok;
+}
+
+float ScenePainter::LineHeight(const std::string& font) const {
+    auto it=g->fonts.find(font);
+    if (it==g->fonts.end()) return 0;
+    const auto& m=it->second->Metrics();
+    return m.height+m.externalLeading;
+}
+float ScenePainter::Width(const std::string& font,const char* text) const {
+    auto it=g->fonts.find(font);
+    return it==g->fonts.end() || !text?0:it->second->Width(text);
+}
+void ScenePainter::Wrap(Element& label,unsigned maxLines) const {
+    auto found=g->fonts.find(label.style.font);
+    if (found==g->fonts.end() || !maxLines) return;
+    auto& font=found->second;
+    float w=float(label.rect.x1-label.rect.x0);
+    auto& text=label.style.text;
+    if (w<=0 || text.empty()) return;
+    for (auto& c:text) if (c=='\n' || c=='\t' || c=='\r') c=' ';
+    if (font->Width(text.c_str())<=w) return;
+    std::string result,line;
+    unsigned used=1;
+    auto from=text.find_first_not_of(' ');
+    while (from!=std::string::npos) {
+        auto to=text.find(' ',from);
+        auto word=text.substr(from,to-from);
+        auto next=line.empty()?word:line+' '+word;
+        if (font->Width(next.c_str())>w) {
+            if (used==maxLines || line.empty()) {
+                if (line.empty()) line=word;
+                while (!line.empty() && font->Width((line+"...").c_str())>w) {
+                    auto offset=line.size()-1;
+                    while (offset && (static_cast<unsigned char>(line[offset])&0xc0)==0x80) --offset;
+                    line.resize(offset);
+                }
+                line+="...";
+                break;
+            }
+            result+=line+'\n';
+            line.clear();
+            ++used;
+        } else {
+            line=std::move(next);
+            if (to==std::string::npos) break;
+            from=text.find_first_not_of(' ',to);
+        }
+    }
+    text=result+line;
+}
+
+unsigned ScenePainter::Images() const { return g->images; }
+unsigned ScenePainter::Labels() const { return g->labels; }
+const std::string& ScenePainter::Error() const { return g->error; }
+} // namespace Moho::ui

@@ -1,0 +1,39 @@
+# Generated objects, previews, test transcripts and saves
+build/
+__pycache__/
+*.pyc
+*.tmp
+*.part
+*.log
+*.dmp
+*.mdmp
+
+# Generated from the player's own copy
+BuiltinShaders10.inc
+SC2 Game Copy/
+*.exe
+*.dll
+*.obj
+*.o
+*.a
+*.pdb
+*.lib
+*.scd
+*.old
+*.bdf
+*.dds
+*.scm
+*.sca
+*.fsb
+*.usm
+*.zip
+*.7z
+*.sav
+*.replay
+
+# Local settings
+.vs/
+.vscode/
+.idea/
+.env
+.env.*

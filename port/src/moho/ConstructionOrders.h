@@ -1,0 +1,13 @@
+#pragma once
+#include "ConstructionBar.h"
+
+namespace Moho::ui::construction {
+// The player chooses the slot or queue entry in the currently visible scene.
+// A button press is rechecked against the current selection at release time.
+enum class Result { Ignored,Changed,Placement };
+struct Press {
+    bool right=false,shift=false,control=false;
+    int Quantity() const { return shift?5:control?25:1; }
+};
+Result Activate(ConstructionBar&,const ConstructionBar::Action&,UserOrderContext&,Press);
+} // namespace Moho::ui::construction

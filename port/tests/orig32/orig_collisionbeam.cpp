@@ -1,0 +1,121 @@
+#include "projectile_world.h"
+#include "entity_category.h"
+#include "height_map.h"
+#include "../collisionbeam_fixture.h"
+
+namespace projlaunch {
+struct Original final : OriginalWorld {
+    weaponunit32::Weapon weapon;
+    U w=weapon.Obj(),data[0x3d0/4]{},b=P(data),children[4]{};
+    terrain32::Map ground{32,32};
+    U mapInfo[0x1578/4]{P(&ground)};
+    unit32::Unit targets[2];
+    U shapes[2][8]{};
+    bool bodies=false;
+    Original() {
+        ground.Fill({0,0,33,33},0);
+        Word(sim+0x8d0)=P(mapInfo);
+        Call(0x500e80,{0x1528284,0,0,0,0,P(vm.wrapper)});
+        Call(0x426690,{},{vm.Get(),U(vm.Top())});
+        Call(0x500e80,{0x1529338,0,0,0,0,P(vm.wrapper)});
+        Call(0x426690,{},{vm.Get(),U(vm.Top())});
+        Call(0xecd720,{},{vm.Get(),sim});
+        blueprint32::Run(vm,beamSetup);
+        Call(0x4fb060,{},{w+0x10});
+        Word(w+0x10)=0x137b050;
+        scripttask32::Attach(vm,w+0x10,"weapon");
+        auto unit=owner.Entity();
+        Call(0x4fb060,{},{unit});
+        unit32::SetupEntity(unit,true);
+        scripttask32::Attach(vm,unit,"unit");
+        Word(unit+0x1a8)=armies[0];
+        Word(unit+0x1e0)=Word(unit+0x1e4)=P(children);
+        Word(unit+0x1e8)=P(children+4);
+        Word(w+0x44)=sim;Word(w+0x48)=b;Word(w+0x54)=owner.Obj();Word(w+0x74)=U(-1);
+    }
+    ~Original() {
+        if (bodies) for (auto& target:targets) {
+            space.Remove(target.Entity());
+            Call(0x4fb400,{},{target.Entity()});
+        }
+        Call(0x4fb400,{},{owner.Entity()});
+        Call(0x4fb400,{},{w+0x10});
+    }
+    void Step(const BeamPlan& d) {
+        Call(0x411510,{d.seed,0,P(stream)});
+        Word(b+0xe0)=Bits(d.maximum);
+        Word(w+0xc4)=Bits(d.range);
+        U unit=owner.Entity();
+        std::memcpy(reinterpret_cast<void*>(unit+0x98),d.rotation,16);
+        std::memcpy(reinterpret_cast<void*>(unit+0xa8),d.origin,12);
+        std::memcpy(reinterpret_cast<void*>(unit+0x1ac),reinterpret_cast<void*>(unit+0x98),28);
+        if ((bodies=d.Obstacles())) {
+            *reinterpret_cast<unsigned char*>(b+0x125)=d.Penetrate();
+            *reinterpret_cast<unsigned char*>(b+0x12a)=1;
+            for (U i=0;i<2;++i) {
+                U e=targets[i].Entity();
+                Call(0x4fb060,{},{e});
+                unit32::SetupEntity(e,true);
+                scripttask32::Attach(vm,e,i?"second":"first");
+                Word(e+0x1d8)=2;
+                Word(e+0x1d4)=P(shapes[i]);
+                Word(e+0x14c)=1;
+                space.Add(e,0x100);
+                auto sphere=d.Body(i);
+                gpg::Vector3 r{sphere.radius,sphere.radius,sphere.radius},zero{};
+                gpg::AxisAlignedBox area{sphere.center-r,sphere.center+r};
+                Call(0x531110,{0,P(&sphere),P(&zero)},{P(shapes[i])});
+                space.Update(e,&sphere.center,&area);
+            }
+        }
+        blueprint32::Run(vm,d.script);
+        Check(children[0]!=0);
+        U e=children[0];
+        Check(Word(e)==0x13713b4 && Word(e+0x2e4)==w+0x14 && Word(e+0x1ec)==unit+4);
+        U id=Word(e+0x190);
+        Show(id);
+        for (U off:{0x1f4,0x1f8,0x2d4,0x2ec,0x2f0,0x2f4}) Show(Word(e+off));
+        Show(Word(e+0x2f8)&255);Show(Word(e+0x2f8)>>8&255);
+        std::memcpy(reinterpret_cast<void*>(e+0x98),reinterpret_cast<void*>(unit+0x98),28);
+        Word(e+0x2d8)=Bits(d.range);
+        for (int bone:{-2,-1,0,1,2}) {
+            U world[7]{},local[7]{};
+            Call(0x758940,{0,e},{P(world),U(bone)});
+            Call(0x758a30,{0,e},{P(local),U(bone)});
+            Poses(world,7);Poses(local,7);
+        }
+        for (int i=0;i<8;++i) {
+            Show(Call(0x758f70,{0,e}));
+            Show(Word(e+0x2ec));Show(Word(e+0x2d8));
+        }
+        Show(stream[624]);
+        std::printf(" [%s]",blueprint32::Result(vm).c_str());
+        Call(0x75f1f0,{0,e},{unit,0,0});
+        Call(0x758720,{0,e},{1});
+        Call(0x408ec0,{0,stage});
+        Check(!Find(id) && Word(head)==head);
+    }
+};
+} // namespace projlaunch
+
+int main(int argc,char** argv) {
+    if (!LoadOriginal(OriginalPath(argc,argv))) return 2;
+    script32::Runtime runtime;
+    taskcounts32::Prepare();
+    bvser32::Redirect();
+    Check(!taskcounts32::Count(0x7e71b0));
+    Check(!taskcounts32::Count(0x75abd0));
+    entityclass::Prepare(true);
+    unit32::RegisterUnits(false,true,false);
+    using namespace spawn32;
+    SetImport(0x10c5588,reinterpret_cast<void*>(GetCurrentThreadId));
+    for (U f:{0x10671e0,0x106c0c0,0x106c0a0,0x406860,0x10663a0,0x7dceb0,0x75b5d0,0x1077dd0,0xb661b0,
+              0x10783e0,0x1077d70,0x1077d90,0x7594e0,0x759aa0,0x759cb0,0x759df0,
+              0x759f30,0x75a070}) Call(f);
+    for (U p=Word(0x152933c);p;p=Word(p+16))
+        std::printf("%s [%s] [%s]\n",reinterpret_cast<char*>(Word(p+4)),
+                    reinterpret_cast<char*>(Word(p+8)),reinterpret_cast<char*>(Word(p+12)));
+    int rc=projlaunch::BeamCases<projlaunch::Original>(argc,argv);
+    weaponvm::Finish();
+    return rc;
+}

@@ -1,0 +1,58 @@
+#include "CameraStartup.h"
+#include "STIMap.h"
+
+namespace Moho {
+namespace {
+constexpr float radians=.01745329238474369f;
+constexpr float pi=3.1415927410125732f;
+} // namespace
+
+void CameraImpl::ResetWorld(const STIMap& map) {                               // 0x9bce90
+    mapWidth=map.Width();
+    mapHeight=map.Height();
+    playable=map.PlayableArea();
+    tracking.terrain=&map;
+    fov=settings.farFov*radians;
+    targetYaw=yaw=pi;
+    rotated=false;
+    targetPitch=pitch=settings.farPitch*radians;
+    tracking.pitchOffset=0;
+    tracking.customTangents=true;
+    goal.x=float(mapWidth)*.5f;
+    goal.z=float(mapHeight)*.5f;
+    goal.y=map.SurfaceHeight(goal.x,goal.z);
+    targetDistance=MaxDistance();
+    lastWheel=1;
+    if (controller && tracking.setCursor) tracking.setCursor(goal);
+    tracking.turnsPerSecond=tracking.distancePerSecond=0;
+    StopTracking();
+    focus=goal;
+    AlignFocus(map);
+    distance=targetDistance;
+}
+
+void ConfigureWorldCamera(CameraImpl& camera,const STIMap& map,draw::Point2 origin,
+                          draw::Point2 size,const gpg::Vector3* point,float range) {
+    // The supplied CameraDefaults.lua overrides the engine's near and far
+    // pitch on the regular player view. The mini-map has its own setup.
+    camera.settings=CameraSettings{};
+    camera.settings.nearPitch=30;
+    camera.settings.farPitch=70;
+    camera.tracking.name="WorldCamera";
+    camera.SetExpanded(true);
+    camera.SetViewport(origin,size);
+    camera.ResetWorld(map);
+    if (range>0 || point) {
+        // End state of the user camera's timed zoom (0x9bf350). The
+        // unadjusted goal survives the terrain correction to the focus.
+        if (range>0) camera.targetDistance=camera.distance=range;
+        if (point) camera.goal=*point;
+        camera.focus=camera.goal;
+        camera.pitch=(camera.settings.nearPitch+camera.ZoomFraction()*
+                     (camera.settings.farPitch-camera.settings.nearPitch))*radians;
+        camera.UpdateFov();
+        camera.AlignFocus(map);
+    }
+    camera.RefreshView();
+}
+} // namespace Moho

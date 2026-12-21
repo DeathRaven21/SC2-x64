@@ -1,0 +1,60 @@
+#pragma once
+#include "UIControl.h"
+#include <array>
+#include <map>
+#include <cstdint>
+
+namespace gpg { class Bdf; }
+namespace Moho::ui {
+
+// Table numbers in the packaged .win.bdf scene. Other widget kinds share
+// the common control record and can participate in layout and picking.
+enum class Kind : unsigned {
+    Image=0, Group=1, Toggle=4, Label=5, Button=6, List=7, Frame=12, Frame9=13, Bar=14
+};
+struct Action { std::string name,argument; };
+struct Element : Control {
+    Kind kind{};
+    unsigned id=0;
+    int order=0;
+    bool skipHit=false,secondary=false,enabled=true,checked=false;
+    std::string tooltip;
+    std::map<int,std::vector<Action>> events;
+
+    struct Style {
+        std::array<std::string,9> textures;
+        gpg::Rect2f uv{0,0,1,1};
+        float opacity=1;
+        std::uint32_t color=0xffffffff;
+        std::string font,text;
+        int horizontal=0,vertical=0;
+        bool shadow=false,localize=false;
+        int barDirection=0;
+        float fill=0;
+    } style;
+};
+
+// Owns its strings and nodes. Pointers stay valid until a successful reload.
+class Scene {
+    std::vector<Element> elements;
+    std::vector<Element*> layers;
+public:
+    Scene()=default;
+    Scene(Scene&&)=default;
+    Scene& operator=(Scene&&)=default;
+    int width=0,height=0;
+    bool visible=true,active=true;
+    const auto& Layers() const { return layers; }
+
+    // Load the control tables in file order, attach children, then sort by
+    // screen order and lay out at the requested dimensions (0 = design size).
+    bool Load(const gpg::Bdf&,int w=0,int h=0,const gpg::Rect2i* viewport=nullptr);
+    void Arrange(int w,int h,const gpg::Rect2i* viewport=nullptr);              // 0xb21240
+    Element* Find(unsigned id) const;                                         // 0xb210c0
+    Element* Find(const char* name) const;
+    Element* Pick(int x,int y,bool includeSecondary=false) const;              // 0xb212a0
+    template<class Visitor> void Draw(Visitor&& draw) const {                   // 0xb20f80
+        if (visible) for (Element* e:layers) if (e->visible) draw(*e);
+    }
+};
+} // namespace Moho::ui

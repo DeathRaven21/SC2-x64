@@ -1,0 +1,631 @@
+# Verified entries missed by starts.py. Address and evidence, tab separated.
+b89770	Immediately after ret at b8976f. Oriented box and plane test ends at b897f9.
+b89c30	Immediately after the sphere and capsule test. Sphere and plane test ends at b89c78.
+b8e810	Near-one test after the float comparison return at b8e80f.
+b90130	Matrix forward column getter immediately after return at b9012f.
+b925b0	Two-component vector setter immediately after the generator return at b925af.
+b99090	Graphics error default constructor immediately after ret at b9908f. Writes vtable 13a6cdc.
+b99f80	Texture layout comparison after the format lookup table at b99f70 and one cc byte. Ends at b99fd0.
+b95ce0	Target format search after Head destructor ret at b95cdf.
+b95dc0	Head count immediately follows DeviceContext destructor ret at b95dbf.
+ba46f0	EffectD3D9 default constructor immediately after ret 4 at ba46ed. Writes vtable 13a73c0 and initializes its context.
+bad530	VertexFormatD3D9::Release follows the 18 element-size jump targets at bad4e8. Clears the declaration and sets type to 18.
+401000	First instruction in .text. ReadArchive wrapper through vtable+24, ret then cc padding to 401010.
+401170	BVIntSetSerializer registration immediately after the 401160 save thunk. Writes vtable 133a7e8.
+403a30	IdPoolSerializer registration immediately after the 403a20 save thunk. Writes vtable 133a87c.
+410780	Float pair rounded to integer pair with two FISTP instructions directly after the 410760 ret, before 4107c0.
+40b550	Unowned CTaskStage pointer writer calls 40a940 then b66e90, immediately after 40b4f0 ret.
+40c6c0	Duration constructor follows ret 4 at 40c6bd, stores two halves of the int64 argument as in 40c6e0.
+444120	CD3DDepthStencil::Release directly follows 44411f ret, calls 447880 to clear the shared depth target.
+4444d0	Index sheet buffer reset follows 4444cf ret and tail helper at 447bc0 for field +10.
+4448c0	Vertex stream buffer reset follows 4448bf ret and calls 447c60 for field +20.
+441d50	Stream writer view constructor follows 441d4f ret, stores ECX through EAX before 441d60.
+475020	List catalog wrapper after 47501f ret. Pushes disk singleton and four arguments before calling 4723f0.
+45a3d0	Axis drawing overload after 45a3cf ret. EAX matrix, ESI batch, and scale from the stack. Ends with ret at 45a616.
+48a070	Zip member name accessor after 48a06f ret. ECX archive, EAX index, returns entry plus 0x10.
+46fe40	DiskFindFiles Lua function registration after the 46fe30 tail jump at 46fe3b to 46fea0.
+49d700	Box separation helper follows 49d6ff ret. Directly tested by orig_boxcontact with two boxes, axis and overlap.
+522010	VTransform save thunk follows 52200f ret. Calls 522200 and is stored into serializer slot 18cef4c at 522044.
+4c3ab0	Vector initializer immediately after 4c3aad ret 8. Clears EAX+4, +8 and +c, returns at 4c3abb.
+4c5b90	Beam vertex vector capacity follows 4c5b8d ret 4. Divides storage span by 60 and returns at 4c5bb0.
+4cb480	Iterator wrapper after return at 4cb47f. Calls 4cc260 and returns at 4cb49e.
+4cd320	Iterator wrapper after return at 4cd31f. Calls 4cd4d0 and returns at 4cd33d.
+4c4690	Trail sheet unlock after 4c468d ret 8. Tests ESI+14 and calls both virtual accessors before returning at 4c46b1.
+4cb8b0	Duplicate of 4c82e0. Advances EAX by 12 and calls 4bed30 before the return at 4cb8b9.
+4c2640	Trail page deleting destructor immediately after 4c263d ret 4. Releases storage at ESI+8 before the object.
+4c6210	Trail set destructor after 4c620d ret 4, calls 4c88b0 and bbc8a0.
+4c42b0	Particle map clear after 4c42ad ret c, calls 4c6340.
+4cc430	Particle range fill after 4cc42f ret, calls 4cc910 with stride 0x90.
+4cc4c0	Trail range fill after 4cc4bf ret, calls 4cc810 with stride 0x5c.
+4ccf20	Particle copy backward after 4ccf1f ret, calls 4cc910.
+4ccf70	Trail copy backward after 4ccf6f ret, calls 4cc810.
+4fbcc0	CScriptObject serializer constructor after 4fbcbf ret. Registers 4fbca0 and 4fbcb0 with the helper ring and returns at 4fbced.
+4f6e90	ScrFileCtrl breakpoint removal after four entries of the preceding jump table at 4f6e80. Called from 4f6f27, 4f7cb3 and 4f7cff.
+4fe970	CWaitForTask serializer constructor after 4fe96f ret. Helper 18ce044 registers 4fe950 and 4fe960.
+4fdd90	ForkThread Lua binding registration after the 4fdd80 jump thunk, reached directly from the startup jump at 1066380.
+505de0	LuaVector wrapper stored at 505e2f after 505ddf ret
+505df0	Lua vector registration reached from startup jump 1066690
+506020	Lua vector registration reached from startup jump 10666a0
+506230	Lua vector registration reached from startup jump 10666b0
+5065d0	Lua vector registration reached from startup jump 10666d0
+5067d0	Lua vector registration reached from startup jump 10666e0
+506b50	Lua vector registration reached from startup jump 1066700
+506d40	Lua vector registration reached from startup jump 1066710
+506fc0	Lua vector registration reached from startup jump 1066720
+507210	Lua vector registration reached from startup jump 1066730
+507460	Lua vector registration reached from startup jump 1066740
+507660	Lua vector registration reached from startup jump 1066750
+5078a0	Lua vector registration reached from startup jump 1066760
+507a20	Lua vector registration reached from startup jump 1066770
+507b90	Lua vector registration reached from startup jump 1066780
+507d00	Lua vector registration reached from startup jump 1066790
+507e60	Lua vector registration reached from startup jump 10667a0
+508040	Lua vector registration reached from startup jump 10667b0
+508220	Lua vector registration reached from startup jump 10667c0
+508430	Lua vector registration reached from startup jump 10667d0
+508640	Lua vector registration reached from startup jump 10667e0
+508850	Lua vector registration reached from startup jump 10667f0
+508b10	Lua vector registration reached from startup jump 1066800
+50a6b0	Lua STR_Utf8SubString callback stored by binder at 50a6f2
+50a830	STR_GetTokens binder jumped to by startup after 50a820 thunk
+50abf0	GetVersion binder jumped to by startup after 50abe0 thunk
+53d7e0	STIMap archive write following 53d7df ret, through 53d80b ret 4
+541530	RAbilityBlueprint pointer archive writer after 54152f ret
+542e90	Serializer wrapper stored at 1067f69 and 542ec4
+543080	Serializer wrapper stored at 1067fc9 and 5430b4
+54dd40	Game rules write wrapper after ret at 0x54dd3f. Calls 0x54e250 and 0xb66e90, ends in ret 4 at 0x54dd65.
+5413e0	EAbilityStateType typed archive inserter. Cached type 0x18f8370, calls 0xb66df0 then ret 8 at 0x541412.
+54c860	RAbilityBlueprintActivationConditions read callback with cached type 0x18f83a0 calling 0xb66560. Separate write wrapper begins at 0x54c890.
+541af0	Full-size centered footprint calculation following the 0x541aef ret. Uses half extents and fistp.
+543900	Archive reader calls slot +0x30 for two adjacent shorts. Matching writer at 0x543920.
+543d00	Typed integer rectangle archive reader. Cached type 0x18f8398 and call 0xb66560.
+575a40	Cached RPlatoonBlueprint type getter following ret at 0x575a3f and identical to vtable entry 0x575a60.
+544000	Lua registration reached via startup jump at 0x1068050.
+544350	Lua registration reached via startup jump at 0x1068070.
+5445b0	Lua registration reached via startup jump at 0x1068080.
+554210	RType member teardown directly after 0x55420f ret. Frees the two field lists and resets 0x131f4a4.
+57b990	Skirmish load thunk to 0x58de00. Starts immediately after ret at 0x57b98f.
+57d740	Empty skirmish callback. Starts immediately after ret at 0x57d73f.
+5840e0	Squad record vector subscript at 32-byte stride. Starts immediately after ret 0x24 at 0x5840dd.
+58cae0	Vector range destructor. Starts immediately after ret at 0x58cadf.
+58cb00	Iterator tag. Starts immediately after ret at 0x58caff.
+58cc30	Vector range destructor. Starts immediately after ret at 0x58cc2f.
+58cc50	Iterator tag. Starts immediately after ret at 0x58cc4f.
+58d1c0	Skirmish container tail helper. Starts immediately after ret at 0x58d1bf.
+58da50	Skirmish record helper using 0x465f90. Starts immediately after ret at 0x58da4f.
+58eb40	Skirmish range helper. Starts immediately after ret at 0x58eb3f.
+58ee00	Vector forwarding helper. Starts immediately after ret at 0x58edff.
+58ee50	Vector forwarding helper. Starts immediately after ret at 0x58ee4f.
+58eea0	Vector forwarding helper. Starts immediately after ret at 0x58ee9f.
+58eef0	Vector forwarding helper. Starts immediately after ret at 0x58eeef.
+58efb0	Vector forwarding helper. Starts immediately after ret at 0x58efaf.
+590750	Iterator tag. Starts immediately after ret at 0x59074f.
+5b79c0	Serializer constructor after 0x5b79bf ret. Installs callback 0x5b7950.
+606db0	Entity category iterator begin follows ret at 0x606daf.
+606e10	Entity category insertion follows ret at 0x606e0f.
+5d5b90	Companion game rules write wrapper following ret at 0x5d5b8f.
+5a1300	RWeaponBlueprint** conversion thunk after ret at 5a12ff, calls 5a53b0
+5a5540	unowned weapon pointer write after ret at 5a553f, calls 5a4a40 then b66e90
+606630	Lua binding registration after unconditional tail jump 60662b to 606690, installs 606620 in 18d4114
+5d4470	category node value dtor, after ret 4 at 5d446d, calls 5d52f0 on node+0x10
+5d5260	5d5240 metatable accessor ends at 5d525f ret, followed by independent register and stack arguments.
+5d65c0	SCM XTRA lookup from [ecx+14h] and index in edx after ret at 5d65bf.
+5d65e0	SCM vertex normal address from [ecx+10h] indexed by eax after ret at 5d65df.
+5d6f60	SCM bone count getter [eax+50h] after ret at 5d6f5f.
+608fe0	Independent serializer helper initialization after ret at 608fdf.
+609580	Independent serializer stack thunk after ret at 60957f.
+609590	Independent serializer helper initialization after ret at 60958f.
+612df0	Independent serializer helper initialization after ret at 612def.
+6156b0	Independent serializer helper initialization after ret at 6156af.
+615890	Independent serializer stack thunk after ret at 61588f.
+6158a0	Independent serializer helper initialization after ret at 61589f.
+615a90	Independent serializer helper initialization after ret at 615a8f.
+6171b0	Independent EJobType type lookup after ret at 6171af.
+611070	Unowned mesh blueprint write after reader ret at 61106f.
+605060	Unowned entity blueprint write after reader ret at 60505f.
+60f7c0	Archive word reader tail after ret at 60f7bf.
+610650	Shared animation resource reader after ret 4 at 61064d.
+610b80	Independent reflection type accessor after ret at 610b7f.
+610e50	Independent reflection type accessor after ret at 610e4f.
+5ad800	Unit registration Lua callback follows 5ad7fd ret 8, separate pointer from registration at 5ad840.
+60cb90	Pointer store immediately after ret ending 60cb8f.
+60f390	MSVC empty type trait return immediately after ret ending 60f38f.
+610fa0	MSVC empty type trait return immediately after ret ending 610f9f.
+611ad0	MSVC empty type trait return immediately after ret ending 611acf.
+612050	MSVC empty type trait return immediately after ret ending 61204f.
+611430	Pointer dereference immediately after ret ending 61142f.
+612090	Attach fastvector erase immediately after ret ending 61208f.
+5ee7f0	Pose visibility wrapper immediately after ret ending 5ee7ef.
+5eff70	Pose bone accessor immediately after ret ending 5eff6f.
+5f1430	Control absolute setter immediately after ret ending 5f142f.
+5f66c0	Destructor forwarding slot immediately after ret ending 5f66bf.
+5eca20	SUserThreadAnim serializer immediately after ret ending 5eca1f.
+b31980	Animation duration getter immediately after ret ending b3197f.
+61f760	Empty iterator tag follows copy loop ret at 61f75f.
+61f7a0	Attachment begin follows copy loop ret at 61f79f.
+619970	Typed archive wrapper immediately after ret ending 61996f.
+61a5d0	Typed archive wrapper immediately after ret ending 61a5cf.
+61a6e0	Typed archive wrapper immediately after ret ending 61a6df.
+61abb0	Typed archive wrapper immediately after ret ending 61abaf.
+61aef0	Typed archive wrapper immediately after ret ending 61aeef.
+61b0d0	Typed archive wrapper immediately after ret ending 61b0cf.
+61dcd0	Container helper immediately after ret ending 61dccf.
+61dd10	Container helper immediately after ret ending 61dd0f.
+61e250	Container helper immediately after ret ending 61e24f.
+61e290	Container helper immediately after ret ending 61e28f.
+61e2e0	Container helper immediately after ret ending 61e2df.
+61e320	Container helper immediately after ret ending 61e31f.
+61e840	Container helper immediately after ret ending 61e83f.
+61ff80	Container helper immediately after ret ending 61ff7f.
+620010	Container helper immediately after ret ending 62000f.
+620210	Container helper immediately after ret ending 62020f.
+620970	Container helper immediately after ret ending 62096f.
+6210c0	Zero-sized allocation helper immediately after ret ending 6210bf.
+621420	Zero-sized allocation helper immediately after ret ending 62141f.
+6217a0	Zero-sized allocation helper immediately after ret ending 62179f.
+5fea00	SSTIArmyConstantData save thunk at 106b03f, 5ff194 and 5fea2a follows ret ending 5fe9ff.
+5e8810	ResourceDeposit save callback stored at 0x18d3884 by 0x106a959 after the independent load callback ends at 0x5e880f.
+64e0a0	Separate thiscall wrapper calls 0x64fac0 and returns at 0x64e0ab after adjacent RET 4 at 0x64e09d.
+780b10	Sound request copy helper with independent entry after RET at 0x780b0f.
+62b2e0	SBuildReserveInfo save callback stored by 0x106ca69 after RET at 0x62b2df.
+7f2c30	Setter for CUnitCommand +0xec begins after separate +0xe8 setter RET at 0x7f2c2f.
+63e950	CAiBrain::GetUnitBlueprint method registration targeted by the tail jump at 0x106cf60 after the callback thunk terminator.
+63eb50	CAiBrain::GetArmyStat Lua callback stored at 0x63eb92 by registration 0x63eb60, loading the wrapper at +0x7c.
+63f580	CAiBrain::GetBlueprintStat method registration targeted by the tail jump at 0x106cfb0 after the callback thunk terminator.
+63f740	CAiBrain::GetCurrentUnits method registration targeted by the tail jump at 0x106cfc0 after the callback thunk terminator.
+63f8f0	CAiBrain::GetListOfUnits method registration targeted by the tail jump at 0x106cfd0 after the callback thunk terminator.
+640b30	CAiBrain::FindUnit method registration targeted by the tail jump at 0x106d050 after the callback thunk terminator.
+641140	CAiBrain::FindUnitToUpgrade method registration targeted by the tail jump at 0x106d070 after the callback thunk terminator.
+641710	CAiBrain::DecideWhatToBuild method registration targeted by the tail jump at 0x106d080 after the callback thunk terminator.
+641df0	CAiBrain::CreateUnitNearSpot method registration targeted by the tail jump at 0x106d0a0 after the callback thunk terminator.
+6422d0	CAiBrain::CreateResourceBuildingNearest method registration targeted by the tail jump at 0x106d0b0 after the callback thunk terminator.
+642930	CAiBrain::CanBuildStructureAt Lua callback stored at 0x642972 by registration 0x642940, loading the wrapper at +0x7c.
+642940	CAiBrain::CanBuildStructureAt method registration targeted by the tail jump at 0x106d0c0 after the callback thunk terminator.
+6431e0	CAiBrain::NumCurrentlyBuilding method registration targeted by the tail jump at 0x106d0e0 after the callback thunk terminator.
+643480	CAiBrain::GetAvailableFactories method registration targeted by the tail jump at 0x106d0f0 after the callback thunk terminator.
+6437b0	CAiBrain::CanBuildPlatoon method registration targeted by the tail jump at 0x106d100 after the callback thunk terminator.
+643ef0	CAiBrain::BuildPlatoon method registration targeted by the tail jump at 0x106d110 after the callback thunk terminator.
+644710	CAiBrain::IsAnyEngineerBuilding method registration targeted by the tail jump at 0x106d130 after the callback thunk terminator.
+644f20	CAiBrain::GetPlatoonsList method registration targeted by the tail jump at 0x106d170 after the callback thunk terminator.
+645510	CAiBrain::MakePlatoon method registration targeted by the tail jump at 0x106d1a0 after the callback thunk terminator.
+646140	CAiBrain::GetNumUnitsAroundPoint method registration targeted by the tail jump at 0x106d1d0 after the callback thunk terminator.
+6463e0	CAiBrain::GetUnitsAroundPoint method registration targeted by the tail jump at 0x106d1e0 after the callback thunk terminator.
+646890	CAiBrain::FindClosestArmyWithBase method registration targeted by the tail jump at 0x106d1f0 after the callback thunk terminator.
+646ba0	CAiBrain::SetUpAttackVectorsToArmy method registration targeted by the tail jump at 0x106d200 after the callback thunk terminator.
+646e00	CAiBrain::GetAttackVectors method registration targeted by the tail jump at 0x106d210 after the callback thunk terminator.
+648960	CAiBrain::StrategicManagerSetNeedRadar Lua callback stored at 0x6489a2 by registration 0x648970, loading the wrapper at +0x7c.
+648ac0	CAiBrain::GetStrategicArchetypeBlueprint method registration targeted by the tail jump at 0x106d310 after the callback thunk terminator.
+648db0	CAiBrain::AddSkirmishBase method registration targeted by the tail jump at 0x106d330 after the callback thunk terminator.
+649cf0	CAiBrain::AssignThreatAtPosition method registration targeted by the tail jump at 0x106d3c0 after the callback thunk terminator.
+64a000	CAiBrain::GetThreatAtPosition method registration targeted by the tail jump at 0x106d3d0 after the callback thunk terminator.
+64a300	CAiBrain::GetThreatBetweenPositions method registration targeted by the tail jump at 0x106d3e0 after the callback thunk terminator.
+64a900	CAiBrain::GetThreatsAroundPosition method registration targeted by the tail jump at 0x106d400 after the callback thunk terminator.
+64ad60	CAiBrain::CheckBlockingTerrain method registration targeted by the tail jump at 0x106d410 after the callback thunk terminator.
+64c160	CAiBrain::HasResearched method registration targeted by the tail jump at 0x106d470 after the callback thunk terminator.
+7f2c40	Independent global flag getter follows CUnitCommand setter RET at 0x7f2c3f.
+83bfd0	Offset 0x18 getter after occupancy lookup RET 4 at 0x83bfcd.
+7f5820	Empty pointer constructor follows the weak-vector insert RET 8 at 0x7f581d.
+7fbfd0	Queue save callback installed at 0x107d11f after the load callback RET at 0x7fbfcf.
+65ab30	Task callback installer after the separate counter decrement RET at 0x65ab2f.
+65ac70	Weak range teardown calling 0x65dfb0 after the reserve RET at 0x65ac6f.
+65b050	Builder map teardown after the preceding RET 4 at 0x65b04d.
+65b1d0	Vector cleanup after the preceding reserve RET at 0x65b1cf.
+65b370	Vector cleanup after the preceding reserve RET at 0x65b36f.
+65f000	Map descriptor lookup (0x15424d8) after the preceding RET at 0x65efff.
+65f1c0	Task owner pointer writer after the preceding RET at 0x65f1bf.
+8226b0	STrigger shared pointer copy begins after the separate RET 8 at 0x8226ad.
+7f88c0	Copy of command constant data after the distinct accessor ending in RET at 0x7f88bf.
+7ecf10	Map cleanup after the tree rotation returns at 7ecf0d, calls 7ed2e0 and frees sentinel
+7f6200	Iterator sentinel accessor starts immediately after 7f61ff ret and returns at 7f6205
+7ee3c0	Empty vector initialization begins immediately after return at 7ee3bf
+7ec080	Command database construct helper after ret 8 at 7ec07d
+7ec1d0	Command database save thunk immediately after 7ec1cf ret
+7ec1e0	Command database serializer registration immediately after 7ec1df ret
+63cbf0	Sim unowned pointer save follows return at 63cbef
+7ec970	Command database save construction helper starts after ret 4 at 7ec96d
+7ed060	CCommandDB type lookup after 7ed05d ret 4
+62aa00	Entity ID accessor starts after assignment returns at 62a9ff
+62aa70	Entity flag accessor starts immediately after conditional query returns at 62aa6f
+6347a0	Simulation integer variable instance constructor after 63479d ret 4
+638f90	Second Lua metatable factory constructor begins after 638f8f ret
+638fb0	Reflected descriptor destruction begins after 638faf ret
+70d470	Builder arm manipulator destruction follows 70d46d ret 14
+840370	CSquad membership scan immediately after 84036d ret 4, separate true and false returns at 84039a and 84039d before next entry.
+89e0c0	CIntel flag availability setter after 89e0bf ret, returns at 89e0cd with four stack bytes
+89e0d0	CIntel enablement query after 89e0cd ret 4 with distinct handle and flag paths
+7afcd0	Unit costume layer operation follows 7afccd ret 4 and saves an independent EBX argument
+7b0190	Costume layer lookup with its own stack arguments after 7b018f ret
+712c20	CAniActor save thunk calling 715f90 after 712c1f ret
+712c30	Registration of the CAniActor serializer after 712c2f ret
+713480	Manipulator bone search after 71347d ret 0xc
+713bc0	Self-link initialization after 713bbf ret
+7154d0	IAniManipulator load wrapper around 716060 after 7154cf ret
+715840	Descriptor cleanup with separate prologue after 71583f ret
+7165f0	Binding loader using cached descriptor after 7165ef ret
+7168a0	Actor pointer write using track flag 1 after 71689f ret
+70dc60	Lua binder via 0x10750b0
+70de50	Lua binder via 0x10750c0
+7135f0	Lua binder via 0x1075740
+70fde0	serializer forwarding to 0x710120 after factory at 0x70fdc0
+711b60	serializer forwarding to 0x711d30 after factory at 0x711b40
+70c970	serializer forwarding to 0x70cb80 after 0x70c96f ret
+70c230	Lua binder via 0x1074f90
+787900	SPhysConstants unowned writer after 7878a0
+787bf0	SPhysConstants upcast following 787a80
+788ac0	SPhysConstants serializer helper following 788ab0
+b58c80	Navigation index bucket ring constructor passed to effe61 by b58b20
+79c970	Unit::WeaponCount following GetVelocity
+709000	CAimManipulator binder after 708ffb
+709200	CAimManipulator binder after 7091fb
+70a860	atan2 for CAimManipulator
+70b2c0	IAniManipulator pointer reader
+70b4a0	weapon pointer save helper
+70b530	projectile pointer save helper
+7e1880	UnitWeapon serializer registration
+7eb210	CWeaponAttributes typed read after 7eb1f0
+b42900	Navigation manager owner teardown after b428a0
+63cac0	SimArmy pointer writer follows 0x63ca60 final ret
+80b590	SimArmy archive wrapper calls 0x817760, registered by 0x107da10
+80b5a0	SimArmy archive wrapper calls 0x8177b0, registered by 0x107da10
+80b5b0	SimArmy archive registration alias after wrapper ret
+7de580	UnitWeapon firing progress function immediately follows ret 4
+7e60d0	Erase one SBlackListInfo from vector after preceding ret
+8bc760	CResearchCmdDB construct helper at 0x18e6874
+8bc8b0	CResearchCmdDB archive save wrapper referenced by 0x1081680
+8bc8c0	CResearchCmdDB serializer registration helper at 0x18e6888
+8bcff0	CResearchCmdDB SerSaveConstructHelper initializer at 0x18e6864
+7e1dc0	UnitWeapon binder following tail jump to 0x7e1e20
+7e26d0	UnitWeapon binder following tail jump to 0x7e2730
+7e28e0	UnitWeapon binder following tail jump to 0x7e2940
+7e2a70	UnitWeapon binder following tail jump to 0x7e2ad0
+7e2fe0	UnitWeapon binder following tail jump to 0x7e3040
+7e3570	UnitWeapon binder following tail jump to 0x7e35d0
+7e3740	UnitWeapon binder following tail jump to 0x7e37a0
+7e5ba0	UnitWeapon callback following ret
+7e6650	UnitWeapon task initialization following ret
+7e8d60	UnitWeapon descriptor following ret
+7e9dd0	UnitWeapon vector copy following ret
+7eac80	UnitWeapon vector copy following ret
+7eb2d0	UnitWeapon field wrapper following ret
+7eb5b0	UnitWeapon field wrapper following ret
+8c07b0	Registered CResearchQueue archive save wrapper after prior return
+8bfc30	CResearchQueue pointer output following ReadTarget return
+8c10e0	EResearchQueueStatus listener pointer output after ReadTarget
+8c41f0	EResearchResult pointer output following ReadTarget
+8ba160	Command status listener pointer output following ReadTarget
+b572d0	Cost field resize from bounding rectangle after packed grid destructor
+8176e0	ResearchDef field reader trampoline to 81a660 after ret 4 and padding
+81bd20	Cached RTTI lookup for map<unsigned,EntityCategory> following prior return
+81bbc0	Typed map<unsigned,ResearchDef> reader between pointer helper and writer
+692e70	CAiAttackerImpl save wrapper after 692e60 return, referenced by 692e9a and 699bf4
+692e80	CAiAttackerImpl serializer constructor following 692e70 return, installs both wrappers
+82fb30	Influence map entry save thunk following 82fb20 load return, registered by 107e4a0
+699fd0	attacker serializer setup after 699fcf ret, installs vftable 13680cc
+69a360	attacker link helper following 69a35f ret
+69d570	attacker placement helper after 69d56f ret
+69e3c0	attacker copy helper after 69e3bd ret 8
+69f510	write unowned CAcquireTargetTask reference after 69f50f ret
+69f620	read Broadcaster<EAiAttackerEvent> after 69f61f ret
+6a0350	attacker type lookup after 6a034f ret
+6a0660	write unowned CAiAttackerImpl reference following 6a065f ret
+807700	Prop collision script callback follows 8076ff ret
+83c300	Contact bounding volume change after 83c2fd ret 4
+76ef00	EntityDB ordered dictionary cleanup after 0x76eefd ret 4, matches 0x76cbc0.
+771980	IdPool node pair destruction after 0x77197f ret with ESI as object.
+6acd60	cleanup after UnitMethods getter at 6acd40 returns at 6acd5f
+768820	PropMethods getter after ProjectileMethods return at 76881f
+768840	copy routine after PropMethods return at 76883f
+71c640	Unit animation mapping tree destructor after constructor ret 4 at 71c63d
+7898a0	projectile attribute serializer initializer after ret at 78989f, matches 10795e0
+79e550	Unit motion impulse helper after Unit::TakeDamage ret 0xc at 79e54d
+7902c0	12-byte record copy wrapper after ret at 7902bf, direct call in projlaunch
+868610	EMethod type lookup after the return at 0x86860f
+8662b0	Global Lua damage binding from jump at 0x107f8b0
+866680	Global Lua damage binding from jump at 0x107f8c0
+8669f0	Global Lua damage binding from jump at 0x107f8d0
+866da0	Global Lua damage binding from jump at 0x107f8e0
+867110	Global Lua damage binding from jump at 0x107f8f0
+867400	Global Lua damage binding from jump at 0x107f900
+6cb640	CUnitCallTeleport default constructor after 0x6cb630 four-entry dispatch table
+790e40	Projectile method registration from jump at 0x10797f0
+790fc0	Projectile method registration from jump at 0x1079800
+7915e0	Projectile method registration from jump at 0x1079830
+793890	Projectile method registration from jump at 0x1079990
+8ab150	Shield Deactivate registration follows the unconditional tail jump at 8ab14b
+8abd70	PanelDef type getter after fastvector Save return at 8abd6f
+8acff0	ECollisionShape read wrapper follows the return at 8acfef
+8ad170	WriteMeshPtr follows the return at 8ad16f
+6789f0	CAiPersonality Lua registration entry targeted by startup stub 106ede0
+6797e0	CAiPersonality Lua registration entry targeted by startup stub 106ee70
+678c50	CAiPersonality Lua wrapper bound by 678c60 after return at 678c4f
+679a40	CAiPersonality Lua wrapper bound by 679a50 after return at 679a3f
+786c70	SPhysBody load archive thunk at the return boundary after 786c6f
+7877d0	SPhysBody deletion helper after the return at 7877cd
+76a0a0	Unique SPhysBody read helper after 76a09f, calls 76a670
+76a0f0	Unique Motor read helper after 76a0ef, calls 76a710
+83b3a0	Unit and agent path-adjustment wrapper after 83b39f ret, calls 83b330
+769d10	After ret at 769d0f, wrapper calling 76a370
+769f10	After ret at 769f0f, wrapper calling 76a490
+769f60	After ret at 769f5f, vector<Entity*> type lookup
+76a140	After ret at 76a13f, type lookup after Motor pointer save
+8ae0d0	After four-entry jump table at 8ae0c0, referenced by 1081290, thunk to 8aff30
+8a03d0	After ret at 8a03cf, writer for IAiReconDB pointer via 81c370
+89e900	After ret at 89e8ff, reset counter owner
+89ed60	After ret at 89ed5f, dereference counter pointer
+8a0300	After ret at 8a02ff, typed pointer reader
+76bd10	After ret at 76bd0f, add ecx,a38 and call 76bc90 for deferred poses
+8ac460	RType vector teardown following Shield Lua factory return at 8ac45f
+8a5690	Register CEconRequest serialization callbacks after 8a568f ret
+8a5de0	CEconomy constructor thunk to 8a4bd0 after 8a5ddf ret
+8a6180	Write borrowed CEconRequest pointer after 8a617f ret
+8a66e0	Write borrowed CEconomy pointer after 8a66df ret
+795100	SInfoCache field helper registration immediately after ret at 0x7950ff
+6afdf0	formation reference writer after ret at 0x6afdef, shared by SInfoCache
+689990	borrowed ReconBlip write target after ret at 0x68998f
+7a9830	Unit tracked damage pointer writer after ret at 0x7a982f
+7a7c00	Unit animation pointer reader jump after ret at 0x7a7bff
+8a7bf0	Economy event second Lua metatable init after ret at 0x8a7bef
+8a7c10	Economy event load wrapper after ret at 0x8a7c0f
+893b80	EntityCategoryContains simulation Lua adapter after ret at 0x893b7f
+6a30c0	Transport save thunk after ret at 0x6a30bf
+6a30d0	Transport archive helper after ret at 0x6a30cf
+6a8ab0	Transport listener unlink after ret at 0x6a8aaf
+6ac620	Transport event listener pointer writer after ret at 0x6ac61f
+6afbd0	Read transport string to attach point map after ret at 0x6afbcf
+7ad550	WriteArchive borrowed AiSkirmishBase* after 0x7ad54f ret
+7ad5e0	WriteArchive borrowed AiSkirmishItem* after 0x7ad5df ret
+91d080	RTYPE_Of<AiSkirmishBase> after 0x91d07d ret 4
+809aa0	CreatePropResource registration after unconditional adapter jump at 0x809a9b
+7737f0	Entity.GetBlueprint registration after 0x7737eb tail jump
+7739a0	GetBlueprint global registration after 0x77399b tail jump
+77b110	Entity.GetPosition registration after 0x77b10b tail jump
+77aea0	Entity.SetPosition registration after 0x77ae9b tail jump
+77a3f0	Entity.SetOrientation registration after 0x77a3eb tail jump
+77c8e0	Entity.SetScale registration after 0x77c8db tail jump
+77c1e0	Entity.SetMesh stack adapter after 0x77c1df ret
+896550	GetTerrainHeight stack adapter after 0x89654f ret
+80a7f0	Prop.AddBoundedProp registration after 0x80a7eb tail jump
+897ba0	TryCopyPose registration after 0x897b9b tail jump
+779d70	Entity.SetCollisionShape registration after 0x779d6b tail jump
+7c2390	Unit.GetHealth Lua stack adapter after 0x7c238f ret
+771bb0	IdPool typed archive read after 0x771baf ret
+772030	EntitySetBase* unowned archive write after 0x77202f ret
+807b10	Prop archive save thunk after 0x807b0f ret
+67adf0	SPerArmyReconInfo archive save after 0x67adef ret
+67ae00	SPerArmyReconInfo serializer constructor after 0x67adff ret
+67ca70	SReconKey archive save after 0x67ca6f ret
+a40590	IssueCommand binder startup after tail jump at 0xa4058b
+68b310	SPerArmyReconInfo vector reflection helper after 0x68b30f ret
+ab27a0	GetSelectedUnits registration after tail jump at 0xab279b
+ab2a60	SelectUnits registration after tail jump at 0xab2a5b
+6bbe00	SNavGoal archive read returning its input, after ret 4 at 6bbdfd and exercised directly in cmdassistser
+81ad50	Repeated word fill after CArmyImpl save ret 4 at 81ad4d
+81b260	CArmyImpl archive pointer wrapper, direct call after ret in armyser
+81b9b0	CArmyImpl archive pointer wrapper, direct call after ret in armyser
+81ba00	CArmyImpl archive pointer wrapper, direct call after ret in armyser
+81ba50	CArmyImpl archive pointer wrapper, direct call after ret in armyser
+81bab0	CArmyImpl archive pointer wrapper, direct call after ret in armyser
+81bb10	CArmyImpl archive pointer wrapper, direct call after ret in armyser
+81bb70	CArmyImpl archive pointer wrapper, direct call after ret in armyser
+687b00	SReconKey archive read after ret at 687aff
+68b2e0	Wrapper calling 68b5e0 after ret at 68b2df
+a40e50	IssueResearchCommand registration after jump to a40eb0 at a40e4b
+68b5b0	CInfluenceMap pointer writer after ret at 68b5af
+84a1b0	CPlatoon SerConstructHelper release callback following 84a1af ret
+9010c0	RootPlatoonTask registration after 9010bf ret
+901bd0	Platoon serializer wrapper after 901bcf ret
+901e40	Platoon archive wrapper after 901e3f ret
+63c0f0	CAiBrain field wrapper after 63c0ef ret
+63c140	CAiBrain field wrapper after 63c13f ret
+63c250	CAiBrain field wrapper after 63c24f ret
+63c2b0	CAiBrain field wrapper after 63c2af ret
+63aad0	NeuralNetwork pointer writer following ret at 63aacf through ret 4 before 63ab00
+82b740	Borrowed CAiBrain pointer writer after 82b73f ret, ends before 82b770
+928270	AiSkirmishConditions save, paired to 928260 by the registration at 92827f
+92e000	unowned AiConditionItem pointer writer (following reader ret at 92dfff)
+92eb70	unowned RAiSkirmishItemBlueprint pointer writer (following reader ret at 92eb6f)
+81e370	ListArmies registration after tail jump to 81e3d0
+895e00	AddMarker registration after tail jump to 895e60
+895f80	GetClosestMarker Lua stack adapter after ret 895f7f
+895f90	GetClosestMarker registration after tail jump to 895ff0
+809550	CreatePropHPR registration after tail jump to 8095b0
+751800	CreateSplat registration after tail jump to 751860
+751240	CreateDecal registration after tail jump to 7512a0
+751d20	decal registration after tail jump to 751d80
+8098d0	CreateProp registration after tail jump to 809930
+81e2b0	ShouldCreateInitialArmyUnits registration after tail jump to 81e310
+81faa0	IsEnemy Lua stack adapter after ret 81fa9f
+81fbc0	IsNeutral Lua stack adapter after ret 81fbbf
+81fce0	ArmyIsCivilian Lua stack adapter after ret 81fcdf
+96edb0	unowned AiSkirmishDefensivePoint pointer save after 96edaf ret
+96d110	typed Intel read after 96d10f ret
+974770	descriptor 1541a00 read after 97476f ret
+94b4f0	vector<unsigned> typed archive read after ret at 94b4ef
+977f90	TeamDistressPointEval helper installation after ret at 977f8f
+778de0	EnableIntel Lua adapter after ret at 778ddf
+7d0bf0	GetDevText method registration after jmp at 7d0beb
+936690	AiSkirmishEventManager save adapter after ret at 93668f
+77fa60	_c_CreateEntity registration after jmp at 77fa5b
+7d65a0	ShowBone registration after jmp at 7d659b
+7d67a0	HideBone registration after jmp at 7d679b
+93ba90	Skirmish event typed link read after ret at 93ba8f
+93dda0	Skirmish event typed link read after ret at 93dd9f
+754b20	CreateEmitterAtBone registration after jmp at 754b1b
+895ac0	Warp registration after jmp at 895abb
+84d6e0	GetPlatoonUnits registration from 107ee90 after jmp at 84d6db
+892ea0	SourceAndDestPathableAmphibious registration from 1080080 after jmp at 892e9b
+893070	SourceAndDestPathableLand registration from 1080090 after jmp at 89306b
+956a40	AiSkirmishResourceManager serializer adapter after ret at 956a3f
+956a50	AiSkirmishResourceManager helper after ret at 956a4f
+95c860	AiResourceTypeManager unowned pointer write after ret at 95c85f
+ab2000	GetIdleEngineers registration after stack adapter jump at 0xab1ffb
+ab2260	GetIdleFactories stack adapter after return at 0xab225f
+ab2270	GetIdleFactories registration after stack adapter jump at 0xab226b
+ab24d0	GetValidAttackingUnits stack adapter after return at 0xab24cf
+ab24e0	GetValidAttackingUnits registration after stack adapter jump at 0xab24db
+7751b0	AttachBoneTo registration after stack adapter at 0x7751a0 and targeted by 0x1078530
+775940	DetachAll registration after stack adapter at 0x775930 and targeted by 0x1078560
+77dfd0	Texture method stack adapter called through 0x77dfe0 invokes 0x77e040
+77e4f0	Texture method stack adapter called through 0x77e500 invokes 0x77e560
+93ca50	Borrowed AI event write helper following return at 0x93ca4f
+93cae0	Borrowed AI response write helper following return at 0x93cadf
+7c3c60	PushAnimPack adapter following return at 0x7c3c5f referenced in 0x7c3c70
+772a00	Entity CreateProjectile registration targeted by 0x1078400 after adapter at 0x7729f0
+93df70	Borrowed AI response blueprint write helper following return at 0x93df6f
+718aa0	Animation adapter jumps to 0x718b10 after reading the LuaPlus wrapper
+7197c0	Animation adapter jumps to 0x719830 after reading the LuaPlus wrapper
+719ea0	Animation registration targeted by 0x10759d0 following the 0x719e90 adapter
+774570	Entity IsValidBone registration after Lua adapter jump at 0x77456b, targeted by 0x10784c0
+975ab0	Borrowed skirmish archetype archive write helper following return at 0x975aaf
+7384f0	AttachBeamEntityToEntity registration targeted by 0x1077220 after the Lua stack adapter
+753450	CreateAttachedEmitter registration targeted by 0x1077950 after the Lua stack adapter
+753050	CreateLightParticle registration targeted by 0x1077940 after the Lua stack adapter
+9488a0	item helper registration after serializer thunk ret at 94889f
+949360	item helper registration after serializer thunk ret at 94935f
+9498e0	item helper registration after serializer thunk ret at 9498df
+94d040	vector<vector<unsigned>> read after ret at 94d03f
+94d1a0	blueprint pointer write after ret at 94d19f
+721040	rotation manipulator Lua registration after 721030 tail jump, target of 1075d20
+724660	slider Lua registration after 724650 tail jump, target of 10761f0
+725060	slider Lua registration after 725050 tail jump, target of 1076240
+7c17a0	GetUnitWeaponBlueprint Lua registration after adapter, target of 107b180
+7c1ae0	GetWeaponCount stack adapter stored by 7c1af0, tail jump to 7c1b50
+750d60	OffsetEmitter Lua registration after the 750d50 adapter, target of 10778a0
+895ab0	Warp Lua adapter stored by the 895ac0 registration, tail jump to 895b20
+94f400	AI serializer registration for 18e99a4 after 94f3ff return
+94d3c0	AI manager destructor setting vtable 138b654 after 94d3bd ret 4
+800230	IssueMove registration after state adapter, target of 107d1b0
+800a50	IssueGuard registration after state adapter, target of 107d1e0
+77aa00	GetHeading registration after 77a9f0, target of 10787f0
+7558e0	CreateAttachLight registration after 7558d0, target of 10779f0
+755d10	DestroyAttachLight registration after 755d00, target of 1077a00
+7ff8d0	IssueClearCommands Lua registration via JMP from 107d150, installs adapter 7ff8c0 at 18e25e0
+7ffea0	IssueFactoryRallyPoint Lua registration via JMP from 107d190, installs adapter 7ffe90 at 18e2670
+800100	IssueClearFactoryCommands stack adapter referenced by 800110 at 18e2694, JMP 80010b to 800160
+800110	IssueClearFactoryCommands Lua registration via JMP from 107d1a0, installs adapter 800100 at 18e2694
+8004a0	IssueMoveOffFactory Lua registration via JMP from 107d1c0, installs adapter 800490 at 18e26dc
+800700	IssueFormMove stack adapter referenced by 800710 at 18e2700, JMP 80070b to 800760
+800710	IssueFormMove Lua registration via JMP from 107d1d0, installs adapter 800700 at 18e2700
+800c80	IssueEscort Lua registration via JMP from 107d1f0, installs adapter 800c70 at 18e2748
+800eb0	IssueFactoryAssist Lua registration via JMP from 107d200, installs adapter 800ea0 at 18e276c
+801150	IssueAttack Lua registration via JMP from 107d210, installs adapter 801140 at 18e2790
+8013e0	CoordinateAttacks Lua registration via JMP from 107d220, installs adapter 8013d0 at 18e27b4
+801670	IssueFormAttack Lua registration via JMP from 107d230, installs adapter 801660 at 18e27d8
+801980	IssueSiloBuildNuke Lua registration via JMP from 107d240, installs adapter 801970 at 18e27fc
+801aa0	IssueNuke Lua registration via JMP from 107d250, installs adapter 801a90 at 18e2820
+801ce0	IssueTeleport Lua registration via JMP from 107d260, installs adapter 801cd0 at 18e2844
+801f20	IssuePatrol Lua registration via JMP from 107d270, installs adapter 801f10 at 18e2868
+802150	IssueFormPatrol Lua registration via JMP from 107d280, installs adapter 802140 at 18e288c
+802460	IssueAggressiveMove Lua registration via JMP from 107d290, installs adapter 802450 at 18e28b0
+8026d0	IssueFormAggressiveMove Lua registration via JMP from 107d2a0, installs adapter 8026c0 at 18e28d4
+802a20	IssueFerry Lua registration via JMP from 107d2b0, installs adapter 802a10 at 18e28f8
+803150	IssueRepair Lua registration via JMP from 107d2d0, installs adapter 803140 at 18e2940
+803420	IssueSacrifice Lua registration via JMP from 107d2e0, installs adapter 803410 at 18e2964
+803a10	IssueReclaim Lua registration via JMP from 107d310, installs adapter 803a00 at 18e29d0
+803cd0	IssueCapture Lua registration via JMP from 107d320, installs adapter 803cc0 at 18e29f4
+804210	IssueTransportLoad Lua registration via JMP from 107d350, installs adapter 804200 at 18e2a60
+804520	IssueTransportUnload stack adapter referenced by 804530 at 18e2a84, JMP 80452b to 804580
+804530	IssueTransportUnload Lua registration via JMP from 107d360, installs adapter 804520 at 18e2a84
+804770	IssueTeleportToBeacon Lua registration via JMP from 107d370, installs adapter 804760 at 18e2aa8
+8049b0	IssueTransportUnloadSpecific Lua registration via JMP from 107d380, installs adapter 8049a0 at 18e2acc
+804d40	IssueBuildFactory stack adapter referenced by 804d50 at 18e2af0, CALL 804d48 to 804da0
+927590	borrowed AI skirmish base blueprint writer after 92758f return, calls 58b730
+753710	CreateAttachedEmitters registration entered from 1077960, after the Lua stack adapter tail jump at 753700
+98d570	Captured input key getter reads 18ca53c after both returns from the captured control accessor
+753de0	CreateTrail binder entered via 1077970 after 753dd0 tail jumps to 753e40
+754d90	CreateEmittersAtBone binder entered via 10779c0 after 754d80 tail jumps to 754df0
+750870	ResizeEmitterCurve registration entered through 1077880 after 750860 tail jumps to 7508d0
+8d4e70	Scout field helper pushes 18e751c after return at 8d4e6f and installs its getter and setter
+899450	IsUnit Lua adapter tail jumps to 8994c0 immediately after IsEntity epilogue
+7d7cd0	Unit PrefetchMeshes descriptor reached via 107c0b0 after adapter tail jump 7d7cc0 to 7d7d30
+8ec0c0	Forwarding helper constructs a field reference via 63c660 and b66e90 after 8ec0bf return
+772fb0	Entity CreateProjectileAtBone descriptor reached via 1078410 after 772fa0 jumps to 773010
+c17af0	UIIssuedCommand registration reached via 1091ed0 after c17ae0 jumps to c17b50
+c17d90	UIEnableStrategicView registration after return at c17d8f
+737df0	CreateBeamEmitterOnEntity registration entered via 1077200 after 737de0 jumps to 737e50
+7380e0	CreateBeamEntityToEntity registration entered via 1077210 after 7380d0 jumps to 738140
+738900	AttachBeamToEntity registration entered via 1077230 after 7388f0 jumps to 738960
+752480	Effect binder at 1077910 after 752470 tail jump to 7524e0
+754050	Effect binder at 1077980 after 754040 tail jump to 7540b0
+754380	Effect binder at 1077990 after 754370 tail jump to 7543e0
+7548d0	Effect binder at 10779a0 after 7548c0 tail jump to 754930
+8cae00	Engineer assist helper 18e6f5c after the return at 8cadff
+8ce110	Engineer capture helper 18e70cc after the return at 8ce10f
+8ced10	Engineer expansion helper 18e70e4 after the return at 8ced0f
+8cf720	Engineer patrol helper 18e71c4 after the return at 8cf71f
+8d0100	Engineer reclaim helper 18e723c after the return at 8d00ff
+8d29c0	Engineer repair helper 18e72bc after the return at 8d29bf
+8ceaf0	Engineer expansion base destructor calling 900670 after return at 8ceaef
+a593b0	AddCommandFeedbackBlip Lua registration after command feedback thunk tail jump at a593ab
+71bc50	packed bool vector read after return at 71bc4d
+71bd80	RAnimEventsBlueprint pointer write after return at 71bd7f
+a23640	Command drag end sample from projected pointer after ret 4 at 0xa2363d, terrain validity at 0x629160 and graph call to 0xa29640
+88a880	Shield pointer writer following reader return at 0x88a87f, typed adapter at 0x88a0e0 and reference serializer at 0xb66e90
+88ec90	COGrid reader after ret at 0x88ec8f, reflected type at 0x155a8e0
+90f940	Reader with type 0x153db40 after ret 4 at 0x90f93d, calls reflected reader 0xb66560
+c12d50	Lua registration target of 1091bb0 after c12d40 forwarding jump
+c12f30	Lua registration target of 1091bc0 after c12f20 forwarding jump
+c131c0	Lua registration target of 1091bd0 after c131b0 forwarding jump
+913540	AiMarker field writer after 91353f return
+913550	AiMarker serializer registration after 91354f return
+8b5430	Container teardown following the return at 8b542f
+8b5460	SDecalInfo reader following the return at 8b545f
+a3f0e0	User order binder entered directly from 108b260 after a3f0d0 tail jump to a3f140
+8b1d30	Next decal after RET at 8b1d2f
+8b2d50	Decal buffer constructor after RET at 8b2d4f
+74e950	Effect manager construction writer after ret 20 at 74e94d
+74ea70	Effect manager construction reader after ret at 74ea6f
+74eba0	Effect manager archive field writer after ret at 74eb9f
+8a2f20	IEffectManager unowned pointer writer after ret at 8a2f1f
+735c90	IEffect type getter after ret at 735c8f, distinct from the second getter at 735cb0
+6be460	Attack listener unlink after ret at 6be45f
+742040	SWorldParticle typed read after ret at 74203f
+742110	Emitter blueprint pointer write after ret at 74210f
+756b10	CEfxTrailEmitter type lookup after ret 4 at 756b0d
+758290	Trail blueprint pointer write after ret at 75828f
+a77510	Saved game header serializer registration after ret at a7750f
+a78410	Shared pointer assignment after ret 14 at a7840d
+a78440	Lua argument thunk after ret at a7843f
+a78450	Lua registration after tail jump a7844b to a784b0
+a7cb20	Saved game header output after ret 4 at a7cb1d
+adc6c0	GSMPlayerData write fields wrapper after ret at adc6bf
+adc6d0	GSMPlayerData serializer registration after ret at adc6cf
+ae3f20	GSMPlayerData read field after ret at ae3f1f
+98d2a0	CMauiCursor script cast after ret at 98d29f
+aae580	EntityCategoryContains registration after the jump at aae57b to aae5e0
+ab9e90	UserUnit GetBlueprint registration after the jump at ab9e8b to ab9ef0
+c297f0	ShowConvertToPatrolCursor Lua argument wrapper after ret at c297ef
+ab9d10	UserUnit GetEntityId registration after the jump at ab9d0b to ab9d70
+abd460	UserUnit GetMissileInfo registration after the jump at abd45b to abd4c0
+abd850	UserUnit IsAbilityEnabled registration after the jump at abd84b to abd8b0
+abc6e0	UserUnit GetArmy thunk after ret at abc6df
+ab4b10	GetUnitBlueprintByName registration after the jump at ab4b0b to ab4b70
+aae7c0	EntityCategoryFilterDown registration after the jump at aae7bb to aae820
+ab3f20	GetResearchId registration after the jump at ab3f1b to ab3f80
+ab45a0	IsStartedResearch registration after the jump at ab459b to ab4600
+bdbde0	PC HideToolTipCon callback bound at bd0994, directly after the ret at bdbddf
+a82cb0	Replay speed clamp takes the requested speed in eax after the ret at a82caf
+7d6f40	Unit IsAbilityActive registration after the jump at 7d6f3b to 7d6fa0
+7c88e0	Unit AddCommandCap registration after the jump at 7c88db to 7c8940
+7c8a70	Unit RemoveCommandCap registration after the jump at 7c8a6b to 7c8ad0
+7c8ee0	Unit AddToggleCap registration after the jump at 7c8edb to 7c8f40
+7c9250	Unit RemoveToggleCap registration after the jump at 7c924b to 7c92b0
+7594e0	CollisionBeamEntity __init binder after the jump at 7594db to 759540
+7ce9e0	SetMotionType script entry after return at 7ce9df calling 7cea50
+7ceb40	OccupyGround script entry after return at 7ceb3f calling 7cebb0
+66e0e0	SContinueInfo save adapter after return at 66e0df
+66e4c0	CAiPathSpline reset after return at 66e4bf
+7066a0	CPathPoint save adapter after return at 70669f
+b4ddf0	Navigation debug flag getter after ret 4 at b4dded
+67fa90	ReconBlip method registration reached by startup jump at 106f3c0
+67fd90	ReconBlip method registration reached by startup jump at 106f3e0
+67ff30	ReconBlip method registration reached by startup jump at 106f3f0
+6800d0	ReconBlip method registration reached by startup jump at 106f400
+680270	ReconBlip method registration reached by startup jump at 106f410
+680410	ReconBlip method registration reached by startup jump at 106f420
+6805b0	ReconBlip method registration reached by startup jump at 106f430
+680750	ReconBlip method registration reached by startup jump at 106f440
+698000	Lua method registration reached by startup jump at 106fc80
+698670	Lua method registration reached by startup jump at 106fcc0
+6a18d0	Lua method registration reached by startup jump at 106fed0
+7760a0	JMP from 1078590 registers Entity.AttachOrnament after the tail jump of its stack adapter

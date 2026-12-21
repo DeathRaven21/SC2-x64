@@ -1,0 +1,39 @@
+"""Round trip through the x64 player's real pause, file and restart menus."""
+from pathlib import Path
+import ctypes
+import re
+import tempfile
+
+from check_stockframe import BUILD, launch
+
+
+def check(root):
+    keep = root / "Reserved.sav"
+    keep.write_bytes(b"unrelated")
+    image = BUILD / "stockplay-files.png"
+    report = launch(root, "stockplay", ["--check-load", image])
+    saved = re.search(r"Saved (Resume_\d+\.sav) tick 45", report)
+    if not saved or not (root / saved[1]).is_file() or (root / saved[1]).stat().st_size < 100000:
+        raise SystemExit("Missing player save")
+    if keep.read_bytes() != b"unrelated" or set(root.glob("*.sav")) != {keep, root / saved[1]}:
+        raise SystemExit("Unexpected save slots")
+    if list(root.glob("*.sav.writing")):
+        raise SystemExit("Incomplete save publication")
+    for event in ("Load requested tick 65", "Resumed tick 135 move", "Restarted sc2_mp_002 tick 30"):
+        if event not in report:
+            raise SystemExit(f"Missing {event}")
+    if len(re.findall(r"finished \d+ callback_errors 0 fatal 0", report)) != 2:
+        raise SystemExit("Unexpected script callbacks")
+    captures = []
+    for suffix in ("save", "load", "loaded", "restart", "restarted"):
+        data = Path(f"{image}.{suffix}.png").read_bytes()
+        if not data.startswith(b"\x89PNG\r\n\x1a\n") or data in captures:
+            raise SystemExit(f"Missing or repeated frame {suffix}")
+        captures.append(data)
+    print("Save, restore, movement and restart verified on Open Palms")
+
+
+if __name__ == "__main__":
+    ctypes.windll.kernel32.SetErrorMode(0x8003)
+    with tempfile.TemporaryDirectory(prefix="stockfiles-", dir=BUILD) as folder:
+        check(Path(folder))

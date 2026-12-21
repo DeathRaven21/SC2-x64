@@ -1,0 +1,5 @@
+# Keep source and transcript fixtures byte-stable on Windows.
+* -text
+*.cpp diff=cpp
+*.h diff=cpp
+*.py diff=python

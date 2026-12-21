@@ -1,0 +1,199 @@
+#pragma once
+#include "../src/moho/DiskBootstrap.h"
+#include "stock_skirmish_native.h"
+#include "../src/moho/Camera.h"
+#include "../src/moho/SimArmy.h"
+#include "../src/moho/CategoryLua.h"
+#include "../src/moho/LuaGameLibraries.h"
+#include "../src/moho/UserOrderLua.h"
+#include "../src/moho/UserFrame.h"
+#include "../src/moho/UserCommandMode.h"
+#include "../src/moho/UserWorldInput.h"
+#include "../src/moho/UserWorldCursor.h"
+#include "../src/moho/AniPose.h"
+#include <cmath>
+
+namespace stockworld {
+using namespace Moho;
+using stockskirmish::Require;
+using stockskirmish::Script;
+
+// Load the shipped command mode and world event handler. The host supplies
+// inactive panel imports and records the commands that would reach the HUD.
+constexpr const char* ui=R"lua(
+doscript('/lua/system/class.lua')
+doscript('/lua/system/utils.lua')
+moho=moho or {}
+moho.UIWorldView=Class{}
+local function checkbox()
+    return {
+        Disable=function(self) self.disabled=true end,
+        Enable=function(self) self.disabled=false end,
+        SetCheck=function(self,value) self.checked=value end,
+        IsChecked=function(self) return self.checked or false end,
+        SetNewTextures=function() end
+    }
+end
+local modules={
+    ['/lua/ui/uiutil.lua']={SkinnableFile=function(p) return p end},
+    ['/lua/maui/control.lua']={Control=Class{}},
+    ['/lua/maui/layouthelpers.lua']={},
+    ['/lua/maui/group.lua']={},
+    ['/lua/maui/grid.lua']={},
+    ['/lua/maui/checkbox.lua']={Checkbox=checkbox},
+    ['/lua/maui/bitmap.lua']={},
+    ['/lua/maui/button.lua']={},
+    ['/lua/ui/game/gamecommon.lua']={},
+    ['/lua/ui/game/tooltip.lua']={},
+    ['/lua/ui/help/tooltips.lua']={},
+    ['/lua/keymap/defaultkeymap.lua']={defaultKeyMap={}},
+    ['/lua/maui/dragger.lua']={},
+    ['/lua/ui/game/ping.lua']={},
+    ['/lua/maui/text.lua']={},
+    ['/lua/ui/game/worldview.lua']={GetWorldViews=function() return {world} end},
+    ['/lua/user/userdecal.lua']={},
+    ['/lua/ui/game/construction.lua']={DisablePauseToggle=function() end},
+    ['/lua/ui/uimain.lua']={StopCursorText=function() end},
+    ['/lua/user/prefs.lua']={GetOption=function() return false end},
+    ['/lua/ui/game/gamemain.lua']={AddBeatFunction=function(f) OnBeat=f end},
+}
+function import(name)
+    name=string.lower(name)
+    if not modules[name] then
+        assert(name=='/lua/ui/game/commandmode.lua' or name=='/lua/ui/game/commandresources.lua'
+            or name=='/lua/ui/game/selection.lua'
+            or name=='/lua/ui/game/orders.lua' or name=='/lua/ui/controls/worldview.lua'
+            or name=='/lua/ui/game/commandwaypoint.lua' or name=='/lua/ui/game/commandgraph.lua',name)
+        local env=setmetatable({},{__index=_G})
+        modules[name]=env
+        doscript(name,env)
+    end
+    return modules[name]
+end
+function IsKeyDown(k) return k=='Shift' and shift end
+function IsJoystickTriggerDown() return false end
+function ClearBuildTemplates() end
+function UIIssuedCommand(command) issued=command end
+world=setmetatable({},import('/lua/ui/controls/worldview.lua').WorldView)
+mode=import('/lua/ui/game/commandmode.lua')
+commander={}
+shift=false
+)lua";
+
+struct Widget final : CScriptObject {
+    gpg::RType* GetClass() const override { return gpg::RTYPE_Of<CScriptObject>(); }
+    gpg::RRef GetDerivedObjectRef() override { return {this,GetClass()}; }
+};
+
+// Keep the input owner and all weak UI references inside the lifetime of
+// this player's Lua state. Commands reach the simulation over the local client.
+struct Session {
+    Sim& sim;
+    freshproduction::LocalClient& client;
+    ScriptState state;
+    lua_State* L=state.Get();
+    CSimDriver driver{client.send};
+    UserCommandDB db{0};
+    SimConsoleContext view;
+    UserOrderContext orders{driver,db,view};
+    UserFrameReceiver receiver;
+    LuaInitGroups groups;
+    CategoryLuaBindings categories{groups};
+    UserOrderLuaBindings bindings{groups,orders};
+    Widget widget;
+    draw::Camera camera;
+    UserWorldView world{orders};
+    WorldOrderServices services;
+    UserWorldInput input{world,services,widget};
+    MauiEvent event;
+    WorldCursorState cursorState;
+    gpg::Vector3 initialFocus{};
+
+    UserOrderContext& Configure() {
+        RegisterGameDataBindings(L);
+        driver.mPendingSince=1;
+        view.army=0;view.lua=L;view.session=&driver;
+        orders.rules=sim.mRules;
+        orders.paths=sim.mPathGrids;
+        orders.playable=&sim.mMap->PlayableArea();
+        orders.allowEndMode=[this](bool request) {
+            return request && !GetUserCommandMode(L).name.empty();
+        };
+        return orders;
+    }
+
+    Session(Sim& worldSim,freshproduction::LocalClient& local)
+        : sim(worldSim),client(local),receiver(Configure(),sim.mMap->Width(),sim.mMap->Height()) {}
+
+    ~Session() { client.onFrame={}; }
+
+    void Attach(CScriptObject& object,const char* name) {
+        const int top=lua_gettop(L);
+        lua_getglobal(L,name);
+        Require(object.Attach(LuaObject(L,-1)),"attaching UI object");
+        lua_settop(L,top);
+    }
+
+    void Prepare(const char* setup,std::function<void(const SimFrame&)> receive={}) {
+        receiver.Player().clients=&client.clients;
+        client.onFrame=[this,receive=std::move(receive)](const SimFrame& frame) {
+            receiver.Apply(frame);
+            driver.mBeat=frame.mBeat+1;
+            if (receive) receive(frame);
+        };
+        const bool restored=client.PublishRestored();
+        if (!restored) while (sim.mTick<10) client.Advance();
+        groups.core.Apply(L);
+        Require(lua_gettop(L)==1 && lua_isnil(L,-1),"category initialization");
+        lua_pop(L,1);
+        groups.user.Apply(L);
+        Script(L,ui);
+        Script(L,setup);
+        Attach(widget,"world");
+        auto* commander=receiver.FindUnit({0});
+        if (commander && commander->mQueue && !commander->mDead) {
+            Attach(*commander,"commander");
+            initialFocus=commander->mPosition;
+        } else {
+            // A team game can outlive its local commander. The first view
+            // can still use the local start without selecting a teammate.
+            Require(restored && !sim.mArmies.empty() && sim.mArmies.front(),
+                    "commander missing from player frames");
+            auto p=sim.mArmies.front()->GetStartPosition();
+            initialFocus={p.x,sim.mMap->SurfaceHeight(p.x,p.y),p.y};
+        }
+        auto start=initialFocus;
+        camera.SetViewport({0,0},{800,600});
+        camera.SetOrthographic(100,75,1,256);
+        camera.SetLookAt({start.x,start.y+60,start.z},start,{0,0,-1});
+        services.map=sim.mMap;
+        services.resources=sim.mResources;
+        services.checkPlacement=true;
+        input.selection.camera=&camera;
+        input.selection.scene=&receiver.Scene();
+        cursorState.receiver=&receiver;
+        cursorState.viewDistance=60.f;
+        event.control.Set(&widget);
+        event.keyCode=1;
+    }
+
+    WorldCursor Aim(gpg::Vector3 p) {
+        auto pixel=camera.Project(p);
+        event.type=MET_ButtonPress;
+        event.modifiers=8;
+        event.x=std::lround(pixel.x);event.y=std::lround(pixel.y);
+        input.UpdateCursor(cursorState,{float(event.x),float(event.y)});
+        return cursorState.current;
+    }
+
+    void Select(UserUnit& unit) {
+        auto cursor=Aim(unit.mPosition);
+        event.keyCode=1;
+        Require(cursor.target.Get()==&unit,"unit hit test");
+        Require(input.Handle(event,cursor) && input.SelectionDrag(),"begin unit selection");
+        event.type=MET_ButtonRelease;event.modifiers=0;
+        Require(input.Handle(event,cursor) && !input.SelectionDrag(),"complete unit selection");
+        Require(driver.mSelection.Contains(unit.mId.value),"unit selection did not reach driver");
+    }
+};
+} // namespace stockworld

@@ -1,0 +1,43 @@
+#pragma once
+#include "UIScene.h"
+#include <functional>
+#include <memory>
+
+struct lua_State;
+namespace Moho {
+struct ID3DDeviceResources;
+class PrimBatcher;
+namespace ui {
+
+// Shared by the PC scenes of one player. The font handles are private to
+// this process and are released after their glyph caches.
+class ScenePainter {
+    struct Graphics;
+    std::unique_ptr<Graphics> g;
+public:
+    explicit ScenePainter(ID3DDeviceResources&);
+    ~ScenePainter();
+    ScenePainter(const ScenePainter&)=delete;
+    ScenePainter& operator=(const ScenePainter&)=delete;
+    bool Initialize(lua_State*);
+    bool Load(Scene&,lua_State*,const char* name,int w,int h);
+    bool Prepare(const Element&);
+    unsigned Color(const char* name,unsigned fallback) const;
+    const std::string& Error() const;
+    struct State {
+        int width,height;
+        const Element* hover=nullptr;
+        const Element* pressed=nullptr;
+        // A live camera or other custom surface can occupy an image slot.
+        std::function<bool(const Element&)> surface;
+    };
+    bool Draw(PrimBatcher&,const Scene&,const State&);
+    bool Draw(PrimBatcher&,const std::vector<Element>&,const State&);
+    void Wrap(Element& label,unsigned maxLines) const;
+    float LineHeight(const std::string& font) const;
+    float Width(const std::string& font,const char* text) const;
+    unsigned Images() const;
+    unsigned Labels() const;
+};
+} // namespace ui
+} // namespace Moho

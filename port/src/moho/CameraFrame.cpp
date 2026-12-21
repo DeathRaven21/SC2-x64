@@ -1,0 +1,127 @@
+#include "CameraImpl.h"
+#include "Orientation.h"
+#include "STIMap.h"
+#include "../gpg/FloatExp.h"
+#include <algorithm>
+#include <cmath>
+#include <limits>
+
+namespace Moho {
+namespace {
+constexpr float radians=.01745329238474369f;
+constexpr float pi=3.1415927410125732f;
+constexpr float infinity=std::numeric_limits<float>::infinity();
+}
+
+float CameraImpl::ZoomFraction() const {
+    const float lo=float(std::log(double(controller?settings.controllerNearZoom:settings.nearZoom)));
+    const float hi=float(std::log(double(MaxDistance())));
+    const float value=float(std::log(double(distance)));
+    return (std::max(lo,std::min(hi,value))-lo)/(hi-lo);
+}
+
+void CameraImpl::UpdateFov() {
+    if (lockFov) return;
+    fov=(settings.nearFov+ZoomFraction()*(settings.farFov-settings.nearFov))*radians;
+}
+
+void CameraImpl::ClampFocus() {
+    const auto area=defeated ? gpg::Rect2i{0,0,mapWidth,mapHeight} : playable;
+    const float limit=MaxDistance(false,true);
+    const float fraction=std::max(0.f,std::min(limit,distance))/limit;
+    const float halfX=fraction*(float(area.x1-area.x0)*.5f);
+    const float halfZ=fraction*(float(area.y1-area.y0)*.5f);
+    auto adjust=[&](float value,int low,int high,float half) {
+        float lo=float(low),hi=float(high);
+        if (settings.adjustClamp) {
+            const float middle=float(low+(high-low)/2);
+            if (value<middle) {
+                const float inside=lo+settings.clampFactor*half;
+                if (value<inside) {
+                    const float t=(std::max(lo,value)-lo)/(inside-lo);
+                    value=std::min(middle,(lo+half)+t*(inside-(lo+half)));
+                }
+            } else {
+                const float inside=hi-settings.clampFactor*half;
+                if (value>inside) {
+                    const float t=(std::min(hi,value)-inside)/(hi-inside);
+                    value=std::max(middle,inside+t*((hi-half)-inside));
+                }
+            }
+        }
+        if (!controller) { lo+=half; hi-=half; }
+        return std::max(lo,std::min(hi,value));
+    };
+    goal.x=adjust(goal.x,area.x0,area.x1,halfX);
+    goal.z=adjust(goal.z,area.y0,area.y1,halfZ);
+}
+
+void CameraImpl::AlignFocus(const STIMap& map) {
+    if (lockFocus) return;
+    auto hit=map.TraceSurface({focus,draw::Direction(yaw,pitch),-infinity,infinity});
+    if (HasCoordinates(hit)) focus=hit;
+}
+
+void CameraImpl::AdvanceMouse(const STIMap& map,float elapsed) {
+    Advance(map,1,elapsed);
+}
+
+void CameraImpl::Advance(const STIMap& map,float fraction,float elapsed) {
+    tracking.terrain=&map;
+    tracking.elapsed+=elapsed;
+    shake.Advance(elapsed);
+    AdvanceTarget(fraction,elapsed);
+    if (tracking.duration>0) {
+        AdvanceTransition(fraction);
+        return;
+    }
+    if (!lockFocus) {
+        const double current=std::log(double(distance))*1.4426950216293335f;
+        const double gap=std::log(double(targetDistance))*1.4426950216293335f-current;
+        const float rate=float((std::fabs(gap)*settings.zoomRate+settings.minimumRate)*elapsed);
+        const float step=std::copysign(std::min(float(std::fabs(gap)),rate),float(gap));
+        const float old=distance;
+        distance=float(gpg::ExpX87((current+step)*.6931471824645996f));
+        distance=std::max(settings.nearZoom,std::min(MaxDistance(),distance));
+        // The cursor is projected through the previous frame before moving the eye.
+        if (settings.zoomToCursor && (mode==0 || mode==4) && old>distance) {
+            auto ray=mCamera.ScreenRay(pointer);
+            ray.minimum=-infinity;
+            auto hit=map.TraceSurface(ray);
+            if (HasCoordinates(hit)) goal=hit+(goal-hit)*(std::max(0.f,std::min(old,distance))/old);
+        }
+        ClampFocus();
+    }
+    focus=goal;
+    UpdateFov();
+    if (mode==3) {
+        UpdateHeading(fraction);
+    } else if (mode==4) {
+        yaw=targetYaw;
+        pitch=targetPitch;
+    } else if (!lockFocus) {
+        const float angle=(settings.nearPitch+ZoomFraction()*(settings.farPitch-settings.nearPitch))*radians;
+        if (resetting) {
+            pitch=std::clamp(angle,pitch-.1f,pitch+.1f);
+            const float heading=yaw>0?pi:-pi;
+            yaw=std::clamp(heading,yaw-.1f,yaw+.1f);
+            if (std::fabs(yaw-heading)<.1f && std::fabs(pitch-angle)<.1f) {
+                yaw=pi;
+                pitch=angle;
+                rotated=resetting=false;
+            }
+        } else if (!rotated || !settings.spinPitch) pitch=angle;
+    }
+    AlignFocus(map);
+}
+
+void CameraImpl::RefreshView(bool cinematic,SharedRandom* random) {
+    eyeRange=float(distance/std::tan(double(fov)*.5)*.5);
+    const float front=-std::max(eyeRange*.01f,cinematic?2.5f:.5f);
+    const float back=-(eyeRange+12000.f);
+    const auto q=draw::Multiply(draw::Orientation(yaw,pitch),{0,0,1,0});
+    const gpg::Vector3 axis{(q.x*q.z+q.y*q.w)*2,(q.y*q.z-q.x*q.w)*2,
+                            1-2*(q.y*q.y+q.x*q.x)};
+    mCamera.Update({q,focus+axis*eyeRange+shake.Offset(focus,random)},draw::Perspective(fov,fov,front,back,aspect));
+}
+} // namespace Moho

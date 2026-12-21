@@ -1,0 +1,229 @@
+#include "SkirmishSetup.h"
+#include "Disk.h"
+#include "DoScript.h"
+#include "Localization.h"
+#include "LuaTable.h"
+#include "ScriptState.h"
+#include "gpg/Str.h"
+#include <algorithm>
+extern "C" {
+#include <lua.h>
+}
+
+namespace Moho {
+namespace {
+using Map=SkirmishSetup::Map;
+using Option=SkirmishSetup::Option;
+using Choice=SkirmishSetup::Choice;
+
+struct Stack {
+    lua_State* L;
+    int top=lua_gettop(L);
+    ~Stack() { lua_settop(L,top); }
+};
+
+LuaObject Table(lua_State* L) {
+    Stack stack{L};
+    lua_newtable(L);
+    return {L,-1};
+}
+
+void Read(lua_State* L,const LuaObject& env,const char* path) {
+    Stack stack{L};
+    lua_getglobal(L,"doscript");
+    lua_pushstring(L,path);
+    env.Push();
+    if (lua_pcall(L,2,0,0)) {
+        const char* reason=lua_tostring(L,-1);
+        throw LuaRuntimeError(reason?reason:path);
+    }
+}
+
+std::string Text(const LuaObject& value) {
+    if (!value.State()) return {};
+    Stack stack{value.State()};
+    if (!value.Push()) return {};
+    const char* text=lua_tostring(stack.L,-1);
+    return text?text:"";
+}
+std::string Text(const LuaObject& t,const char* name) {
+    return Text(LuaRawField(t,name));
+}
+int Number(const LuaObject& value) {
+    if (!value.State()) return 0;
+    Stack stack{value.State()};
+    return value.Push()?int(lua_tointeger(stack.L,-1)):0;
+}
+LuaObject At(const LuaObject& value,int index) {
+    if (!value.State()) return {};
+    Stack stack{value.State()};
+    if (!value.Push() || !lua_istable(stack.L,-1)) return {};
+    lua_rawgeti(stack.L,-1,index);
+    return {stack.L,-1};
+}
+int Length(const LuaObject& value) {
+    if (!value.State()) return 0;
+    Stack stack{value.State()};
+    return value.Push() && lua_istable(stack.L,-1)?int(lua_objlen(stack.L,-1)):0;
+}
+
+std::vector<Choice> Choices(lua_State* L,const LuaObject& table,const char* label) {
+    std::vector<Choice> result;
+    int count=Length(table);
+    for (int i=1;i<=count;++i) {
+        auto item=At(table,i);
+        result.push_back({Text(item,"key"),LOC(L,Text(item,label).c_str()),LOC(L,Text(item,"help").c_str())});
+    }
+    return result;
+}
+
+std::vector<Option> GameOptions(lua_State* L,const LuaObject& global) {
+    std::vector<Option> result;
+    int count=Length(global);
+    for (int i=1;i<=count;++i) {
+        auto item=At(global,i);
+        int slot=Number(LuaRawField(item,"ui_index"));
+        if (slot<=0) continue;
+        Option option;
+        option.key=Text(item,"key");
+        option.label=Text(item,"label");
+        option.help=Text(item,"help");
+        option.pref=Text(item,"pref");
+        option.index=unsigned(slot);
+        option.values=Choices(L,LuaRawField(item,"values"),"text");
+        int initial=Number(LuaRawField(item,"default"));
+        if (initial<=0 || unsigned(initial)>option.values.size())
+            throw LuaRuntimeError("Invalid lobby option default for "+option.key);
+        option.initial=unsigned(initial-1);
+        result.push_back(std::move(option));
+    }
+    std::stable_sort(result.begin(),result.end(),[](auto& a,auto& b){return a.index<b.index;});
+    return result;
+}
+
+std::string ScenarioId(const std::string& path) {
+    auto lower=gpg::STR_ToLower(path.c_str());
+    constexpr char suffix[]="_scenario.lua";
+    if (lower.compare(0,6,"/maps/")!=0 || lower.find("..")!=std::string::npos ||
+        lower.find_first_of("\\:")!=std::string::npos || lower.find('\0')!=std::string::npos)
+        return {};
+    auto leaf=lower.rfind('/')+1;
+    auto end=lower.rfind(suffix);
+    return leaf>6 && end!=std::string::npos && end>leaf && end+sizeof(suffix)-1==path.size()?
+        lower.substr(leaf,end-leaf):std::string();
+}
+
+Map ReadMap(lua_State* L,const std::string& path) {                            // 0xac1c80
+    Map map;
+    map.id=ScenarioId(path);
+    if (map.id.empty()) return {};
+    auto env=Table(L);
+    Read(L,env,"/lua/dataInit.lua");
+    Read(L,env,path.c_str());
+    auto info=LuaRawField(env,"ScenarioInfo");
+    if (Text(info,"type")!="skirmish") return {};
+    auto folder=path.substr(0,path.rfind('/')+1);
+    auto stem=path.substr(0,path.size()-13);
+    map.name=LOC(L,Text(info,"name").c_str());
+    map.scenario=path;
+    map.map=Text(info,"map");
+    map.save=folder+map.id+"_save.lua";
+    map.script=Text(info,"script");
+    map.mapshot=stem+"_PC_mapshot.dds";
+    map.preview=stem+"_ui_mapimage.dds";
+    map.minimap=stem+".minimap.dds";
+    map.pack=Number(LuaRawField(info,"mappack"));
+    auto size=LuaRawField(info,"size");
+    map.width=Number(At(size,1));
+    map.height=Number(At(size,2));
+    auto teams=LuaRawField(LuaRawField(LuaRawField(info,"Configurations"),"standard"),"teams");
+    for (int i=1,n=Length(teams);i<=n;++i) {
+        auto team=At(teams,i);
+        if (Text(team,"name")!="FFA") continue;
+        auto armies=LuaRawField(team,"armies");
+        for (int j=1,m=Length(armies);j<=m;++j)
+            map.starts.push_back({Text(At(armies,j))});
+    }
+    auto positions=LuaRawField(info,"StartPositions");
+    bool fromSave=!LuaIsTable(positions);
+    if (fromSave) {
+        auto fallback=Table(L);
+        Read(L,fallback,"/lua/dataInit.lua");
+        Read(L,fallback,map.save.c_str());
+        auto master=LuaRawField(LuaRawField(fallback,"Scenario"),"MasterChain");
+        positions=LuaRawField(LuaRawField(master,"_MASTERCHAIN_"),"Markers");
+    }
+    for (unsigned i=0;i<map.starts.size();++i) {
+        auto name="ARMY_"+std::to_string(i+1);
+        auto p=LuaRawField(positions,name.c_str());
+        if (fromSave) p=LuaRawField(p,"position");
+        map.starts[i].x=Number(At(p,1));
+        map.starts[i].z=Number(At(p,3));
+    }
+    return map;
+}
+} // namespace
+
+void SkirmishSetup::Load() {
+    ScriptState vm;
+    RegisterDoScript(vm.Get());
+    Load(vm.Get());
+}
+
+void SkirmishSetup::Load(lua_State* L) {
+    auto* fs=DISK_GetFileSystem();
+    if (!fs) throw LuaRuntimeError("No mounted filesystem for skirmish setup");
+    Load(L,fs->List("/maps","*_scenario.lua",true));
+}
+
+void SkirmishSetup::Load(lua_State* L,const std::vector<std::string>& paths) {
+    auto lobby=Table(L),ai=Table(L);
+    Read(L,lobby,"/lua/ui/lobby/lobbyOptions.lua");
+    Read(L,ai,"/lua/ui/lobby/aitypes.lua");
+    SkirmishSetup next;
+    next.mAI=Choices(L,LuaRawField(ai,"aitypes"),"name");
+    next.mOptions=GameOptions(L,LuaRawField(lobby,"globalOpts"));
+    auto search=LuaRawField(lobby,"SearchOptions");
+    for (int i=1,n=Length(search);i<=n;++i) {
+        auto item=At(search,i);
+        if (Text(item,"key")=="faction")
+            next.mFactions=Choices(L,LuaRawField(item,"values"),"text");
+    }
+    for (auto& path:paths) {
+        auto item=ReadMap(L,path);
+        if (item.id.empty()) continue;
+        // 0xac16f0 always marks PC packs 1, 2 and 3 as available before
+        // consulting any external service. No external packs are assumed.
+        if (item.pack>=0 && item.pack<=3) next.mMaps.push_back(std::move(item));
+        else if (item.pack!=4 && item.pack!=5) next.mOther.push_back(std::move(item));
+    }
+    std::stable_sort(next.mMaps.begin(),next.mMaps.end(),[](auto& a,auto& b){return a.name<b.name;});
+    *this=std::move(next);
+}
+
+const SkirmishSetup::Map* SkirmishSetup::FindMap(const std::string& id) const {
+    auto lower=gpg::STR_ToLower(id.c_str());
+    for (auto& item:mMaps) if (item.id==lower) return &item;
+    return nullptr;
+}
+
+int SkirmishSetup::AIIndex(const std::string& key) const {                     // 0xc7bb50
+    for (unsigned i=0;i<mAI.size();++i) if (mAI[i].key==key) return int(i);
+    return -1;
+}
+
+std::string SkirmishSetup::AIKey(unsigned index) const {                        // 0xc7afc0
+    return index<mAI.size()?mAI[index].key:std::string{};
+}
+
+std::string SkirmishSetup::AIName(const std::string& key) const {               // 0xc7b300
+    int i=AIIndex(key);
+    return i>=0?mAI[i].name:std::string{};
+}
+
+SkirmishSetup::Settings SkirmishSetup::Defaults() const {
+    Settings values;
+    for (auto& option:mOptions) values.emplace(option.key,option.values[option.initial].key);
+    return values;
+}
+} // namespace Moho

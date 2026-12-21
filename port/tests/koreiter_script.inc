@@ -1,0 +1,92 @@
+#include <cstdlib>
+#include <cstdio>
+
+namespace korelua {
+static const char* source=R"lua(
+local save,load=serialize.tostring,serialize.fromstring
+local y=coroutine.yield
+local p,ip,kp=pairs({}),ipairs({}),kpairs({})
+__serialize_name_for_object={[_G]='_G',[y]='yield'}
+__serialize_object_for_name={
+    _G=_G, yield=y, ['_G.__kore_intern_next']=p,
+    ['_G.__kore_intern_inext']=ip, ['_G.__kore_next_placeholder']=kp
+}
+local function count(...) return arg.n end
+function probe(id)
+    local i=tonumber(id)
+    local which=i%16
+    local t={i,i+1,i+2,i+3}
+    if which==0 then
+        local f,s,v=kpairs(t)
+        assert(f==kp and s==t)
+        return type(v)..' '..tostring(v)..' '..count(f(s,v))..' '..save(f,s,v)
+    end
+    if which==1 then
+        local f,s,v=pairs(t)
+        local g,b,x=ipairs(t)
+        local k,w=f(t,nil)
+        local j,z=g(t,1)
+        return count(f(t,4))..' '..count(g(t,4))..' '..count(next(t,4))..' '..save(k,w,f,g,j,z)
+    end
+    if which<8 then
+        if which==2 then t={} end
+        if which==3 then t[1]=nil t[3]=nil end
+        if which==4 then t={a=i,b=i+1,c=i+2} end
+        if which==5 then t.key=i t.other=3 end
+        if which==6 then for j=1,i%13+1 do t['x'..j]=j end end
+        if which==7 then t={false,false,true} end
+        local text=''
+        for k,v in kpairs(t) do
+            text=text..tostring(k)..'='..tostring(v)..','
+        end
+        return text..' '..save(t)
+    end
+    local function run(x)
+        local sum=0
+        if which==8 or which==12 then
+            for k,v in x do
+                sum=sum+v
+                if k==2 then y(sum) end
+            end
+        elseif which==9 or which==13 then
+            for k,v in pairs(x) do
+                sum=sum+v
+                if k==2 then y(sum) end
+            end
+        elseif which==10 or which==14 then
+            for k,v in ipairs(x) do
+                sum=sum+v
+                if k==2 then y(sum) end
+            end
+        else
+            for k,v in kpairs(x) do
+                sum=sum+v
+                if k==2 then y(sum) end
+            end
+        end
+        return sum
+    end
+    if which>11 then t[5]=i+4 end
+    local old=next
+    if which==8 or which==12 then next=function() error('global next') end end
+    local co=coroutine.create(run)
+    local ok,s=coroutine.resume(co,t)
+    assert(ok and s==2*i+1)
+    local text=save(co)
+    local a=load(text)
+    local done,r=coroutine.resume(a)
+    local expect=4*i+6
+    if which>11 then expect=expect+i+4 end
+    assert(done and r==expect)
+    next=old
+    return text..' / '..save(r)
+end
+)lua";
+static int Run(int argc,char** argv) {
+    unsigned count=argc>1 ? unsigned(std::atoi(argv[1])) : 1024;
+    VM vm;
+    vm.Run(source);
+    for (unsigned i=0;i<count;++i) std::printf("[%u] %s\n",i,vm.Result(i).c_str());
+    return 0;
+}
+} // namespace korelua

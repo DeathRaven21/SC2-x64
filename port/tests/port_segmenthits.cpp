@@ -1,0 +1,67 @@
+#include "segmenthits_fixture.h"
+#include "../src/moho/BuildOccupancy.h"
+#include "../src/moho/STIMap.h"
+#include "../src/moho/Entity.h"
+#include "../src/moho/EntitySpatial.h"
+
+namespace spatialhits {
+using namespace Moho;
+static gpg::Vector3 V(Point p) { return {p.x,p.y,p.z}; }
+struct Native {
+    SpatialDB db{64,64};
+    STIMap terrain{64,64};
+    gpg::BitArray2D mask{64,64};
+    BuildOccupancy space{terrain,mask,mask,&db};
+    Entity items[count];
+    gpg::fastvector_n<SpatialSegmentHit,4> hits;
+    Native() {
+        for (U i=0;i<count;++i) {
+            auto& s=items[i].mSpatial;
+            s=std::make_unique<EntitySpatialState>();
+            s->entry=std::make_unique<SpatialEntry>(db,Layer(i),items+i);
+        }
+    }
+    void Update(U i,Point p,float r,Box box) {
+        auto& state=*items[i].mSpatial;
+        gpg::Sphere s{V(p),r};
+        draw::Box3f ob{V(p),{{1,0,0},{0,1,0},{0,0,1}},{r,r,r}};
+        if (i%9==0) state.collision.reset();
+        else if (i%2) state.collision=std::make_unique<DColPrimSphere>(s,gpg::Vector3{});
+        else state.collision=std::make_unique<DColPrimBox>(ob,gpg::Vector3{});
+        items[i].mVariable.mTransform28.position=V(p);
+        state.entry->Update({V(box.low),V(box.high)});
+    }
+    void Show() const {
+        std::printf("H%u ",U(hits.capacity()));
+        for (const auto& hit:hits) {
+            floats::Print(U(hit.entity-items));
+            floats::Print(hit.position);
+            floats::Print(hit.distance);
+        }
+        std::puts("");
+    }
+    void Query(Point a,Point b,U flags) {
+        space.QuerySegment(V(a),V(b),flags,hits);
+        Show();
+    }
+    void Insert() {
+        SpatialSegmentHit extra[8]{};
+        for (U i=0;i<8;++i) extra[i]={items+i,{float(i),-1,3.5f},float(i)+.5f};
+        hits.ResetStorage();
+        auto put=[&](U at,U first,U last) {
+            hits.InsertRange(hits.begin()+at,extra+first,extra+last);
+            Show();
+        };
+        put(0,0,2);
+        put(0,2,3);
+        put(1,3,8);
+        put(6,3,5);
+        put(9,0,3);
+        put(0,3,5);
+    }
+};
+} // namespace spatialhits
+
+int main(int argc,char** argv) {
+    return spatialhits::Segments<spatialhits::Native>(argc,argv);
+}

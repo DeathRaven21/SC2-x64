@@ -1,0 +1,286 @@
+#include "MeshBlueprint.h"
+#include "MatrixOps.h"
+#include "BoundsTree.h"
+#include "UserFrame.h"
+#include "UserHealth.h"
+#include "UserEntityPose.h"
+#include "UserMeshSight.h"
+#include <cstring>
+#include "ScmResource.h"
+#include "EntityBlueprint.h"
+#include "AniPose.h"
+#include <stdexcept>
+
+namespace Moho {
+
+UserFrameReceiver::UserFrameReceiver(UserOrderContext& orders,int width,int height)
+    : localArmy(orders.view.army),mOrders(orders),mPlayer(orders.commands.mSource) {
+    if (!orders.rules || orders.player || !orders.armies.empty() || !orders.entities.empty())
+        throw std::logic_error("user frame requires rules and an empty player context");
+    mScene.Resize(width,height);
+    orders.player=&mPlayer;
+}
+
+UserFrameReceiver::~UserFrameReceiver() {
+    mOrders.entities.clear();
+    mOrders.armies.clear();
+    mOrders.player=nullptr;
+}
+
+VTransform UserFrameReceiver::Interpolate(const UserEntity& entity,float fraction,int bone) {
+    auto it=mRecords.find(entity.mId.value);
+    if (it==mRecords.end() || it->second.object.get()!=&entity) return {{1,0,0,0},entity.mPosition};
+    auto& r=it->second;
+    if (bone==-1) return r.pose.Interpolate(r.data,fraction);
+    // A complete published pose supplies the transform in this player view.
+    // A missing visual or pose falls back to the logical entity transform.
+    const auto* poses=UserEntityPoses(r.object.get());
+    if (!poses || !r.data.mScmResource || !(*poses)[1]) return r.data.mTransform28;
+    auto& pose=*(*poses)[1];
+    auto* target=pose.Bone(bone);
+    return VTransform::Load(target ? target->World() : pose.mTransform);
+}
+
+UserUnit* UserFrameReceiver::FindUnit(EntId id) const {
+    auto it=mRecords.find(id.value);
+    return it==mRecords.end()?nullptr:dynamic_cast<UserUnit*>(it->second.object.get());
+}
+
+UserArmy* UserFrameReceiver::Owner(EntId id) const {                          // 0xaab322
+    unsigned index=(id.value>>20)&255;
+    return index==255?nullptr:mPlayer.Army(index);
+}
+
+void UserFrameReceiver::UpdateArmies(const SimFrame& f) {                     // 0xa8a390
+    if (!f.mNewArmies.empty()) {
+        if (!mArmies.empty() || f.mNewArmies.size()!=f.mResearchDefinitions.size())
+            throw std::logic_error("invalid player army initialization");
+        for (std::size_t i=0;i<f.mNewArmies.size();++i) {
+            auto& army=mArmies.emplace_back(std::make_unique<UserArmy>());
+            army->mConstant=f.mNewArmies[i];
+            army->InitializeResearch(f.mResearchDefinitions[i]);
+            mPlayer.armies.push_back(army.get());
+            mOrders.armies.push_back(&army->mVariable);
+        }
+    }
+    auto* focus=mPlayer.Army(f.mFocusArmy);
+    for (std::size_t i=0;i<f.mResearchChanges.size();++i)
+        mArmies.at(i)->ApplyResearch(f.mResearchChanges[i],focus,researchChanged);
+    for (std::size_t i=0;i<f.mUpdates.mArmies.size();++i)
+        mArmies.at(i)->mVariable=f.mUpdates.mArmies[i];                        // 0xa8a496
+}
+
+void UserFrameReceiver::Create(const SSTIEntityConstantData& info,
+                               const SSTIUnitConstantData* unitInfo) {
+    auto id=info.mEntity;
+    auto result=mRecords.try_emplace(id.value);
+    if (!result.second) throw std::logic_error("duplicate visible entity");
+    auto& record=result.first->second;
+    record.constant=info;
+    if (unitInfo) {
+        auto unit=std::make_unique<UserUnit>();
+        unit->mId=id;
+        unit->mBlueprint=info.mBlueprint;
+        unit->mUnitConstant=*unitInfo;
+        unit->InitializeQueues(mOrders.commands,*mOrders.rules,Owner(id));
+        record.object=std::move(unit);
+    } else {
+        record.object=std::make_unique<UserFrameEntity>();
+        record.object->mId=id;
+        record.object->mBlueprint=info.mBlueprint;
+    }
+    constexpr unsigned kinds[]={0x100,0x400,0x200,0x100};                      // 0xaab398
+    unsigned kind=id.value>>28,army=(id.value>>20)&255;
+    record.entry.Attach(mScene,record.object.get(),army|(kind<4?kinds[kind]:0x800));
+    mOrders.entities.emplace(id.value,record.object.get());
+}
+
+bool RefreshUserPoses(UserEntity& entity,const SSTIEntityVariableData& previous,
+                      const SSTIEntityVariableData& incoming,float displayScale) {
+    // 0xaabbb6. A change to the animation request byte alone does not
+    // replace an existing model. A change in the number of tracks does.
+    if (previous.mScmResource==incoming.mScmResource && previous.mMesh==incoming.mMesh &&
+        previous.mUserAnimations.size()==incoming.mUserAnimations.size()) return false;
+    auto* poses=UserEntityPoses(&entity);
+    if (!poses) return true;
+    const bool unit=dynamic_cast<UserUnit*>(&entity)!=nullptr;
+    UserPosePair next{};
+    if (incoming.mScmResource && incoming.mMesh && !incoming.mMesh->mLODs.empty() &&
+        (unit || incoming.mUnknown11A || !incoming.mUserAnimations.empty())) {
+        for (unsigned i=0;i<2;++i) {
+            const auto& old=(*poses)[i];
+            if (old && old->mMesh && old->mMesh->Skeleton()==incoming.mScmResource->Skeleton())
+                next[i]=std::make_shared<CAniPose>(*old);                       // 0xaabe41
+            else {
+                next[i]=std::make_shared<CAniPose>(displayScale,incoming.mScmResource);
+                if (unit) next[i]->SetTransform(i ? incoming.mTransform28 : incoming.mTransform44);
+            }
+        }
+    }
+    *poses=std::move(next);
+    return true;
+}
+
+namespace {
+void RefreshVisibility(UserFrameReceiver& view,UserFrameReceiver::Record& record) {
+    if (auto* other=dynamic_cast<UserFrameEntity*>(record.object.get())) {
+        UserMeshSight sight{view.Player(),view.FocusArmy(),view.localArmy,view.fogOfWar};
+        sight.Update(other->mModelShown,*other,record.data,record.data.mScmResource && record.data.mMesh);
+    }
+}
+} // namespace
+
+void UserFrameReceiver::Record::RefreshSelection(float fraction) {
+    const auto* bp=object->mBlueprint;
+    if (!bp) return;
+    gpg::Vector3 scale{bp->mSelectionMeshScaleX,bp->mSelectionMeshScaleY,bp->mSelectionMeshScaleZ};
+    gpg::Vector3 offset{bp->mSelectionMeshOffsetX,bp->mSelectionMeshOffsetY,bp->mSelectionMeshOffsetZ};
+    if (!draw::CompareVectorBytes(scale,selectionScale) &&
+        !draw::CompareVectorBytes(offset,selectionOffset)) return;
+    selectionScale=scale;
+    selectionOffset=offset;
+    if (!entry.Attached()) return;
+    auto* mesh=data.mScmResource ? &data.mScmResource->Bounds() : nullptr;
+    bounds=draw::Enclose(pose.Selection(data,fraction,mesh,bp));
+    entry.Update(bounds);
+    entry.Refit();
+}
+
+void UserFrameReceiver::Update(const STIEntityUpdate& u,float fraction,
+                               Broadcaster<UserUnit*>* healthChanges) {
+    auto& record=mRecords.at(u.mId.value);
+    auto& entity=*record.object;
+    auto* unit=dynamic_cast<UserUnit*>(&entity);
+    record.pose.SetScale(u.mData,unit && entity.mBlueprint?entity.mBlueprint->AsUnit():nullptr);
+    bool moved=!draw::Equal(record.data.mTransform28,u.mData.mTransform28) ||
+               !draw::Equal(record.data.mTransform44,u.mData.mTransform44) ||
+               record.data.mUnknown60!=u.mData.mUnknown60;
+    bool changed=RefreshUserPoses(entity,record.data,u.mData,record.pose.Scale().x);
+    record.data=u.mData;                                                      // 0xaabd4d
+    auto& data=record.data;
+    const bool focused=unit && Owner(entity.mId)==mPlayer.Army(mOrders.view.army);
+    const bool damaged=focused && entity.mHealth>data.mUnknown1C[0];           // 0xaabc8b
+    const bool healed=focused && entity.mHealth<data.mUnknown1C[0];            // 0xaabcda
+    if (damaged) entity.mLastDamageTick=tick;
+    entity.mFlags=unsigned(data.mUnknown18);
+    entity.mPosition=data.mTransform28.position;
+    entity.mHealth=data.mUnknown1C[0];
+    entity.mMaxHealth=data.mUnknown1C[1];
+    entity.mBeingBuilt=data.mUnknown114;
+    entity.mDead=data.mUnknown115;
+    entity.mLayer=data.mLayer;
+    if (unit) {
+        if (damaged) UserUnitDamaged(*unit,mOrders.view.lua,healthChanges);     // 0xaabd60
+        if (healed) UserUnitHealed(*unit,healthChanges);                        // 0xaabd70
+        unit->mAttachedTo=data.mUnknown68;
+        unit->mAttachmentCount=unsigned(data.mAttachments.size());
+        unit->mVisionFrom=data.mTransform44.position;
+        unit->mEntityAttributes=data.mAttributes;
+    }
+    RefreshVisibility(*this,record);
+    record.RefreshSelection(fraction);
+    if (!moved && !changed) return;
+    record.pose.Invalidate();                                                 // 0xaac03a
+    if (data.mScmResource) {
+        record.bounds=draw::Enclose(record.pose.Selection(data,fraction,&data.mScmResource->Bounds(),
+                                                          entity.mBlueprint));
+        record.entry.Update(record.bounds);
+        record.entry.Refit();
+    } else {
+        record.bounds={entity.mPosition,entity.mPosition};                     // 0xaac094
+        record.entry.Update(record.bounds);
+    }
+}
+
+void UserFrameReceiver::Hide(EntId id) {
+    auto it=mRecords.find(id.value);
+    if (it==mRecords.end()) return;
+    mOrders.entities.erase(id.value);
+    // Erase the object even when the ID will be reused. Weak links to the
+    // old visible instance must expire independently of the next creation.
+    mRecords.erase(it);
+}
+
+void UserFrameReceiver::UpdateCommands(const STISnapshotVectors& u) {
+    auto& db=mOrders.commands;
+    for (auto& update:u.mCommands) {
+        auto* cmd=db.Find(unsigned(update.mId));
+        if (cmd) cmd->Apply(update.mData);
+    }
+    // Loss of visibility drops the object. Only a removal releases the ID.
+    for (int id:u.mHiddenCommandIds) db.mCommands.erase(unsigned(id));
+    db.Remove(u.mRemovedCommandIds);                                          // 0xa8ab73
+    auto& research=mPlayer.research;
+    for (auto& update:u.mResearch) {
+        auto* cmd=research.Find(update.mId);
+        if (cmd) cmd->Apply(update.mData);
+    }
+    for (auto id:u.mHiddenResearchIds) research.mCommands.erase(id);
+    research.Remove(u.mRemovedResearchIds);                                   // 0xa8ac93
+}
+
+void UserFrameReceiver::Apply(const SimFrame& f) {
+    ApplyAt(f,1);
+}
+
+void UserFrameReceiver::Apply(const SimFrame& f,Broadcaster<UserUnit*>* healthChanges) {
+    ApplyAt(f,1,healthChanges);
+}
+
+void UserFrameReceiver::ApplyAt(const SimFrame& f,float fraction,Broadcaster<UserUnit*>* healthChanges) {
+    beat=f.mBeat;
+    tick=f.mTick;
+    stopped=f.mStopped;
+    // 0xa8a0a0. Keep the old local army while an eligible human
+    // ally can provide vision after the focus changes to observer.
+    if (f.mFocusArmy!=~0u) localArmy=f.mFocusArmy;
+    else if (localArmy!=~0u) {
+        bool keep=false;
+        for (auto* army:mPlayer.armies) {
+            if (!army || army->mVariable.mUnknown160 || army->mConstant.mIndex==localArmy) continue;
+            if (army->IsAlly(localArmy) && !_stricmp(army->mVariable.mPersonality.c_str(),"Human")) {
+                keep=true;
+                break;
+            }
+        }
+        if (!keep) localArmy=~0u;
+    }
+    mOrders.view.army=f.mFocusArmy;
+    UpdateArmies(f);
+    for (auto& e:f.mNewEntities) Create(e,nullptr);
+    for (auto& item:f.mNewUnits) Create(item.mEntity,&item.mUnit);
+    // Unit queues contain weak links to commands. Establish both command
+    // databases before translating the queue IDs on this very same frame.
+    const auto& u=f.mUpdates;
+    for (auto& data:u.mNewCommands) mOrders.commands.Create(data,false,0);       // 0xa8a699
+    for (auto& data:u.mNewResearch) mPlayer.research.Create(data,false,0);       // 0xa8a6f9
+    for (auto& update:u.mUnits) {
+        auto* unit=FindUnit(update.mId);
+        if (!unit) throw std::logic_error("missing visible unit");
+        unit->Apply(mOrders,update.mData,update.mUnknown458);                   // 0xa8a780
+    }
+    for (auto& update:u.mEntities) Update(update,fraction,healthChanges);
+    for (auto id:f.mHiddenEntities) Hide(id);
+    for (const auto& [id,pose]:f.mEntityPoses) {                                 // 0xa8a930
+        auto found=mRecords.find(id.value);
+        if (found==mRecords.end()) continue;
+        auto& r=found->second;
+        if (!r.data.mMesh || !r.data.mScmResource) continue;
+        if (auto* poses=UserEntityPoses(r.object.get())) *poses={pose,pose};    // 0xaab7d0
+    }
+    UpdateCommands(u);
+    fogOfWar=f.mFogOfWar;                                                     // 0xa8b15f
+    for (auto& [id,item]:mRecords) {
+        if (auto* unit=dynamic_cast<UserUnit*>(item.object.get()))
+            unit->Advance(beat,Owner({id}),vision,f.mFocusArmy);
+        else if (item.data.mVisibility==VIZMODE_Intel)                         // 0xa8b5fe
+            RefreshVisibility(*this,item);
+    }
+    mOrders.commands.Advance(beat);                                            // 0xa8b669
+    auto& selected=mOrders.view.selected;
+    for (auto it=selected.begin();it!=selected.end();) {
+        if (!it->second.Get()) it=selected.erase(it);
+        else ++it;
+    }
+}
+} // namespace Moho

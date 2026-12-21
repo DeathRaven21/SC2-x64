@@ -1,0 +1,172 @@
+#pragma once
+#include "stock_world_input.h"
+#include "../src/moho/LocalReplay.h"
+#include "../src/moho/ReplayControls.h"
+#include "../src/moho/LuaTable.h"
+#include <algorithm>
+#include <functional>
+#include <stdexcept>
+
+namespace stockreplay {
+using namespace Moho;
+using stockskirmish::Require;
+using Client=freshproduction::LocalClient;
+
+class Recorder : public LocalReplayRecording {
+public:
+    // Capture from stocksave::Run's fresh-launch hook. Attach to the
+    // decoder before stockworld::Session::Prepare dispatches the first beat.
+    // A null name allows SaveCopy while playing without auto-saving on exit.
+    bool Start(const char* name,Client& client) {
+        if (client.beat || client.sim.mTick || client.initialFrame)
+            return Fail("Start recording before the first local beat.");
+        return LocalReplayRecording::Start(name,client.decoder);
+    }
+};
+
+namespace detail {
+inline std::string Upper(std::string text) {
+    for (char& c:text) if (c>='a' && c<='z') c=char(c-'a'+'A');
+    return text;
+}
+inline std::string Field(const LuaObject& table,const char* key) {
+    auto* L=table.State();
+    Require(L && table.Push() && lua_istable(L,-1),"invalid replay table");
+    lua_getfield(L,-1,key);
+    size_t size=0;
+    auto* data=lua_tolstring(L,-1,&size);
+    std::string text=data?std::string(data,size):"";
+    lua_pop(L,2);
+    return text;
+}
+inline int Number(const LuaObject& table,const char* key) {
+    auto* L=table.State();
+    Require(L && table.Push() && lua_istable(L,-1),"invalid replay table");
+    lua_getfield(L,-1,key);
+    Require(lua_isnumber(L,-1),"invalid replay army field");
+    int n=lua_tointeger(L,-1);
+    lua_pop(L,2);
+    return n;
+}
+
+// Derive the launch menu description from the actual tables on the wire.
+// The recorded scenario and team bytes themselves go to SimBoot.
+inline stockskirmish::Match Describe(const LaunchInfoNew& launch,bool& ai) {
+    Require(!launch.mArmies.empty() && launch.mArmies.size()<=8 &&
+            launch.mArmies.size()==launch.mTeamInfo.size(),"invalid replay army count");
+    ScriptState user;
+    auto* L=user.Get();
+    auto info=LuaDecode(launch.mScenarioInfo,L);
+    auto map=Upper(Field(info,"map"));
+    constexpr auto prefix="/MAPS/";
+    auto next=map.find('/',6);
+    Require(map.compare(0,6,prefix)==0 && next!=std::string::npos,"invalid replay map");
+    stockskirmish::Match choice;
+    choice.seed=launch.mRandomSeed;
+    choice.id=map.substr(6,next-6);
+    Require(!choice.id.empty() && choice.id.size()<=64 &&
+            choice.id.find_first_not_of("ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-")==std::string::npos &&
+            map==Upper(choice.Base())+".SCMAP","invalid replay map path");
+    auto options=LuaRawField(info,"Options");
+    for (auto key:{"Victory","TeamSpawn","NoRushOption","FogOfWar","GameSpeed"}) {
+        auto value=Field(options,key);
+        if (!value.empty()) choice.settings[key]=std::move(value);
+    }
+    choice.sides.clear();
+    ai=true;
+    for (unsigned i=0;i<launch.mTeamInfo.size();++i) {
+        auto team=LuaDecode(launch.mTeamInfo[i],L);
+        auto& seat=choice.sides.emplace_back();
+        seat.army=Field(team,"ArmyName");
+        seat.faction=Number(team,"Faction");
+        seat.team=Number(team,"Team")-1;
+        seat.color=unsigned(Number(team,"PlayerColor"));
+        seat.personality=Field(team,"AIPersonality");
+        if (i==1 && seat.personality.empty()) ai=false;
+    }
+    choice.Validate(ai);
+    return choice;
+}
+} // namespace detail
+
+class Playback {
+    Client& mClient;
+    const stockskirmish::Match& mMatch;
+    unsigned mTotal;
+    bool mPaused=false,mEnded=false;
+public:
+    Playback(Client& client,const stockskirmish::Match& choice,unsigned total)
+        : mClient(client),mMatch(choice),mTotal(total) {}
+    const stockskirmish::Match& Match() const { return mMatch; }
+    unsigned Beat() const { return mClient.beat; }
+    unsigned TotalBeats() const { return mTotal; }
+    bool Finished() const { return mEnded || Beat()>=mTotal; }
+    bool EndRequested() const { return mEnded; }
+    bool Paused() const { return mPaused; }
+    int Speed() const { return mClient.clients.GameSpeed(); }
+    // The observer controls playback time. Never inject pause or speed
+    // commands into the recorded player stream.
+    void Pause(bool paused) { mPaused=paused; }
+    void Speed(int level) { mClient.clients.RequestGameSpeed(ui::ReplayControls::Limit(level)); }
+    void End() { mEnded=true; }
+    bool Apply(ui::ReplayAction action) {
+        if (Finished() && action!=ui::ReplayAction::End) return false;
+        int current=Speed();
+        ui::ReplayControls controls{mPaused,mEnded,current};
+        if (!controls.Apply(action)) return false;
+        mPaused=controls.paused;
+        mEnded=controls.ended;
+        if (current!=controls.speed) Speed(controls.speed);
+        return true;
+    }
+    bool Step() {
+        if (Finished() || mPaused) return false;
+        mClient.Advance();
+        return true;
+    }
+};
+
+using Observer=std::function<void(Sim&,Client&,Playback&)>;
+inline int Run(const char* name,Observer observe,const char* gameData=nullptr,
+               const char* shaders=nullptr,CD3DDeviceResources* devices=nullptr) {
+    LocalReplay stream;
+    Require(stream.Open(name?name:"") && stream.beats>=10,"invalid local replay");
+    auto resume=[&](RRuleGameRulesImpl& rules,CDiskWatchHost& watch) {
+        auto& launch=*stream.header.mInfo;
+        bool ai=false;
+        auto choice=detail::Describe(launch,ai);
+        auto path=choice.Base()+".scmap";
+        launch.mMap=STIMap::LoadTerrain(path.c_str());
+        Require(bool(launch.mMap),"missing replay map");
+        launch.mUnknown6c="us";
+        SimInit init;
+        init.mapName=path.c_str();
+        SimSessionOptions options;
+        options.watch=&watch;
+        SimBoot boot;
+        boot.InitializeMap(launch,rules,init);
+        auto& sim=boot.State();
+        // Recreate the local script environment used by the fresh launcher,
+        // including the player globals. Keep its temporary launch separate.
+        {
+            LaunchInfoNew globals;
+            stockskirmish::Players(globals,sim.mLua,ai,&choice);
+        }
+        boot.SetupSession(launch,options);
+        stockskirmish::CheckMatch(sim,choice);
+        {
+            Client client(sim,stream.MakeClients());
+            // A replay starts at zero. It has a prebuilt client manager but
+            // no restored frame and no command authority of its own.
+            client.initialFrame=false;
+            Playback control(client,choice,stream.beats);
+            observe(sim,client,control);
+            client.onFrame={};
+        }
+        boot.DestroySession();
+        std::printf("replay finished %d beats %u commands %u\n",sim.mTick,stream.beats,stream.commands);
+        return 0;
+    };
+    return stockskirmish::Run(false,{},gameData,shaders,devices,false,nullptr,{},resume);
+}
+} // namespace stockreplay

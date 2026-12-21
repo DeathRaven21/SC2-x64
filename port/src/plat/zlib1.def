@@ -1,0 +1,6 @@
+LIBRARY zlib1.dll
+EXPORTS
+    zlibVersion
+    inflateInit2_
+    inflate
+    inflateEnd

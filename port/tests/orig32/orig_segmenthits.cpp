@@ -1,0 +1,69 @@
+#include "spatial_entities.h"
+#include "unit_runtime.h"
+#include "../segmenthits_fixture.h"
+
+namespace spatialhits {
+using namespace spatial32;
+struct SegmentHit { U entity; Point position; float distance; };
+struct Original {
+    Space space{64,64};
+    unit32::Entity items[count];
+    List<SegmentHit,4> hits;
+    U primitives[count][19]{};
+    Original() {
+        for (U i=0;i<count;++i) space.Add(items[i].Obj(),Layer(i));
+    }
+    ~Original() {
+        for (auto& item:items) space.Remove(item.Obj());
+    }
+    U Index(U p) const {
+        for (U i=0;i<count;++i) if (p==items[i].Obj()) return i;
+        std::abort();
+    }
+    void Update(U i,Point point,float radius,Box box) {
+        Point zero{};
+        Sphere s{point,radius};
+        OBox ob{point,{{1,0,0},{0,1,0},{0,0,1}},{radius,radius,radius}};
+        U shape=P(primitives[i]);
+        if (i%9==0) shape=0;
+        else if (i%2) Call(0x531110,{0,P(&s),P(&zero)},{shape});
+        else Call(0x531320,{P(&ob),0,0,0,shape,P(&zero)});
+        *reinterpret_cast<U*>(items[i].Obj()+0x1d4)=shape;
+        space.Update(items[i].Obj(),&point,&box);
+    }
+    void Show() const {
+        std::printf("H%u ",U(hits.capacity-hits.first));
+        for (auto* it=hits.first;it!=hits.last;++it) {
+            floats::Print(Index(it->entity));
+            floats::Print(it->position);
+            floats::Print(it->distance);
+        }
+        std::puts("");
+    }
+    void Query(Point a,Point b,U flags) {
+        Call(0x83e740,{0,0,0,0,P(&hits)},{P(&space),flags,P(&a),P(&b)});
+        Show();
+    }
+    void Insert() {
+        SegmentHit extra[8]{};
+        for (U i=0;i<8;++i) extra[i]={items[i].Obj(),{float(i),-1,3.5f},float(i)+.5f};
+        hits.Clear();
+        auto put=[&](U at,U first,U last) {
+            Call(0x83efe0,{P(&hits)},{P(hits.first+at),P(extra+first),P(extra+last)});
+            Show();
+        };
+        put(0,0,2);
+        put(0,2,3);
+        put(1,3,8);
+        put(6,3,5);
+        put(9,0,3);
+        put(0,3,5);
+    }
+};
+} // namespace spatialhits
+
+int main(int argc,char** argv) {
+    if (!LoadOriginal(OriginalPath(argc,argv))) return 2;
+    spatial32::Prepare();
+    return spatialhits::Segments<spatialhits::Original>(argc,argv);
+}

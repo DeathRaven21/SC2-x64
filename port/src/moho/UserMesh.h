@@ -1,0 +1,92 @@
+#pragma once
+#include "AniPose.h"
+#include "Camera.h"
+#include "MeshBlueprint.h"
+#include "ScmResource.h"
+#include "UserFrame.h"
+#include "UserMeshMotion.h"
+#include <optional>
+
+namespace Moho {
+struct ResourceFactoryHost;
+
+struct UserMeshOptions {
+    int reduceLOD=0,forceLOD=-1;
+    float fadeDistance=20,minimumOpacity=.2f;
+    const AnimCamera* animationCamera=nullptr;
+};
+
+struct UserMeshSection {
+    ScmMaterial geometry{};
+    const RMeshMaterialBlueprint* material=nullptr;
+};
+
+// Keep one per visible entity. Its resources and render pose are owned here.
+// Blueprint pointers are borrowed for the lifetime of the player's rules.
+class UserMesh {
+public:
+    // Bind a frame record before querying the render tree. Sampling can be
+    // delayed until the view contains the model.
+    bool Bind(const UserFrameReceiver::Record&,const UserArmy* owner=nullptr); // 0xaab540, 0xab6840
+    void ApplyUnitVisibility(const UserUnit&,const SSTIEntityVariableData&); // 0xab7070
+    // An effect can be visible when its source model falls outside the
+    // view. Resolve its transform without selecting a render LOD.
+    bool SampleAttachment(const UserFrameReceiver::Record&,unsigned tick,float fraction,int bone,
+                          VTransform& out,const AnimCamera* camera=nullptr);
+    void Release();                                                            // 0xaab770
+    bool Update(const UserFrameReceiver::Record&,ResourceFactoryHost&,const draw::Camera&,
+                unsigned tick,float fraction,const UserMeshOptions& options={});
+    // Shared by animated unit bodies and static render attachments. Uses
+    // transform.position for the reference plane and distance fade.
+    bool SelectGeometry(const RMeshBlueprint&,std::shared_ptr<RScmResource> primary,int materialSet,
+                        ResourceFactoryHost&,const draw::Camera&,const UserMeshOptions& options={});
+    bool SelectGeometry(const RMeshBlueprintLOD&,std::shared_ptr<RScmResource> primary);
+    void UpdatePalette(CAniPose&);
+    std::shared_ptr<RScmResource> resource;
+    const RMeshBlueprintLOD* lod=nullptr;
+    int lodIndex=-1;
+    float scale=1,distance=0,opacity=0;
+    VTransform transform{{1,0,0,0},{}};
+    CAniPose pose;
+    std::vector<SkinMatrix> palette;                                           // packed vertex index order
+    std::vector<UserMeshSection> sections;
+
+    // Values consumed by the instance and optional per-material UV streams.
+    struct Light {
+        gpg::Vector3 position{};
+        float radius=0;
+        std::uint8_t index=0;
+    };
+    std::array<std::optional<Light>,2> lights;
+    STIUVManipulators manipulators;
+    int capacityStep=1;
+    unsigned tick=0;
+    float fraction=1,health=1,effect=0;
+    // The skeleton uses the first axis as its scale. Spatial bounds and
+    // static instance transforms use all three.
+    struct Body {
+        gpg::Vector3 axes;
+        std::shared_ptr<RScmResource> primary;
+        bool animated=false;
+        const RMeshBlueprint* blueprint=nullptr;
+        std::size_t animations=0;
+        unsigned primaryColor=0xffffffff,secondaryColor=0xffffffff;
+        bool shown=true,frozen=false;
+        float rate=1;
+        unsigned stamp=0;
+        std::optional<UserMeshMotion> motion{};
+    };
+    std::optional<Body> body;
+    bool castShadow=true;
+    int materialSet=0;
+    bool Animated() const { return !body || body->animated; }
+    gpg::Vector3 Scale() const { return body ? body->axes : gpg::Vector3{scale,scale,scale}; }
+    const std::shared_ptr<RScmResource>& PrimaryModel() const {
+        if (body) return body->primary ? body->primary : resource;
+        return pose.mMesh ? pose.mMesh : resource;
+    }
+private:
+    void SampleTransform(const SSTIEntityVariableData&,float fraction);
+    void SamplePose(const UserFrameReceiver::Record&,unsigned tick,float fraction,const AnimCamera*);
+};
+} // namespace Moho

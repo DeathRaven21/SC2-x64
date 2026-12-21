@@ -1,0 +1,58 @@
+#pragma once
+#include "entity_spawn.h"
+
+namespace entityarchive32 {
+using namespace bvser32;
+
+inline void RegisterEntity() {
+    scripttask32::Setup();
+    spatial32::Prepare();
+    HookJump(0xf21edc,reinterpret_cast<void*>(spawn32::Format));
+    for (U f:{0x762160,0x7621e0,0x762160,0x762210,0x7622e0,0x762310,0x7622e0,
+              0x762340,0x762460,0x762490,0x762460,0x7624c0}) Call(f);
+    for (U f:{0xb5ea60,0xb5d550,0xb5e800,0x1067040,0x1067060,0x10670a0,0x10670c0,
+              0x1067310,0x1067330,0x1066e60,0x1066e80,0x49a1c0,0x49a410,0x51c3f0,0x51c5f0,0x10655e0,0x1065600,
+              0x1067b10,0x1067b30,0x1067b70,0x1067b90,0x1067e10,0x1067e30,
+              0x106b3a0,0x106b3c0,0x106b400,0x106b420}) Call(f);
+    for (U i=0;i<6;++i) {
+        Call(0x106b460+96*i);
+        Call(0x106b480+96*i);
+    }
+    for (U f:{0x106b6a0,0x106b6c0,0x106b700,0x106b720,0x106b740,0x106b760,0x106b780,
+              0x10675d0,0x10675f0,0x1067630,0x1067650,0x1067670,0x10676a0,0x10676e0,
+              0x1067720,0x1067740,0x1067770,0x10677b0,0x107fdd0,0x106b120,0x106b140,0x107d9f0,0x107da10,
+              0x10780a0,0x10780c0,0x1078100,0x1078120,0x1078160,0x1078180,0x10781b0,
+              0x10781f0,0x1078230,0x1078250,0x764310,0x1078bc0,0x1078be0,0x1078e20,
+              0x1078e40,0x1078e80,0x1078f30,0x1078f50,0x1078f90,0x1079100,0x1079120,
+              0x1079010,0x1079030,0x1079060,0x10790a0,0x1080720,0x1080740,
+              0x1070200,0x106aea0,0x108efa0,0x108efc0,0x108f000,
+              0x108f020,0x108f040,0x108f080,0x108f0c0,0x108f0e0,
+              0x106ac70,0x106acd0,0x106ade0,0x106ae40,0x106af80,0x106af60,
+              0x106ac90,0x106acf0,0x106ae00,0x106ae60,0x106aec0,0x106aee0,
+              0x106af00,0x106af20,0x106af40,0x1081150,0x1081170,0x10811b0,0x10811d0,0x1081210,0x1081230,
+              0x1081270,0x1081290,0x10812d0,0xb661b0}) Call(f);
+}
+
+struct World : spawn32::World {
+    U type=Lookup(0x1543018),simType=Lookup(0x153feb4);
+    World() {
+        Word(sim)=0x1381b24;
+        // A preregistered external army is referenced by identity only.
+        army[0]=0x137c734;
+    }
+    void Bind(U a,bool reading) {
+        U refs[][2]{{sim,simType},{P(army),Lookup(0x153fe98)}};
+        for (auto& ref:refs) {
+            if (reading) Call(0xb668c0,{0,0,0,0,0,a},{P(ref)});
+            else Call(0xb67050,{P(ref),0,0,0,0,a});
+        }
+    }
+    void Drop(U p,bool allocated) {
+        // Loading an archive shell bypasses the entity ID allocator. Reserve
+        // a valid slot immediately before the x86 destructor releases the ID.
+        Word(p+0x190)=Allocate(0);
+        if (allocated) Call(0x766c00,{},{p});
+        else Call(0x75e140,{0,p});
+    }
+};
+} // namespace entityarchive32

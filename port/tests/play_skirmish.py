@@ -1,0 +1,51 @@
+"""Start the local x64 skirmish player. See README.md for controls."""
+import argparse
+from pathlib import Path
+import subprocess
+import tempfile
+
+from check_stockframe import BUILD, DATA, bundle, stage
+
+
+def play(args):
+    exe = BUILD / "port64_stockplay.exe"
+    if not exe.is_file():
+        raise FileNotFoundError("Build port64_stockplay.exe before starting a session")
+    # Preserve user saves and share them with the interactive preview.
+    # Populate only missing inputs. Tests use their own disposable folders.
+    root = BUILD / "play-preview"
+    root.mkdir(exist_ok=True)
+    inputs = ("bp.scd", "lua.old", "loc_US.scd", "models.scd", "data", "effects.scd")
+    if not all((root / name).exists() for name in inputs):
+        with tempfile.TemporaryDirectory(prefix="play-", dir=BUILD) as folder:
+            prepared = Path(folder)
+            stage(prepared)
+            bundle(prepared, False)
+            for name in inputs:
+                if not (root / name).exists():
+                    (prepared / name).rename(root / name)
+    mode = "--lobby" if args.lobby else "--ai" if args.ai else "--play"
+    command = [exe, DATA, root / "effects.scd", mode]
+    for key in ("map", "faction", "opponent", "start", "enemy_start"):
+        value = getattr(args, key)
+        if value is not None:
+            command.extend(["--" + key.replace("_", "-"), str(value)])
+    return subprocess.run(command, cwd=root).returncode
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--lobby", action="store_true", help="select the map, armies, teams and settings in the PC lobby")
+    mode.add_argument("--ai", action="store_true", help="play against the Normal AI")
+    factions = ("uef", "cybran", "illuminate")
+    parser.add_argument("--map", help="skirmish map ID, e.g. SC2_MP_002")
+    parser.add_argument("--faction", choices=factions)
+    parser.add_argument("--opponent", choices=factions)
+    parser.add_argument("--start", type=int, help="player start number, default 1")
+    parser.add_argument("--enemy-start", type=int, help="opponent start number, default 2")
+    args = parser.parse_args()
+    if args.lobby and any(getattr(args, key) is not None for key in
+                          ("map", "faction", "opponent", "start", "enemy_start")):
+        parser.error("Select the starting positions and factions in the lobby")
+    raise SystemExit(play(args))

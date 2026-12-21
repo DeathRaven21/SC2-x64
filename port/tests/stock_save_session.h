@@ -1,0 +1,258 @@
+#pragma once
+#include "stock_world_input.h"
+#include "../src/moho/SaveSlot.h"
+#include "../src/moho/SimArchive.h"
+#include "../src/moho/SavedGameLaunch.h"
+#include "../src/moho/SavedGameSimulation.h"
+#include "../src/moho/SavedGameWriter.h"
+#include "../src/moho/ResearchQueue.h"
+#include "../src/moho/ResearchPanel.h"
+#include <filesystem>
+#include <functional>
+#include <string>
+#include <utility>
+
+#ifndef _WINDOWS_
+#define WIN32_LEAN_AND_MEAN
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#endif
+
+namespace stocksave {
+using namespace Moho;
+using stockskirmish::Require;
+namespace fs=std::filesystem;
+class Session;
+using Observer=std::function<void(Sim&,freshproduction::LocalClient&,Session&)>;
+
+namespace detail {
+// SavedGameWriter normally replaces its destination. Give it an exclusive
+// staging directory and publish with a no-replacement move so another file
+// created between the initial check and callback remains untouched.
+class NewFile {
+    fs::path slot,work,file;
+public:
+    explicit NewFile(const std::string& path) : slot(path),work(path+".writing"),file(work/"game.sav") {
+        Require(ValidSaveSlot(path),"invalid local save name");
+        Require(!fs::exists(fs::symlink_status(slot)),"save already exists");
+        Require(fs::create_directory(work),"save staging directory exists");
+    }
+    ~NewFile() {
+        std::error_code ec;
+        fs::remove(file,ec);
+        fs::remove(work,ec);
+    }
+    NewFile(const NewFile&)=delete;
+    NewFile& operator=(const NewFile&)=delete;
+    std::string Temporary() const { return file.string(); }
+    void Publish() {
+        Require(IsSavedGame(Temporary()),"saved file was not finalized");
+        Require(::MoveFileW(file.c_str(),slot.c_str())!=0,"cannot publish saved game");
+    }
+};
+
+inline void Register() {
+    SIM_RegisterArchive();
+    SESSION_RegisterSavedGame();
+    gpg::SER_RunHelpers();
+}
+inline std::string Field(const LuaObject& table,const char* field) {
+    auto* L=table.State();
+    Require(L && table.Push() && lua_istable(L,-1),"missing saved settings");
+    lua_getfield(L,-1,field);
+    std::string text=lua_isstring(L,-1)?lua_tostring(L,-1):"";
+    lua_pop(L,2);
+    return text;
+}
+} // namespace detail
+
+// One backend per match. It holds only launch metadata after boot. The
+// simulation, client, view and Lua objects remain owned by the caller.
+class Session {
+    std::shared_ptr<LaunchInfoNew> original;
+    std::shared_ptr<SSessionSaveData> data;
+    SavedGameManager manager;
+    std::string scenario,name="Skirmish",error;
+    bool applied=false;
+    friend int Run(bool,Observer,const char*,const char*,CD3DDeviceResources*,
+                   const char*,const stockskirmish::Match*,
+                   const std::function<void(LaunchInfoNew&)>&);
+
+    void Capture(LaunchInfoNew& launch) {
+        detail::Register();
+        original=launch.Restart();
+        // Restart normally chooses a new seed. A save preserves this match.
+        original->mRandomSeed=launch.mRandomSeed;
+        scenario=launch.mScenarioInfo;
+    }
+
+    int Load(const std::string& path,RRuleGameRulesImpl& rules,CDiskWatchHost& watch,
+             const Observer& observe) {
+        detail::Register();
+        Require(ValidSaveSlot(path) && fs::is_regular_file(fs::symlink_status(path)),
+                "missing local save");
+        ScriptState user;
+        SavedGameLaunch launch;
+        {
+            SavedGameReader reader(path);
+            Require(reader.Open(),"saved game header");
+            launch=PrepareSavedGameLaunch(reader,user.Get());
+        }
+        auto& info=*launch.mInfo;
+        data=launch.Session();
+        if (launch.mManager) manager=*launch.mManager;
+        original=info.mOriginal;
+        scenario=info.mScenarioInfo;
+        name=launch.mName;
+        Require(original && data && launch.mClients,"missing saved launch");
+        const auto map=detail::Field(LuaDecode(scenario,user.Get()),"map");
+        Require(!map.empty(),"missing saved map");
+        info.mMap=STIMap::LoadTerrain(map.c_str());
+        Require(bool(info.mMap),"cannot open saved map");
+        info.mUnknown6c=original->mUnknown6c;
+        SimInit init;
+        init.mapName=map.c_str();
+        SimSessionOptions options;
+        options.watch=&watch;
+        SimBoot boot;
+        LaunchSavedGame(boot,info,rules,init,options);
+        info.mArchive.reset();
+        auto& sim=boot.State();
+        {
+            freshproduction::LocalClient client(sim,std::move(launch.mClients));
+            observe(sim,client,*this);
+            client.onFrame={};
+        }
+        boot.DestroySession();
+        return 0;
+    }
+
+    void Write(const std::string& path,stockworld::Session& view) {
+        auto& sim=view.sim;
+        Require(original && !sim.mStopped && !sim.mOthersEjected && sim.mTick==view.receiver.tick,
+                "save requires an active published frame");
+        detail::NewFile target(path);
+        ScriptState user;
+        std::vector<std::string> armies;
+        for (auto& team:original->mTeamInfo)
+            armies.push_back(detail::Field(LuaDecode(team,user.Get()),"PlayerName"));
+        Require(armies.size()==sim.mArmies.size(),"saved army settings");
+        auto header=CaptureGameHeader(name,int(sim.mFocusArmy),armies,
+                                      LuaDecode(scenario,user.Get()),original);
+        auto groups=std::make_shared<SSessionSaveData>();
+        groups->mVersion2=true;
+        for (auto& [id,record]:view.receiver.Entries()) {
+            auto* unit=dynamic_cast<UserUnit*>(record.object.get());
+            if (!unit || unit->mDead) continue;
+            for (const auto& key:unit->mSelectionSets) groups->mSelectionSets.emplace(id,key);
+        }
+        bool done=false;
+        SavedGameWriter request(target.Temporary(),name,{},[&](const SimSaveResult& r) {
+            if (!r.success) throw std::runtime_error(r.error);
+            done=true;
+        });
+        Require(request.Begin(std::move(header)),"save header");
+        request.WriteSession(groups,manager);
+        SimSaveDriver driver(view.driver,sim);
+        driver.Request(request);
+        // IsOpEnded may short-circuit the simulation record even when the
+        // driver reports success. Only publish after its final archive reset.
+        const unsigned before=request.Writer().mResets;
+        driver.Poll(true,{});
+        const bool wroteSim=request.Writer().mResets!=before;
+        driver.Poll(false,{});
+        Require(wroteSim,"the operation has ended");
+        Require(done,"missing save completion");
+        target.Publish();
+    }
+
+public:
+    bool Loaded() const { return bool(data); }
+    const LaunchInfoNew& Original() const {
+        Require(bool(original),"missing original match");
+        return *original;
+    }
+    bool Save(const char* path,stockworld::Session& view) {
+        error.clear();
+        try {
+            Write(path?path:"",view);
+            return true;
+        } catch (const std::exception& e) {
+            error=e.what();
+            return false;
+        }
+    }
+    const std::string& LastError() const { return error; }
+
+    // Call after the first full frame and the script bindings for its units.
+    void Restore(stockworld::Session& view) {
+        if (!Loaded() || applied) return;
+        auto& sim=view.sim;
+        auto& player=view.receiver.Player();
+        Require(view.receiver.tick==sim.mTick && player.armies.size()==sim.mArmies.size(),
+                "load requires a published frame");
+        // CommandDBArchive assigns existing orders to source 0x80 on load.
+        // The local source starts allocating fresh predictions at zero.
+        for (unsigned i=0;i<player.armies.size();++i) {
+            auto& source=*sim.mArmies[i];
+            auto& shown=*player.armies[i];
+            // A normal first frame carries research names and flags only.
+            // The simulation increments the level on start and clears bit
+            // zero on completion. An in-progress level is already paid.
+            for (auto& [id,tech]:source.mResearch) if (auto* state=shown.FindResearch(id)) {
+                state->count=tech.mLevel;
+                state->completed=tech.mLevel-(tech.mLevel && (tech.mFlags&1));
+                state->flags=tech.mFlags;
+            }
+            std::vector<ResearchCmdId> ids;
+            std::unique_ptr<ResearchPanel> panel;
+            if (source.mResearchQueue) for (auto& link:source.mResearchQueue->Commands()) {
+                auto* command=link.Get();
+                if (!command) continue;
+                ids.push_back(command->Id());
+                if (i!=unsigned(view.orders.view.army)) continue;
+                const auto& order=command->mConstant;
+                auto* state=shown.FindResearch(order.mWord4);
+                if (!state || order.mWord8!=state->count) continue;
+                // A purchase waiting behind the current task has not been
+                // charged yet. Restore its reservation once, in queue order.
+                if (!panel) {
+                    panel=std::make_unique<ResearchPanel>(view.L,view.orders);
+                    panel->Load();
+                }
+                const auto cost=unsigned(panel->Cost(order.mWord4));
+                state->flags|=8;
+                ++state->count;
+                state->costs.resize(state->count);
+                state->costs.back()=cost;
+                shown.mResearchSpent+=cost;
+            }
+            shown.mResearchQueue.Apply(player.research,ids);
+        }
+        if (!data->mSelectionSets.empty()) {
+            auto sets=std::make_shared<SavedSelectionSets>(data->mSelectionSets);
+            RestoreSelectionSets(view.orders,sets);
+        }
+        applied=true;
+    }
+};
+
+inline int Run(bool ai,Observer observe,const char* gameData,const char* shaders,
+               CD3DDeviceResources* devices,const char* loadFile=nullptr,
+               const stockskirmish::Match* choice=nullptr,
+               const std::function<void(LaunchInfoNew&)>& recorded={}) {
+    Session session;
+    auto play=[&](Sim& sim,freshproduction::LocalClient& client) { observe(sim,client,session); };
+    auto capture=[&](LaunchInfoNew& launch) {
+        session.Capture(launch);
+        if (recorded) recorded(launch);
+    };
+    std::function<int(RRuleGameRulesImpl&,CDiskWatchHost&)> resume;
+    if (loadFile) resume=[&](RRuleGameRulesImpl& rules,CDiskWatchHost& watch) {
+        return session.Load(loadFile,rules,watch,observe);
+    };
+    return stockskirmish::Run(ai,play,gameData,shaders,devices,false,choice,capture,resume);
+}
+} // namespace stocksave
