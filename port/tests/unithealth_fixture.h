@@ -9,16 +9,26 @@ using floats::Bits;
 inline void Check(bool ok) { if (!ok) std::abort(); }
 constexpr char script[]=R"(
 result=""
+probe=0
 actor={
   OnHealthChanged=function(self,next,old)
     if self~=actor then error("owner") end
     result=result.."["..next..","..old.."]"
+    probe=probe+1
+    if probe==1 then error("health probe") end
+    if probe==2 then error({}) end
+    if probe==3 then return 7,self end
   end
 }
 )";
 template<class Driver> int Cases(int argc,char** argv) {
     U n=argc>1 ? U(std::atoi(argv[1])):4096;
     Driver d;
+    d.Begin(0,100,0);
+    d.Pad();
+    for (float value:{25.f,50.f,100.f}) d.Apply(0,value);
+    d.Unpad();
+    d.End();
     for (U i=0;i<n;++i) {
         floats::Random r{0x75fe00u+833*i};
         float cap=i%9==1 ? 100.f:i%29==0 ? 0:float(1+r.Next()%500)*.125f;

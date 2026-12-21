@@ -3,9 +3,12 @@
 #include "EntitySpatial.h"
 #include "GridLine.h"
 #include <algorithm>
+#include <stdexcept>
 
 namespace Moho {
 namespace {
+// Original vectors allocate 44-byte SScroller slots.
+constexpr std::size_t maxScrollers=0xffffffffu/44;
 float* Channel(Entity& e,unsigned index,EUVRType axis) {
     auto& devices=e.mVariable.mUVManipulators;
     if (devices.size()<=index) devices.resize(std::size_t(index)+1,{});
@@ -70,8 +73,17 @@ void CTextureScroller::Remove(unsigned index) {
     if (it!=mScrollers.end()) mScrollers.erase(it);
 }
 
+void CTextureScroller::Reserve(std::size_t count) {
+    if (count>maxScrollers) throw std::length_error("vector<T> too long");      // 0x765070
+    mScrollers.reserve(count);
+}
 void CTextureScroller::Add(SScroller s) {
     Remove(s.mIndex);
+    if (mScrollers.size()==mScrollers.capacity()) {                             // 0x8aecc0
+        const auto next=mScrollers.size()+1;
+        const auto growth=mScrollers.capacity()+mScrollers.capacity()/2;
+        Reserve(growth>maxScrollers ? next : std::max(next,growth));
+    }
     mScrollers.push_back(s);
 }
 

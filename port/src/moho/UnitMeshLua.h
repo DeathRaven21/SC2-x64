@@ -8,6 +8,6 @@ class UnitMeshLuaBindings {
 public:
     explicit UnitMeshLuaBindings(LuaInitGroups&,ResourceFactoryHost* =nullptr);
 private:
-    CScrLuaBinder mPrefetch;
+    CScrLuaBinder mUnderlay,mPrefetch;
 };
 } // namespace Moho

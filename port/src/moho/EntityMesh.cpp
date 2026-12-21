@@ -9,10 +9,24 @@
 
 namespace Moho {
 namespace {
+constexpr std::size_t maxMeshLods=0xffffffffu/8;
 void Dirty(Entity& e) {
     if (e.mDirty.Empty() && e.mSim) e.mDirty.MoveToTailOf(&e.mSim->mDirty);
 }
 } // namespace
+
+void ReserveMeshLods(EntitySpatialState& state,std::size_t count) {
+    if (count>maxMeshLods) throw std::length_error("vector<T> too long");      // 0x764f90
+    state.lods.reserve(count);
+}
+
+std::shared_ptr<RScmResource>& InsertMeshLod(EntitySpatialState& state,std::size_t index,
+                                            const std::shared_ptr<RScmResource>& resource) {
+    auto& list=state.lods;
+    if (index==list.size() && index<list.capacity()) return list.emplace_back(resource);
+    // Reallocation copies the inserted owner before the old prefix and suffix.
+    return *InsertWeakRecords<maxMeshLods>(list,index,1,resource);              // 0x764cf0
+}
 
 std::shared_ptr<RScmResource> FirstMeshResource(const RMeshBlueprint& mesh,ResourceFactoryHost& host) {
     for (const auto& lod:mesh.mLODs) {
@@ -44,7 +58,7 @@ void SetEntityMesh(Entity& e,const RResId& id,RMeshBlueprint* fallback,bool,int 
                 if (name.empty()) continue;
                 if (auto resource=GetScmResource(*host,name.c_str())) {
                     if (!e.mSpatial) e.mSpatial=std::make_unique<EntitySpatialState>();
-                    e.mSpatial->lods.push_back(std::move(resource));           // 0x7628a0
+                    InsertMeshLod(*e.mSpatial,e.mSpatial->lods.size(),resource); // 0x7628a0
                 }
             }
         } else if (fallback) {

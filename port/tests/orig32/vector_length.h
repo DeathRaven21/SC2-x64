@@ -22,7 +22,7 @@ __attribute__((naked)) static void __stdcall CaptureThrow(U,U) {
     __asm__ volatile("pushl 8(%esp)\n\tpushl 8(%esp)\n\tcall _CaptureVectorLengthError\n\t"
                      "movl %fs:0,%esp\n\tpopl %eax\n\tmovl %eax,%fs:0\n\taddl $8,%esp\n\tret");
 }
-// 621aa0 additionally saves EBP and aligns ESP before setting up SEH.
+// 621aa0 and 7a4f40 additionally save EBP and aligns ESP before setting up SEH.
 __attribute__((naked)) static void __stdcall CaptureAlignedThrow(U,U) {
     __asm__ volatile("pushl 8(%esp)\n\tpushl 8(%esp)\n\tcall _CaptureVectorLengthError\n\t"
                      "movl %fs:0,%esp\n\tpopl %eax\n\tmovl %eax,%fs:0\n\tleave\n\tret");
@@ -31,11 +31,11 @@ __attribute__((naked)) static void __stdcall CaptureAlignedThrow(U,U) {
 inline void CheckLengthError(U f) {
     switch (f) {
     case 0x6207f0: case 0x620a40: case 0x6210e0: case 0x621440: case 0x6217c0: case 0x621aa0:
-    case 0x75af50: break;
+    case 0x75af50: case 0x7a4f40: break;
     default: std::abort();
     }
     captured=false;
-    HookJump(0xf0dc2a,reinterpret_cast<void*>(f==0x621aa0 ? CaptureAlignedThrow : CaptureThrow));
+    HookJump(0xf0dc2a,reinterpret_cast<void*>((f==0x621aa0 || f==0x7a4f40) ? CaptureAlignedThrow : CaptureThrow));
     Call(f);
     if (!captured) std::abort();
 }

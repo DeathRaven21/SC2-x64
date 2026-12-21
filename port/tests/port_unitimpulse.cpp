@@ -38,6 +38,10 @@ struct Native {
         bp.mAir.mCanFly=t.canFly;
         unit.mNavigationAgent=t.agent ? &agent:nullptr;agent.mUnknown28=t.status;
         unit.mVariable.mUnknown114=t.building;unit.mVariable.mUnknown115=t.dead;
+        CUnitMotion m(unit);
+        unit.mVariable.mLayer=ELayer(t.mask%18);
+        unit.mUnitVariable.mMovement=ERuleBPUnitMovementType(t.seed%11);
+        std::printf("%u ",unsigned(m.SupportsCurrentLayer()));
         unit.mVariable.mLayer=ELayer(t.layer);
         unit.mUnitVariable.mMovement=ERuleBPUnitMovementType(t.movement);
         unit.mGuardState->goalMargin=t.margin;
@@ -47,13 +51,15 @@ struct Native {
         unit.mBody=std::make_unique<SPhysBody>(nullptr,params);
         auto& b=*unit.mBody;
         b.mVelocity=t.body;
-        CUnitMotion m(unit);
         unit.mUnitMotion=&m;
         m.mState=MotionState(t.state);
         m.mVelocity=t.velocity;m.mPreviousVelocity=t.prior;
         m.mAngularMomentum=t.spin;m.mBallisticImpulse=t.cumulative;
         m.mGravityOverride=t.overrideValue;
         m.mUnknown8D=t.mask&32;m.mUnknown8E=t.mask&64;m.mUnknown90=t.mask&128;
+        m.mRollVelocity=t.prior;
+        m.RecoilImpulse(t.impulse);
+        Print(&m.mRollVelocity,3);
         m.ApplyImpulse(t.impulse,t.ballistic,t.gravity);
         Print(&b.mPosition,3);Print(&b.mRotation,4);Print(&b.mVelocity,3);Print(&b.mAngularMomentum,3);
         Print(&m.mVelocity,3);Print(&m.mPreviousVelocity,3);Print(&m.mAngularMomentum,3);

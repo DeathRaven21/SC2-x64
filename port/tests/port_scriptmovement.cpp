@@ -4,6 +4,7 @@
 #include "../src/moho/EntityDB.h"
 #include "../src/moho/NavigationAgent.h"
 #include "../src/moho/UnitMovementLua.h"
+#include "../src/moho/UnitMotion.h"
 
 namespace scriptmovement {
 using namespace Moho;
@@ -45,6 +46,19 @@ static void Play(Sim& sim,const Trial& d) {
     freshscript::Probe(sim.mLua,d.live);
     unit.UpdateSpeed();
     Show(FloatBits(unit.mGuardState->goalMargin));
+    auto* m=unit.mUnitMotion;
+    Verify(m!=nullptr);
+    if (!d.mode) unit.mUnitMotion=nullptr;
+    freshscript::Probe(sim.mLua,d.recoil);
+    unit.mUnitMotion=m;
+    auto dump=[&] {
+        for (auto v:{m->mRollVelocity,m->mVelocity,m->mPreviousVelocity,m->mBallisticImpulse})
+            for (auto f:{v.x,v.y,v.z}) Show(FloatBits(f));
+        Show(FloatBits(m->mGravityOverride));Show(U(m->mState));Show(U(unit.mVariable.mLayer));
+    };
+    dump();
+    freshscript::Probe(sim.mLua,d.ballistic);
+    dump();
 }
 } // namespace scriptmovement
 

@@ -1,10 +1,32 @@
 #include "unit_runtime.h"
+#include "vector_unwind.h"
+#include "vector_length.h"
 #include "taskcounts.h"
 #include "blueprint_types.h"
 #include "../scroller_fixture.h"
 
 namespace scrollers {
 using namespace bvser32;
+static void Storage() {
+    vector32::Cleanup(0x8af780,{0x8af80f});
+    vector32::Cleanup(0x8aeb50,{0x8aec36});
+    for (U count:{0u,1u,2u,17u,64u}) {
+        U entries[4]{};
+        Check((Call(0x763c00,{count,0,0,0,0,P(entries)})&255)==1);
+        Check(entries[1]==entries[2] && entries[3]-entries[1]==44*count);
+        Call(0x763c50,{0,0,0,0,P(entries)});
+        Check(!entries[1] && !entries[2] && !entries[3]);
+        Call(0x763c50,{0,0,0,0,P(entries)});
+    }
+    U controller[5]{},item[11]{};
+    for (U i=0;i<64;++i) {
+        item[0]=(17*i)%47;
+        Call(0x8adbb0,{0,0,0,0,P(controller),P(item)});
+        std::printf(" %u.%u",(controller[3]-controller[2])/44,(controller[4]-controller[2])/44);
+    }
+    std::puts("");
+    Call(0x763c50,{0,0,0,0,P(controller+1)});
+}
 struct Original {
     unit32::Unit unit;
     unit32::Entity actor;
@@ -185,5 +207,10 @@ struct Original {
 int main(int argc,char** argv) {
     if (!LoadOriginal(OriginalPath(argc,argv))) return 2;
     script32::Runtime runtime;
-    return anires::Run<scrollers::Original>(argc>1 ? std::atoi(argv[1]) : 512,"scroller32.tmp");
+    scrollers::Storage();
+    int rc=anires::Run<scrollers::Original>(argc>1 ? std::atoi(argv[1]) : 512,"scroller32.tmp");
+    HookJump(0xf0dc2a,reinterpret_cast<void*>(vector32::CaptureAlignedThrow));
+    Call(0x765070);
+    if (!vector32::captured) std::abort();
+    return rc;
 }

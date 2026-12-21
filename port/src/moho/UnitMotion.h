@@ -72,6 +72,8 @@ public:
                      gpg::Vector3 arrival,FlightSteering&,gpg::Vector3& velocity,float& turn) const; // 0x7b78f0
     bool AdvanceDive();                                                       // 0x7bded0
     void StartTumbling();
+    bool SupportsCurrentLayer() const;                                        // 0x7b3e30, 0x7b2130
+    void RecoilImpulse(gpg::Vector3);                                          // 0x7b3210
     void ApplyImpulse(gpg::Vector3,bool ballistic,float gravity);              // 0x7b3320
     float AdvanceBallistic(VTransform&,bool air);                             // 0x7bad60, 0x7bf110
     void AdvanceWater(VTransform&);                                           // 0x7be130

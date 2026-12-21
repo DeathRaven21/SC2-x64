@@ -119,6 +119,8 @@ static void VectorOps(const Params& p, U i, float sample) {
     Call(0x42ec90, {0, P(v)}, {P(temp), floats::Bits(p.position[2])});
     floats::Print(temp);
     floats::Print(float(CallF(0x42cec0, {0, P(v)}, {i % 3})));
+    Check(Call(0x7aefc0, {P(v), P(i % 2 ? v : b)}) == P(v));
+    floats::Print(v);
     for (float n : {sample, p.limit, p.x[0]}) floats::Print(Call(0x42ed10, {}, {floats::Bits(n)}));
 }
 static void Text(Ptr font, const char* text, const Params& p) {

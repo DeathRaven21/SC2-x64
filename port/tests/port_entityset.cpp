@@ -142,6 +142,11 @@ struct Native {
         }
     }
     void Save(FILE* f) {
+        for (U i=0;i<=types;++i) {
+            EntitySetBase* target=i<types?sets[i]:nullptr;
+            auto ref=REF_MakeDynamic(target);
+            Check(ref.mObj==target && ref.mType==setTypes[0]);
+        }
         BinaryWriteArchive w(std::shared_ptr<FILE>(std::shared_ptr<FILE>{},f));
         for (auto& actor:actors) w.PreRegisterOwned(REF_MakeDynamic(&actor));
         w.PreRegisterOwned(REF_MakeDynamic(&plain));

@@ -20,6 +20,31 @@ struct Army final : SimArmy {
     CAiBrain* GetBrain() const override { return nullptr; }
     CArmyStats* GetStats() override { return nullptr; }
 };
+static void VerifyHelpers() {
+    auto* type=RTYPE_Of<Entity>();
+    auto args=type->mSerSaveConstructArgs;
+    auto ctor=type->mSerLoadConstruct;
+    auto del=type->mFuncs[2];
+    auto load=type->mSerLoad;
+    auto save=type->mSerSave;
+    Check(args && ctor && del && load && save);
+    SerSaveConstructHelper<Entity> arguments(args);
+    SerConstructHelper<Entity> construct(ctor,reinterpret_cast<SerConstructHelper<Entity>::DeleteFn>(del));
+    SerSaveLoadHelper<Entity> fields(load,save);
+    for (int pass=0;pass<2;++pass) {
+        type->mSerSaveConstructArgs=nullptr;
+        type->mSerLoadConstruct=nullptr;
+        type->mFuncs[2]=nullptr;
+        type->mSerLoad=nullptr;
+        type->mSerSave=nullptr;
+        arguments.Init();
+        construct.Init();
+        fields.Init();
+        Check(type->mSerSaveConstructArgs==args && type->mSerLoadConstruct==ctor);
+        Check(type->mFuncs[2]==del && type->mSerLoad==load && type->mSerSave==save);
+    }
+    SER_RunHelpers();
+}
 struct Native {
     Army army;
     SpatialDB grid{32,32};
@@ -30,6 +55,7 @@ struct Native {
     Native() {
         ENTITY_RegisterArchive();
         SER_RunHelpers();
+        VerifyHelpers();
         RTYPE_Register(&typeid(Army),RTYPE_Of<SimArmy>());
         sim.mOccupancy=&map;
     }

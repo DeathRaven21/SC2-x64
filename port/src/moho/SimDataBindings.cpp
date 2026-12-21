@@ -43,6 +43,10 @@
 #include "UnitMeshLua.h"
 #include "EntityClass.h"
 #include "EntityGeometryLua.h"
+#include "EntityTransformLua.h"
+#include "EntityForceLua.h"
+#include "EntityMeshLua.h"
+#include "EntityStatusLua.h"
 #include "EntityIdentityLua.h"
 #include "EntityLifeLua.h"
 #include "EntityLua.h"
@@ -79,6 +83,9 @@
 #include "UnitCapabilityLua.h"
 #include "UnitTransferLua.h"
 #include "UnitTransportLua.h"
+#include "UnitLinksLua.h"
+#include "UnitMeleeLua.h"
+#include "UnitQueueLua.h"
 #include "UnitSpawnLua.h"
 #include "WeaponLua.h"
 #include "CollisionBeamLua.h"
@@ -154,6 +161,10 @@ void RegisterSimDataBindings(lua_State* L,SimScriptHost* host) {
     EntityMarkerBindings markers(groups);
     EntityQueryBindings queries(groups);
     EntityGeometryBindings geometry(groups);
+    EntityTransformBindings transforms(groups);
+    EntityForceBindings forces(groups);
+    EntityMeshBindings mesh(groups);
+    EntityStatusBindings entityStatus(groups);
     EntityStateBindings state(groups);
     EntityTextureLuaBindings texture(groups);
     EntitySubclassBindings subclasses(groups);
@@ -192,6 +203,9 @@ void RegisterSimDataBindings(lua_State* L,SimScriptHost* host) {
     UnitCapabilityBindings capabilities(groups);
     UnitTransferBindings transfers(groups);
     UnitTransportBindings transport(groups);
+    UnitLinksBindings unitLinks(groups);
+    UnitMeleeBindings unitMelee(groups);
+    UnitQueueBindings unitQueue(groups);
     UnitSpawnLuaBindings spawn(groups);
     UnitWeaponLuaBindings weapons(groups);
     CollisionBeamBindings beams(groups);

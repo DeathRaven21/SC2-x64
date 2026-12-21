@@ -1,4 +1,6 @@
 #include "entity_spawn.h"
+#include "vector_unwind.h"
+#include "vector_length.h"
 #include "../mesh_fixture.h"
 
 namespace meshfixture {
@@ -18,10 +20,38 @@ static U __fastcall Find(U rules,U,U key) {
 struct Driver {
     U body[0x2c8/4]{},sim[0xb00/4]{},primary[36]{},fallback[36]{},vt[18]{},rules[2]{P(vt),P(primary)};
     U e=P(body),head=P(sim)+0xae8,mesh=P(primary),alt=P(fallback),vec=e+0x2b8;
+    static void Storage() {
+        vector32::Cleanup(0x764cf0,{0x764e4f,0x764f01});
+        for (U capacity:{0u,1u,4u,9u}) {
+            U items[4]{};
+            Check((Call(0x763b10,{0,0,0,0,capacity,P(items)})&255)==1);
+            Check(items[1]==items[2] && items[3]-items[1]==8*capacity);
+            for (U n=0;n<18;++n) {
+                U index=n%4==0?n:(n*5)%(n+1);
+                U id=(n+capacity)%4;
+                U value[]{id,id?P(records[id]):0};
+                U source=n%5==1 ? items[1]+8*(n/2):P(value),out=0;
+                Check(Call(0x763ad0,{0,0,0,0,0,P(items)},{P(&out),items[1]+8*index,source})==P(&out));
+                Check(out==items[1]+8*index && items[2]==items[1]+8*(n+1));
+                std::printf(" %u.",(items[3]-items[1])/8);
+                for (U q=items[1];q!=items[2];q+=8) std::printf("%u",Word(q));
+                for (U i=1;i<=3;++i) std::printf(".%u",records[i][1]);
+            }
+            std::puts("");
+            if (capacity&1) {
+                Call(0x764cd0,{0,items[2]},{items[1]});
+                items[2]=items[1];
+            }
+            Call(0x763b60,{0,0,0,0,P(items)});
+            Check(!items[1] && !items[2] && !items[3]);
+            for (U i=1;i<=3;++i) Check(records[i][1]==1);
+        }
+    }
     static void Setup() {
         bvser32::Redirect();
         HookJump(0x5d9300,reinterpret_cast<void*>(&Read));
         for (U i=1;i<=3;++i) records[i][1]=1;
+        Storage();
     }
     Driver() {
         vt[17]=P(reinterpret_cast<void*>(Find));
@@ -70,7 +100,7 @@ struct Driver {
                     int(Word(mesh+0x84)),int(Word(alt+0x84)));
         std::printf(" %d %d",int(Call(0x789450,{e})),int(Call(0x789460,{e})&255));
         for (U i=1;i<=3;++i) std::printf(" %u",records[i][1]);
-        std::printf(" :");
+        std::printf(" %u :",(Word(vec+12)-Word(vec+4))/8);
         for (U p=Word(vec+4);p!=Word(vec+8);p+=8) std::printf("%u",Word(p));
         Call(0x4034a0,{0,P(key)});
     }
@@ -78,5 +108,9 @@ struct Driver {
 }
 int main(int argc,char** argv) {
     if (!LoadOriginal(OriginalPath(argc,argv))) return 2;
-    return meshfixture::Cases<meshfixture::Driver>(argc,argv);
+    int rc=meshfixture::Cases<meshfixture::Driver>(argc,argv);
+    HookJump(0xf0dc2a,reinterpret_cast<void*>(vector32::CaptureThrow));
+    Call(0x764f90);
+    if (!vector32::captured) std::abort();
+    return rc;
 }

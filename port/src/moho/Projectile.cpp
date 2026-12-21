@@ -1,7 +1,9 @@
 #include "Projectile.h"
 #include "BlueprintType.h"
+#include "GridLine.h"
 #include "InstanceCounter.h"
 #include "ProjectileBlueprint.h"
+#include "Sim.h"
 
 namespace Moho {
 namespace {
@@ -28,6 +30,11 @@ int Projectile::InstanceCount() { return projectileCount.Update(0); }
 
 RProjectileBlueprint* Projectile::GetProjectileBlueprint() const {
     return static_cast<RProjectileBlueprint*>(mConstant.mBlueprint);
+}
+
+void Projectile::SetLifetime(float seconds) {
+    int ticks=RoundToInt(seconds*10.f);
+    mExpirationTick=int(unsigned(mSim->mTick)+unsigned(ticks));
 }
 
 void Projectile::RegisterReflection() {

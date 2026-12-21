@@ -107,7 +107,9 @@ struct Original {
         U owner[2]{};
         Check(Call(0x689990,{P(owner),Get(d.Index(1))},{P(&a)})==P(&a));
         U p=d.Player()==2?0:P(players+d.Player());
-        Call(0x7a7c10,{P(&p),P(owner),0,0,0,P(&a)});
+        if (i%3==1) Check(Call(0x7a72e0,{P(&p),P(owner)},{P(&a)})==P(&a));
+        else if (i%3==2) Check(Call(0x7a98d0,{P(owner),p},{P(&a)})==P(&a));
+        else Call(0x7a7c10,{P(&p),P(owner),0,0,0,P(&a)});
         Reset();
     }
     void Load(FILE* f,U i) {
@@ -121,7 +123,8 @@ struct Original {
         Call(0x689930,{P(owner),0,0,0,P(&a),P(&borrowed)});
         Check(borrowed==Get(d.Index(1)));
         U player=0;
-        Call(0x7a7c00,{P(owner),0,0,0,P(&a),P(&player)});
+        if (i&1) Check(Call(0x7a72d0,{P(owner),P(&a),0,0,0,P(&player)})==P(&a));
+        else Call(0x7a7c00,{P(owner),0,0,0,P(&a),P(&player)});
         Check(player==(d.Player()==2?0:P(players+d.Player())));
         Values(d);
         Reset();

@@ -64,6 +64,8 @@ static void VectorOps(const Params& p, U i, float sample) {
     floats::Print(v);
     floats::Print(v * p.position[2]);
     floats::Print(v[i % 3]);
+    Check(&(v += i % 2 ? v : b) == &v);
+    floats::Print(v);
     for (float n : {sample, p.limit, p.x[0]}) floats::Print(CeilToInt(n));
 }
 static void Text(const Ptr& font, const char* text, const Params& p) {

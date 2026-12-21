@@ -69,6 +69,12 @@ struct Driver : OriginalWorld {
         Word(e+0x3cc)=U(-1);Word(e+0x3d0)=v.mobile;put(0x3c0,v.goal);
         std::memcpy(reinterpret_cast<void*>(target.Obj()+0xa8),v.goal,12);
         *reinterpret_cast<unsigned char*>(e+0x3ae)=v.flags[6];
+        for (float seconds:{0.f,.05f,.15f,-.25f,-.35f,1.e9f,v.damage}) {
+            Regs r{e};
+            r.xmm0=Bits(seconds);
+            Call(0x78cc50,r);
+            Show(Word(e+0x350));
+        }
         blueprint32::Run(vm,Command(v.index));
         std::printf("[%s]",blueprint32::Result(vm).c_str());
         for (U off:{0x2d0,0x300,0x30c,0x318}) Poses(&Word(e+off),3);

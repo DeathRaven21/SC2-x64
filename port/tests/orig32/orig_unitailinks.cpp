@@ -70,7 +70,9 @@ struct Original {
         Register(a,false);
         for (U j=0;j<3;++j) {
             Word(p+4*j)=objects[j][Index(i,j)];
-            Check(Call(f[j],{P(owner),Word(p+4*j)},{a})==a);
+            if (j==2 && i%3==1) Check(Call(0x7ac390,{p+4*j,P(owner)},{a})==a);
+            else if (j==2 && i%3==2) Call(0x7acba0,{p+4*j,P(owner),0,0,0,a});
+            else Check(Call(f[j],{P(owner),Word(p+4*j)},{a})==a);
         }
     }
     void Load(FILE* file,U i) {
@@ -79,7 +81,8 @@ struct Original {
         Register(a,true);
         for (U j=0;j<3;++j) {
             Word(p+4*j)=1;
-            Check(Call(f[j],{P(owner),0,0,0,a,p+4*j})==a);
+            if (i&1) Check(Call(0x7abf50+16*j,{P(owner),a,0,0,0,p+4*j})==a);
+            else Check(Call(f[j],{P(owner),0,0,0,a,p+4*j})==a);
             Check(Word(p+4*j)==objects[j][Index(i,j)]);
         }
     }

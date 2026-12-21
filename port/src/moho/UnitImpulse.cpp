@@ -1,6 +1,7 @@
 #include "UnitMotion.h"
 #include "LuaVectorMath.h"
 #include "NavigationAgent.h"
+#include "Projectile.h"
 #include "SharedRandom.h"
 #include "Unit.h"
 #include "UnitBlueprint.h"
@@ -38,6 +39,28 @@ Vec Tumble(CMersenneTwister& rng,const SPhysBody& body) {
     return body.mRotation.Rotate({x/inv.x,y/inv.y,float(z/inv.z)});
 }
 } // namespace
+
+bool CUnitMotion::SupportsCurrentLayer() const {
+    auto type=mUnit->mUnitVariable.mMovement;
+    switch (mUnit->mVariable.mLayer) {
+    case LAYER_Land:
+        return type==RULEUMT_Land || type==RULEUMT_AmphibiousFloating ||
+               type==RULEUMT_Amphibious || type==RULEUMT_Biped ||
+               type==RULEUMT_Hover || type==RULEUMT_Jump;
+    case LAYER_Seabed: return type==RULEUMT_Amphibious;
+    case LAYER_Sub: return type==RULEUMT_SurfacingSub;
+    case LAYER_Water:
+        return type==RULEUMT_Water || type==RULEUMT_AmphibiousFloating ||
+               type==RULEUMT_SurfacingSub || type==RULEUMT_Hover || type==RULEUMT_Jump;
+    default: return true;
+    }
+}
+
+void CUnitMotion::RecoilImpulse(Vec impulse) {
+    auto forward=draw::RotateZ(mUnit->GetTransform().rotation);
+    auto axial=Projectile::ProjectVelocity(forward,impulse);
+    mRollVelocity+=(impulse-axial)*.1f;
+}
 
 void CUnitMotion::ApplyImpulse(Vec impulse,bool ballistic,float gravity) {
     if (mUnit->IsDead() || mUnit->IsBeingBuilt()) return;

@@ -10,7 +10,20 @@ struct Native {
     NavigationPaths& paths=manager.Paths();
     std::vector<std::shared_ptr<NavigationRoute>> kept;
     std::unique_ptr<PathObstacles> obstacles;
+    void ReleaseGrids(U w,U h) {
+        auto t=PMT_Land_Small_Water_Surface;
+        paths.CreateCosts(t,w,h);
+        paths.CreateRegions(t,w,h);
+        for (auto* grid:{paths.Grids().Costs(t),paths.Grids().Regions(t)}) {
+            Out(grid->width);Out(grid->height);Out(grid->data!=nullptr);
+        }
+        for (int i=0;i<2;++i) {
+            paths.Clear();
+            Out(paths.Grids().Costs(t)!=nullptr);Out(paths.Grids().Regions(t)!=nullptr);
+        }
+    }
     void Setup(const Case& d) {
+        ReleaseGrids(3+d.seed%31,3+d.seed%27);
         std::vector<PathObstacles::Layer> layers;
         for (auto t:{PMT_Land_Small_Water_Surface,PMT_Land_Medium}) {
             auto* bytes=paths.CreateCosts(t,width,height);

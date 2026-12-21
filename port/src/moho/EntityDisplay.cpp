@@ -1,5 +1,9 @@
 #include "EntityDisplay.h"
+#include "BatchCache.h"
 #include "MeshBlueprint.h"
+#include "Path.h"
+#include "ResourceId.h"
+#include "ResourceManager.h"
 #include "ReconBlip.h"
 #include "Shield.h"
 #include "SimArmy.h"
@@ -78,5 +82,22 @@ bool SetEntityTextureSet(Entity& e,const std::string& name) {
         return true;
     }
     return false;
+}
+
+void SetEntityStrategicUnderlay(Entity& e,const RResId& id,ResourceFactoryHost* resources) {
+    auto& icon=e.mVariable.mStrategicIcon;
+    // Clearing an override releases the local copy without queueing the entity.
+    if (id.mName.empty()) {
+        icon.reset();
+        return;
+    }
+    if (PATH_IsAbsolute(id.mName.c_str())) return;
+    std::string path="/textures/ui/common/game/strategicicons/";
+    path+=id.mName.c_str();
+    path+="_rest.dds";
+    auto& host=resources ? *resources:ResourceManager::Get();
+    icon=BatchTextureCache::Get().File(host,path.c_str(),0);
+    // Even a missing texture moves the entity to the end of the dirty list.
+    if (e.mSim) e.mDirty.MoveToTailOf(&e.mSim->mDirty);
 }
 } // namespace Moho

@@ -1,4 +1,5 @@
 #include "blueprint_types.h"
+#include <stdexcept>
 #include "scroller_fixture.h"
 #include "../src/moho/TextureScroller.h"
 #include "../src/moho/Unit.h"
@@ -9,6 +10,28 @@ using namespace gpg;
 using Items=std::vector<SScroller>;
 static_assert(sizeof(SScroller)==sizeof(Record));
 
+static void Storage() {
+    CTextureScroller t;
+    for (U count:{0u,1u,2u,17u,64u}) {
+        t.Reserve(count);
+        Check(t.mScrollers.empty() && t.mScrollers.capacity()==count);
+        Items{}.swap(t.mScrollers);
+        Check(!t.mScrollers.capacity());
+    }
+    for (U i=0;i<64;++i) {
+        SScroller record;
+        record.mIndex=(17*i)%47;
+        t.Add(record);
+        std::printf(" %u.%u",U(t.mScrollers.size()),U(t.mScrollers.capacity()));
+    }
+    std::puts("");
+    try {
+        t.Reserve(0xffffffffu/44+1);
+        Check(false);
+    } catch (const std::length_error& e) {
+        Check(!std::strcmp(e.what(),"vector<T> too long"));
+    }
+}
 struct Native {
     Unit unit;
     Entity actor;
@@ -132,5 +155,6 @@ struct Native {
 };
 } // namespace scrollers
 int main(int argc,char** argv) {
+    scrollers::Storage();
     return anires::Run<scrollers::Native>(argc>1 ? std::atoi(argv[1]) : 512,"scroller64.tmp");
 }

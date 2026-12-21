@@ -6,6 +6,7 @@ struct Original : Body {
     void Dump(float speed) {
         for (U v:limits) Print(v);
         Print(CallSSE(0x7885c0,{0,0,0,0,P(limits)},{Bits(speed)}));
+        Print(CallF(0x788700,{P(limits)}));
     }
     void Rotate(Vector3 from,Vector3 to,float angle) {
         U result[2]{};
@@ -27,6 +28,17 @@ struct Original : Body {
         }
         Rotate(d.forward,d.goal-d.from,d.angle);
         Rotate(d.goal-d.from,d.forward,d.angle);
+        float from[]{d.forward.x,d.forward.z},rotation[4]{},direction[2]{};
+        Call(0x7887a0,{P(from),0,0,0,P(rotation)});
+        Print(rotation);
+        Require(Call(0x788830,{0,0,0,0,P(from),P(direction)})==P(direction));
+        Print(direction);
+        for (float limit:{0.f,d.speed,d.cap}) {
+            auto v=d.forward;
+            auto weights=d.goal-d.from;
+            Call(0x788360,{P(&weights),0,0,0,P(&v)},{Bits(limit)});
+            Print(v);
+        }
     }
 };
 } // namespace pathturn

@@ -1,5 +1,6 @@
 #include "Entity.h"
 #include "EntitySpatial.h"
+#include "PhysBody.h"
 #include "EntityDB.h"
 #include "InstanceCounter.h"
 #include "Prop.h"
@@ -27,17 +28,26 @@ VTransform Align(const VTransform& frame,const VTransform& local) {             
 }
 } // namespace
 
-Entity::Entity(Sim* sim,CTaskThread* thread) : CTask(thread),mSim(sim) {
-    entityCount.Update(1);
-}
+Entity::LiveCount::LiveCount() { entityCount.Update(1); }
+Entity::LiveCount::~LiveCount() { entityCount.Update(-1); }
+
+Entity::Entity(Sim* sim,CTaskThread* thread) : CTask(thread),mSim(sim) {}
 Entity::Entity(Sim& sim,const LuaObject& prototype)
-    : CScriptObject(prototype),CTask(nullptr),mSim(&sim) {
-    entityCount.Update(1);
-}
+    : CScriptObject(prototype),CTask(nullptr),mSim(&sim) {}
 Entity::~Entity() {
     // Archive shells and borrowed test entities have no ID to release.
     if (mRegistered) mSim->mEntities->Release(mConstant.mEntity);
-    entityCount.Update(-1);
+    // The original interleaves owned spatial components with direct members.
+    // Motion teardown runs after the mesh list and pose, with physics, lights
+    // and intel still available. The scroller and sensors then follow lights.
+    if (mSpatial) {
+        decltype(mSpatial->lods){}.swap(mSpatial->lods);
+        mSpatial->pose.reset();
+    }
+    mMotion.reset();
+    if (mSpatial) mSpatial->body.reset();
+    std::string{}.swap(mStatsName);
+    if (mSpatial) decltype(mSpatial->lights){}.swap(mSpatial->lights);
 }
 int Entity::InstanceCount() { return entityCount.Update(0); }
 

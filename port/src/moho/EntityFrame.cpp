@@ -8,6 +8,7 @@
 #include "WeaponBlueprint.h"
 #include "CommandQueue.h"
 #include "Entity.h"
+#include "EntityFrameVector.h"
 #include "EntityDisplay.h"
 #include "ReconBlip.h"
 #include "SimArmy.h"
@@ -29,13 +30,13 @@ void Reveal(SimFrame& frame,Entity& entity) {                                 //
         out.mUnit=*info;
         for (auto& value:out.mUnit.mValues) value=gpg::LoadX87(value);
     } else {
-        frame.mNewEntities.push_back(entity.mConstant);
+        AppendFrameRecord(frame.mNewEntities,entity.mConstant);
     }
     entity.mUnknown1A3=true;
 }
 
 void Hide(SimFrame& frame,Entity& entity) {                                   // 0x7607c0
-    frame.mHiddenEntities.push_back(entity.mConstant.mEntity);
+    AppendFrameRecord(frame.mHiddenEntities,entity.mConstant.mEntity);
     entity.mUnknown1A3=false;
 }
 
@@ -46,7 +47,7 @@ void Update(SimFrame& frame,Entity& entity) {                                 //
     data.mAttachments.resize(children.size(),SSTIEntityAttachInfo{});
     for (std::size_t i=0;i<children.size();++i)
         data.mAttachments[i].mEntity=IdOf(children[i].Get());
-    auto& entry=frame.mUpdates.mEntities.emplace_back();
+    auto& entry=AppendFrameRecord(frame.mUpdates.mEntities,STIEntityUpdate{EntId{0xf0000000u},{}});
     entry.mId=entity.mConstant.mEntity;
     entry.mData=data;
 }

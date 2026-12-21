@@ -28,12 +28,26 @@ static void Play(U sim,const Trial& d) {
     Run(d.live);
     Call(0x79c600,{unit});
     Show(Word(unit+0x8a0));
+    U m=Word(unit+0x758);
+    Verify(m);
+    if (!d.mode) Word(unit+0x758)=0;
+    Run(d.recoil);
+    Word(unit+0x758)=m;
+    auto dump=[&] {
+        for (U offset:{0xcc,0x30,0x3c,0x1d8})
+            for (U j=0;j<3;++j) Show(Word(m+offset+4*j));
+        Show(Word(m+0x1e4));Show(Word(m+0x78));Show(Word(unit+0x154));
+    };
+    dump();
+    Run(d.ballistic);
+    dump();
 }
 } // namespace scriptmovement
 
 int main(int argc,char** argv) {
     return freshscript::Cases<scriptmovement::Trial>(argc,argv,
         {0x7cc720,0x7cc890,0x7cc9e0,0x7ccb50,0x7cccc0,0x7cce30,0x7ccfa0,0x7cd110,
+         0x7cd280,0x7cd3b0,0x7cd5a0,0x7cd830,
          0x83a640,0x83a7d0,0x81e2b0,0x81ec70,0x81f320,0x81f5f0,0x81f750,0x81f8a0,0x81f990,
          0x81fab0,0x81fbd0,0x81fcf0,0x820a50,0x820b60},scriptmovement::Play);
 }

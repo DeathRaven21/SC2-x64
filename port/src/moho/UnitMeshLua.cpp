@@ -1,6 +1,8 @@
 #include "UnitMeshLua.h"
 #include "AniLuaInternal.h"
+#include "BatchFactory.h"
 #include "EntityClass.h"
+#include "EntityDisplay.h"
 #include "GameRules.h"
 #include "LuaTable.h"
 #include "MeshBlueprint.h"
@@ -12,6 +14,14 @@
 
 namespace Moho {
 namespace {
+int SetStrategicUnderlay(lua_State* L) {                                      // 0x7c39d0
+    auto* unit=Unit::Require(L,1);
+    const char* name=LuaArgument(L,2).ToString();
+    if (!name) throw LuaRuntimeError("Expected a strategic underlay icon");
+    SetEntityStrategicUnderlay(*unit,RResId(name),static_cast<ResourceFactoryHost*>(LuaBindingContext(L)));
+    return 0;
+}
+
 void PrefetchLOD(Unit& unit,const RMeshBlueprintLOD& lod,ResourceFactoryHost& host) { // 0x7a1630
     if (lod.mMeshName.empty()) return;
     auto& handles=unit.EnsureLifecycle().mMeshes.mHandles;
@@ -37,12 +47,16 @@ int PrefetchMeshes(lua_State* L) {                                           // 
     return 0;
 }
 
+const LuaBinding underlay{"SetStrategicUnderlay","SetStrategicUnderlay(icon)", // 0x7c3970
+                          ani_lua::Invoke<SetStrategicUnderlay>};
 const LuaBinding prefetch{"PrefetchMeshes","PrefetchMeshes() - prefetches meshes for future use",
                           ani_lua::Invoke<PrefetchMeshes>};
 } // namespace
 
 UnitMeshLuaBindings::UnitMeshLuaBindings(LuaInitGroups& groups,ResourceFactoryHost* host)
-    :mPrefetch(groups.sim,prefetch,"Unit",&UnitMethods(),host) {
+    :mUnderlay(groups.sim,underlay,"Unit",&UnitMethods(),host),
+     mPrefetch(groups.sim,prefetch,"Unit",&UnitMethods(),host) {
+    BATCHTEXTURE_RegisterReflection();
     Unit::RegisterReflection();
     SCM_RegisterReflection();
 }

@@ -47,6 +47,23 @@ struct Native {
     void Insert() {
         SpatialSegmentHit extra[8]{};
         for (U i=0;i<8;++i) extra[i]={items+i,{float(i),-1,3.5f},float(i)+.5f};
+        gpg::fastvector_n<SpatialSegmentHit,10> scratch;
+        auto dump=[&] {
+            floats::Print(U(scratch.size()));
+            floats::Print(U(scratch.capacity()));
+            floats::Print(U(scratch.begin()==scratch.mInline));
+            for (U i=0;i<scratch.size();++i) floats::Print(scratch[i].distance);
+        };
+        dump();
+        for (U j=0;j<2;++j) {
+            scratch.InsertRange(scratch.end(),extra,extra+6);
+            dump();
+        }
+        scratch.ResetStorage();
+        dump();
+        scratch.InsertRange(scratch.end(),extra+1,extra+4);
+        scratch.ResetStorage();
+        dump();
         hits.ResetStorage();
         auto put=[&](U at,U first,U last) {
             hits.InsertRange(hits.begin()+at,extra+first,extra+last);

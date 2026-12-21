@@ -11,6 +11,7 @@ struct Native : Body {
         Print(limits.distance);Print(limits.distanceSquared);Print(limits.rotateThreshold);
         Print(U(limits.rotateOnSpot));
         Print(limits.SpeedLimit(speed));
+        Print(limits.StoppingSpeed());
     }
     void Run(const Input& d) {
         Configure(unit,d);
@@ -23,6 +24,14 @@ struct Native : Body {
         SCoordsVec2 from{d.forward.x,d.forward.z},to{d.goal.x-d.from.x,d.goal.z-d.from.z};
         Print(RotatePathHeading(from,to,d.angle));
         Print(RotatePathHeading(to,from,d.angle));
+        Print(PathRotation(from));
+        Print(UnitPathDirection(from));
+        for (float limit:{0.f,d.speed,d.cap}) {
+            auto v=d.forward;
+            auto weights=d.goal-d.from;
+            LimitPathVector(v,weights,limit);
+            Print(v);
+        }
     }
 };
 } // namespace pathturn

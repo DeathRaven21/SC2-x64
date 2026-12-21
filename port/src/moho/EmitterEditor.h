@@ -1,6 +1,7 @@
 #pragma once
 #include "AbilityEffects.h"
 #include "CurveEditor.h"
+#include "gpg/Stream.h"
 #include <memory>
 #include <vector>
 
@@ -16,6 +17,11 @@ struct EmitterPreviewHost {
     virtual bool MenuChecked(Handle menu,int id)=0;
     virtual bool GetCheckBox(Handle)=0;
     virtual int GetSlider(Handle)=0;
+    virtual void SetLabel(Handle,const wchar_t*)=0;
+    virtual void SetText(Handle,const wchar_t*)=0;
+    virtual void SetSelection(Handle,int)=0;
+    virtual void CheckMenu(Handle menu,int id,bool checked)=0;
+    virtual std::unique_ptr<gpg::Stream> OpenWrite(const char* path);
     virtual void SetSlider(Handle,int)=0;
     virtual void SetSliderRange(Handle,int minimum,int maximum)=0;
 };
@@ -27,6 +33,8 @@ public:
     const char* Blueprint() const { return mBlueprint.empty()?nullptr:mBlueprint.c_str(); } // 0x748fc0
     void Create(const char* blueprint);
     void Apply();                                                              // 0x749120
+    void Populate();                                                           // 0x749700
+    void Write(const std::wstring& path,const std::wstring& id);                // 0x74a520
     void OnChange();                                                           // 0x74a350
     void OnPlay();                                                             // 0x74a3b0
     void OnScroll();                                                           // 0x74a420

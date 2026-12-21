@@ -32,8 +32,36 @@ struct Native {
         Check(*it==records);
         b.reserve(16);
         Check(b.capacity()>=16 && b.front()==records);
+        try { b.reserve(b.max_size()+1);std::abort(); }
+        catch (const std::length_error&) {}
     }
     ~Native() { std::fclose(seed); }
+    void Copies(const Data& d,const Borrowed& source) {
+        Borrowed copy(source),other;
+        U n=d.Damage(),pos=d.i%(n+1),runs=1+d.i%9;
+        Check(copy==source);
+        if (d.i%3!=0) copy.reserve(n+runs+1);
+        TrackedDamage* fallback=records;
+        const auto& from=n?copy[(d.i/5)%n]:fallback;
+        auto* value=from;
+        copy.insert(copy.begin()+pos,runs,from);
+        Check(copy.size()==n+runs);
+        for (U j=0;j<n+runs;++j)
+            Check(copy[j]==(j<pos?source[j]:j<pos+runs?value:source[j-runs]));
+        if (d.i&1) other.reserve(n+runs+2);
+        for (const auto* p:std::initializer_list<const Borrowed*>{&source,&copy,&copy,&source}) {
+            other=*p;
+            Check(other==*p);
+        }
+        copy.clear();
+        other=copy;
+        Check(other.empty());
+        auto& fast=actor.mLifecycle->mReconBlips;
+        auto* start=fast.begin();
+        fast.resize(n,nullptr);
+        fast.ResetStorage();
+        Check(fast.begin()==start && fast.empty() && fast.capacity()==2);
+    }
     void CheckData(const Data& d,Weak& v,Borrowed& b,Armor& m) {
         Check(m==d.Seed(nullptr));
         Check(weak->IsIndexed()->GetCount(&v)==int(d.Weak()) && list->IsIndexed()->GetCount(&b)==int(d.Damage()));
@@ -65,6 +93,7 @@ struct Native {
         for (U j=0;j<d.Weak();++j) v[j].Set(d.Index(j)==4?nullptr:entities+d.Index(j));
         for (U j=0;j<d.Damage();++j) b[j]=d.Index(j)==4?nullptr:records+d.Index(j);
         CheckData(d,v,b,m);
+        Copies(d,b);
         BinaryWriteArchive a(File(f));
         for (auto& e:entities) a.PreRegisterOwned(REF_MakeDynamic(&e));
         for (auto& t:records) a.PreRegisterOwned(REF_MakeDynamic(&t));

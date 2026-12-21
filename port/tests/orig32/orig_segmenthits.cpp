@@ -47,6 +47,29 @@ struct Original {
     void Insert() {
         SegmentHit extra[8]{};
         for (U i=0;i<8;++i) extra[i]={items[i].Obj(),{float(i),-1,3.5f},float(i)+.5f};
+        List<SegmentHit,10> scratch;
+        scratch.first=scratch.last=scratch.capacity=scratch.original=nullptr;
+        Call(0x78de10,{P(&scratch)});
+        auto dump=[&] {
+            U count=Call(0x78de60,{P(&scratch)});
+            floats::Print(count);
+            floats::Print(U(scratch.capacity-scratch.first));
+            floats::Print(U(scratch.first==scratch.local));
+            for (U i=0;i<count;++i) {
+                auto ptr=Call(0x78de80,{i,P(&scratch)});
+                floats::Print(reinterpret_cast<SegmentHit*>(ptr)->distance);
+            }
+        };
+        dump();
+        for (U j=0;j<2;++j) {
+            Call(0x83efe0,{P(&scratch)},{P(scratch.last),P(extra),P(extra+6)});
+            dump();
+        }
+        Call(0x78de30,{0,0,0,0,P(&scratch)});
+        dump();
+        Call(0x83efe0,{P(&scratch)},{P(scratch.last),P(extra+1),P(extra+4)});
+        Call(0x78de30,{0,0,0,0,P(&scratch)});
+        dump();
         hits.Clear();
         auto put=[&](U at,U first,U last) {
             Call(0x83efe0,{P(&hits)},{P(hits.first+at),P(extra+first),P(extra+last)});

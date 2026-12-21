@@ -71,6 +71,10 @@ struct Driver : NativeWorld {
         p.mTarget.mBone=-1;p.mTarget.mMobile=v.mobile;
         target.mVariable.mTransform28.position=p.mTarget.mPosition={v.goal[0],v.goal[1],v.goal[2]};
         p.mTrackTarget=v.flags[6];
+        for (float seconds:{0.f,.05f,.15f,-.25f,-.35f,1.e9f,v.damage}) {
+            p.SetLifetime(seconds);
+            Show(U(p.mExpirationTick));
+        }
         if (vm.Run(Command(v.index).c_str(),"@case")) {
             std::fprintf(stderr,"i=%u %s\n",v.index,lua_tostring(L,-1));std::abort();
         }

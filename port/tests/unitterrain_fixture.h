@@ -7,7 +7,12 @@ inline constexpr char init[]=R"(
 actor={}
 result=''
 function actor:OnLayerChange(now,old) result=result..'L'..now..'/'..old..';' end
+local seen={}
 function actor:OnTerrainTypeChange(now,old)
+    assert(self==actor and old~=now)
+    assert(not seen[now.TypeCode] or seen[now.TypeCode]==now)
+    assert(not seen[old.TypeCode] or seen[old.TypeCode]==old)
+    seen[now.TypeCode],seen[old.TypeCode]=now,old
     result=result..'T'..now.TypeCode..'/'..old.TypeCode..';'
 end
 )";

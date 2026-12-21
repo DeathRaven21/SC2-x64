@@ -3,6 +3,30 @@
 
 namespace entityser {
 using namespace bvser32;
+static void VerifyHelpers() {
+    U type=Lookup(0x1543018);
+    auto verify=[&] {
+        Check(Word(type+0x10)==0x762190 && Word(type+0x18)==0x762370);
+        Check(Word(type+0x50)==0x766c00);
+        Check(Word(type+0x1c)==0x762440 && Word(type+0x14)==0x762450);
+    };
+    verify();
+    for (U f:{0x10acae0,0x10acab0,0x10aca80}) Call(f);
+    U helpers[]{Call(0x7635b0),Call(0x763610),Call(0x763670)};
+    U init[]{0x7635e0,0x763640,0x7636a0};
+    for (U pass=0;pass<2;++pass) {
+        for (U off:{0x10,0x14,0x18,0x1c,0x50}) Word(type+off)=0;
+        for (U i=0;i<3;++i) {
+            if (!pass) Word(0x18f8b28)=0;
+            Check(Slot(helpers[i],0)==init[i]);
+            Call(init[i],{0,helpers[i]});
+            Check(Word(0x18f8b28)==type);
+        }
+        verify();
+    }
+    Call(0xb661b0);
+    verify();
+}
 struct Original : entityarchive32::World {
     static U New(U n) {
         auto addr=Call(0xefe00e,{},{n});
@@ -217,6 +241,7 @@ int main(int argc,char** argv) {
     if (!LoadOriginal(OriginalPath(argc,argv))) return 2;
     script32::Runtime runtime;
     entityarchive32::RegisterEntity();
+    entityser::VerifyHelpers();
     int rc=entityser::Run<entityser::Original>(argc>1?std::atoi(argv[1]):512);
     for (entityser::U f:{0x10acae0,0x10acab0,0x10aca80}) Call(f);
     scripttask32::Finish();

@@ -5,7 +5,6 @@
 #include "BoundsTree.h"
 #include "EntityLua.h"
 #include "GameRules.h"
-#include "GridLine.h"
 #include "LuaVectorMath.h"
 #include "LuaVectors.h"
 #include "Orientation.h"
@@ -60,8 +59,7 @@ int SetNewTargetGround(State L) {
 
 int SetLifetime(State L) {
     auto& p=Shot(L);
-    int ticks=RoundToInt(LuaArgument(L,2).ToNumber()*10.f);
-    p.mExpirationTick=int(unsigned(p.mSim->mTick)+unsigned(ticks));
+    p.SetLifetime(LuaArgument(L,2).ToNumber());
     return Object(L,&p);
 }
 int SetDamage(State L) {

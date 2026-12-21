@@ -1,5 +1,6 @@
 #include "AiPathLimits.h"
 #include "PathSearch.h"
+#include "RotationMath.h"
 #include "Unit.h"
 #include "UnitBlueprint.h"
 #include "../gpg/FloatMath.h"
@@ -69,6 +70,20 @@ SCoordsVec2 RotatePathHeading(SCoordsVec2 from,SCoordsVec2 to,float angle) {
     return {turn.x*from.x-turn.z*from.z,turn.x*from.z+turn.z*from.x};
 }
 
+void LimitPathVector(gpg::Vector3& v,const gpg::Vector3& weights,float limit) {
+    auto lengthSquared=[&] { return v.x*v.x+v.y*v.y+v.z*v.z; };
+    float square=lengthSquared();
+    if (!(square>limit*limit)) return;
+    double excess=std::sqrt(double(square))-limit;
+    v.x=float(v.x*(limit+weights.x*excess));
+    v.y=float(v.y*(limit+weights.y*excess));
+    v.z=float(v.z*(limit+weights.z*excess));
+    float scale=float(limit/draw::Sqrt(lengthSquared()));
+    v.x*=scale;
+    v.y*=scale;
+    v.z*=scale;
+}
+
 float SplineLimits::SpeedLimit(float speed) const {
     if (rotateOnSpot && rotateThreshold>speed) {
         float inv=float(1.0/draw::Sqrt(delta.x*delta.x+delta.z*delta.z));
@@ -80,5 +95,24 @@ float SplineLimits::SpeedLimit(float speed) const {
     if (r<radius) return r!=0 ? turnRate*r*.5f:maxSpeed;
     // The original returns the positive radius itself on this branch.
     return radius<0 ? 0.f:radius;
+}
+
+double SplineLimits::StoppingSpeed() const {
+    if (brake>=distance) return distance;
+    return std::sqrt(double(brake)*distance*2);
+}
+
+Quaternionf PathRotation(SCoordsVec2 direction) {
+    VAxes3 axes;
+    axes.row[0]={-direction.z,0,-direction.x};
+    axes.row[1]={0,1,0};
+    axes.row[2]={direction.x,0,-direction.z};
+    return draw::ToRotation(axes);
+}
+
+SCoordsVec2 UnitPathDirection(SCoordsVec2 v) {
+    // Only the X component uses the rounded reciprocal.
+    double inv=1./draw::Sqrt(v.x*v.x+v.z*v.z);
+    return {v.x*float(inv),float(v.z*inv)};
 }
 } // namespace Moho

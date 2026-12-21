@@ -20,6 +20,7 @@ struct SScroller {                                                            //
 class CTextureScroller final : public EntityPreTick {
 public:
     explicit CTextureScroller(Entity* entity=nullptr) : mEntity(entity) {}
+    void Reserve(std::size_t);                                                // 0x763c00, 0x8aeb50
     void Add(SScroller);                                                       // 0x8adbb0
     void Remove(unsigned index);                                               // 0x8adbf0
     void Tick() override;                                                      // 0x8adc20

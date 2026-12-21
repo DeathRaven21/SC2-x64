@@ -22748,6 +22748,7 @@
 742780	runtime	wxSliderBase minimum forwarding	wxSliderBase vtable 0x12f3cec +0x258 delegates to +0x224
 742790	runtime	wxSliderBase maximum forwarding	wxSliderBase vtable 0x12f3cec +0x25c delegates to +0x228
 7427a0	runtime	wxSliderBase two argument no-op	wxSliderBase vtable 0x12f3cec +0x260
+7427b0	ported	Moho::WEmitterWx::CreateSlider	test emitterwindow
 742820	runtime	wxSlider95 minimum query	wxSlider95 vtable 0x12f3f54 +0x224, reads +0x13c
 742830	runtime	wxSlider95 maximum query	wxSlider95 vtable 0x12f3f54 +0x228, reads +0x140
 742840	runtime	wxSlider95 field query	wxSlider95 vtable 0x12f3f54 +0x248, reads +0x14c
@@ -22757,6 +22758,7 @@
 7428a0	runtime	wxSliderBase destruction	tail call to wxControl destructor 0xce00e0
 7428b0	runtime	wxSliderBase deleting destructor	wxSliderBase vtable 0x12f3cec +0x04
 7428d0	runtime	wxComboBox class information	wxComboBox vtable 0x12ebbd4 and class record 0x1500a08
+7428e0	ported	Moho::WEmitterWx::CreateCombo	test emitterwindow
 742970	runtime	wxComboBox item forwarding	wxComboBox vtable 0x12ebbd4 +0x218
 742980	runtime	wxComboBox deleting destructor	wxComboBox vtable 0x12ebbd4 +0x04
 7429b0	runtime	wxFileDialog string copy at +0x180	wxFileDialog RTTI 0x12f453c, member initialized by 0xd11ed0
@@ -22785,15 +22787,25 @@
 7451a0	ported	WCurveEditorPanel::OnText	test curvepanel
 7453c0	inline	WCurveEditorPanel deleting destructor	test curvepanel
 7453f0	inline	WCurveEditorPanel field event table	test curvepanel
+745400	ported	Moho::WEmitterWx::NarrowText	test emitterwindow
+745450	ported	Moho::WEmitterWx::WEmitterWx	test emitterwindow
+748d20	ported	Moho::WEmitterWx::~WEmitterWx	test emitterwindow
 748fc0	inline	EmitterPreview::Blueprint optional name	test emitterpreview
 749020	ported	EmitterPreview::ApplyNumber	test emitterpreview
 7490c0	ported	EmitterPreview::ApplyOption	test emitterpreview
 749120	ported	EmitterPreview::Apply	test emitterpreview
+749700	ported	Moho::EmitterPreview::Populate	test emitterpreview
 74a350	ported	EmitterPreview::OnChange	test emitterpreview
 74a3b0	ported	EmitterPreview::OnPlay	test emitterpreview
 74a420	ported	EmitterPreview::OnScroll	test emitterpreview
 74a470	ported	EmitterPreview::UpdateSlider	test emitterpreview
+74a520	ported	Moho::EmitterPreview::Write	test emitterpreview
+74ad50	ported	Moho::WEmitterWx::OnMenu	test emitterwindow
+74c730	inline	Moho::WEmitterWx virtual deleting destructor	test emitterwindow
+74c750	ported	Moho::WEmitterWx::EventTable	test emitterwindow
 74c760	ported	WCurveEditorPanel::SetCurve	test curvepanel
+74c7d0	ported	EFX_CreateEmitterWindow via Moho::EmitterConsole::Open	test emitterwindow
+74c980	ported	EFX_SaveTrimmedEmitters via Moho::EmitterConsole::SaveTrimmed	test emitterwindow
 74d060	inline	Emitter weak link destructor unlink	test editorrefs
 74d080	runtime	UserSelection begin	test worldorders
 74d0b0	runtime	UserSelection empty	test worldorders
@@ -23305,6 +23317,7 @@
 761360	ported	Moho::RemoveTextureScroller	test entityposequeue
 761460	ported	Moho::VisibleToArmy	test reconvisibility
 7614a0	ported	Entity ambient sound loop changes	test entitymarkers
+7616d0	inline	Construct a copy of the ambient sound tag map	test entityloops
 761700	ported	Moho::IntersectPathBox, narrow spatial collision and matched entity	test pathoccupancy
 761790	ported	HullSamples for entity collision boxes and spheres	test aircontact
 761990	ported	Moho::Entity::ResetCollision box shape and enrollment	test entityspawn
@@ -23314,6 +23327,7 @@
 761d30	ported	Moho::Entity layer update and OnLayerChange	test reconsync
 761d90	ported	Moho::Entity::HasCategory	test cmdnav
 761e10	inline	Entity category membership by blueprint ordinal	test aicondrules
+761e60	ported	SetEntityStrategicUnderlay	test underlay
 761fe0	ported	Moho::ClassifyImpact	test projimpact
 7620d0	ported	Moho::ImpactName	test projimpact
 762160	inline	gpg::SerSaveConstructHelper<Moho::Entity>	test entityser
@@ -23337,7 +23351,17 @@
 762600	inline	Append entity data pair to player snapshot	test entityframe
 7626a0	inline	Append hidden entity id to player snapshot	test entityframe
 762740	runtime	std::deque<Entity*> append, block map growth and allocator	test cmddb
+762800	inline	Entity dirty list unlink on unwind	test entitycleanup
+762860	runtime	Entity mesh LOD vector cleanup	test entitycleanup
 7628a0	runtime	vector<shared_ptr<RScmResource>>::push_back	test entitymesh
+762920	runtime	SScroller vector temporary cleanup	test entitycleanup
+7629e0	ported	Entity::LiveCount destructor	test entitycleanup
+762a10	runtime	Entity pose history delete	test entitycleanup
+762a60	runtime	Entity collision primitive delete	test entitycleanup
+762ac0	runtime	Entity intel sensor array cleanup	test entitycleanup
+762b40	runtime	Entity texture scroller cleanup	test entitycleanup
+762bf0	runtime	Entity physics body delete	test entitycleanup
+762c30	runtime	Entity motion virtual destruction	test entitycleanup
 762cd0	ported	RWeakPtrType<Entity>::GetName	test unitruntime
 762d70	ported	RWeakPtrType<Entity>::Init	test unitruntime
 762d90	ported	RWeakPtrType<Entity>::GetLexical	test unitruntime
@@ -23360,10 +23384,28 @@
 763250	ported	gpg::SerSaveLoadHelper<PositionHistory>::Init	test entattachser
 7632d0	inline	String map operator[] for construction template import	test aiconstruction
 7633e0	inline	Copy loop tag and sound mapping	test entitymarkers
+76344f	runtime	STIStringMap cleanup for failed copy construction	test entityloops
 763470	inline	Erase ambient sound by tag	test entitymarkers
 7634d0	inline	Find ambient sound by tag	test entitymarkers
+763510	ported	EntityHull::resize	test entityhull
+7635b0	inline	Entity archive save-construction helper builder	test entityser
+7635e0	ported	gpg::SerSaveConstructHelper<Entity>::Init	test entityser
+763610	inline	Entity archive construction helper builder	test entityser
+763640	ported	gpg::SerConstructHelper<Entity>::Init	test entityser
+763670	inline	Entity archive field helper builder	test entityser
+7636a0	ported	gpg::SerSaveLoadHelper<Entity>::Init	test entityser
+763730	inline	Insert entity constant and return new snapshot position	test framevec
+763770	runtime	Fill entity constants at the previous end	test framevec
+763790	inline	Insert entity update and return new snapshot position	test framevec
+763800	runtime	Fill entity updates at the previous end	test framevec
+763870	inline	Insert hidden ID and return new snapshot position	test framevec
 7638d0	runtime	std::deque<Entity*> append, block map growth and allocator	test cmddb
+763ad0	ported	InsertMeshLod with returned position	test entitymesh
+763b10	ported	ReserveMeshLods x86 slot limit	test entitymesh
+763b60	runtime	Mesh LOD storage release and reset	test entitymesh
 763ba0	runtime	vector<shared_ptr<RScmResource>> uninitialized fill_n	test entitymesh
+763c00	ported	CTextureScroller::Reserve empty storage	test scroller
+763c50	runtime	SScroller vector release and reset	test scroller
 763d10	ported	Moho::Entity::InstanceCount	test entityspawn
 763e80	ported	RWeakPtrType<Entity>::Load	test unitruntime
 763eb0	ported	RWeakPtrType<Entity>::Save	test unitruntime
@@ -23372,11 +23414,28 @@
 764050	inline	Moho::PositionHistory default lifetime callback installation	test entattachser
 764060	inline	Moho::PositionHistory copy callback installation	test entattachser
 764070	inline	Moho::PositionHistory default lifetime callback installation	test entattachser
+7640a0	runtime	STIStringMap hinted insertion	test entityloops
+764200	inline	STIStringMap lower bound iterator	test entityloops
+764210	inline	STIStringMap mutable equal range iterator pair	test entityloops
+764220	inline	STIStringMap constant equal range iterator pair	test entityloops
+764230	runtime	STIStringMap copy tree and endpoints	test entityloops
+7642d0	ported	EntityHull::reserve	test entityhull
+7642f0	ported	EntityHull::EraseRange	test entityhull
 764310	inline	RPointerType<Entity>::Get and registration	test entityset
+764410	ported	InsertFrameRecords<SSTIEntityConstantData>	test framevec
+76455a	runtime	Entity constant insertion rollback	test framevec
+764630	ported	InsertFrameRecords<STIEntityUpdate>	test framevec
+7647f9	runtime	Entity update insertion rollback after growth	test framevec
+764903	runtime	Entity update insertion rollback within existing storage	test framevec
+7649c0	ported	InsertFrameRecords<EntId>	test framevec
+764b0e	runtime	Hidden ID insertion rollback	test framevec
 764c00	runtime	std::deque<Entity*> append, block map growth and allocator	test cmddb
+764cd0	runtime	Mesh LOD range cleanup adapter	test entitymesh
 764cf0	runtime	vector<shared_ptr<RScmResource>> insertion	test entitymesh
 764e4f	runtime	vector<shared_ptr<RScmResource>> insertion unwind	test entitymesh
 764f01	runtime	vector<shared_ptr<RScmResource>> insertion unwind	test entitymesh
+764f90	runtime	Mesh LOD vector length error	test entitymesh
+765070	runtime	SScroller vector length error	test scroller
 765140	runtime	std::vector<Entity*> reserve	test entattachser
 76520b	runtime	std::vector<Entity*> reserve cleanup	test entattachser
 7652b0	runtime	std::list<Moho::Entity*> deferred owner allocate node	test entityretire
@@ -23387,7 +23446,12 @@
 7654f0	ported	Moho::PositionHistory placement construction	test entattachser
 765560	ported	Moho::PositionHistory placement copy	test entattachser
 7655e0	runtime	Moho::PositionHistory destruction	test entattachser
+7655f0	runtime	STIStringMap recursive node copy	test entityloops
+765680	runtime	STIStringMap cleanup of a partially cloned subtree	test entityloops
+7656a0	runtime	STIStringMap equal range for tag lookup	test entityloops
+765790	runtime	STIStringMap equal range for tag erase	test entityloops
 765880	inline	String map lower_bound for construction template import	test aiconstruction
+7658f0	ported	EntityHull::GrowInsert	test entityhull
 765a70	inline	RPointerType<Entity> GetName Init GetLexical	test entityset
 765b60	inline	RPointerType<Entity>::Get and registration	test entityset
 765bd0	inline	RPointerType<Entity> GetName Init GetLexical	test entityset
@@ -23399,6 +23463,7 @@
 765df0	inline	RPointerType<Entity> indexed pointer access and assignment	test entityset
 765e60	runtime	RPointerType<Entity> type and name cleanup	test entityset
 765ee0	runtime	std::vector<Entity*> erase	test entattachser
+765f90	inline	Sphere range copy with x87 conversion	test entityhull
 7660b0	inline	RPointerType<Entity> slot lifetime callbacks	test entityset
 7660e0	inline	RPointerType<Entity> slot lifetime callbacks	test entityset
 766120	inline	RPointerType<Entity> slot lifetime callbacks	test entityset
@@ -23417,7 +23482,9 @@
 7666c0	inline	Moho::PropMethods Lua factory lookup	test entityclass
 7666e0	inline	Moho::EntityMethods Lua factory lookup	test entityclass
 766700	ported	OnHealthChanged Lua callback with two float arguments	test unithealth
+766914	runtime	OnHealthChanged runtime_error catch and resume	test unithealth
 766930	inline	Skirmish threat label string inequality	test aicondthreat
+766970	inline	Construct shared owner of an ambient sound map	test entityloops
 766990	ported	Moho::CallEntityMethod(entity,name,value,previous)	test cmdevents
 766b94	runtime	Moho::CallEntityMethod catches std::runtime_error for string event	test cmdevents
 766bb0	inline	Entity save simulation argument wrappers	test entityser
@@ -23427,8 +23494,19 @@
 766c60	inline	serialized Entity load adapters	test entityser
 766c70	inline	serialized Entity save adapters	test entityser
 766d60	inline	RPointerType<Entity> slot RRefs	test entityset
+766f30	inline	Sphere forward shift on erase	test entityhull
+766f60	runtime	Entity constant tail copy	test framevec
+766fa0	runtime	Entity constant backward copy adapter	test framevec
+766fd0	runtime	Entity update tail copy	test framevec
+767010	runtime	Entity update backward copy adapter	test framevec
+767040	runtime	Hidden ID tail copy	test framevec
+767070	runtime	Hidden ID range fill	test framevec
+767090	runtime	Hidden ID backward copy	test framevec
 7670c0	runtime	std::deque<Entity*> append, block map growth and allocator	test cmddb
+767130	runtime	Shared mesh tail copy adapter	test entitymesh
+767170	runtime	Shared mesh backward copy adapter	test entitymesh
 7671a0	runtime	vector<shared_ptr<RScmResource>> allocator	test entitymesh
+767200	runtime	SScroller vector storage allocation	test scroller
 767280	inline	Moho::PositionHistory object reference	test entattachser
 7672d0	runtime	std::list<Moho::Entity*> deferred node allocator	test entityretire
 767440	runtime	std::vector<Entity*> swap	test entattachser
@@ -23436,13 +23514,23 @@
 767520	ported	gpg::RVectorType<Entity*> registration	test entattachser
 767630	runtime	RWeakPtrType<Entity> deleting destructor	test unitruntime
 7676f0	runtime	EntityChildren vector snapshot	test nucplan
+767920	ported	OnHealthChanged protected call with two float arguments	test unithealth
+767a30	runtime	STISharedStrings control block construction	test entityloops
+767a9e	runtime	STISharedStrings failed control block cleanup	test entityloops
 767ab0	ported	Moho::CallEntityMethod protected Lua call with self and two strings	test cmdevents
 767bb0	ported	REF_MakeDynamic<Entity> adjusts Unit secondary base	test unitruntime
 767d60	inline	serialized Entity load adapters	test entityser
 767d70	inline	serialized Entity save adapters	test entityser
 767d80	inline	RPointerType<Entity> slot RRefs	test entityset
+767f80	runtime	Uninitialized fill of entity constants	test framevec
+767fc0	runtime	Uninitialized fill of entity updates	test framevec
+768025	runtime	Entity update partial fill cleanup	test framevec
+768060	runtime	Uninitialized fill of hidden IDs	test framevec
 768100	runtime	shared_ptr<RScmResource> uninitialized fill	test entitymesh
+7681a0	runtime	Entity constant range fill	test framevec
+768250	runtime	Entity update range assignment	test framevec
 768350	runtime	shared_ptr<RScmResource> range destruction	test entitymesh
+7683c0	runtime	Shared mesh fill assignment	test entitymesh
 7684d0	inline	gpg::REF_MakeDynamic<PositionHistory>	test entattachser
 768670	inline	gpg::REF_UpcastStatic<PositionHistory>	test entattachser
 7686b0	inline	RPointerType<Entity> slot RRefs	test entityset
@@ -23450,8 +23538,16 @@
 768770	inline	serialized Entity unowned write	test entityser
 768800	ported	Moho::ProjectileMethods	test entityclass
 768820	ported	Moho::PropMethods	test entityclass
+768930	runtime	STISharedStrings control block dispose	test entityloops
+768970	runtime	STISharedStrings empty deleter query	test entityloops
+768980	runtime	STISharedStrings control block scalar deleting destructor	test entityloops
+7689a0	runtime	STISharedStrings control block base destructor	test entityloops
+7689b0	runtime	STISharedStrings delete map on allocation failure	test entityloops
 7689f0	ported	Moho::Entity load fields, collision bounds and pose queue	test entityser
 768f60	ported	Moho::Entity save base objects, links and spatial state	test entityser
+7694e0	runtime	Entity constant backward copy	test framevec
+769550	runtime	Entity update backward copy	test framevec
+7695d0	runtime	Shared mesh backward assignment	test entitymesh
 7697b0	inline	read SSTIEntityConstantData	test entityser
 7697f0	inline	read SSTIEntityVariableData	test entityser
 769830	ported	Entity owned PositionHistory load and replacement	test entityser
@@ -23499,6 +23595,9 @@
 76a170	inline	write AxisAlignedBox3f	test entityser
 76a1b0	inline	read ECollisionTestType	test entityser
 76a1e0	inline	write ECollisionTestType	test entityser
+76a280	runtime	Uninitialized entity constant range copy	test framevec
+76a2c0	runtime	Uninitialized entity update range copy	test framevec
+76a328	runtime	Entity update partial copy cleanup	test framevec
 76a370	runtime	vector<Entity*> uninitialized copy	test entityser
 76a3a0	runtime	shared_ptr<RScmResource> range copy	test entitymesh
 76a3e0	runtime	std::vector<Entity*> uninitialized copy	test entattachser
@@ -23536,8 +23635,13 @@
 76bc90	runtime	entity pose queue append	test entityposequeue
 76bd10	ported	Moho::Sim::QueueEntityPose	test entityposequeue
 76bd20	runtime	entity pose queue shared pointer release	test entityposequeue
+76bdc0	runtime	Hidden ID vector allocation	test framevec
+76be30	runtime	Hidden ID vector length error	test framevec
+76bf40	runtime	Entity constant vector allocation	test framevec
+76bfb0	runtime	Entity constant vector length error	test framevec
 76c0c0	ported	Align attachment including inverse local rotation	test entitypose
 76c2d0	inline	SSTIUserThreadAnimationInfo for the command marker clip, shared resource, ID, start tick, rate and loop flag	test uifeedback
+76c4a0	runtime	Entity dynamic light vector cleanup	test entitycleanup
 76c580	inline	EntityDB army lower bound	test aiunits
 76c5b0	inline	EntityDB army end bound	test aiunits
 76c5e0	inline	Moho::EntityDB::Units begin	test entitydb
@@ -23794,6 +23898,12 @@
 776310	inline	Entity.RemoveOrnament Lua stack adapter	test ornamentlua
 776320	inline	Entity.RemoveOrnament method registration	test ornamentlua
 776380	ported	Entity.RemoveOrnament numeric handle conversion and removal	test ornamentlua
+7764a0	inline	Entity.RotateOrnament Lua stack adapter	test entitytransform
+7764b0	inline	Entity.RotateOrnament Lua registration	test entitytransform
+776510	ported	Entity.RotateOrnament quaternion and unsigned handle	test entitytransform
+7766c0	inline	Entity.TranslateOrnament Lua stack adapter	test entitytransform
+7766d0	inline	Entity.TranslateOrnament Lua registration	test entitytransform
+776730	ported	Entity.TranslateOrnament vector and unsigned handle	test entitytransform
 7768e0	inline	Entity:AddUserThreadAnimation Lua adapter	test entityanim
 7768f0	inline	Entity:AddUserThreadAnimation registration	test entityanim
 776950	adapted	Entity:AddUserThreadAnimation optional arguments, successful ID or no result with an unavailable clip	test entityanim
@@ -23815,6 +23925,9 @@
 7775c0	inline	Entity.GetFractionComplete Lua stack adapter	test entitystate
 7775d0	inline	Entity.GetFractionComplete registration	test entitystate
 777630	ported	Entity.GetFractionComplete simulation callback	test entitystate
+777700	inline	Entity.SetFractionComplete Lua stack adapter	test entitytransform
+777710	inline	Entity.SetFractionComplete Lua registration	test entitytransform
+777770	ported	Entity.SetFractionComplete progress adjustment	test entitytransform
 7778e0	inline	Entity.AdjustHealth Lua stack adapter	test entitystate
 7778f0	inline	Entity.AdjustHealth registration	test entitystate
 777950	ported	Entity.AdjustHealth simulation callback	test entitystate
@@ -23890,9 +24003,15 @@
 77a3e0	inline	Entity.SetOrientation Lua stack adapter	test entitystate
 77a3f0	inline	Entity.SetOrientation registration	test entitystate
 77a450	ported	Entity.SetOrientation simulation callback	test entitystate
+77a6a0	inline	Entity.SetOrientationHPR Lua stack adapter	test entitytransform
+77a6b0	inline	Entity.SetOrientationHPR Lua registration	test entitytransform
+77a710	ported	Entity.SetOrientationHPR navigation and immediate pose	test entitytransform
 77a9f0	inline	Entity::GetHeading Lua stack adapter	test entityquery
 77aa00	inline	Entity::GetHeading simulation registration	test entityquery
 77aa60	ported	Entity::GetHeading Lua method	test entityquery
+77aca0	inline	Entity.GetIncidentHeadingToEntity Lua stack adapter	test entitytransform
+77acb0	inline	Entity.GetIncidentHeadingToEntity Lua registration	test entitytransform
+77ad10	ported	Entity.GetIncidentHeadingToEntity XZ heading	test entitytransform
 77ae90	inline	Entity.SetPosition Lua stack adapter	test entitystate
 77aea0	inline	Entity.SetPosition registration	test entitystate
 77af00	ported	Entity.SetPosition simulation callback	test entitystate
@@ -23901,9 +24020,26 @@
 77b170	ported	Entity.GetPosition simulation callback	test entityquery
 77b440	inline	Entity.GetPositionXYZ Lua stack adapter and registration	test entitygeometry
 77b4b0	ported	Entity.GetPositionXYZ current or bone position as three numbers	test entitygeometry
+77b690	inline	Entity.AddLocalImpulse Lua stack adapter	test entityforce
+77b6a0	inline	Entity.AddLocalImpulse Lua registration	test entityforce
+77b700	ported	Entity.AddLocalImpulse physical body in local coordinates	test entityforce
+77b940	inline	Entity.AddWorldImpulse Lua stack adapter	test entityforce
+77b950	inline	Entity.AddWorldImpulse Lua registration	test entityforce
+77b9b0	ported	Entity.AddWorldImpulse physical body in world coordinates	test entityforce
+77bc80	ported	Resolve the unit or recon source army for the optional alliance	test entityforce
+77bd60	inline	Entity.AddAgentFalloffForce Lua stack adapter	test entityforce
+77bd70	inline	Entity.AddAgentFalloffForce Lua registration	test entityforce
+77bdd0	ported	Entity.AddAgentFalloffForce radius and attenuation	test entityforce
+77bfb0	inline	Entity.AddAgentConstantForce Lua registration	test entityforce
+77c010	ported	Entity.AddAgentConstantForce uniform strength	test entityforce
 77c1e0	inline	Entity.SetMesh Lua stack adapter	test appearance
 77c1f0	inline	Entity.SetMesh registration	test appearance
 77c250	ported	Entity.SetMesh simulation callback	test appearance
+77c410	inline	Entity.GetMeshBlueprint Lua stack adapter and registration	test entitymeshlua
+77c480	ported	Entity.GetMeshBlueprint cached mesh data table	test entitymeshlua
+77c5a0	inline	Entity.SetDrawScale Lua stack adapter	test entitymeshlua
+77c5b0	inline	Entity.SetDrawScale Lua registration	test entitymeshlua
+77c610	ported	Entity.SetDrawScale uniform scale and dirty notification	test entitymeshlua
 77c750	inline	Entity.GetScale Lua stack adapter	test entitystate
 77c760	inline	Entity.GetScale registration	test entitystate
 77c7c0	ported	Entity.GetScale simulation callback	test entitystate
@@ -23972,13 +24108,29 @@
 77ee40	inline	Entity::Kill Lua stack adapter	test killlua
 77ee50	inline	Entity::Kill simulation registration	test killlua
 77eeb0	ported	Entity::Kill Lua method	test killlua
+77f480	inline	Entity.Resurrect Lua stack adapter	test entitystatus
+77f490	inline	Entity.Resurrect Lua registration	test entitystatus
+77f4f0	ported	Entity.Resurrect unit or generic entity dispatch	test entitystatus
+77f720	inline	Entity.SetEntityState Lua stack adapter	test entitystatus
+77f730	inline	Entity.SetEntityState Lua registration	test entitystatus
+77f790	ported	Entity.SetEntityState silent lookup and bit change	test entitystatus
+77f8d0	inline	Entity.IsEntityState Lua registration	test entitystatus
+77f930	ported	Entity.IsEntityState validating lookup and flag test	test entitystatus
 77fa50	inline	_c_CreateEntity Lua stack adapter	test entitymarkers
 77fa60	inline	_c_CreateEntity simulation registration	test entitymarkers
 77fac0	ported	_c_CreateEntity Lua method	test entitymarkers
+77fd00	inline	LuaBoneIndex numeric index, joint name or sentinel	test entitymeshlua
+77fd80	inline	LuaBonePosition world coordinates	test entitymeshlua
+77fde0	runtime	InitIntel heap owner cleanup for all nine CIntel sensor slots	test intelhandle
 77fe40	inline	reference to the EVisibilityMode descriptor for Lua setters	test entitystate
+77ffe0	inline	EIntel dynamic reference for the Entity sensor callbacks	test entitysensors
+78006f	inline	Interior of EIntel dynamic reference setting the cache construction unwind state	test entitysensors
+780077	inline	Interior of EIntel dynamic reference cache setup and type lookup	test entitysensors
 780180	inline	ECollisionTestType dynamic reference	test appearance
 780320	ported	Moho::OrnamentAxes	test ornament
+780450	inline	EEntityState dynamic reference	test entitystatus
 780670	ported	Ornament 3x3 matrix product	test ornament
+780730	ported	Explicit army alliance set to 32-bit agent mask	test entityforce
 7808e0	runtime	Uninitialized fill of sound requests	test stisound
 780983	runtime	Partial sound request fill unwind	test stisound
 7809c0	runtime	Sound request fill count adapters	test stisound
@@ -24006,7 +24158,19 @@
 781160	ported	AppendSoundRequest	test stisound
 781200	inline	AppendSoundRequest at simulation queue	test stisound
 781220	ported	STISoundRequest event name constructor	test stisound
+7812c0	runtime	std::vector<CameraShake> length_error	test camqueues
+781350	runtime	std::vector<CameraShake> checked allocation	test camqueues
 781400	inline	Camera shake float record copy	test simforms
+781460	runtime	CameraShake uninitialized fill with end iterator	test camqueues
+7814c0	runtime	CameraShake copy before in-place insertion	test camqueues
+781570	runtime	CameraShake placement copy	test camqueues
+781610	runtime	CameraShake copy to uninitialized vector tail	test camqueues
+781640	runtime	CameraShake backward range copy	test camqueues
+7816f0	runtime	CameraShake overlap-safe right shift	test camqueues
+781750	runtime	CameraShake range fill	test camqueues
+7817a0	runtime	std::vector<CameraShake> insertion	test camqueues
+781955	runtime	std::vector<CameraShake> insertion unwind and in-place continuation	test camqueues
+781a80	runtime	std::vector<CameraShake>::insert result iterator	test camqueues
 781b20	inline	Append camera shake event to Sim	test simforms
 781c20	inline	Entity::mUnknown1A2 filter predicate	test entityset
 781c30	inline	Entity::mUnknown1A2 filter predicate	test entityset
@@ -24087,6 +24251,7 @@
 782cb0	inline	EntitySetBase::Prune find and remove-copy	test entityset
 782cd0	ported	EntitySetBaseSerializer load and save	test entityset
 782d50	ported	EntitySetBaseSerializer load and save	test entityset
+782dd0	inline	REF_MakeDynamic<EntitySetBase> returned reference adapter	test entityset
 782f40	ported	Moho::MotorTypeInfo registration	test motorser
 782fa0	ported	Moho::MotorTypeInfo::Init	test motorser
 782fb0	inline	Moho::MotorTypeInfo::GetName	test motorser
@@ -24290,7 +24455,11 @@
 787f60	ported	Moho::PathLimits from origin, destination and direction	test pathturn
 787f90	ported	Moho::SplineLimits::Update limits, speed modifiers and optional geometry-only refresh	test pathturn
 788180	ported	Moho::RotatePathHeading turn clamp and polynomial rotation	test pathturn
+788360	ported	Moho::LimitPathVector weighted length limit	test pathturn
 7885c0	ported	Moho::SplineLimits::SpeedLimit turn radius and in-place threshold	test pathturn
+788700	ported	Moho::SplineLimits::StoppingSpeed distance and braking threshold	test pathturn
+7887a0	ported	Moho::PathRotation planar direction to quaternion	test pathturn
+788830	ported	Moho::UnitPathDirection split reciprocal precision	test pathturn
 788910	ported	Moho::PHYS_RegisterReflection	test physconst
 788970	ported	Moho::SPhysConstantsTypeInfo::Init	test physconst
 7889a0	inline	Moho::SPhysConstantsTypeInfo::GetName	test physconst
@@ -24379,6 +24548,7 @@
 78b650	ported	Moho::Projectile::Track	test projtrack
 78bf30	ported	Moho::CheckProjectileCollision	test projsweep
 78cc40	inline	Wm3::DistVector3Segment3<float> destructor tail to 0xda28f0	test pointsegment
+78cc50	ported	Moho::Projectile::SetLifetime signed tick rounding and duration	test projmethods
 78cc90	ported	Moho::Projectile::Impact	test projimpact
 78cfd0	ported	Moho::ProjectileCollides collision test dispatch	test projgate
 78d060	ported	Moho::ProjectileCollides unit filter	test projgate
@@ -24420,6 +24590,10 @@
 78dd40	ported	Moho::ManyToOneBroadcaster<EProjectileImpactEvent> version and callbacks	test attacktasks
 78dd60	inline	Moho::ManyToOneListener<EProjectileImpactEvent> type name	test attacktasks
 78de00	inline	Moho::ManyToOneListener<EProjectileImpactEvent> reflected size	test attacktasks
+78de10	inline	gpg::fastvector_n<SpatialSegmentHit,10> initialize	test segmenthits
+78de30	inline	gpg::fastvector<SpatialSegmentHit>::ResetStorage for the projectile segment query	test segmenthits
+78de60	inline	gpg::fastvector<SpatialSegmentHit>::size	test segmenthits
+78de80	inline	gpg::fastvector<SpatialSegmentHit>::operator[]	test segmenthits
 78de90	inline	gpg::SerSaveConstructHelper<Projectile>	test projser
 78dec0	inline	Projectile install save constructor argument callback	test projser
 78def0	inline	gpg::SerConstructHelper<Projectile>	test projser
@@ -24439,7 +24613,9 @@
 78e250	ported	Moho::CProjectileAttributes archive read	test projattrs
 78e2b0	ported	Moho::CProjectileAttributes archive write	test projattrs
 78e330	ported	Moho::Shield OnReflectProjectile callback	test projgate
+78e534	runtime	OnReflectProjectile runtime_error handler continuing at 0x78e4fc	test projgate
 78e550	ported	Moho::Entity OnProjectileCollisionCheck callback	test projgate
+78e756	runtime	OnProjectileCollisionCheck runtime_error handler returning false at 0x78e71c	test projgate
 78e770	inline	Moho::Projectile reflected Entity base	test projshell
 78e7d0	inline	Projectile archive delete callback	test projser
 78e7f0	inline	Projectile archive constructor adapter	test projser
@@ -24479,10 +24655,16 @@
 78fe20	inline	Moho::Projectile task destructor adjustor	test projshell
 78fe30	ported	Moho::Projectile::ProjectVelocity	test projtrack
 78ff60	ported	Moho::Projectile::RedirectRotation	test projtrack
+790020	runtime	ProjectileCameraFollow signed iterator distance	test camqueues
+790060	runtime	std::vector<ProjectileCameraFollow> length_error	test camqueues
 7900f0	runtime	vector<ProjectileCameraFollow> allocation	test projlaunch
 790190	runtime	vector<ProjectileCameraFollow> placement fill	test projlaunch
+7901e0	runtime	ProjectileCameraFollow placement fill end iterator	test camqueues
 790290	runtime	vector<ProjectileCameraFollow> copy to raw storage	test projlaunch
 7902c0	runtime	vector<ProjectileCameraFollow> range construction	test projlaunch
+790320	runtime	ProjectileCameraFollow copy to uninitialized tail	test camqueues
+7903e0	runtime	ProjectileCameraFollow backward range copy	test camqueues
+790440	runtime	ProjectileCameraFollow in-place range fill	test camqueues
 790470	runtime	vector<ProjectileCameraFollow> insertion	test projlaunch
 7905f7	runtime	vector<ProjectileCameraFollow> insertion unwind	test projlaunch
 790730	runtime	vector<ProjectileCameraFollow>::insert iterator	test projlaunch
@@ -24630,6 +24812,7 @@
 794d60	ported	Moho::Broadcaster<EUnitCommandQueueStatus> detach listener	test cmdqueue
 794d80	ported	Moho::CUnitCommandIL::CUnitCommandIL	test cmdlist
 794db0	ported	Moho::CUnitCommandIL::~CUnitCommandIL	test cmdlist
+794e10	runtime	NavigationPathLayer release during cost and region grid construction	test navpaths
 794f60	adapted	Moho::SetAgentRegions (borrowed view)	test unitnav
 794fb0	inline	Moho::SInfoCache registration	test unitrecords
 795010	inline	Moho::SInfoCache type initialization	test unitrecords
@@ -24768,6 +24951,7 @@
 7a1550	ported	RequestUnitAnimation with optional event details	test motionland
 7a1580	ported	Moho::RefreshUnitCostume and CommandTaskActions::RefreshCostume	test unitspawn
 7a1630	ported	Unit::PrefetchLOD request retained with the unit	test unitprefetch
+7a16e0	inline	Unit mesh request release and weak ticket lifetime	test unitprefetch
 7a1720	ported	Unit reflection registration	test unitruntime
 7a1780	ported	Unit reflected Entity and IUnit bases	test unitruntime
 7a17b0	ported	Unit type name	test unitruntime
@@ -24796,8 +24980,33 @@
 7a1f70	runtime	Moho::STIUnitAbilities append	test unitinitial
 7a1ff0	runtime	Moho::STIUnitUpgrades append	test unitinitial
 7a2090	runtime	Unit armor map string lookup	test damagehit
+7a2120	inline	Unit CEconStorage owner destructor	test unitecon
 7a2140	runtime	Moho::UnitEconomy::mStorage reset	test unitecon
+7a21e0	inline	Unit instance counter decrement	test unitowners
+7a2210	runtime	Unit motion owner destructor	test unitowners
+7a2270	runtime	Unit command queue owner destructor	test unitowners
+7a22e0	runtime	Unit immediate command list owner destructor	test unitowners
+7a2340	runtime	Unit platform entry unlink and delete	test unitowners
+7a23d0	runtime	Unit platform bounds owner destructor	test unitowners
+7a2420	runtime	Unit guard formation deleting virtual	test unitowners
+7a2490	runtime	Unit animation actor owner destructor	test unitowners
+7a24f0	runtime	Unit animation tree deleting virtual	test unitowners
+7a2500	inline	Unit animation tree replace owner before deletion	test unitowners
+7a2550	runtime	Unit animation map owner destructor	test unitowners
 7a2590	runtime	replace and release the owned unit animation map	test unitspawn
+7a2620	runtime	Unit costume state owner destructor	test unitowners
+7a2690	runtime	Unit vendor owner destructor	test unitowners
+7a26c0	runtime	Unit attacker deleting virtual	test unitowners
+7a2720	runtime	Unit command dispatch deleting virtual	test unitowners
+7a2750	inline	Unit component owner get	test unitowners
+7a2770	runtime	Unit immediate command dispatch deleting virtual	test unitowners
+7a27d0	runtime	Unit navigator deleting virtual	test unitowners
+7a2820	runtime	Unit builder deleting virtual	test unitowners
+7a2870	runtime	Unit silo builder deleting virtual	test unitowners
+7a28b0	inline	Unit component owner null comparison	test unitowners
+7a28d0	runtime	Unit transport deleting virtual	test unitowners
+7a2970	inline	Unit move intrusive link at offset 0x48 to ring tail	test unitowners
+7a29b0	runtime	Unit link unlink and self-initialize	test unitowners
 7a29d0	inline	gpg::fastvector_n<WeakPtr<Entity>,20> initialize	test targetcache
 7a2a70	runtime	SUnitTrackedDamage pointer vector initialization	test unitcontainers
 7a2a80	runtime	SUnitTrackedDamage pointer vector release	test unitcontainers
@@ -24807,6 +25016,8 @@
 7a2b20	runtime	SUnitTrackedDamage pointer vector size	test unitcontainers
 7a2b30	runtime	SUnitTrackedDamage pointer vector element address	test unitcontainers
 7a2b40	runtime	vector of tracked damage pointers push_back	test experience
+7a2bd0	runtime	Tracked damage pointer vector clear	test unitcontainers
+7a2c30	inline	Unit recon blip fastvector reset to inline storage	test unitcontainers
 7a2c80	inline	gpg::RTYPE_Of<AiSkirmishItem>	test unitailinks
 7a2ca0	inline	gpg::RTYPE_Of<AiSkirmishBase>	test unitailinks
 7a2d20	ported	RWeakPtrType<Unit>::GetName	test unitruntime
@@ -24897,6 +25108,7 @@
 7a4d40	runtime	original pointer vector maximum count	test unitcontainers
 7a4d50	runtime	SUnitTrackedDamage pointer vector element address	test unitcontainers
 7a4d60	runtime	vector of tracked damage pointers insert	test experience
+7a4f40	runtime	Tracked damage pointer vector length_error	test unitcontainers
 7a50f0	inline	gpg::RPointerType<SUnitTrackedDamage> name	test unitcontainers
 7a51e0	inline	register SUnitTrackedDamage pointer	test unitcontainers
 7a5250	inline	SUnitTrackedDamage pointer type initialization	test unitcontainers
@@ -24929,6 +25141,7 @@
 7a6001	runtime	exception handler for GetDeathAnimOverride	test unitdeath
 7a6060	ported	OnKilled protected Lua callback	test unitdeath
 7a6274	runtime	exception handler for OnKilled	test unitdeath
+7a62c0	inline	EUnitState dynamic reference to storage and reflected type	test abilitybp
 7a62f0	ported	OnTerrainTypeChange via CScriptObject::Call	test unitterrain
 7a6564	runtime	protected terrain event exception cleanup	test unitterrain
 7a6580	ported	Moho::Unit::AwardExperience (OnAwardExperience callback)	test materialize
@@ -24941,13 +25154,25 @@
 7a6d10	ported	Register Entity base of Unit at native offset	test unitruntime
 7a6d70	ported	Register IUnit base of Unit	test unitruntime
 7a6dd0	inline	Moho::Unit archive delete through Entity	test unitser
+7a6e00	inline	REF_MakeDynamic<Unit> placement result	test unitser
+7a6e50	inline	SUnitTrackedDamage owned pointer stream write	test unitrecords
 7a6e80	inline	read owned SUnitTrackedDamage	test unitrecords
 7a6ef0	inline	gpg::WriteArchive owned CEconomyEvent*	test econeventser
 7a6f20	inline	gpg::WriteArchive typed CEconomyEvent* terminator	test econeventser
 7a6f50	inline	gpg::ReadArchive owned CEconomyEvent*	test econeventser
+7a7190	runtime	Pointer vector copy existing prefix during assignment	test unitcontainers
+7a71d0	inline	WeakPtr<Entity> dynamic placement reference	test unitcontainers
 7a7210	inline	make SUnitTrackedDamage pointer slot reference	test unitcontainers
+7a7280	inline	ReadArchive borrowed tracked damage slot forwarding	test unitcontainers
+7a72d0	inline	CAnimationManipulator read pointer stream operator	test unitrefs
+7a72e0	inline	CAnimationManipulator write slot stream operator	test unitrefs
+7a7370	runtime	Tracked damage range copy during insertion	test unitcontainers
+7a73a0	runtime	Tracked damage insertion fill	test unitcontainers
+7a73c0	runtime	Tracked damage range copy backwards	test unitcontainers
 7a73f0	runtime	checked pointer vector allocation	test unitcontainers
+7a76f0	runtime	Unit list node unlink and self-initialize	test unitowners
 7a7740	runtime	unit costume owner destructor	test unitspawn
+7a7800	inline	UnitCostumes category set destruction	test costumeerase
 7a7830	runtime	SUnitTrackedDamage pointer vector swap	test unitcontainers
 7a78c0	runtime	costume pointer vector destructor	test cmdcostume
 7a7920	ported	Register WeakPtr<Unit>	test unitruntime
@@ -24966,13 +25191,21 @@
 7a7d80	runtime	armor map type cleanup	test unitcontainers
 7a7de0	runtime	tracked damage vector type cleanup	test unitcontainers
 7a7e40	runtime	WeakPtr<CAnimationManipulator> type cleanup	test unitrefs
+7a7ed0	runtime	Tracked damage pointer vector copy construction	test unitcontainers
+7a7f79	runtime	Pointer vector copy failure cleanup and rethrow	test unitcontainers
+7a80e0	dup	UnitCostumes category set destruction duplicate	test costumeerase
 7a81a0	runtime	costume category set erase range	test unitspawn
+7a8290	inline	UnitCostumes erase category and return successor	test costumeerase
 7a8630	runtime	costume category subtree erase	test cmdcostume
 7a8690	runtime	costume category tree rotation	test cmdcostume
+7a86e0	inline	UnitCostumes last category iterator	test costumeerase
+7a8700	inline	UnitCostumes first category iterator	test costumeerase
 7a8740	runtime	costume category tree rotation	test cmdcostume
+7a87f0	inline	UnitCostumes advance category iterator	test costumeerase
 7a88c0	inline	gpg::REF_MakeDynamic<SUnitTrackedDamage>	test unitrecords
 7a8a80	inline	Lua instigator and reason dispatch returning animation	test unitdeath
 7a8bb0	inline	Lua instigator reason and overkill dispatch	test unitdeath
+7a8ce0	inline	Unit OnTerrainTypeChange callback with self, new and previous Lua tables	test unitterrain
 7a8e80	ported	Moho::Notify (award and total Lua number arguments)	test materialize
 7a8f90	ported	Animation effect argument push and protected call	test animplayer
 7a9120	inline	gpg::REF_MakeDynamic<CEconomyEvent*>	test econeventser
@@ -24983,6 +25216,8 @@
 7a97d0	inline	read borrowed SUnitTrackedDamage	test unitcontainers
 7a9830	inline	write borrowed SUnitTrackedDamage	test unitcontainers
 7a9860	inline	read borrowed CAnimationManipulator	test unitrefs
+7a98d0	inline	CAnimationManipulator write target stream operator	test unitrefs
+7a9930	runtime	Pointer assignment tail copy	test unitcontainers
 7a9a80	ported	gpg::RPointerType<CEconomyEvent>::Get	test econeventser
 7a9b00	runtime	gpg::RPointerType<CEconomyEvent> storage release	test econeventser
 7a9b40	inline	gpg::RTYPE_Of<WeakPtr<IUnit>>	test econeventser
@@ -25009,8 +25244,17 @@
 7aa220	ported	Moho::Unit load fields and restore world state	test unitser
 7aafa0	ported	Moho::Unit save fields	test unitser
 7ab810	inline	gpg::REF_MakeDynamic<CEconomyEvent>	test econeventser
+7abb00	inline	REF_MakeDynamic<CEconomyEvent> placement result	test econeventser
 7abb30	inline	gpg::REF_MakeDynamic<CEconomyEvent*> placement	test econeventser
+7abf50	inline	AiSkirmishBase read pointer stream operator	test unitailinks
+7abf60	inline	AiSkirmishItem read pointer stream operator	test unitailinks
+7abf70	inline	CPlatoon read pointer stream operator	test unitailinks
+7abf80	inline	Unit owned IAiNavigator read and replace operator	test unitser
+7ac390	inline	CPlatoon pointer slot write stream operator	test unitailinks
+7ac460	runtime	Uninitialized copy of tracked damage pointers	test unitcontainers
 7ac4b0	ported	gpg::RPointerType<CEconomyEvent>::FromRef	test econeventser
+7acba0	inline	CPlatoon pointer slot write forwarding	test unitailinks
+7acbd0	inline	Unit owned IAiNavigator pointer slot read	test unitser
 7acd20	runtime	copy SUnitTrackedDamage pointers to uninitialized storage	test unitcontainers
 7acd50	runtime	construct pointer slot	test unitcontainers
 7acd60	runtime	empty storage helpers	test unitcontainers
@@ -25069,11 +25313,15 @@
 7aea90	inline	gpg::REF_MakeDynamic<CPlatoon>	test unitailinks
 7aec40	inline	gpg::REF_UpcastStatic<IAiNavigator>	test unitser
 7aec80	inline	gpg::REF_MakeDynamic<IAiNavigator>	test unitser
+7aef20	inline	Unit deleting destructor adjustment at task base	test unitser
 7aef30	inline	Moho::Unit::IsBeingBuilt Entity adjustment	test entityflags
 7aef40	runtime	Entity to Unit adjustment for AsUnit	test unitruntime
 7aef50	inline	Moho::Unit Entity to IUnit adjustor to 794aa0	test entityaccess
 7aef60	inline	Moho::Unit Entity adjustor to 794ab0	test entityaccess
+7aef70	inline	Unit deleting destructor adjustment at entity base	test unitser
 7aef80	inline	Unit::HasUnitMotion Entity adjustor	test weaponmelee
+7aefa0	inline	gpg::ByteString addition through string storage pointers	test bytestring
+7aefc0	inline	gpg::Vector3::operator+= returns the left operand	test d3dfont
 7af190	inline	Moho::ApplyUnitAttributes production rates	test unitinitial
 7af210	ported	Moho::ApplyUnitAttributes	test unitinitial
 7af370	ported	Moho::SetIntelRadii	test unitinitial
@@ -25180,6 +25428,7 @@
 7b2080	runtime	CUnitMotion type vector cleanup	test motionser
 7b20e0	runtime	CUnitMotion type vector cleanup	test motionser
 7b2120	runtime	optimized empty helper	test motionser
+7b2130	ported	CUnitMotion::SupportsCurrentLayer movement type dispatch	test unitimpulse
 7b21a0	ported	Moho::CUnitMotion archive shell initialization	test motionser
 7b2470	ported	CUnitMotion::Create initializes physical body, transitions, fuel, depth and random flight elevation	test motioninit
 7b2b40	inline	Moho::CUnitMotion cleanup request and platform link	test motionser
@@ -25190,6 +25439,7 @@
 7b2e00	ported	CUnitMotion::SetDestination and heading state	test destination
 7b30c0	inline	SetDestination without an explicit turn vector or layer	test destination
 7b30f0	ported	Moho::CUnitMotion::ChangeLayer	test cmdmotion
+7b3210	ported	CUnitMotion::RecoilImpulse remove axial impulse and accumulate roll	test unitimpulse
 7b3320	ported	Moho::CUnitMotion::ApplyImpulse	test unitimpulse
 7b3780	ported	CUnitMotion::SetHorizontalMotion and sensor refresh	test motionland
 7b37f0	ported	Moho::CUnitMotion::SetVerticalMotion	test cmdmotion
@@ -25370,6 +25620,9 @@
 7c3190	inline	Lua Unit.TakeDamage state thunk	test damageactions
 7c31a0	ported	Moho::DamageActionBindings register Unit.TakeDamage	test damageactions
 7c3200	ported	Lua Unit.TakeDamage typed instigator and amount	test damageactions
+7c3960	inline	Unit.SetStrategicUnderlay Lua stack adapter	test underlay
+7c3970	ported	Unit.SetStrategicUnderlay Lua registration	test underlay
+7c39d0	ported	Unit.SetStrategicUnderlay Lua handler	test underlay
 7c3ad0	inline	Unit::SendAnimEvent Lua stack adapter	test unitanim
 7c3ae0	inline	Unit::SendAnimEvent simulation registration	test unitanim
 7c3b40	ported	Unit::SendAnimEvent Lua method	test unitanim
@@ -25568,6 +25821,17 @@
 7cd100	inline	Unit.SetBreakOffDistanceMult Lua entry via ani_lua::Invoke	test scriptmovement
 7cd110	ported	UnitMovementBindings SetBreakOffDistanceMult binder	test scriptmovement
 7cd170	ported	Unit.SetBreakOffDistanceMult raw break off distance attribute +0x50	test scriptmovement
+7cd270	inline	Unit.RevertCollisionShape Lua argument adapter	test scriptmovement
+7cd280	inline	Unit.RevertCollisionShape Lua registration	test scriptmovement
+7cd2e0	ported	Unit.RevertCollisionShape Lua callback	test scriptmovement
+7cd3a0	inline	Unit.RecoilImpulse Lua argument adapter	test scriptmovement
+7cd3b0	inline	Unit.RecoilImpulse Lua registration	test scriptmovement
+7cd410	ported	Unit.RecoilImpulse Lua callback	test scriptmovement
+7cd590	inline	Unit.AddImpulse Lua argument adapter	test scriptmovement
+7cd5a0	inline	Unit.AddImpulse Lua registration	test scriptmovement
+7cd600	ported	Unit.AddImpulse Lua callback	test scriptmovement
+7cd820	inline	Unit.AddImpulseEx Lua registration and argument adapter	test scriptmovement
+7cd890	ported	Unit.AddImpulseEx Lua callback	test scriptmovement
 7cda80	inline	Unit.GetCurrentLayer Lua stack adapter	test reclaimlua
 7cda90	inline	Unit.GetCurrentLayer registration	test reclaimlua
 7cdaf0	ported	Unit.GetCurrentLayer simulation callback	test reclaimlua
@@ -25586,6 +25850,20 @@
 7ceca0	inline	Unit.CreateNavigator Lua entry via ani_lua::Invoke	test scriptmotion
 7cecb0	ported	UnitNavigationBindings CreateNavigator binder	test scriptmotion
 7ced10	ported	Unit.CreateNavigator install motion provider and navigation only if no controller was present	test scriptmotion
+7d00a0	inline	Unit.GetEscortedUnit Lua stack adapter	test unitlinks
+7d00b0	inline	Unit.GetEscortedUnit registration	test unitlinks
+7d0110	ported	Unit.GetEscortedUnit weak target	test unitlinks
+7d0200	inline	Unit.GetEscorts Lua stack adapter and registration	test unitlinks
+7d0270	ported	Unit.GetEscorts ordered snapshot	test unitlinks
+7d0490	inline	Unit.GetTransportFerryBeacon Lua stack adapter	test unitlinks
+7d04a0	inline	Unit.GetTransportFerryBeacon registration	test unitlinks
+7d0500	ported	Unit.GetTransportFerryBeacon first command unit	test unitlinks
+7d0610	inline	Unit.HasValidTeleportDest Lua stack adapter	test unitlinks
+7d0620	inline	Unit.HasValidTeleportDest registration	test unitlinks
+7d0680	ported	Unit.HasValidTeleportDest bitwise position check	test unitlinks
+7d0790	inline	Unit.GetTeleportBeacon Lua stack adapter	test unitlinks
+7d07a0	inline	Unit.GetTeleportBeacon registration	test unitlinks
+7d0800	ported	Unit.GetTeleportBeacon linked transport unit	test unitlinks
 7d0900	inline	Unit::SetCustomName Lua stack adapter	test entitysensors
 7d0910	inline	Unit::SetCustomName simulation registration	test entitysensors
 7d0970	ported	Unit::SetCustomName Lua method	test entitysensors
@@ -25595,6 +25873,21 @@
 7d0be0	inline	Unit::GetDevText Lua stack adapter	test entitysensors
 7d0bf0	inline	Unit::GetDevText simulation registration	test entitysensors
 7d0c50	ported	Unit::GetDevText Lua method	test entitysensors
+7d0db0	inline	Unit.HasMeleeSpaceAroundTarget Lua stack adapter	test unitmelee
+7d0dc0	inline	Unit.HasMeleeSpaceAroundTarget registration	test unitmelee
+7d0e20	ported	Unit.HasMeleeSpaceAroundTarget footprint or hull search	test unitmelee
+7d1080	inline	Unit.MeleeWarpAdjacentToTarget Lua stack adapter	test unitmelee
+7d1090	inline	Unit.MeleeWarpAdjacentToTarget registration	test unitmelee
+7d10f0	ported	Unit.MeleeWarpAdjacentToTarget cell center and orientation	test unitmelee
+7d1460	inline	Unit.GetCommandQueue Lua adapter and registration	test unitqueuelua
+7d14d0	ported	Unit.GetCommandQueue script object snapshot	test unitqueuelua
+7d16a0	inline	Unit.GetDetailedCommandQueue Lua adapter and registration	test unitqueuelua
+7d1710	ported	Unit.GetDetailedCommandQueue command type, entity id and target	test unitqueuelua
+7d1ad0	inline	Unit.PrintCommandQueue Lua stack adapter	test unitqueuelua
+7d1ae0	inline	Unit.PrintCommandQueue registration	test unitqueuelua
+7d1b40	ported	Unit.PrintCommandQueue debug labels and return count	test unitqueuelua
+7d2160	inline	Unit.GetCurrentMoveLocation registration	test unitqueuelua
+7d21c0	ported	Unit.GetCurrentMoveLocation command switch and variable position	test unitqueuelua
 7d23b0	inline	Unit.GetJumpRange Lua entry via ani_lua::Invoke	test scriptattributes
 7d23c0	ported	UnitAttributeBindings GetJumpRange binder	test scriptattributes
 7d2420	ported	Unit.GetJumpRange read unit +0x72c	test scriptattributes
@@ -41232,6 +41525,7 @@ eee0e0	ported	luaB_ipairs	test koreiter
 107b190	inline	Unit.GetWeaponCount startup	test unitbuff
 107b210	inline	Unit.SetExperienceGainMultiplier startup	test unitbuff
 107b260	inline	Lua Unit.TakeDamage startup	test damageactions
+107b2a0	inline	Unit.SetStrategicUnderlay startup	test underlay
 107b2b0	inline	Unit SendAnimEvent startup	test unitanim
 107b2c0	inline	Unit PushAnimPack startup	test unitanim
 107b2d0	inline	Unit PushAnimSet startup	test unitanim

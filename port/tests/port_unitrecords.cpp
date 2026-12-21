@@ -52,6 +52,9 @@ struct Native {
             UNIT_TransferCache(a,actor);
             archive_fields::TransferUnowned(a,c.mFormation);
             UNIT_TransferTrackedDamage(a,actor);
+            std::unique_ptr<TrackedDamage> owned;
+            if (i%3) owned=std::make_unique<TrackedDamage>(&other,Scalar(i+1),int(i*7919));
+            archive_fields::TransferOwned(a,owned);
             if (i%5==0) {
                 TrackedDamage extra(&other,Scalar(i),int(i));
                 RRef owner{};
@@ -71,6 +74,13 @@ struct Native {
         IFormationInstance* borrowed=nullptr;
         archive_fields::TransferUnowned(a,borrowed);
         UNIT_TransferTrackedDamage(a,actor);
+        std::unique_ptr<TrackedDamage> owned;
+        archive_fields::TransferOwned(a,owned);
+        Check(bool(owned)==bool(i%3));
+        if (owned) {
+            Check(owned->mSource.Get()==&other && owned->mAmount==Scalar(i+1) && U(owned->mTick)==i*7919);
+            owned.reset();
+        }
         if (i%5==0) {
             TrackedDamage extra(nullptr,0,0);
             RRef owner{};

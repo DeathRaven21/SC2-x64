@@ -1,35 +1,14 @@
 #include "UnitMotion.h"
-#include "EntitySpatial.h"
+#include "EntityHull.h"
 #include "PhysBody.h"
 #include "STIMap.h"
 #include "Unit.h"
 #include "UnitBlueprint.h"
 #include <algorithm>
-#include <array>
 
 namespace Moho {
 namespace {
 using Vec=gpg::Vector3;
-
-// Local samples of the hull before rotation by the body transform. The
-// order of the corners affects the sum of the contact impulses.
-unsigned HullSamples(const Entity& entity,std::array<gpg::Sphere,8>& samples) { // 0x761790
-    auto* shape=entity.mSpatial ? entity.mSpatial->collision.get():nullptr;
-    if (!shape) return 0;
-    auto offset=shape->GetOffset();
-    if (auto* box=shape->GetBox()) {
-        auto lo=offset-box->extent;
-        auto hi=offset+box->extent;
-        for (unsigned i=0;i<8;++i)
-            samples[i]={{i&1?hi.x:lo.x,i&2?hi.y:lo.y,i&4?hi.z:lo.z},0};
-        return 8;
-    }
-    if (auto* sphere=shape->GetSphere()) {
-        samples[0]={offset,sphere->radius};
-        return 1;
-    }
-    return 0;
-}
 
 Vec WorldPoint(const gpg::Matrix4& transform,Vec v) {
     auto& r=transform.row;
@@ -70,13 +49,13 @@ bool CUnitMotion::CheckGroundContact() {
     auto& map=*mUnit->mSim->mMap;
     auto& body=mUnit->RequireBody();
     float water=map.WaterElevation();
-    std::array<gpg::Sphere,8> samples;
-    unsigned n=HullSamples(*mUnit,samples);
+    EntityHull samples;
+    samples.Sample(*mUnit);
     auto transform=body.GetTransform().ToMatrix();
     GroundContact contacts[8];
     unsigned count=0;
     bool submerged=false;
-    for (unsigned i=0;i<n;++i) {
+    for (unsigned i=0;i<samples.size();++i) {
         auto point=WorldPoint(transform,samples[i].center);
         float terrain=float(map.TerrainHeight(point.x,point.z));
         // Radius and collision offset affect the initial test only. The

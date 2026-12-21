@@ -18,6 +18,21 @@ local value=(1+math.mod(n,62))/16
 actor:SetSpeedMult(value)
 actor:SetNavMaxSpeedMultiplier(value)
 )lua";
+    const char* recoil=R"lua(
+assert(not actor:RevertCollisionShape())
+actor:RecoilImpulse(n/16, -2.25, '1.0')
+actor:RecoilImpulse(0, 1.5, 4)
+actor:AddImpulse(1, -3, (n-15)/16)
+actor:AddImpulseEx({-1, 2, 3}, nil, 4.5)
+)lua";
+    const char* ballistic=R"lua(
+local x,y,z=(n-11)/16,3.25,-0.125
+if math.mod(n,2)==0 then
+    actor:AddImpulse(x, y, z, true, math.mod(n,4)==0 and '-5.75' or nil)
+else
+    actor:AddImpulseEx({x,y,z}, true, math.mod(n,4)==1 and -6.5 or nil)
+end
+)lua";
     U mode;
     float maxSpeed,maxTurn;
     explicit Trial(U i):Plan(i,false,nullptr),mode(i%4),

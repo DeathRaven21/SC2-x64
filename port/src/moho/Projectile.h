@@ -38,6 +38,7 @@ public:
     bool CollidesFriendly() const { return mCollideFriendly; }                  // 0x789600
     void SetTarget(const SCommandTarget& target) { mTarget=target; }           // 0x789610
     int Update() override;                                                    // 0x78abd0
+    void SetLifetime(float seconds);                                         // 0x78cc50
     void Impact();                                                           // 0x78cc90
     void Track(VTransform&);                                                  // 0x78b650
     static void TurnTowards(draw::Rotation&,gpg::Vector3,float radians);        // 0x789930

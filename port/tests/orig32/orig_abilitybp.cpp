@@ -21,6 +21,9 @@ struct Driver {
             U expected=Lookup(descriptor[i]);
             Check(expected && Call(0x54c570+32*i)==expected);
         }
+        U state=3,ref[2]{};
+        Check(Call(0x7a62c0,{P(&state),0,0,0,P(ref)})==P(ref));
+        Check(ref[0]==P(&state) && ref[1]==Lookup(0x1535298));
         std::puts(Name(type));
         for (U f=Word(type+0x3c);f<Word(type+0x40);f+=20) {
             U rank=0;

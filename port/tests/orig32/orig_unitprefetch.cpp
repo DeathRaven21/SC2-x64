@@ -33,6 +33,11 @@ struct Rules {
         }
     }
 };
+struct Control {
+    U vt,owners,observers,disposed=0,deleted=0;
+    static void __thiscall Dispose(Control* p) { Check(!p->owners && !p->disposed);++p->disposed; }
+    static void __thiscall Delete(Control* p) { Check(!p->observers && p->disposed);++p->deleted; }
+};
 struct Original {
     script32::State vm;
     unit32::Unit unit;
@@ -59,6 +64,22 @@ struct Original {
         U n=(Word(v+8)-Word(v+4))/8;
         Check(n==issued);
         for (U i=0;i<n;++i) Check(handles[i*2]==i+1 && !handles[i*2+1]);
+        if (c.seed&4) return U(n); // Also exercise ordinary unit teardown with requests pending.
+        U methods[]{0,P(reinterpret_cast<void*>(Control::Dispose)),P(reinterpret_cast<void*>(Control::Delete))};
+        U released=0;
+        for (U i=0;i<n;++i) {
+            bool retain=(c.seed+i)&1,observe=(c.seed+i)&2;
+            Control state{P(methods),U(1+retain),U(1+observe)};
+            handles[2*i+1]=P(&state);
+            Call(0x7a16e0,{P(handles+2*i)});
+            Check(state.owners==U(retain) && state.disposed==U(!retain));
+            released+=state.disposed;
+            if (retain) Call(0x7a16e0,{P(handles+2*i)});
+            Check(state.disposed==1 && state.observers==U(observe) && state.deleted==U(!observe));
+            handles[2*i+1]=0;
+        }
+        Call(0x7a16e0,{P(handles)});
+        std::printf(" released=%u",released);
         return n;
     }
     ~Original() {

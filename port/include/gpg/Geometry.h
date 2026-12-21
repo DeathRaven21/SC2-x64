@@ -15,6 +15,7 @@ struct Vector3 {
     float& operator[](int i) { return i == 0 ? x : i == 1 ? y : z; }
     float operator[](int i) const { return i == 0 ? x : i == 1 ? y : z; }
     Vector3 operator+(Vector3 b) const { return {x+b.x,y+b.y,z+b.z}; }
+    Vector3& operator+=(Vector3 b) { x=b.x+x; y=b.y+y; z=b.z+z; return *this; } // 0x7aefc0
     Vector3 operator-(Vector3 b) const { return {x-b.x,y-b.y,z-b.z}; }
     Vector3 operator*(float s) const { return {x*s,y*s,z*s}; }
     Vector3& operator*=(float s) { x *= s; y *= s; z *= s; return *this; } // 0xb83d10

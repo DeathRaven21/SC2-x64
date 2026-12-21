@@ -79,6 +79,12 @@ struct Original {
             w.Write(cache,reinterpret_cast<void*>(p));
             Check(Call(0x6afdf0,{P(owner),Word(p)},{a})==a);
             Call(0x7a1bd0,{a,0,0,0,u});
+            U owned[4]{};
+            if (i%3) Call(0x664000,{P(owned),other.Obj()});
+            F(P(owned)+8)=Scalar(i+1);
+            owned[3]=i*7919;
+            Check(Call(0x7a6e50,{P(owner),i%3?P(owned):0},{a})==a);
+            Call(0x664000,{P(owned),0});
             if (i%5==0) {
                 U r[4]{},ref[2]{};
                 Call(0x664000,{P(r),other.Obj()});
@@ -108,6 +114,14 @@ struct Original {
         r.Read(cache,reinterpret_cast<void*>(p));
         Call(0x6afd90,{P(owner),0,0,0,a,P(&borrowed)});
         Call(0x7a1c60,{a},{u});
+        U info=Call(0xb66610,{},{a,P(owner)}),owned=Word(info);
+        Check(bool(owned)==bool(i%3));
+        if (owned) {
+            Check(Word(info+4)==damage && Word(owned)==other.Obj()+4);
+            Check(F(owned+8)==Scalar(i+1) && Word(owned+12)==i*7919);
+            Word(info+16)=2;
+            Call(0x7a58c0,{},{owned});
+        }
         if (i%5==0) {
             U result[6]{};
             Call(0x7a58f0,{0,0,0,0,P(result)});

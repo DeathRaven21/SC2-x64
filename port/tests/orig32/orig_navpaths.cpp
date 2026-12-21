@@ -12,7 +12,23 @@ struct Original {
         Call(0xb4db50,{0,0,0,0,0,P(&manager)});
     }
     static U GridBytes(U h) { return Read(Read(Read(h))+12); }
+    void ReleaseGrids(U w,U h) {
+        pathstamp32::Layer costs{},regions{};
+        Call(0xb4a5b0,{0,0,0,0,0,h},{P(&costs),w,0});
+        Call(0xb4a650,{0,0,0,0,0,h},{P(&regions),w,0});
+        for (auto* grid:{&costs,&regions}) {
+            Out(grid->width);Out(grid->height);Out(grid->data!=nullptr);
+        }
+        for (int i=0;i<2;++i) {
+            for (auto* grid:{&costs,&regions}) {
+                Call(0x794e10,{0,0,0,0,P(grid)});
+                Out(grid->data!=nullptr);
+                if (grid->width || grid->height || grid->unused!=w*h || grid->origin) std::abort();
+            }
+        }
+    }
     void Setup(const Case& d) {
+        ReleaseGrids(3+d.seed%31,3+d.seed%27);
         U bytes=0;
         for (auto type:{0u,1u}) {
             bytes=GridBytes(Call(0xb4dbb0,{height,width},{P(&manager),type}));

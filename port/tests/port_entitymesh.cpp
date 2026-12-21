@@ -1,4 +1,5 @@
 #include "mesh_fixture.h"
+#include <stdexcept>
 #include "scm_fixture.h"
 #include "../src/moho/EntityMesh.h"
 #include "../src/moho/Entity.h"
@@ -14,6 +15,34 @@ struct Driver final : RRuleGameRules, ResourceFactoryHost {
     Sim sim;
     Entity e{&sim};
     RMeshBlueprint mesh{"visual",this},alt{"fallback",this};
+    static void Storage() {
+        for (U capacity:{0u,1u,4u,9u}) {
+            EntitySpatialState state;
+            auto& items=state.lods;
+            ReserveMeshLods(state,capacity);
+            Check(items.empty() && items.capacity()==capacity);
+            for (U n=0;n<18;++n) {
+                U index=n%4==0?n:(n*5)%(n+1);
+                auto& value=n%5==1 ? items[n/2]:assets[(n+capacity)%4];
+                auto& out=InsertMeshLod(state,index,value);
+                Check(&out==&items[index] && items.size()==n+1);
+                std::printf(" %u.",U(items.capacity()));
+                for (auto& record:items) std::printf("%u",Index(record));
+                for (U i=1;i<=3;++i) std::printf(".%u",U(assets[i].use_count()));
+            }
+            std::puts("");
+            if (capacity&1) items.clear();
+            decltype(state.lods){}.swap(items);
+            Check(items.empty() && !items.capacity());
+            for (U i=1;i<=3;++i) Check(assets[i].use_count()==1);
+            try {
+                ReserveMeshLods(state,0x20000000);
+                Check(false);
+            } catch (const std::length_error& e) {
+                Check(!std::strcmp(e.what(),"vector<T> too long"));
+            }
+        }
+    }
     static void Setup() {
         SCM_RegisterReflection();
         for (U i=1;i<=3;++i) {
@@ -22,6 +51,7 @@ struct Driver final : RRuleGameRules, ResourceFactoryHost {
             assets[i]=RScmResource::Create(paths[i+1],gpg::CopyMemBuffer(file.data(),unsigned(file.size())));
             Check(assets[i]!=nullptr);
         }
+        Storage();
     }
     Driver() {
         sim.mRules=this;
@@ -62,7 +92,7 @@ struct Driver final : RRuleGameRules, ResourceFactoryHost {
                     mesh.mUnknown84,alt.mUnknown84);
         std::printf(" %d %d",EntitySetting1D8(e),EntityFlag2B4(e));
         for (U i=1;i<=3;++i) std::printf(" %u",U(assets[i].use_count()));
-        std::printf(" :");
+        std::printf(" %u :",e.mSpatial ? U(e.mSpatial->lods.capacity()):0u);
         if (e.mSpatial) for (const auto& lod:e.mSpatial->lods) std::printf("%u",Index(lod));
     }
 };

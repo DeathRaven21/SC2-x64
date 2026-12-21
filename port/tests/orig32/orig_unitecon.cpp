@@ -58,7 +58,13 @@ struct Original {
         Check(!vm.Top());
     }
     void Release() {
-        Call(0x7a2140,{u+0x81c,0});
+        static unsigned calls=0;
+        if (++calls&1) Call(0x7a2140,{u+0x81c,0});
+        else {
+            Call(0x7a2120,{u+0x81c});
+            Word(u+0x81c)=0;
+        }
+        Call(0x7a2120,{u+0x81c}); // An empty owner contributes no storage.
         for (U j=8;j<14;++j) Check(!army.raw[j]);
         U request=Word(u+0x824);
         Call(0x401eb0,{request});Call(0xbbc8a0,{},{request});

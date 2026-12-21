@@ -3,13 +3,27 @@
 #include "../src/moho/Sim.h"
 #include "../src/moho/SimConsole.h"
 #include "../src/moho/Unit.h"
+#include "../src/moho/LuaCallObserver.h"
+#include <cstring>
 extern "C" {
 #include <lua.h>
 }
 
 namespace unithealth {
 using namespace Moho;
-struct Native {
+struct Native : LuaCallObserver {
+    U errors=0;
+    void OnError(const char* method,const char* detail) noexcept override {
+        Check(!std::strcmp(method,"OnHealthChanged"));
+        if (!errors) Check(std::strstr(detail,"health probe"));
+        else Check(!std::strcmp(detail,"(non-string error)"));
+        ++errors;
+    }
+    void Pad() { lua_getglobal(L,"actor"); }
+    void Unpad() {
+        Check(lua_gettop(L)==1 && lua_istable(L,1) && errors==2);
+        lua_settop(L,0);
+    }
     ScriptState vm;
     lua_State* L=vm.Get();
     Sim sim;

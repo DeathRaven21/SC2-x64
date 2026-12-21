@@ -29,6 +29,12 @@ struct Original {
         Word(list[0]+0x108)=P(&allies);
         Word(list[0]+0x10c)=P(&allies)+4;
         sim[0x938/4]=P(list); sim[0x93c/4]=P(list+3);
+        // Exercise the heap-owned InitIntel cleanup on alternate trials.
+        if (a.flags&1) {
+            intel=Call(0xefe00e,{},{sizeof slots});
+            Check(intel!=0);
+            std::memset(reinterpret_cast<void*>(intel),0,sizeof slots);
+        }
         if (a.empty) Check(Call(0x89e050,{},{intel})==intel);
         else {
             U b[14]{a.radii[3],a.radii[4],a.radii[5],a.radii[1],a.radii[2],
@@ -53,9 +59,14 @@ struct Original {
     void Place(Vec p,U tick) { Call(0x89e650,{},{intel,P(&p),tick}); }
     void Advance(U ticks) { for (auto& g:grid) Call(0x53b920,{0,0,0,0,0,P(g)},{ticks}); }
     void Create(U j,U radius) { Call(0x89e1d0,{0,j,0,0,P(db),radius},{intel,P(sim)}); }
-    void Destroy() { Call(0x89e0b0,{intel}); }
+    void Destroy() {
+        if (intel==P(slots)) Call(0x89e0b0,{intel});
+        else Call(0x77fde0,{P(&intel)});
+        intel=0;
+        Call(0x77fde0,{P(&intel)});
+    }
     void Handle(Vec p,U tick) {
-        for (U j=0;j<9;++j) if (auto h=slots[j]) {
+        for (U j=0;j<9;++j) if (auto h=Word(intel+4*j)) {
             Call(0x89dad0,{0,0,0,0,h});
             Vec zero{};
             Call(0x89daa0,{0,h}); // disabled, must leave the grid unchanged
@@ -72,7 +83,7 @@ struct Original {
             Write(Call(0x89e170,{j,intel}));
             Write(CallSSE(0x89e1b0,{j,intel}));
             if (j<9) {
-                auto h=slots[j];
+                auto h=Word(intel+4*j);
                 Write(U(bool(h)));
                 if (h) {
                     Write(&Word(h+4),12); Write(Word(h+0x14));

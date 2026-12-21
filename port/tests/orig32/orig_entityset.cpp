@@ -161,6 +161,12 @@ struct Original {
         for (auto& actor:actors) Call(0x41f710,{0,actor.Entity()+0x20});
     }
     void Save(FILE* f) {
+        for (U i=0;i<=types;++i) {
+            U target=i<types?P(sets+i):0;
+            U ref[2]{};
+            Check(Call(0x782dd0,{target,0,0,0,P(ref)})==P(ref));
+            Check(ref[0]==target && ref[1]==setTypes[0]);
+        }
         Writer w(f);
         Bind(P(&w),false);
         for (U i=0;i<types;++i) w.Write(setTypes[i],sets+i);

@@ -48,7 +48,12 @@ struct Trial {
         for (auto& x:params) x=float(r.Next()%40+1)*.05f;
         if (i%13==0) params[0]=0;
         for (auto& x:pose) x=scalar();
-        pose[0]=.8f;pose[1]=.36f;pose[2]=.48f;pose[3]=0;
+        switch (i%4) {
+        case 0:pose[0]=.8f;pose[1]=.36f;pose[2]=.48f;pose[3]=0;break;
+        case 1:pose[0]=1;pose[1]=pose[2]=pose[3]=0;break;
+        case 2:pose[0]=pose[1]=.5f;pose[2]=pose[3]=-.5f;break;
+        default:pose[0]=.6f;pose[1]=0;pose[2]=.8f;pose[3]=0;break;
+        }
     }
 };
 template<class Driver> int Cases(int argc,char** argv) {

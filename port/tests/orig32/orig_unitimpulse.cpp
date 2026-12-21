@@ -23,6 +23,9 @@ struct Original {
         Byte(P(bp)+0x2d6)=t.canFly;
         Word(u+0x768)=t.agent?P(agent):0;agent[0x28/4]=U(t.status);
         Byte(u+0x18c)=t.building;Byte(u+0x18d)=t.dead;
+        Word(u+0x154)=t.mask%18;
+        Word(u+0x358)=t.seed%11;
+        std::printf("%u ",Call(0x7b3e30,{m})&255);
         Word(u+0x154)=t.layer;Word(u+0x358)=t.movement;
         Word(u+0x8a0)=Bits(t.margin);
         std::memcpy(&Word(u+0xa0),t.pose,28);
@@ -35,6 +38,9 @@ struct Original {
         std::memcpy(&Word(m+0x1d8),&t.cumulative,12);
         Word(m+0x1e4)=Bits(t.overrideValue);
         Byte(m+0x8d)=!!(t.mask&32);Byte(m+0x8e)=!!(t.mask&64);Byte(m+0x90)=!!(t.mask&128);
+        std::memcpy(&Word(m+0xcc),&t.prior,12);
+        Call(0x7b3210,{0,0,0,0,m,P(&t.impulse)});
+        Print(&Word(m+0xcc),3);
         Call(0x7b3320,{},{m,P(&t.impulse),U(t.ballistic),Bits(t.gravity)});
         Print(body+11,13);Print(&Word(m+0x30),6);Print(&Word(m+0x108),3);Print(&Word(m+0x1d8),4);
         std::printf("%u %u %u %u%u%u ",rng[624],Word(u+0x154),Word(m+0x78),

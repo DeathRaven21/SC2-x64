@@ -23,6 +23,7 @@
 #include "ResourceConsole.h"
 #include "SoundConsole.h"
 #include "SimConsoleCommands.h"
+#include "EmitterConsole.h"
 #include "LuaDoc.h"
 #include "LuaUtility.h"
 
@@ -39,6 +40,7 @@ auto& GetDefaults() {
         ClientConsole clients{registry};
         SimConsoleCommands simCommands{registry};
         SelectionConsole groups{registry,simCommands.context};
+        EmitterConsole emitters{registry,simCommands.context};
         draw::StrategicIconConsole icons{registry};
         draw::LifeBarConsole bars{registry};
         draw::IndicatorConsole indicators{registry};
@@ -108,6 +110,7 @@ auto& GetDefaults() {
 Console& Console::Get() { return GetDefaults().registry; }
 CameraList& CameraList::Get() { return GetDefaults().cameras; }
 NavigationDebugCommands& NavigationDebugCommands::Get() { return GetDefaults().navigation; }
+EmitterConsole& EmitterConsole::Get() { return GetDefaults().emitters; }
 SimConsoleCommands& SimConsoleCommands::Get() { return GetDefaults().simCommands; }
 
 } // namespace Moho

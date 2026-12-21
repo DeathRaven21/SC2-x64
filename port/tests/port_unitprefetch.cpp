@@ -10,7 +10,9 @@
 namespace unitprefetch {
 using namespace aibrain64;
 struct Host : ResourceFactoryHost {
+    inline static U released=0;
     struct Ticket : DeferredResource {
+        ~Ticket() override { ++released; }
         std::string name;
         explicit Ticket(const char* n):name(n) {}
         bool IsReady() const override { return false; }
@@ -61,6 +63,23 @@ struct Native {
             auto& handle=unit.mLifecycle->mMeshes.mHandles[i];
             Check(handle.mData && host.pending[i].lock()==handle.mData);
         }
+        if (c.seed&4) return U(n); // Also exercise ordinary unit teardown with requests pending.
+        Host::released=0;
+        U released=0;
+        for (U i=0;i<n;++i) {
+            auto& handle=unit.mLifecycle->mMeshes.mHandles[i];
+            bool retain=(c.seed+i)&1,observe=(c.seed+i)&2;
+            std::shared_ptr<DeferredResource> extra;
+            if (retain) extra=handle.mData;
+            if (!observe) host.pending[i].reset();
+            handle.mData.reset();
+            Check(Host::released==i+!retain);
+            if (observe) Check(host.pending[i].expired()==!retain);
+            released+=!retain;
+            extra.reset();
+            Check(Host::released==i+1 && host.pending[i].expired());
+        }
+        std::printf(" released=%u",released);
         return U(n);
     }
 };

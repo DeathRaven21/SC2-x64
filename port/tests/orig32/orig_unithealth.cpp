@@ -1,10 +1,27 @@
 #include "script_task.h"
 #include "unit_runtime.h"
 #include "../unithealth_fixture.h"
+#include <cstring>
 
 namespace unithealth {
 using bvser32::Word;
 static U __thiscall Value(U p) { return p+4; }
+static U errors=0;
+static void __cdecl CallbackError(U state) {
+    Check(state!=0);
+    ++errors;
+}
+static void CheckHandler() {
+    // The runner cannot unwind MSVC exceptions into the test CRT. Verify
+    // the runtime_error catch entry and resume point, then observe actual
+    // Lua errors while 0x767920 restores the original stack itself.
+    U info=Word(Word(0x766706)+1),block=Word(info+16),entry=Word(block+16);
+    Check(Word(info+12)==1 && Word(block+12)==1 && Word(entry)==8);
+    Check(!std::strcmp(reinterpret_cast<const char*>(Word(entry+4)+8),".?AVruntime_error@std@@"));
+    Check(Word(entry+8)==U(-20) && Word(entry+12)==0x766914);
+    Check(Word(0x76691f)==0x7668dc);
+    HookJump(0xed0e50,reinterpret_cast<void*>(CallbackError));
+}
 struct Original {
     script32::State vm;
     unit32::Unit unit;
@@ -20,6 +37,11 @@ struct Original {
     static void Reset(U p) { Word(p)=Word(p+4)=p; }
     void Add(U p) {
         Word(p)=Word(head);Word(p+4)=head;Word(Word(head)+4)=p;Word(head)=p;
+    }
+    void Pad() { Call(0x46f8c0,{},{vm.Get(),P("actor")}); }
+    void Unpad() {
+        Check(vm.Top()==1 && errors==2);
+        Call(0x426690,{},{vm.Get(),1});
     }
     void Begin(float hp,float cap,U i) {
         var[1]=i&1;Word(e+0x8c)=Bits(hp);Word(e+0x90)=Bits(cap);
@@ -49,6 +71,7 @@ int main(int argc,char** argv) {
     if (!LoadOriginal(OriginalPath(argc,argv))) return 2;
     script32::Runtime runtime;
     scripttask32::Setup();
+    unithealth::CheckHandler();
     int result=unithealth::Cases<unithealth::Original>(argc,argv);
     scripttask32::Finish();
     return result;

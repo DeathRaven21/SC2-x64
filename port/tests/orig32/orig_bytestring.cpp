@@ -26,7 +26,10 @@ struct Text {
     }
     static Text Concat(const char* a, const char* b) {
         Text r;
-        if (Call(0xb93330, {}, {P(&r),P(a),P(b)}) != P(&r)) std::abort();
+        static unsigned calls;
+        if (++calls & 1) {
+            if (Call(0x7aefa0, {P(&b),0,P(&a),0,P(&r)}) != P(&r)) std::abort();
+        } else if (Call(0xb93330, {}, {P(&r),P(a),P(b)}) != P(&r)) std::abort();
         return r;
     }
     static Text FromWide(const wchar_t* s) {

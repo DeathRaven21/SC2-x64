@@ -98,6 +98,23 @@ public:
         ~DirtyLink() { Unlink(); }
     };
     DirtyLink mDirty{this};                                                    // +0x60
+private:
+    // The counter brackets the variable data and all later components. Its
+    // destructor also balances construction failures and keeps the count live
+    // while the last reference to a mesh or an intel handle is released.
+    struct LiveCount {
+        LiveCount();
+        LiveCount(const LiveCount&)=delete;
+        LiveCount& operator=(const LiveCount&)=delete;
+        ~LiveCount();                                                         // 0x7629e0
+    };
+#ifdef _MSC_VER
+    [[msvc::no_unique_address]]
+#else
+    [[no_unique_address]]
+#endif
+    LiveCount mLiveCount;
+public:
     SSTIEntityVariableData mVariable;                                         // +0x70
     SSTIEntityConstantData mConstant;                                         // +0x190
     bool mUnknown1A1=false;

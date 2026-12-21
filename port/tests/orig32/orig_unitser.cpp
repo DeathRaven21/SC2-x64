@@ -8,7 +8,7 @@ struct Original : unitarchive32::World {
     static unsigned char& Byte(U p) { return *reinterpret_cast<unsigned char*>(p); }
     // Direct out-of-line pointer adapters. A matching reference leaves the
     // address alone. A null reference remains null even with a type tag.
-    static void Helpers(U archive,bool reading) {
+    static void Helpers(U archive,bool reading,U which) {
         U owner[2]{},slot=1;
         U ring[2]{},node[2]{P(ring),P(ring)};
         ring[0]=ring[1]=P(node);
@@ -18,7 +18,12 @@ struct Original : unitarchive32::World {
             for (U f:{0x7ace10,0x7aceb0,0x7acf50,0x7acff0,0x7ad090,0x7ad130,0x7ad1d0,
                       0x7ad270,0x7ad310,0x7ad3b0,0x7ad450,0x7ad6b0,0x7acd70}) {
                 slot=1;
-                Check(Call(f,{P(owner),0,0,0,0,archive},{P(&slot)})==archive && !slot);
+                if (f==0x7ad6b0 && which%3) {
+                    slot=0;
+                    if (which%3==1) Check(Call(0x7abf80,{archive,0,0,0,P(&slot)},{P(owner)})==archive);
+                    else Call(0x7acbd0,{0,0,0,0,P(&slot),archive},{P(owner)});
+                    Check(!slot);
+                } else Check(Call(f,{P(owner),0,0,0,0,archive},{P(&slot)})==archive && !slot);
             }
         } else {
             for (U f:{0x7ace80,0x7acf20,0x7acfc0,0x7ad060,0x7ad100,0x7ad1a0,0x7ad240,
@@ -88,6 +93,14 @@ struct Original : unitarchive32::World {
         Call(Slot(idx,2),{0,idx},{vec,count});
         for (U j=0;j<count;++j) if (j%3) Call(0x664000,{Word(vec)+8*j,p+8});
     }
+    void Retire(U p,U i) {
+        if (i%3==0) Drop(p);
+        else {
+            Word(p+0x198)=Allocate(0);
+            if (i%3==1) Call(0x7aef20,{0,p+0x3c},{1});
+            else Call(0x7aef70,{0,p+8},{1});
+        }
+    }
     void Save(FILE* f,U i) {
         U p=Call(0xefe00e,{},{0x9b8});
         std::memset(reinterpret_cast<void*>(p),0,0x9b8);
@@ -96,7 +109,8 @@ struct Original : unitarchive32::World {
         {
             Writer a(f);
             Bind(P(&a),false);
-            U ref[]{p,unit},owner[2]{};
+            U ref[2]{},owner[2]{};
+            Check(Call(0x7a6e00,{p,0,0,0,P(ref)})==P(ref) && ref[0]==p && ref[1]==unit);
             if (i%4==0) Call(0xb66e90,{0,0,0,0,0,P(&a)},{P(ref),2,P(owner)});
             else {
                 U result[2]{};
@@ -106,9 +120,9 @@ struct Original : unitarchive32::World {
                 Call(0x7a1b20,{},{P(&a),p,i%3,P(owner)});
             }
             Call(0xb66e90,{0,0,0,0,0,P(&a)},{P(ref),1,P(owner)});
-            if (i%13==0) Helpers(P(&a),false);
+            if (i%13==0) Helpers(P(&a),false,i);
         }
-        Drop(p);
+        Retire(p,i);
     }
     void Load(FILE* f,U i) {
         U p;
@@ -130,7 +144,7 @@ struct Original : unitarchive32::World {
                 Call(0x7a1b00,{},{P(&a),p,i%3,P(owner)});
             }
             Check(Word(Call(0xb66610,{},{P(&a),P(owner)}))==p);
-            if (i%13==0) Helpers(P(&a),true);
+            if (i%13==0) Helpers(P(&a),true,i);
         }
         Check(Word(p+0x1ac)==sim && Word(p+0x198)==i+1 && Word(p+0x19c)==P(blueprint));
         Check(Word(p+0x818)==i*7-1 && Float(p+0x2e8)==Scalar(i));
@@ -155,7 +169,7 @@ struct Original : unitarchive32::World {
         Check(Word(p+0x78c)==(i&8?p+12:0) && Word(p+0x794)==(i&16?p+12:0) && Word(p+0x890)==(i&32?p+4:0));
         Check(Word(p+0x8cc)-Word(p+0x8c8)==8*(i%33));
         for (U j=0;j<i%33;++j) Check(Word(Word(p+0x8c8)+8*j)==(j%3?p+12:0));
-        Drop(p);
+        Retire(p,i);
     }
 };
 } // namespace entityser

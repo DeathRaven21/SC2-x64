@@ -1,7 +1,9 @@
 #include "UnitMovementLua.h"
 #include "AniLuaInternal.h"
 #include "EntityClass.h"
+#include "LuaVectors.h"
 #include "NavigationAgent.h"
+#include "UnitMotion.h"
 #include "Unit.h"
 
 namespace Moho {
@@ -23,6 +25,34 @@ template<Multiplier slot> int SetMultiplier(lua_State* L) {
 int GetSpeedMult(lua_State* L) {                                             // 0x7cc8f0
     lua_pushnumber(L,Unit::Require(L,1)->GetAttributes().mValues[Speed]);
     return 1;
+}
+
+int RevertCollisionShape(lua_State* L) {                                     // 0x7cd2e0
+    Unit::Require(L,1)->ResetCollision();
+    return 0;
+}
+
+gpg::Vector3 ReadImpulse(lua_State* L) {
+    return {LuaArgument(L,2).ToNumber(),LuaArgument(L,3).ToNumber(),LuaArgument(L,4).ToNumber()};
+}
+
+int RecoilImpulse(lua_State* L) {                                            // 0x7cd410
+    auto* unit=Unit::Require(L,1);
+    auto impulse=ReadImpulse(L);
+    if (auto* motion=unit->mUnitMotion) motion->RecoilImpulse(impulse);
+    return 0;
+}
+
+template<bool vector> int AddImpulse(lua_State* L) {                          // 0x7cd600, 0x7cd890
+    auto* unit=Unit::Require(L,1);
+    auto impulse=vector ? SCR_ReadVector3(LuaObject(L,2)):ReadImpulse(L);
+    constexpr int opt=vector?3:5;
+    bool ballistic=!lua_isnoneornil(L,opt) && LuaArgument(L,opt).ToBoolean();
+    float gravity=lua_isnoneornil(L,opt+1)?std::numeric_limits<float>::max()
+                                        :LuaArgument(L,opt+1).ToNumber();
+    if (auto* motion=unit->mUnitMotion)
+        motion->ApplyImpulse(impulse,ballistic,gravity);
+    return 0;
 }
 
 int SetNavMaxSpeedMultiplier(lua_State* L) {                                  // 0x83a6a0
@@ -53,6 +83,10 @@ const LuaBinding methods[]={
     {"SetTurnDampingMult","Set the turn damping multiplier of the unit",Invoke<SetMultiplier<TurnDamping>>},
     {"SetBreakOffTriggerMult","Set the break off trigger multiplier of the unit",Invoke<SetMultiplier<BreakOffTrigger>>},
     {"SetBreakOffDistanceMult","Set the break off distance multiplier of the unit",Invoke<SetMultiplier<BreakOffDistance>>},
+    {"RevertCollisionShape","Revert the collision shape to the blueprint spec",Invoke<RevertCollisionShape>},
+    {"RecoilImpulse","RecoilImpulse(self, x, y, z)",Invoke<RecoilImpulse>},
+    {"AddImpulse","AddImpulse(self, x, y, z, makeBallistic, gravityOverride)",Invoke<AddImpulse<false>>},
+    {"AddImpulseEx","AddImpulse(self, impulseVec, makeBallistic, gravityOverride)",Invoke<AddImpulse<true>>},
     {"SetNavMaxSpeedMultiplier","SetNavMaxSpeedMultiplier( value )",Invoke<SetNavMaxSpeedMultiplier>},
     {"SetNavMaxTurnSpeedMultiplier","SetNavMaxTurnSpeedMultiplier( value )",Invoke<SetNavMaxTurnSpeedMultiplier>},
 };

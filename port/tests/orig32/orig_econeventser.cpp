@@ -96,10 +96,14 @@ struct Original {
         for (U j=0;j<d.Count();++j) {
             U p=Make();
             Populate(p,d,j);
-            Call(0x7a3f30,{p+0x48,head});
+            if ((i+j)&1) Call(0x7a2970,{p,head});
+            else Call(0x7a3f30,{p+0x48,head});
         }
         U extra=Make();
         Populate(extra,d,d.Extra());
+        U placed[2]{};
+        Check(Call(0x7abb00,{extra,0,0,0,P(placed)})==P(placed));
+        Check(placed[0]==extra && placed[1]==event);
         {
             Writer w(file);
             U a=P(&w),owner[2]{};
