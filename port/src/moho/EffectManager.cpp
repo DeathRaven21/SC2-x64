@@ -4,6 +4,8 @@
 #include "Entity.h"
 #include "RuntimeEffect.h"
 #include "Sim.h"
+#include "SimulationControl.h"
+#include "WorldParticles.h"
 #include "StatValues.h"
 #include <stdexcept>
 
@@ -18,16 +20,23 @@ bool Enabled(const REffectBlueprint& bp,unsigned fidelity) {
 } // namespace
 
 template<class Place>
-IEffect* CEffectManagerImpl::Create(const char* name,int army,bool flag,Place place) {
+IEffect* CEffectManagerImpl::Create(const char* name,int army,bool flag,Place place,
+                                    const gpg::Vector3* initial) {
     auto* bp=name && mSim && mSim->mRules ? mSim->mRules->FindEmitter(name) : nullptr;
-    if (!bp) return nullptr;
-    auto item=mFactory ? mFactory->Create(*this,{},*bp,army,flag)
-                       : std::make_unique<CEfxEmitter>(*this,gpg::Vector3{},bp,army,flag);
+    // The position-only factory accepts a null name for an unconfigured emitter.
+    if (!bp && (name || !initial)) return nullptr;
+    auto p=initial ? *initial:gpg::Vector3{};
+    auto item=mFactory && bp ? mFactory->Create(*this,p,*bp,army,flag)
+                             : std::make_unique<CEfxEmitter>(*this,p,bp,army,flag);
     if (!item) throw std::runtime_error("particle emitter creation failed");
     item->MoveToTailOf(&mActive);
     place(*item);
-    if (!Enabled(*bp,mFidelity)) Destroy(*item);
+    if (bp && !Enabled(*bp,mFidelity)) Destroy(*item);
     return item.release();
+}
+
+IEffect* CEffectManagerImpl::CreateAtPosition(const gpg::Vector3& p,const char* name,int army,bool flag) {
+    return Create(name,army,flag,[](CEffectInstance&) {},&p);                 // 0x73f980
 }
 
 IEffect* CEffectManagerImpl::CreateAttached(Entity& e,int bone,const char* name,int army,bool flag) {
@@ -99,6 +108,24 @@ IEffect* CEffectManagerImpl::CreateTrail(Entity& e,int bone,const char* name,int
     trail->Attach(e,bone);
     if (!Enabled(*bp,mFidelity)) Destroy(*trail);
     return trail.release();
+}
+
+void CEffectManagerImpl::CreateLightParticle(const gpg::Vector3& position,
+        const std::string& texture,const std::string& ramp,float size,float lifetime,int army) { // 0x74e530
+    if (ramp.empty()) return;
+    SWorldParticle particle;
+    EFFECT_InitParticle(particle);
+    particle.position=position;
+    particle.lifetime=lifetime;
+    auto image=[](const std::string& name) {
+        return new CParticleTexture(("/textures/particles/"+name+".dds").c_str());
+    };
+    particle.textures[0].reset(image(texture.empty()?"beam_white_01":texture));
+    particle.textures[1].reset(image(ramp));
+    particle.parameters[5]=particle.parameters[6]=size;
+    particle.first=4;
+    particle.second=army;
+    SIM_WorldParticles(GetSim()).particles.push_back(std::move(particle));
 }
 
 void CEffectManagerImpl::Destroy(IEffect& item) {                              // 0x74e1c0

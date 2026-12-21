@@ -9,4 +9,5 @@ void COMMAND_RegisterActionTasks();
 void COMMAND_RegisterCaptureAndReclaim();
 void COMMAND_RegisterAbilityTask();
 void COMMAND_RegisterCarrierTasks();
+void COMMAND_RegisterFerryTasks();
 } // namespace Moho

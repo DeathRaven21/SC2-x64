@@ -1,10 +1,10 @@
 #include "EmitterCurve.h"
 #include "BlueprintType.h"
 #include "MathReflect.h"
+#include "gpg/RFastVectorType.h"
 #include "gpg/RVectorType.h"
 
 namespace gpg {
-template<class T> struct RFastVectorType;
 template<> struct RFastVectorType<Vector3> final : RType,RIndexed {
     using Points=fastvector<Vector3>;
     RFastVectorType() {                                                        // 0x56a0f0
@@ -91,6 +91,7 @@ void EFX_RegisterCurveReflection() {
     MATH_RegisterReflection();
     static BlueprintType<SEfxCurve> runtime("SEfxCurve",".?AUSEfxCurve@Moho@@",nullptr);
     static CurveSerializer serializer;
+    gpg::RTYPE_RegisterFastVector<SEfxCurve>(".?AV?$fastvector@USEfxCurve@Moho@@@gpg@@"); // 0x741390
     static BlueprintType<REmitterBlueprintCurve> curve(
         "REmitterBlueprintCurve",".?AVREmitterBlueprintCurve@Moho@@",DefineCurve); // 0x568050
     static BlueprintType<REmitterCurveKey> key(

@@ -1,6 +1,8 @@
 #include "ai_brain_lua.h"
 #include "neural_native.h"
 #include "netdata_fixture.h"
+#include "../src/moho/ArmyDebugCommands.h"
+#include "../src/moho/SimConsole.h"
 #include "../src/moho/AiBrainSkirmishState.h"
 #include "../src/moho/Disk.h"
 #include "gpg/Log.h"
@@ -36,6 +38,8 @@ struct DataHost : aibrain64::Host {
         if (describe) game.Describe("LoadNetData","DumpNetData",true);
         game.Initialize(init);
         sim.mLua=game.L;
+        SIM_SetDebugLuaHost(game.L,this);
+        SIM_RegisterArmyDebugCommands();
         sim.mRandom=&rng;
     }
     ~DataHost() { DISK_SetFileSystem({}); }
@@ -48,6 +52,13 @@ struct DataHost : aibrain64::Host {
         return aibrain64::Result(game.vm);
     }
     void CheckState() {
+        auto* command=CSimConCommand::Find("DumpNetData");
+        Check(command && !command->mUnrestricted);
+        auto previous=std::move(sim.mArmies);
+        sim.mArmies.assign(step%3,&game.army);
+        command->Execute(sim,{"DumpNetData"},{});
+        sim.mArmies=std::move(previous);
+        Check(!lua_gettop(game.L));
         Print(rng.mTwister.mIndex);
         auto& map=game.self.mSkirmish->mNetworks;
         Print(U(map.size()));

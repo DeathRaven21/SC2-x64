@@ -5,6 +5,8 @@ namespace unitwarp {
 using namespace placement;
 struct Input : unitlayer::Trial {
     float pose[7],offset;
+    bool ferry=false;
+    float previousX=0;
     U layer,tick,tag;
     bool agent,navigator,fly,repeat;
     char packet[35]{13,35,0,18};
@@ -34,7 +36,11 @@ template<class Engine> int Run(int argc,char** argv) {
     Engine e;
     for (U i=0;i<count;++i) {
         std::printf("%u ",i);
-        e.Test(Input(i));
+        Input sample(i);
+        e.Test(sample);
+        sample.ferry=true;
+        sample.previousX=sample.pose[4]+(i%4==0?0.f:i%4==1?1.f:i%4==2?-1.f:3.f);
+        e.Test(sample);
         std::putchar('\n');
     }
     return 0;

@@ -11,6 +11,13 @@ struct Original {
     U table[4]{0,0,0,P(reinterpret_cast<void*>(ResolveName))},vfs=P(table);
     U previous=Word(0x18ca488);
     Original() {
+        for (U n:{0u,1u,7u,64u}) {
+            U armyList[4]{};
+            Check(Call(0x72b6d0,{0,0,0,0,n,P(armyList)})&1);
+            Check(armyList[1]==armyList[2] && armyList[3]-armyList[1]==4*n);
+            Call(0x72b710,{0,0,0,0,P(armyList)});
+            Check(!armyList[1] && !armyList[2] && !armyList[3]);
+        }
         Word(0x18ca488)=P(disk);
         disk[0x58/4]=P(&vfs);
         aibrain32::Apply(vm);
@@ -57,6 +64,13 @@ struct Original {
         return blueprint32::Result(vm);
     }
     void CheckState() {
+        // The console command snapshots the army vector, preserving duplicates.
+        U army[0x270/4]{0x137c9bc},entries[2]{P(army),P(army)};
+        army[0x26c/4]=P(&brain);
+        sim[0x938/4]=P(entries);
+        sim[0x93c/4]=P(entries+step%3);
+        Call(0x72b4a0,{},{P(sim),0,0,0,0});
+        sim[0x938/4]=sim[0x93c/4]=0;
         Print(rng[624]);
         Print(brain.At(0x80));
         auto head=brain.At(0x7c);

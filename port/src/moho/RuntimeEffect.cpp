@@ -11,6 +11,7 @@
 #include "Sim.h"
 #include "SimulationControl.h"
 #include "WorldParticles.h"
+#include "../gpg/FloatMath.h"
 #include <algorithm>
 #include <cstring>
 #include <stdexcept>
@@ -38,13 +39,6 @@ template<class T> void RegisterConcrete(BlueprintType<T>& type) {
     type.Defaults();
 }
 
-void InitParticle(SWorldParticle& particle) {                                  // 0x73cfc0
-    particle.scale=.07f;
-    particle.parameters[5]=particle.parameters[6]=1;
-    particle.second=-1;
-    particle.blend=SWorldParticle::BlendMode(3);
-}
-
 void ResetBeamPoses(SWorldBeam& beam) {                                        // 0x7374c0
     // Both pose histories, even the endpoint without a parent, start at identity.
     for (auto& t:beam.start) t={{1,0,0,0},{}};
@@ -61,6 +55,13 @@ const VTransform& Past(const Entity& e,int sample) {                          //
     return h.poses[index<0 ? index+25:index];
 }
 } // namespace
+
+void EFFECT_InitParticle(SWorldParticle& particle) {                           // 0x73cfc0
+    particle.scale=.07f;
+    particle.parameters[5]=particle.parameters[6]=1;
+    particle.second=-1;
+    particle.blend=SWorldParticle::BlendMode(3);
+}
 
 LuaMetatableFactory& EffectPrototype() {                                       // 0x69f600
     static LuaMetatableFactory prototype;
@@ -105,9 +106,20 @@ void CEffectImpl::SetTexture(unsigned slot,const char* name) {
     mTextures[slot].reset(name && *name ? new CParticleTexture(name):nullptr);
 }
 
+const std::string* CEffectImpl::TextureName(unsigned slot) const {
+    if (slot>=mTextures.size()) throw std::out_of_range("effect texture");
+    static const std::string empty;
+    auto* texture=mTextures[slot].get();
+    return texture ? &texture->GetName() : &empty;
+}
+ParticleTexturePtr CEffectImpl::Texture(unsigned slot) const {
+    if (slot>=mTextures.size()) throw std::out_of_range("effect texture");
+    return mTextures[slot];
+}
+
 float CEffectImpl::Parameter(unsigned slot) const {                            // 0x736050
     if (slot>=mParameters.size()) throw std::out_of_range("effect parameter");
-    return mParameters[slot];
+    return gpg::LoadX87(mParameters[slot]);
 }
 gpg::Vector3 CEffectImpl::Vector(unsigned i) const {                            // 0x736060
     return {Parameter(i),Parameter(i+1),Parameter(i+2)};
@@ -118,13 +130,21 @@ Vector4f CEffectImpl::Color(unsigned i) const {                                 
 void CEffectImpl::SetParameter(unsigned i,float x) {
     if (i>=mParameters.size()) throw std::out_of_range("effect parameter");
     mParameters[i]=x;
-    Changed();
+    Changed(i,1);
+}
+void CEffectImpl::SetVector(unsigned i,const gpg::Vector3& v) {
+    if (i>mParameters.size() || mParameters.size()-i<3)
+        throw std::out_of_range("effect vector");
+    mParameters[i]=gpg::LoadX87(v.x);
+    mParameters[i+1]=gpg::LoadX87(v.y);
+    mParameters[i+2]=gpg::LoadX87(v.z);
+    Changed(i,3);
 }
 void CEffectImpl::SetParameters(unsigned i,const float* values,unsigned n) {
     if (i>mParameters.size() || n>mParameters.size()-i)
         throw std::out_of_range("effect parameter range");
     std::copy_n(values,n,mParameters.begin()+i);
-    Changed();
+    Changed(i,n);
 }
 
 void CEffectImpl::Attach(Entity& e,int bone) {                                   // 0x73a7e0
@@ -173,7 +193,7 @@ bool CEffectImpl::Sample(gpg::Matrix4& matrix,float t,int history) const {
     return valid;
 }
 
-CEfxEmitter::CEfxEmitter() { InitParticle(mParticle); }
+CEfxEmitter::CEfxEmitter() { EFFECT_InitParticle(mParticle); }
 
 CEfxEmitter::CEfxEmitter(CEffectManagerImpl& owner,const gpg::Vector3& p,
                          REmitterBlueprint* bp,int army,bool script)
@@ -183,7 +203,7 @@ CEfxEmitter::CEfxEmitter(CEffectManagerImpl& owner,const gpg::Vector3& p,
     mParameters[0]=p.x;
     mParameters[1]=p.y;
     mParameters[2]=p.z;
-    InitParticle(mParticle);
+    EFFECT_InitParticle(mParticle);
     mParameters[6]=mParameters[18]=1;
     if (bp) {
         const REmitterBlueprintCurve* curves[]{
@@ -227,7 +247,7 @@ CEfxEmitter::CEfxEmitter(CEffectManagerImpl& owner,const gpg::Vector3& p,
 
 void CEfxEmitter::SetCurve(unsigned index,const SEfxCurve& value) {            // 0x73daf0
     mCurves.at(index)=value;
-    Changed();
+    CurveChanged(index);
 }
 
 void CEfxEmitter::Placed() {                                                  // 0x73d9a0

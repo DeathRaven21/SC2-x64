@@ -34,6 +34,10 @@ if math.mod(n,3)==0 then
     CreateSplat(p,h,'small',2,1,3,0,-1)
     assert(CreateDecal(p,h,'a','','Normals',2,1,3,0,1))
 end
+local bone=({-1,-2,"-2",nil})[math.mod(n,4)+1]
+local delta={x*.125,-.5,z-.625}
+assert(select('#',CreateSplatOnBone(o,delta,bone,first,x,z,83,duration,owner))==0)
+assert(select('#',CreateSplatOnBone(r,nil,-1,"mark",z,x,10,0,1))==0)
 local removed=CreateDecal(p,h,'removable','','Diffuse',x,z,99,duration,owner,depth,order)
 assert(select('#',removed:Destroy())==0)
 assert(select('#',removed:Destroy())==0)

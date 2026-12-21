@@ -1,0 +1,142 @@
+#include "ArmyDebugCommands.h"
+#include "AiSkirmishBase.h"
+#include "AiSkirmishStrategicManager.h"
+#include "CAiBrain.h"
+#include "EntityScript.h"
+#include "LuaDiagnostic.h"
+#include "PlatoonTask.h"
+#include "Sim.h"
+#include "SimArmy.h"
+#include "SimConsole.h"
+#include "SimDataBindings.h"
+#include "Unit.h"
+#include <cstdlib>
+extern "C" {
+#include <lua.h>
+}
+
+namespace Moho {
+namespace {
+char hostKey;
+AiBrainLuaHost& Host(lua_State* L) {
+    if (L) {
+        lua_pushlightuserdata(L,&hostKey);
+        lua_rawget(L,LUA_REGISTRYINDEX);
+        auto* host=static_cast<AiBrainLuaHost*>(lua_touserdata(L,-1));
+        lua_pop(L,1);
+        if (host) return *host;
+    }
+    static SimScriptHost defaults;
+    return defaults;
+}
+
+AiSkirmishStrategicManager* Strategy(SimArmy* army) {
+    auto* brain=army ? army->GetBrain():nullptr;
+    return brain ? brain->GetStrategicManager():nullptr;
+}
+
+ESkirmishPlatoonTaskType TaskType(lua_State* L,const char* name) {
+    SKIRMISH_RegisterEnums();
+    auto type=NoPlatoonTask;
+    struct Request { const char* name; gpg::RRef ref; };
+    Request request{name,gpg::REF_MakeDynamic(&type)};                        // 0x72b990
+    // This conversion can raise a Lua error. A console command may be
+    // invoked without a Lua caller to catch it.
+    if (!L) {
+        if (!request.ref.mType->SetLexical(request.ref,name))
+            throw LuaRuntimeError(std::string("Invalid enum value ")+name);
+    } else if (lua_cpcall(L,[](lua_State* state) {
+        auto& r=*static_cast<Request*>(lua_touserdata(state,1));
+        LuaSetEnum(state,r.ref,r.name);
+        return 0;
+    },&request)) {
+        const char* text=lua_tostring(L,-1);
+        std::string message=text ? text:"";
+        lua_pop(L,1);
+        throw LuaRuntimeError(message);
+    }
+    return type;
+}
+
+void CreatePlatoon(Sim& sim,const ConsoleArgs& args,SimCommandArgs context) { // 0x72b0b0
+    if (args.size()<2) {
+        SIM_Message(sim,"Syntax: CreatePlatoon <taskName>");
+        return;
+    }
+    if (!context.army) return;
+    auto* platoon=context.army->MakePlatoon("","");
+    if (context.units)
+        for (auto* entity:context.units->mMembers)
+            if (auto* unit=entity ? entity->AsUnit():nullptr)
+                platoon->Assign(*unit,SQUADCLASS_Attack);
+    if (!platoon->Units().mMembers.empty())
+        platoon->mController->Select(TaskType(sim.mLua,args[1].c_str()));
+}
+
+void CreateSkirmishBase(Sim& sim,const ConsoleArgs& args,SimCommandArgs context) { // 0x72b1f0
+    if (args.size()<4) {
+        SIM_Message(sim,"Syntax: CreateSkirmishBase <baseName> <x> <z>");
+        return;
+    }
+    auto number=[&](unsigned i) { return float(std::atof(args[i].c_str())); };
+    if (auto* manager=Strategy(context.army))
+        manager->AddBase(args[1].c_str(),{number(2),100.f,number(3)},100.f);
+}
+
+void AddEngineer(Sim& sim,const ConsoleArgs& args,SimCommandArgs context) {   // 0x72b2d0
+    if (args.size()<2) {
+        SIM_Message(sim,"Syntax: AddEngineer <baseName>");
+        return;
+    }
+    auto* manager=Strategy(context.army);
+    auto* base=manager ? manager->FindBase(args[1].c_str()):nullptr;
+    if (!base || !context.units) return;
+    for (auto* entity:context.units->mMembers)
+        if (auto* unit=entity ? entity->AsUnit():nullptr)
+            base->AiSkirmishBase::UnitCompleted(*unit);
+}
+
+void PrintResourceData(Sim& sim,const ConsoleArgs& args,SimCommandArgs context) { // 0x72b380
+    if (args.empty()) {
+        SIM_Message(sim,"Syntax: AI_PrintResourceManagerData");
+        return;
+    }
+    if (auto* manager=Strategy(context.army); manager && manager->mResources)
+        manager->PrintResourceData();
+}
+
+void SetVeterancyLevel(Sim& sim,const ConsoleArgs& args,SimCommandArgs context) { // 0x72b3e0
+    if (!SIM_CheckCheats(sim)) return;
+    if (args.size()<2) {
+        SIM_Message(sim,"Syntax: SetVeterancyLevel <number>");
+        return;
+    }
+    if (!context.units) return;
+    for (auto* entity:context.units->mMembers)
+        if (entity) CallEntityIntegerMethod(*entity,"SetVeterancy",std::atoi(args[1].c_str()));
+}
+
+void DumpNetData(Sim& sim,const ConsoleArgs&,SimCommandArgs) {               // 0x72b4a0
+    const auto armies=sim.mArmies;
+    for (auto* army:armies)
+        if (auto* brain=army ? army->GetBrain():nullptr)
+            brain->DumpNetData(Host(sim.mLua));
+}
+} // namespace
+
+void SIM_SetDebugLuaHost(lua_State* L,AiBrainLuaHost* host) {
+    lua_pushlightuserdata(L,&hostKey);
+    if (host) lua_pushlightuserdata(L,host);
+    else lua_pushnil(L);
+    lua_rawset(L,LUA_REGISTRYINDEX);
+}
+
+void SIM_RegisterArmyDebugCommands() {
+    static CSimConFunc platoon("CreatePlatoon",false,CreatePlatoon);          // 0x10769f0
+    static CSimConFunc base("CreateSkirmishBase",false,CreateSkirmishBase);  // 0x1076a60
+    static CSimConFunc engineer("AddEngineer",false,AddEngineer);             // 0x1076ad0
+    static CSimConFunc resources("AI_PrintResourceManagerData",false,PrintResourceData); // 0x1076b40
+    static CSimConFunc veteran("SetVeterancyLevel",false,SetVeterancyLevel);  // 0x1076bb0
+    static CSimConFunc network("DumpNetData",false,DumpNetData);             // 0x1076c20
+}
+} // namespace Moho

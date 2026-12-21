@@ -80,6 +80,10 @@ void CallEntityMethod(CScriptObject& object,const char* name) {
     Send(object,name,{});
 }
 
+void CallEntityIntegerMethod(CScriptObject& object,const char* name,int value) {
+    Send(object,name,{},nullptr,nullptr,{float(value)});                       // 0x72bde0
+}
+
 void CallEntityMethod(CScriptObject& object,const char* name,bool flag) {
     Send(object,name,{},nullptr,&flag);
 }

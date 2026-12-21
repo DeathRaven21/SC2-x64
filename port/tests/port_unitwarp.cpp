@@ -4,6 +4,8 @@
 #include "../src/moho/AiNavigator.h"
 #include "../src/moho/CommandDecoder.h"
 #include "../src/moho/CommandGroups.h"
+#include "../src/moho/CommandFerry.h"
+#include "../src/moho/CommandQueue.h"
 #include "../src/moho/EntityDB.h"
 #include "../src/moho/NavigationIndex.h"
 #include "../src/moho/UnitTerrain.h"
@@ -68,10 +70,24 @@ struct Native final : aibrain64::Catalog,NavigationPlanner {
         CUnitMotion m{unit};
         m.mSurfaceOffset=t.height;
         unit.mUnitMotion=t.mobileUnit?&m:nullptr;
-        CMessage message{13};
-        message.Append(t.packet+3,32);
-        Check(decode.Decode(message));
-        if (t.repeat) Check(decode.Decode(message));
+        if (t.ferry) {
+            unit.mVariable.mTransform28.position={t.previousX,0,t.pose[6]};
+            Unit carrier{&sim};
+            CUnitCommand cmd;
+            cmd.mTarget=SCommandTarget(gpg::Vector3{t.pose[4],t.pose[5],t.pose[6]});
+            CUnitCommandQueue q{&carrier};
+            carrier.mCommandQueue=&q;q.mCommands.emplace_back(&cmd);
+            CUnitFerryTask task;
+            task.mUnit=&carrier;task.mSim=&sim;task.mUnknown24=9;task.mBeacon.Set(&unit);
+            Check(task.Execute()==10);
+            if (t.repeat) Check(task.Execute()==10);
+            Raw(&task.mStart,3);
+        } else {
+            CMessage message{13};
+            message.Append(t.packet+3,32);
+            Check(decode.Decode(message));
+            if (t.repeat) Check(decode.Decode(message));
+        }
         Raw(&unit.mVariable.mTransform28,7);Raw(&unit.mVariable.mTransform44,7);
         Raw(&unit.mVariable.mUnknown60,1);
         Raw(&m.mDestination,3);Raw(&m.mDirection,3);Raw(&m.mSurface,1);

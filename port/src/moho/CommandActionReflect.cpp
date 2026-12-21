@@ -72,6 +72,7 @@ void COMMAND_RegisterActionTasks() {
     COMMAND_RegisterCaptureAndReclaim();
     COMMAND_RegisterAbilityTask();
     COMMAND_RegisterCarrierTasks();
+    COMMAND_RegisterFerryTasks();
     static BlueprintType<CUnitFireAtTask> fire("CUnitFireAtTask",".?AVCUnitFireAtTask@Moho@@",Describe);
     static BlueprintType<CUnitResurrectTask> resurrect("CUnitResurrectTask",
                                                      ".?AVCUnitResurrectTask@Moho@@",Describe);

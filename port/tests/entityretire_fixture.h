@@ -41,6 +41,10 @@ template<class T> int Cases(int argc,char** argv) {
             if (i&(16u<<j)) world.Update();
         }
         world.Update();
+        // Exercise spare capacity, aliased input and backward copies in the removal list.
+        world.InsertLight(i^0x80000000u,0,0);
+        world.InsertLight(i*491u,i,1+i%7);
+        world.InsertLight(~i,i/2,0);
         world.End();
     }
     world.Shutdown();

@@ -79,9 +79,23 @@ struct Original {
         Word(u+0x768)=t.agent?a:0;Word(u+0x858)=t.navigator?P(&nav):0;
         Word(m+0x54)=Bits(t.height);
         Word(u+0x758)=t.mobileUnit?m:0;
-        U message[20]{P(t.packet),P(t.packet+sizeof(t.packet))};
-        Call(0x7ee4f0,{0,P(decode)},{P(message)});
-        if (t.repeat) Call(0x7ee4f0,{0,P(decode)},{P(message)});
+        if (t.ferry) {
+            // Execute the original ferry task with a live beacon and no active route phase.
+            unit32::Unit carrier;
+            U task[0x60/4]{0x1369ab0},cmd[0x17c/4]{},q[12]{},entry[2]{P(cmd)+4};
+            Word(u+0xb0)=Bits(t.previousX);Word(u+0xb8)=Bits(t.pose[6]);
+            Word(carrier.Obj()+0x1ac)=s;Word(carrier.Obj()+0x75c)=P(q);
+            q[4]=P(entry);q[5]=P(entry)+8;
+            cmd[0x124/4]=2;std::memcpy(cmd+0x130/4,t.pose+4,12);
+            task[0x1c/4]=carrier.Obj();task[0x20/4]=s;task[0x24/4]=9;task[0x58/4]=u+4;
+            if (Call(0x6de770,{0,P(task)})!=10) std::abort();
+            if (t.repeat && Call(0x6de770,{0,P(task)})!=10) std::abort();
+            Raw(task+0x3c/4,3);
+        } else {
+            U message[20]{P(t.packet),P(t.packet+sizeof(t.packet))};
+            Call(0x7ee4f0,{0,P(decode)},{P(message)});
+            if (t.repeat) Call(0x7ee4f0,{0,P(decode)},{P(message)});
+        }
         Raw(&Word(u+0xa0),15);
         Raw(&Word(m+0x18),6);Raw(&Word(m+0x4c),1);
         Raw(&Word(m+0xac),1);Raw(&Word(u+0x318),1);

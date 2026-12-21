@@ -17,6 +17,28 @@ Vec Load(Vec v) {
 Rotation FromZ(Vec normal) { return Rotation::Between({0,0,1},Load(normal),{1,0,0}); }
 }
 
+// The grid subdivides by ten. The height map supplying each tile's culling
+// range subdivides by two.
+int GridStep(unsigned level) {                                                 // 0x72cf80, 0x730d80
+    unsigned n=1,factor=10;
+    while (level) {
+        if (level&1) n*=factor;
+        level>>=1;
+        factor*=factor;
+    }
+    return int(n);
+}
+
+Vec HeightField::Point(int x,int z) const {
+    float y=0;
+    if (data && width>0 && height>0) {
+        auto row=std::clamp(z,0,height-1);
+        auto col=std::clamp(x,0,width-1);
+        y=data[std::size_t(row)*width+col]*(1.f/128);
+    }
+    return {float(x),y,float(z)};
+}
+
 double HeightField::Sample(float x,float z) const {
     if (!data || width<=0 || height<=0) return 0;
     int ix=Truncate(std::floor(x)),iz=Truncate(std::floor(z));
@@ -161,6 +183,10 @@ void DebugDraw::Trajectory(Vec start,Vec end,Vec velocity,Vec acceleration) {
         start=position;
         velocity=next;
     }
+}
+
+void DebugDraw::AddQuad(Vec a,Vec b,Vec c,Vec d,Color color) {
+    quads.push_back({{Load(a),Load(b),Load(c),Load(d)},color});               // 0x72f3b0
 }
 
 void DebugDraw::AddWorldText(Vec origin,Vec x,Vec y,const char* text,int height,Color color) {

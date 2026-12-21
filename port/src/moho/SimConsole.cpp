@@ -1,4 +1,7 @@
 #include "SimConsole.h"
+#include "ArmyDebugCommands.h"
+#include "EffectConsole.h"
+#include "UnitDebugCommands.h"
 #include "SimDebugCommands.h"
 #include "Sim.h"
 #include "SimArmy.h"
@@ -240,7 +243,10 @@ void SIM_RegisterVariables() {
     }();
     static CSimConFunc flush("ReconFlush",false,ReconFlush);                  // 0x106f480
     static CSimConFunc dump("DumpSCAInfo",false,DumpSCAInfo);                // 0x1075a40
+    EFFECT_RegisterCommands();
     SIM_RegisterDebugCommands();
+    SIM_RegisterUnitDebugCommands();
+    SIM_RegisterArmyDebugCommands();
     PHYS_RegisterCommands();
 }
 

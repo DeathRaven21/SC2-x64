@@ -1,4 +1,5 @@
 #include "SimDataBindings.h"
+#include "ArmyDebugCommands.h"
 #include "SimOrderLua.h"
 #include "AiBaseLua.h"
 #include "AiNavigatorLua.h"
@@ -124,6 +125,7 @@ SimDataForms::SimDataForms(LuaInitGroups& groups,Sim* sim)
 void RegisterSimDataBindings(lua_State* L,SimScriptHost* host) {
     static SimScriptHost defaults;
     if (!host) host=&defaults;
+    SIM_SetDebugLuaHost(L,host);
     auto* resources=host->resources;
     CArmyImpl::RegisterReflection();
     RegisterGameDataBindings(L);

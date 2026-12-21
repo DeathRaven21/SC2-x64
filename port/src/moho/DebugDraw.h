@@ -6,10 +6,13 @@
 
 namespace Moho::draw {
 
+int GridStep(unsigned level);                                                  // 0x72cf80, 0x730d80
+
 // Borrowed row-major height samples with one world unit per 128 counts.
 struct HeightField {
     const std::uint16_t* data;
     int width,height;
+    gpg::Vector3 Point(int x,int z) const;                                     // 0x72cd80
     double Sample(float x,float z) const;                                       // 0x4555e0
 };
 
@@ -32,6 +35,7 @@ struct DebugDraw {
 
     void Line(Vec start,Vec end,Color first,Color last);                         // 0x455460
     void Line(Vec start,Vec end,Color color) { Line(start,end,color,color); }   // 0x4554c0
+    void AddQuad(Vec a,Vec b,Vec c,Vec d,Color);                               // 0x72ca90
     void AddWorldText(Vec origin,Vec x,Vec y,const char* text,int height,Color); // 0x730920, 0x7309a0
     void TerrainLine(Point2 start,Point2 end,Color,const HeightField&);           // 0x4557a0
     void Ellipse(Vec center,Vec x,Vec y,Color,unsigned segments);               // 0x455920

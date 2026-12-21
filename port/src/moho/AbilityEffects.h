@@ -1,12 +1,13 @@
 #pragma once
+#include "ParticleTexture.h"
 #include "ScopedWeakPtr.h"
 #include "ScriptObject.h"
 #include <vector>
+#include <string>
 #include <stdexcept>
 
-namespace gpg { struct Vector3; }
-
 namespace Moho {
+struct SEfxCurve;
 struct BeamParameters;
 class Entity;
 class Sim;
@@ -22,13 +23,23 @@ public:
     static IEffect* FromWeakHead(WeakLink** head) {
         return static_cast<IEffect*>(CScriptObject::FromWeakHead(head));
     }
-    virtual void SetParameter(unsigned,float)=0;                              // +0x30
-    virtual float Parameter(unsigned) const {                                 // +0x1c
-        throw std::logic_error("effect parameter lookup unavailable");
-    }
-    virtual void SetParameters(unsigned,const float*,unsigned) {               // +0x34
-        throw std::logic_error("effect parameter range unavailable");
-    }
+    gpg::RType* GetClass() const override { return gpg::RTYPE_Of<IEffect>(); } // 0x735cb0
+    gpg::RRef GetDerivedObjectRef() override { return {this,GetClass()}; }     // 0x735cd0
+    virtual void SetTexture(unsigned,const char*) {}                          // 0x735d00
+    virtual const std::string* TextureName(unsigned) const { return nullptr; } // 0x735d10
+    virtual ParticleTexturePtr Texture(unsigned) const { return {}; }          // 0x735d20
+    virtual float Parameter(unsigned) const { return 0; }                     // 0x735d30
+    virtual gpg::Vector3 Vector(unsigned) const { return {}; }                 // 0x735d40
+    virtual gpg::Vector4 Color(unsigned) const { return {}; }                  // 0x735d70
+    virtual SEfxCurve* Curve(unsigned) { return nullptr; }                     // 0x735de0
+    virtual void SetVector(unsigned,const gpg::Vector3&) {}                    // 0x735e00
+    virtual void SetParameter(unsigned,float) {}                              // 0x735df0
+    virtual void SetParameters(unsigned,const float*,unsigned) {}             // 0x735e10
+    virtual void SetCurve(unsigned,const SEfxCurve&) {}                        // 0x735e20
+    using CScriptObject::Attach;
+    virtual void Attach(Entity&) {}                                           // 0x735e30
+    virtual void Attach(Entity&,int) {}                                       // 0x735e40
+    virtual void Update() {}                                                  // 0x735e50
 };
 
 // These are the effect calls on the controller at Sim +0x8c8. The beat
@@ -64,6 +75,13 @@ public:
     }
     virtual IEffect* CreateCustomBeam(const BeamParameters&) {                 // +0x24
         throw std::logic_error("custom beam service missing");
+    }
+    virtual IEffect* CreateAtPosition(const gpg::Vector3&,const char*,int,bool) { // +0x08
+        throw std::logic_error("position emitter service missing");
+    }
+    virtual void CreateLightParticle(const gpg::Vector3&,const std::string&,
+                                     const std::string&,float,float,int) {     // +0x34
+        throw std::logic_error("light particle service missing");
     }
 };
 

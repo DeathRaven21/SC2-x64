@@ -20249,12 +20249,60 @@
 6dc9f0	ported	CUnitEscortTask load weak task links and navigation state	test guardser
 6dcbd0	ported	CUnitEscortTask save weak task links and navigation state	test guardser
 6dcdf0	ported	SameArea compare navigation goal bounds	test cmdescort
+6dce40	inline	CUnitCommand ferry beacon weak link	test cmdferry
+6dce60	inline	CUnitFerryTask descriptor constructor and registration	test ferryser
+6dcec0	inline	CUnitFerryTask type size and construction table	test ferryser
+6dcf00	inline	CUnitFerryTask reflected name	test ferryser
+6dcf10	runtime	CUnitFerryTask descriptor deleting destructor	test ferryser
+6dcfc0	inline	CUnitFerryTask read archive adapter	test ferryser
+6dcfd0	inline	CUnitFerryTask write archive adapter	test ferryser
+6dd0b0	runtime	CUnitFerryTask virtual deleting destructor	test cmdferry
+6dd0d0	ported	CUnitFerryTask queued order, current cargo and shared beacon	test cmdferry
+6dd330	ported	CUnitFerryTask follow a production site, another ferry or a beacon	test cmdferry
+6dd630	ported	CUnitFerryTask abort movement, release links and clear ferry state	test cmdferry
+6dd720	ported	CUnitFerryTask::SelectPassengers capacity, commander and assigned pickup filters	test cmdferry
+6ddb60	ported	CUnitFerryTask::FactoryPending checks the build head and new units with load orders	test cmdferry
+6ddd70	ported	CUnitFerryTask::PickUp schedule a load or begin the route with cargo	test cmdferry
+6dded0	ported	CUnitFerryTask::Route own queue, factory rally points and guarded routes	test cmdferry
+6de0f0	ported	CUnitFerryTask::Forward check the next order and move to the current waypoint	test cmdferry
+6de250	ported	CUnitFerryTask::Unload clamp to route and issue unloading	test cmdferry
+6de450	ported	CUnitFerryTask::Back follow the same route in reverse	test cmdferry
+6de600	ported	CUnitFerryTask::ReturnToStart use the blueprint start turn distance	test cmdferry
+6de770	ported	CUnitFerryTask::Execute validate owner, update beacon pose and dispatch five phases	test cmdferry
+6dead0	ported	CommandTaskFactory::Ferry	test cmdferry
+6deb30	ported	CommandTaskFactory::GuardFerry	test cmdferry
+6deba0	inline	CUnitWaitForFerryTask descriptor constructor and registration	test ferryser
+6dec00	inline	CUnitWaitForFerryTask type size and construction table	test ferryser
+6dec40	inline	CUnitWaitForFerryTask reflected name	test ferryser
+6dec50	runtime	CUnitWaitForFerryTask descriptor deleting destructor	test ferryser
+6ded00	inline	CUnitWaitForFerryTask read archive adapter	test ferryser
+6ded10	inline	CUnitWaitForFerryTask write archive adapter	test ferryser
 6dedf0	runtime	CUnitWaitForFerryTask deleting destructor	test waitferry
 6dee10	ported	CUnitWaitForFerryTask parent, weak pickup target and saved goal	test waitferry
 6dee70	ported	CUnitWaitForFerryTask clear movement and focus targets on destruction	test waitferry
 6def80	ported	CUnitWaitForFerryTask::Execute approach, wait for assignment and stay aboard	test waitferry
 6df1a0	ported	CommandTaskFactory::WaitForFerry	test waitferry
+6df260	inline	CUnitFerryTask serialization helper installation	test ferryser
+6df2e0	inline	CUnitWaitForFerryTask serialization helper installation	test ferryser
+6df390	inline	CUnitFerryTask reflected allocation	test ferryser
+6df440	inline	CUnitFerryTask reflected deletion	test ferryser
+6df460	inline	CUnitFerryTask reflected placement constructor	test ferryser
+6df4f0	inline	CUnitFerryTask placement destructor	test ferryser
+6df500	inline	CUnitWaitForFerryTask reflected allocation	test ferryser
+6df5b0	inline	CUnitWaitForFerryTask reflected deletion	test ferryser
+6df5d0	inline	CUnitWaitForFerryTask reflected placement constructor	test ferryser
+6df660	inline	CUnitWaitForFerryTask placement destructor	test ferryser
+6df670	inline	CUnitFerryTask CCommandTask base registration	test ferryser
 6df6f0	ported	STIMap::SurfaceHeight at patrol or ferry start	test worldorders
+6df740	inline	CUnitWaitForFerryTask CCommandTask base registration	test ferryser
+6df7c0	inline	CUnitFerryTask typed object reference adapter	test ferryser
+6df7f0	inline	CUnitWaitForFerryTask typed object reference adapter	test ferryser
+6df860	inline	CUnitFerryTask dynamic reference and type lookup	test ferryser
+6dfa10	inline	CUnitWaitForFerryTask dynamic reference and type lookup	test ferryser
+6dfbc0	ported	CUnitFerryTask archive load	test ferryser
+6dfd00	ported	CUnitFerryTask archive save	test ferryser
+6dfe70	ported	CUnitWaitForFerryTask archive load	test ferryser
+6dff40	ported	CUnitWaitForFerryTask archive save	test ferryser
 6e0045	unused	INT3 padding after 6e0040, data references are UTF16 En including English at 12e6b7c	test pod
 6e0049	unused	INT3 padding after 6e0040, data references are UTF16 In including InitDia at 12e74e4	test pod
 6e0050	ported	Moho::NavigationGroup::SetSyncTick	test cmdsync
@@ -22098,43 +22146,131 @@
 72a9b0	ported	BlingBling expands storage and credits limits	test simdebug
 72aab0	ported	AddResearchPoints simulation console command	test simdebug
 72ab90	ported	ZeroExtraStorage preserves research capacity	test simdebug
+72ac10	ported	DamageUnit selected-unit damage dispatch	test unitdebug
+72ae00	ported	AddImpulse vector application and layer change	test unitdebug
+72af10	ported	ForrestsCane Lua module and buff callback	test unitdebug
+72b0b0	ported	CreatePlatoon console assignment and task selection	test aidebugcmd
+72b1f0	ported	CreateSkirmishBase console position and radius	test aidebugcmd
+72b2d0	ported	AddEngineer console base completion	test aidebugcmd
+72b380	ported	AI_PrintResourceManagerData console callback	test aidebugcmd
+72b3e0	ported	SetVeterancyLevel console callback	test aidebugcmd
+72b4a0	ported	DumpNetData army snapshot and neural output	test netdata
 72b540	runtime	Army pointer vector snapshot	test platoonhunt
+72b5e9	runtime	SimArmy pointer vector partial copy cleanup and rethrow	test netdata
 72b600	runtime	Army pointer vector release	test platoonhunt
+72b650	runtime	CDamage count cleanup during unwinding	test unitdebug
+72b6d0	runtime	SimArmy pointer vector reserve	test netdata
+72b710	runtime	SimArmy pointer vector storage release	test netdata
 72b770	ported	Moho::CDamage::InstanceCount	test damagetype
+72b8a0	runtime	SimArmy pointer vector length error	test aidebugcmd
+72b990	inline	ESkirmishPlatoonTaskType dynamic reference	test aidebugcmd
+72bb30	ported	CallEntityIntegerMethod Lua method dispatch	test aidebugcmd
+72bd34	runtime	CallEntityIntegerMethod Lua exception cleanup	test aidebugcmd
 72bd90	runtime	std::allocator<SimArmy*>::allocate	test armyecon
+72bde0	inline	CallEntityIntegerMethod protected Lua call with numeric argument	test aidebugcmd
 72bf40	runtime	Army pointer range copy	test platoonhunt
 72bfb0	ported	Moho::CEconomy::StorageLimits	test armyecon
 72c090	ported	Moho::RDebugOverlayClass::GetClass	test debugreg
 72c0b0	inline	Moho::RDebugOverlayClass::GetDerivedObjectRef	test debugreg
 72c100	ported	Moho::RDebugOverlay listener unlink and scalar destruction	test debugreg
+72c190	inline	RDebugCollision GetClass	test debugcollision
+72c1b0	inline	RDebugCollision derived object reference	test debugcollision
+72c1d0	ported	RDebugCollision reflection registration	test debugcollision
+72c260	inline	RDebugCollision type initialization and overlay registration	test debugcollision
+72c2b0	inline	RDebugCollision type name	test debugcollision
+72c2c0	runtime	RDebugCollision descriptor cleanup	test debugcollision
 72c320	ported	Moho::RDebugOverlayClass::~RDebugOverlayClass releases metadata, registration link and base vectors	test debugreg
 72c3e0	inline	Moho::RDebugOverlayClass scalar destruction	test debugreg
+72c410	ported	RDebugCollision::Draw ordered entity collision overlay	test debugcollision
+72c5f0	inline	RDebugCollision type lookup	test debugcollision
+72c6a0	inline	RDebugCollision allocation	test debugcollision
+72c6f0	inline	RDebugCollision release	test debugcollision
+72c710	inline	RDebugCollision placement construction	test debugcollision
+72c760	inline	RDebugCollision placement destruction	test debugcollision
+72c780	inline	RDebugCollision listener unlink and deleting destructor	test debugcollision
+72c7f0	inline	RDebugCollision RDebugOverlay base	test debugcollision
+72c850	inline	RDebugCollision placement reference	test debugcollision
+72c880	inline	RDebugCollision dynamic reference	test debugcollision
+72ca90	ported	DebugDraw::AddQuad corner order and color	test debugquads
 72cb50	inline	heading sine and cosine	test navgroupstep
+72cd80	ported	HeightField::Point retain coordinates with clamped height	test debugquads
+72cf80	inline	draw::GridStep wrapping powers of ten	test debugquads
+72f3b0	inline	DebugDraw quad vector append	test debugquads
+72f6e0	runtime	DebugDraw quad vector insertion returning iterator	test debugquads
+72f740	runtime	DebugDraw quad vector uninitialized fill adapter	test debugquads
 72f890	runtime	Navigation start map successor	test navsteer
+72f9f0	runtime	DebugDraw quad vector insertion with growth	test debugquads
+72fb77	runtime	DebugDraw quad vector insert cleanup and in-place tail	test debugquads
+72ff10	inline	DebugDraw quad x87 scalar copy	test debugquads
+72fff0	runtime	DebugDraw quad vector length error	test debugquads
 730069	unused	INT3 padding, data candidates are UTF16 is including wxList at 12e67f6 and This at 1d86b8e	test boxcircle
 730070	unused	Free adapter with no code callers, five UTF16 ps occurrences and one pair of table words at 150fc40	test boxcircle
 730073	unused	Interior of 730071 call displacement to bbc8a0, data candidates include UTF16 ss in class	test boxcircle
 730079	unused	INT3 padding, data candidates are UTF16 ys including wxJoystickEvent at 12e7484	test boxcircle
 730170	ported	Moho::draw::Point2::Dot (two products at x87 precision before caller rounding)	test boxcircle
 730190	ported	Moho::NormalizePathDirection	test pathsearch
+7302b0	runtime	DebugDraw quad vector uninitialized copy adapter	test debugquads
+7302f0	runtime	DebugDraw quad vector backward copy adapter	test debugquads
+730350	runtime	DebugDraw quad vector allocation	test debugquads
+7303a0	inline	DebugDraw repeated quad x87 fill	test debugquads
+730430	runtime	DebugDraw quad assignment	test debugquads
+7306c0	runtime	DebugDraw quad backward copy	test debugquads
+730760	runtime	DebugDraw quad uninitialized copy	test debugquads
 730800	inline	Moho::Sim::DebugCamera	test debugreg
 730920	ported	DebugDraw::AddWorldText builds origin and axes through x87 loads, then C string, height and color	test worldtext
 7309a0	ported	Moho::draw::DebugDraw::AddWorldText	test worldtext
+730c10	inline	Moho::RDebugGrid::GetClass	test debuggrid
+730c30	inline	Moho::RDebugGrid::GetDerivedObjectRef	test debuggrid
+730c50	ported	RegisterGridOverlays RDebugGrid descriptor	test debuggrid
+730ce0	ported	RDebugGrid descriptor Init and Grid registration	test debuggrid
+730d30	inline	RDebugGrid descriptor GetName	test debuggrid
+730d40	inline	RDebugGrid descriptor scalar destruction	test debuggrid
+730d80	ported	GridStep integer power of ten	test debuggrid
+730e10	ported	DebugTiles::Line draws at most ten terrain segments	test debuggrid
+730f90	ported	DebugTiles::Grid subdivides decimal tiles, retaining parent edge colors	test debuggrid
+731390	ported	Moho::RDebugGrid::Draw	test debuggrid
+731460	inline	Moho::RDebugRadar::GetClass	test debuggrid
+731480	inline	Moho::RDebugRadar::GetDerivedObjectRef	test debuggrid
+7314a0	ported	RegisterGridOverlays RDebugRadar descriptor	test debuggrid
+731530	ported	RDebugRadar descriptor Init and Radar registration	test debuggrid
+731580	inline	RDebugRadar descriptor GetName	test debuggrid
+731590	inline	RDebugRadar descriptor scalar destruction	test debuggrid
+7315d0	ported	DebugTiles::Radar culls and visits four quadrants down to 32 cells	test debuggrid
+731ba0	runtime	DebugTiles intel grid shared owner release	test debuggrid
+731be0	ported	Moho::RDebugRadar::Draw	test debuggrid
 731cf0	runtime	std::vector<DebugDraw::WorldText>::push_back	test worldtext
 731e10	runtime	WorldText vector single insert and resulting iterator	test worldtext
 731e80	runtime	WorldText uninitialized fill result iterator	test worldtext
 731ef0	runtime	WorldText vector insertion with spare capacity or relocation	test worldtext
 7320a2	runtime	WorldText insertion rollback releases inserted value, prefix and replacement buffer	test worldtext
 732175	runtime	WorldText spare capacity fill rollback	test worldtext
+732200	inline	RDebugGrid heap constructor callback	test debuggrid
+732250	inline	RDebugGrid delete callback	test debuggrid
+732270	inline	RDebugGrid placement callback with null handling	test debuggrid
+7322c0	inline	RDebugGrid destruction callback	test debuggrid
+7322d0	inline	RDebugRadar heap constructor callback	test debuggrid
+732320	inline	RDebugRadar delete callback	test debuggrid
+732340	inline	RDebugRadar placement callback with null handling	test debuggrid
+732390	inline	RDebugRadar destruction callback	test debuggrid
 7323e0	runtime	WorldText copy constructor including owned text	test worldtext
+732470	inline	RDebugGrid scalar destructor unlinks listener	test debuggrid
+7324b0	inline	RDebugRadar scalar destructor unlinks listener	test debuggrid
 732520	dup	RDebugOverlay nondeleting destructor, same ring cleanup as 72c100	test debugreg
 732560	runtime	WorldText vector length_error	test worldtext
+732640	inline	RDebugGrid descriptor adds RDebugOverlay base	test debuggrid
+7326a0	ported	DebugTiles::Mask draws reserved, ground and water bits in row order	test debuggrid
+7329b0	inline	RDebugRadar descriptor adds RDebugOverlay base	test debuggrid
+732a10	ported	DebugTiles::Coverage draws nonzero intel cells at full step with clamped heights	test debuggrid
 732d10	runtime	WorldText uninitialized copy adapter	test worldtext
 732d50	runtime	WorldText backward assignment adapter	test worldtext
+732d80	inline	RDebugGrid dynamic reference adapter	test debuggrid
+732db0	inline	RDebugRadar dynamic reference adapter	test debuggrid
 732de0	runtime	std::allocator<DebugDraw::WorldText>::allocate	test worldtext
 732e40	runtime	WorldText uninitialized fill	test worldtext
 732e97	runtime	WorldText fill rollback destroys constructed prefix	test worldtext
 732f00	runtime	WorldText range fill assignment	test worldtext
+732fb0	inline	gpg::REF_MakeDynamic<RDebugGrid>	test debuggrid
+733160	inline	gpg::REF_MakeDynamic<RDebugRadar>	test debuggrid
 733310	runtime	WorldText copy placement adapter	test worldtext
 733390	runtime	WorldText backward assignment	test worldtext
 733420	dup	WorldText copy placement adapter identical to 733310	test worldtext
@@ -22155,20 +22291,58 @@
 7338d0	inline	Moho::RDebugOverlay::Draw default empty listener callback	test debugreg
 734530	inline	RDebugOverlayClass descriptor adds gpg::RType base	test debugreg
 734590	inline	RDebugOverlay descriptor adds gpg::RObject base	test debugreg
+734a00	inline	Moho::RDebugWeapons::GetClass	test debugweapons
+734a20	inline	Moho::RDebugWeapons::GetDerivedObjectRef	test debugweapons
+734a40	ported	RegisterWeaponsOverlay RDebugWeapons descriptor	test debugweapons
+734ad0	ported	RDebugWeapons descriptor Init and Weapons registration	test debugweapons
+734b20	inline	RDebugWeapons descriptor GetName	test debugweapons
+734b30	inline	RDebugWeapons descriptor scalar destruction	test debugweapons
+734b70	ported	Moho::RDebugWeapons::Draw range circles, labels and three heading rays	test debugweapons
+7357a0	inline	RDebugWeapons heap constructor callback	test debugweapons
+7357f0	inline	RDebugWeapons nullable delete callback	test debugweapons
+735810	inline	RDebugWeapons placement callback with null handling	test debugweapons
+735860	inline	RDebugWeapons destruction callback	test debugweapons
+735880	inline	RDebugWeapons scalar destructor unlinks listener	test debugweapons
+7358f0	inline	RDebugWeapons descriptor adds RDebugOverlay base	test debugweapons
+735950	inline	RDebugWeapons dynamic reference adapter	test debugweapons
+735980	inline	gpg::REF_MakeDynamic<RDebugWeapons>	test debugweapons
+735b30	dup	Single float FSIN adapter via Moho::draw::Sine	test debugweapons
 735b70	inline	BeamParameters defaults	test effectstate
 735c20	ported	Moho::IEffect::~IEffect	test fxinstance
 735c90	ported	gpg::RTYPE_Of<Moho::IEffect>	test fxinstance
 735cb0	ported	Moho::IEffect::GetClass	test fxinstance
 735cd0	ported	Moho::IEffect::GetDerivedObjectRef	test fxinstance
 735cf0	inline	Moho::IEffect manager accessor	test fxinstance
+735d00	inline	IEffect::SetTexture default	test fxaccess
+735d10	inline	IEffect::TextureName default	test fxaccess
+735d20	inline	IEffect::Texture default	test fxaccess
+735d30	inline	IEffect::Parameter default	test fxaccess
+735d40	inline	IEffect::Vector default	test fxaccess
+735d70	inline	IEffect::Color default	test fxaccess
+735de0	inline	IEffect::Curve default	test fxaccess
+735df0	inline	IEffect::SetParameter default	test fxaccess
+735e00	inline	IEffect::SetVector default	test fxaccess
+735e10	inline	IEffect::SetParameters default	test fxaccess
+735e20	inline	IEffect::SetCurve default	test fxaccess
+735e30	inline	IEffect::Attach entity default	test fxaccess
+735e40	inline	IEffect::Attach bone default	test fxaccess
+735e50	inline	IEffect::Update default	test fxaccess
 735e60	runtime	Moho::IEffect deleting destructor	test fxinstance
 735e80	inline	Moho::IEffect active ring insertion	test fxinstance
+735ec0	inline	CEffectImpl::Changed default	test fxaccess
+735ed0	inline	CEffectImpl::CurveChanged default	test fxaccess
+735ee0	inline	CEffectImpl::Placed default	test fxaccess
 735ef0	ported	CEffectImpl::SetTexture	test effectstate
+735fc0	ported	CEffectImpl::TextureName borrowed texture name or shared empty string	test fxaccess
+736020	ported	CEffectImpl::Texture retain counted texture	test fxaccess
 736050	ported	CEffectImpl::Parameter	test effectstate
 736060	ported	CEffectImpl::Vector	test effectstate
 736090	ported	CEffectImpl::Color	test effectstate
 7360c0	ported	CEffectImpl::SetParameter	test effectstate
+7360f0	ported	CEffectImpl::SetVector write three scalars and notify	test fxaccess
 736130	ported	CEffectImpl::SetParameters	test effectstate
+736170	inline	CEffectImpl::SetCurve inherited no-op	test fxaccess
+736180	inline	CEffectImpl::Curve null default	test fxaccess
 736190	ported	Moho::CEfxBeam default constructor	test fxbeam
 736260	ported	CEfxBeam constructor	test effectstate
 7364b0	ported	CEfxBeam custom parameters and texture initializer	test effectstate
@@ -22413,14 +22587,26 @@
 73f8c0	ported	gpg::SerSaveLoadHelper<Moho::CEfxEmitter>::SerSaveLoadHelper	test fxemitter
 73f8f0	runtime	gpg::SerSaveLoadHelper<Moho::CEfxEmitter> unlink	test fxemitter
 73f920	runtime	gpg::SerSaveLoadHelper<Moho::CEfxEmitter> base unlink	test fxemitter
+73f980	ported	CEffectManagerImpl::CreateAtPosition including unconfigured emitters	test fxconsole
 73fb10	ported	Moho::CEffectManagerImpl::CreateAttached	test effectmanager
 73fcc0	ported	Moho::CEffectManagerImpl::CreateAt	test effectmanager
 73fe60	ported	Moho::CEffectManagerImpl::CreateDetached	test effectmanager
 740010	ported	CEffectManagerImpl::CreateAtEntity	test effectmanager
+740065	inline	Interior of CreateAtEntity blueprint name length loop	test effectmanager
+740074	inline	Interior of CreateAtEntity blueprint lookup	test effectmanager
 7401c0	ported	CEffectManagerImpl::CreateOnEntity	test effectmanager
+740370	ported	efx_NewEmitter simulation command	test fxconsole
+7403f0	ported	efx_AttachEmitter simulation command	test fxconsole
 7405d0	ported	gpg::RTYPE_Of<Moho::CEfxEmitter>	test fxemitter
 7405f0	ported	gpg::SerSaveLoadHelper<Moho::EmitterType>::SerSaveLoadHelper	test fxemitter
 740620	ported	gpg::SerSaveLoadHelper<Moho::EmitterType>::Init	test fxemitter
+740650	inline	fastvector<SEfxCurve> runtime name	test fxcurves
+7406f0	inline	fastvector<SEfxCurve> indexed archive table	test fxcurves
+740710	inline	fastvector<SEfxCurve> lexical size	test fxcurves
+7407a0	inline	fastvector<SEfxCurve> indexed interface	test fxcurves
+7407b0	inline	fastvector<SEfxCurve> count	test fxcurves
+7407d0	inline	fastvector<SEfxCurve> indexed resize	test fxcurves
+740850	inline	fastvector<SEfxCurve> subscript	test fxcurves
 740890	inline	Moho::CEfxEmitter constructor table	test fxemitter
 7408b0	inline	gpg::SerSaveLoadHelper<Moho::CEfxEmitter> base constructor	test fxemitter
 7408e0	ported	gpg::SerSaveLoadHelper<Moho::CEfxEmitter>::Init	test fxemitter
@@ -22428,22 +22614,35 @@
 7409d0	ported	Moho::EmitterType load signed integer	test fxemitter
 7409f0	ported	Moho::EmitterType save signed integer	test fxemitter
 740a10	inline	gpg::SerSaveLoadHelper<Moho::EmitterType> base constructor	test fxemitter
+740a40	ported	fastvector<SEfxCurve> archive load	test fxcurves
+740b70	ported	fastvector<SEfxCurve> archive save	test fxcurves
 740c30	inline	Moho::CEfxEmitter construction slots	test fxemitter
 740c40	inline	Moho::CEfxEmitter destruction slots	test fxemitter
 740c50	ported	gpg::RTYPE_Of<Moho::EmitterType>	test fxemitter
+740c90	inline	managed_fastvector<SEfxCurve> resize with curve fill	test fxcurves
 740db0	inline	fastvector_n<Vector3f,1> copy constructor	test effectstate
 740e00	ported	Moho::CEfxEmitter reflected allocation	test fxemitter
 740e80	ported	Moho::CEfxEmitter reflected deletion	test fxemitter
 740ea0	ported	Moho::CEfxEmitter placement construction	test fxemitter
 740f00	ported	Moho::CEfxEmitter placement destruction	test fxemitter
+740f10	inline	managed_fastvector<SEfxCurve> reserve	test fxcurves
+740f50	inline	managed_fastvector<SEfxCurve> range erase	test fxcurves
+740fd0	inline	managed_fastvector<SEfxCurve> growth with inserted range	test fxcurves
+741060	runtime	SEfxCurve range destruction with nested key storage	test fxcurves
+7410e0	runtime	SEfxCurve range construction with deep key copies	test fxcurves
 741190	ported	Moho::CEfxEmitter CEffectImpl base registration	test fxemitter
 7411f0	inline	Moho::CEfxEmitter load adapter	test fxemitter
 741200	inline	Moho::CEfxEmitter save adapter	test fxemitter
+741210	inline	SEfxCurve reference adapter	test fxcurves
 741240	inline	Vector3f component range copy	test effectstate
 7412f0	inline	Moho::CEfxEmitter dynamic reference adapter	test fxemitter
+741390	ported	fastvector<SEfxCurve> registration	test fxcurves
+741470	runtime	fastvector<SEfxCurve> type deletion	test fxcurves
 7414d0	inline	Moho::CEfxEmitter load fields adapter	test fxemitter
 7414e0	inline	Moho::CEfxEmitter save fields adapter	test fxemitter
+7414f0	inline	SEfxCurve dynamic reference	test fxcurves
 7416c0	ported	gpg::REF_MakeDynamic<Moho::CEfxEmitter>	test fxemitter
+741890	runtime	SEfxCurve overlapping assignment	test fxcurves
 7418e0	ported	Moho::CEfxEmitter load fields	test fxemitter
 741bb0	ported	Moho::CEfxEmitter save fields	test fxemitter
 741e60	inline	Moho::EmitterType read operator	test fxemitter
@@ -22461,14 +22660,32 @@
 7420b0	ported	Moho::REmitterBlueprint unowned pointer read	test fxemitter
 742110	ported	Moho::REmitterBlueprint unowned pointer write	test fxemitter
 742140	inline	Moho::REmitterBlueprint static upcast	test fxemitter
+74d060	inline	Emitter weak link destructor unlink	test editorrefs
 74d080	runtime	UserSelection begin	test worldorders
 74d0b0	runtime	UserSelection empty	test worldorders
+74d0f0	runtime	Emitter editor pointer vector storage release	test editorrefs
+74d1a0	inline	Emitter weak target assignment	test editorrefs
+74d240	inline	Emitter editor weak link destructor unlink	test editorrefs
+74d260	inline	Emitter editor weak target assignment	test editorrefs
+74d2c0	inline	Selection iterator dereference via weak user entity	test editorrefs
 74d300	ported	Skip and remove expired UserEntity selections	test simalias
+74d370	runtime	Editor control pointer vector insertion returning iterator	test editorrefs
+74d430	runtime	Editor control pointer repeated construction	test editorrefs
 74d530	runtime	UserSelection erase by iterator	test worldselect
+74d840	runtime	Editor control pointer vector insertion with relocation	test editorrefs
+74da00	runtime	Editor control vector length error	test editorrefs
 74dbd0	runtime	user selection tree rotate left	test worldclick
+74dc20	runtime	User selection rightmost tree node	test editorrefs
+74dc40	runtime	User selection leftmost tree node	test editorrefs
 74dc80	runtime	user selection tree rotate right	test worldclick
 74dd60	runtime	Selected user unit map increment	test simalias
+74dde0	runtime	Editor control pointer range copy	test editorrefs
+74de10	runtime	Editor control pointer range fill	test editorrefs
+74de30	runtime	Editor control pointer copy backward	test editorrefs
+74de60	runtime	Editor control pointer allocator	test editorrefs
 74df10	runtime	release selection entry weak reference	test worldclick
+74e170	inline	IEffectManager base destructor	test lightparticle
+74e180	inline	IEffectManager deleting destructor	test lightparticle
 74e1b0	ported	Moho::CEffectManagerImpl::GetSim	test effectmanager
 74e1c0	ported	Moho::CEffectManagerImpl::Destroy	test effectmanager
 74e200	ported	Moho::CEffectManagerImpl::CEffectManagerImpl	test effectmanager
@@ -22485,6 +22702,7 @@
 74e3e0	ported	Moho::CEffectManagerImpl::~CEffectManagerImpl	test effectmanager
 74e480	ported	Moho::CEffectManagerImpl::Update	test effectmanager
 74e500	ported	Moho::CEffectManagerImpl::Collect	test effectmanager
+74e530	ported	CEffectManagerImpl::CreateLightParticle	test lightparticle
 74e950	ported	gpg::SerSaveConstructHelper<Moho::CEffectManagerImpl>::SerSaveConstructHelper	test fxmanager
 74e980	ported	Moho::EffectManagerSerializer::SaveOwner	test fxmanager
 74e9d0	runtime	gpg::SerSaveConstructHelper<Moho::CEffectManagerImpl> unlink	test fxmanager
@@ -22501,6 +22719,7 @@
 74ec10	dup	gpg::SerSaveLoadHelper<Moho::CEffectManagerImpl> unlink	test fxmanager
 74ec40	ported	Moho::EffectManagerSerializer::Save active ring	test fxmanager
 74ecc0	ported	Moho::EffectManagerSerializer::Load active ring	test fxmanager
+74edb0	ported	AddLightParticle simulation command	test lightparticle
 74efd0	inline	gpg::DListNode active effect head construction	test fxmanager
 74efe0	inline	Moho::CEffectManagerImpl first active effect iterator	test fxmanager
 74eff0	inline	Moho::CEffectManagerImpl end effect iterator	test fxmanager
@@ -22593,6 +22812,9 @@
 7517f0	inline	CreateSplat Lua stack adapter	test mapobjectlua
 751800	inline	CreateSplat simulation registration	test mapobjectlua
 751860	ported	CreateSplat limited visibility decal	test mapobjectlua
+751d10	inline	CreateSplatOnBone Lua stack adapter	test mapobjectlua
+751d20	inline	CreateSplatOnBone simulation binding and help	test mapobjectlua
+751d80	ported	CreateSplatOnBone rotate the local offset through the entity bone pose and place a limited visibility decal	test mapobjectlua
 7522b0	inline	CreateEmitterAtEntity Lua stack adapter	test effectcalls
 7522c0	inline	CreateEmitterAtEntity simulation registration	test effectcalls
 752320	ported	CreateEmitterAtEntity Lua method	test effectcalls
@@ -22646,10 +22868,15 @@
 755f90	inline	Lookup EEmitterCurve type	test effectenum
 755fb0	ported	Moho::CDecalHandle Lua reference metatable	test decal
 755fe0	inline	IEffect script object lookup with expired handles	test effectstate
+7560d0	ported	RequireScriptObject<CDecalHandle> reflected cast and expired handle lookup	test mapobjectlua
 7561c0	ported	Moho::CDecalHandle::Factory	test decal
+756260	runtime	Removal list std::length_error type and message	test entityretire
 756300	runtime	std::allocator<unsigned>::allocate for light removal IDs	test entityretire
 756390	runtime	std::vector<unsigned> light removal uninitialized fill	test entityretire
 756470	runtime	std::vector<unsigned> light removal uninitialized copy	test entityretire
+756500	runtime	Light ID removal vector uninitialized copy adapter	test entityretire
+7565c0	runtime	Light ID removal vector backward move inside existing capacity	test entityretire
+756610	runtime	Light ID removal vector fill within existing elements	test entityretire
 756630	runtime	std::vector<unsigned> light removal insert	test entityretire
 75677e	runtime	std::vector<unsigned> light removal insert unwind and continuation	test entityretire
 756910	runtime	Append physical light removal ID	test lightlua
@@ -25849,6 +26076,7 @@
 7f3070	runtime	Moho::CUnitCommand deleting destructor	test cmddb
 7f30e0	ported	Moho::CUnitCommand::CUnitCommand(Sim*,const SUnitCommand&)	test cmddb
 7f3440	ported	Moho::CUnitCommand::~CUnitCommand	test cmddb
+7f3680	ported	CreateBeacon construct a unit with no builder and store the link in its command	test cmdferry
 7f37d0	ported	SetCommandTarget refresh snapshot and notify listeners	test orderflow
 7f3850	ported	Moho command navigation group assignment and reuse	test cmdgroups
 7f3a10	ported	Moho command group land-region merge	test cmdgroups
@@ -40463,6 +40691,13 @@ eee0e0	ported	luaB_ipairs	test koreiter
 1076ec0	ported	Register simulation variable gpnav_ShowPathWork	test simconsole
 1076f10	inline	Register gpnav_ShowGroups console alias	test simalias
 1076f40	ported	Register simulation variable gpnav_ShowGroups	test simconsole
+1076fe0	inline	RDebugGrid descriptor registration and lifetime	test debuggrid
+1077000	inline	RDebugRadar descriptor registration and lifetime	test debuggrid
+1077030	inline	Positive infinity for higher grid subdivision thresholds	test debuggrid
+1077050	inline	RDebugOverlayClass descriptor registration and lifetime	test debuggrid
+1077070	inline	RDebugOverlay descriptor registration and lifetime	test debuggrid
+1077090	inline	Register dbg alias forwarding to DoSimCommand dbg	test simalias
+1077100	inline	RDebugWeapons descriptor registration and lifetime	test debugweapons
 1077190	ported	Moho::CEfxBeam descriptor registration	test fxbeam
 10771b0	ported	Moho::CEfxBeam archive fields registration	test fxbeam
 10771f0	inline	CreateBeamEmitter startup	test effectcalls
@@ -42462,6 +42697,14 @@ eee0e0	ported	luaB_ipairs	test koreiter
 10ab810	runtime	Unregister simulation variable gpnav_ShowPathWork	test simconsole
 10ab820	inline	Unregister gpnav_ShowGroups console alias	test simalias
 10ab880	runtime	Unregister simulation variable gpnav_ShowGroups	test simconsole
+10ab8c0	inline	Static RDebugGrid descriptor cleanup	test debuggrid
+10ab8d0	inline	Static RDebugRadar descriptor cleanup	test debuggrid
+10ab900	ported	RDebugOverlayClass registry head unlink at shutdown	test debuggrid
+10ab930	inline	Static RDebugOverlayClass descriptor cleanup	test debuggrid
+10ab990	inline	Static RDebugOverlay descriptor cleanup	test debuggrid
+10ab9a0	inline	Remove dbg console alias and release target text	test simalias
+10aba10	inline	Static RDebugWeapons descriptor cleanup	test debugweapons
+10aba40	runtime	CEffectImpl::TextureName static empty string destructor	test fxaccess
 10abaa0	runtime	Moho::CEfxBeam descriptor teardown	test fxbeam
 10abb00	runtime	Moho::CEfxBeam archive fields teardown	test fxbeam
 10abbc0	runtime	Moho::CEffectImpl descriptor teardown	test fxbase

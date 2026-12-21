@@ -1,4 +1,6 @@
 #include "entity_spawn.h"
+#include "vector_length.h"
+#include "vector_unwind.h"
 #include "../entityretire_fixture.h"
 
 namespace retirement {
@@ -57,6 +59,13 @@ struct Original : World {
         Call(0x76ce40,{},{db});
         for (U j=0;j<4;++j) Check(Find(ids[j])==objects[j]);
     }
+    void InsertLight(U id,U offset,U source) {
+        U queue=sim+0xa98,first=Word(queue+4),n=(Word(queue+8)-first)/4;
+        U pos=offset%(n+1),value=P(&id);
+        if (source && n) value=first+4*(source%n);
+        Call(0x756630,{0,queue},{first+4*pos,value});
+        Check(Word(queue+8)-Word(queue+4)==4*(n+1));
+    }
     void End() {
         for (U it=Word(sim+0xa9c);it!=Word(sim+0xaa0);it+=4) Print(Word(it));
         Word(sim+0xaa0)=Word(sim+0xa9c);
@@ -77,5 +86,9 @@ int main(int argc,char** argv) {
     spawn32::Prepare();
     int rc=retirement::Cases<retirement::Original>(argc,argv);
     weaponvm::Finish();
+    vector32::LengthError(0x756260);
+    HookJump(0xf0dc2a,reinterpret_cast<void*>(vector32::CaptureAlignedThrow));
+    Call(0x756260);
+    Check(vector32::captured);
     return rc;
 }

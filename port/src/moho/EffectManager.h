@@ -27,12 +27,12 @@ struct BeamParameters {
 class CEffectInstance : public IEffect, public gpg::DListNode {
 public:
     ~CEffectInstance() override { Unlink(); }
-    virtual void Attach(Entity&)=0;                                           // +0x3c
+    void Attach(Entity&) override=0;                                           // +0x3c
     virtual void Place(Entity&)=0;                                            // 0x73a930
-    virtual void Attach(Entity&,int bone)=0;                                  // +0x40
+    void Attach(Entity&,int bone) override=0;                                  // +0x40
     virtual void Place(Entity&,int bone)=0;                                   // 0x73a9c0
     virtual void Place(const gpg::Vector3&,const gpg::Vector3& direction)=0;   // 0x73a860
-    virtual void Update()=0;                                                  // +0x44
+    void Update() override=0;                                                  // +0x44
 };
 
 class EmitterFactory {
@@ -56,6 +56,7 @@ public:
         return *mSim;
     }
 
+    IEffect* CreateAtPosition(const gpg::Vector3&,const char*,int,bool) override;
     IEffect* CreateAttached(Entity&,int,const char*,int,bool) override;
     IEffect* CreateDetached(Entity&,int,const char*,int,bool) override;
     IEffect* CreateAt(const gpg::Vector3&,const gpg::Vector3&,const char*,int,bool) override;
@@ -66,6 +67,8 @@ public:
     IEffect* CreateDetachedBeam(Entity&,int,Entity&,int,RBeamBlueprint*,int) override;
     IEffect* AttachBeam(Entity&,int,Entity&,int,RBeamBlueprint*,int) override;
     IEffect* CreateTrail(Entity&,int,const char*,int,bool) override;
+    void CreateLightParticle(const gpg::Vector3&,const std::string&,const std::string&,
+                             float,float,int) override;
     void Destroy(IEffect&) override;
     void Update() override;
     void Collect() override;
@@ -79,7 +82,7 @@ public:
 
     unsigned mFidelity=2;                                                      // 0x15277f8
 private:
-    template<class Place> IEffect* Create(const char*,int,bool,Place);
+    template<class Place> IEffect* Create(const char*,int,bool,Place,const gpg::Vector3* initial=nullptr);
     friend struct EffectManagerSerializer;
     Sim* mSim;
     EmitterFactory* mFactory;

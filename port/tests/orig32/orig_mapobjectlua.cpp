@@ -26,11 +26,12 @@ static void Play(U sim,const Trial& d) {
         Show(Word(item+0xcc));Show(Word(item+0xd0));
         ++count;
     }
-    Verify(count==(d.id%3 ? 2u:4u));
+    Verify(count==(d.id%3 ? 4u:6u));
 }
 } // namespace mapobjectlua
 
 int main(int argc,char** argv) {
     return freshscript::Cases<mapobjectlua::Trial>(argc,argv,
-        {0x10813b0,0x7561c0,0x106a9e0,0x5e9830,0x10778c0,0x809550,0x8098d0,0x751240,0x751800,0x1081410},mapobjectlua::Play);
+        {0x10813b0,0x7561c0,0x106a9e0,0x5e9830,0x10778c0,0x809550,0x8098d0,0x751240,0x751800,0x751d20,
+         0x1081410},mapobjectlua::Play);
 }

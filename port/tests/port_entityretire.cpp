@@ -96,6 +96,12 @@ struct Native {
         db.Update();
         for (U j=0;j<4;++j) Check(db.Find(ids[j])==objects[j]);
     }
+    void InsertLight(U id,U offset,U source) {
+        auto& list=sim.mRemovedLights;
+        auto at=list.begin()+offset%(list.size()+1);
+        if (source && !list.empty()) list.insert(at,list[source%list.size()]);
+        else list.insert(at,id);
+    }
     void End() {
         for (auto id:sim.mRemovedLights) Print(id);
         sim.mRemovedLights.clear();

@@ -28,12 +28,25 @@ constexpr Alias aliases[]={
     {"BlingBling","Cash money yo"}, // 0x1076720
     {"AddResearchPoints","Adds research points to the focus army's economy."}, // 0x1076790
     {"ZeroExtraStorage","Set energy and mass extra storage to 0"}, // 0x1076800
+    {"DamageUnit","Damage the selected unit (negative values heal)"}, // 0x1076870
+    {"AddImpulse","AddImpulse (x,y,z)"}, // 0x10768e0
+    {"ForrestsCane","Add the buff ForrestsCane to the selected units"}, // 0x1076950
+    {"CreatePlatoon","CreatePlatoon <taskName>"}, // 0x10769c0
+    {"CreateSkirmishBase","CreateSkirmishBase <baseName> <x> <z>"}, // 0x1076a30
+    {"AddEngineer","AddEngineer <baseName>"}, // 0x1076aa0
+    {"AI_PrintResourceManagerData","AI_PrintResourceManagerData"}, // 0x1076b10
+    {"SetVeterancyLevel","Sets the veterancy level of the unit"}, // 0x1076b80
+    {"DumpNetData","Dumps neural net data"}, // 0x1076bf0
     {"gpnav_ShowCostField","Toggle gpnav wall debugging on/off."}, // 0x1076c90
     {"gpnav_ShowFlowField","Toggle gpnav flow field debugging on/off."}, // 0x1076d10
     {"gpnav_ShowAgentIds","Toggle gpnav agent ids on/off."}, // 0x1076d90
     {"gpnav_ShowHGrid","Toggle gpnav hgrid debugging on/off."}, // 0x1076e10
     {"gpnav_ShowPathWork","Toggle gpnav path work debugging on/off."}, // 0x1076e90
     {"gpnav_ShowGroups","Toggle gpnav group debugging on/off."}, // 0x1076f10
+    {"dbg","Enable/Disable debug overlay"}, // 0x1077090
+    {"efx_NewEmitter","Create an emitter, must specify blueprint"}, // 0x10774f0
+    {"efx_AttachEmitter","Attach an emitter to selected unit, must specify bone name and blueprint"}, // 0x1077560
+    {"AddLightParticle","Add a light to the world under the cursor"}, // 0x10777b0
     {"NoDamage","Disables all damage to units when set."}, // 0x1078020
     {"tree_AccelFactor","How quickly falling trees accelerate"}, // 0x1078c20
     {"tree_SpringFactor","How quickly swaying trees spring back"}, // 0x1078ca0

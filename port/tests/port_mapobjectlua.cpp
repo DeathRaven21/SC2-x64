@@ -11,6 +11,17 @@ using namespace Moho;
 static void Play(Sim& sim,const Trial& d) {
     sim.mTick=int(d.id*5);
     freshscript::Probe(sim.mLua,d.probe);
+    // The compact x86 loader cannot unwind a Lua argument error here.
+    // Check the two original error strings on the native stack separately.
+    freshscript::Probe(sim.mLua,R"lua(
+local destroy=moho.CDecalHandle.Destroy
+for _,bad in ipairs({{},actor}) do
+    local ok,message=pcall(destroy,bad)
+    assert(not ok)
+    local expected=bad==actor and 'Incorrect type of game object' or 'Expected a game object'
+    assert(string.find(message,expected,1,true))
+end
+)lua");
     for (U i=0;i<2;++i) {
         auto* p=sim.mEntities->Find(EntId{0x2ff00000+i});
         Verify(p && p->AsProp() && !p->mArmy);
@@ -37,7 +48,7 @@ static void Play(Sim& sim,const Trial& d) {
         Show(item->mVisible);Show(item->mCreatedAt);
         ++count;
     }
-    Verify(count==(d.id%3 ? 2u:4u));
+    Verify(count==(d.id%3 ? 4u:6u));
 }
 } // namespace mapobjectlua
 

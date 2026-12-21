@@ -12,6 +12,7 @@ class LuaMetatableFactory;
 class RTrailBlueprint;
 LuaMetatableFactory& EffectPrototype();                                       // 0x1577d1c
 void RegisterRuntimeEffects();
+void EFFECT_InitParticle(SWorldParticle&);                                   // 0x73cfc0
 
 // The x86 effect base keeps parameters, texture references, a placement
 // matrix and the source link together. Beam and emitter slot meanings differ.
@@ -19,14 +20,15 @@ class CEffectImpl : public CEffectInstance {
 public:
     CEffectImpl(CEffectManagerImpl&,int army,bool script);
     ~CEffectImpl() override;
-    gpg::RType* GetClass() const override { return gpg::RTYPE_Of<IEffect>(); } // 0x735cb0
-    gpg::RRef GetDerivedObjectRef() override { return {this,GetClass()}; }
-    void SetTexture(unsigned,const char*);                                    // 0x735ef0
+    void SetTexture(unsigned,const char*) override;                            // 0x735ef0
+    const std::string* TextureName(unsigned) const override;                   // 0x735fc0
+    ParticleTexturePtr Texture(unsigned) const override;                     // 0x736020
+    void SetVector(unsigned,const gpg::Vector3&) override;                     // 0x7360f0
     void SetParameter(unsigned,float) override;                              // 0x7360c0
     void SetParameters(unsigned,const float*,unsigned) override;               // 0x736130
     float Parameter(unsigned) const override;
-    gpg::Vector3 Vector(unsigned) const;
-    Vector4f Color(unsigned) const;
+    gpg::Vector3 Vector(unsigned) const override;
+    Vector4f Color(unsigned) const override;
     void Destroy();
     void Attach(Entity&) override;
     void Attach(Entity&,int) override;
@@ -34,7 +36,8 @@ public:
     void Place(Entity&,int) override;
     void Place(const gpg::Vector3&,const gpg::Vector3&) override;
     bool Sample(gpg::Matrix4&,float fraction,int history) const;              // 0x73aa10
-    virtual SEfxCurve* Curve(unsigned) { return nullptr; }                     // 0x736180
+    SEfxCurve* Curve(unsigned) override { return nullptr; }                    // 0x736180
+    void Update() override {}                                                 // 0x735e50
 
     CEffectManagerImpl& Owner() const;
     IEffectManager* mOwner;                                                    // +0x3c
@@ -46,7 +49,8 @@ public:
     bool mAttached=false;
 protected:
     CEffectImpl();                                                             // 0x73a480, 0x73a620
-    virtual void Changed() {}                                                 // 0x735ec0
+    virtual void Changed(unsigned,unsigned) {}                                // 0x735ec0
+    virtual void CurveChanged(unsigned) {}                                    // 0x735ed0
     virtual void Placed() {}                                                  // 0x735ee0
 };
 
@@ -60,8 +64,9 @@ public:
     gpg::RRef GetDerivedObjectRef() override { return {this,GetClass()}; }
     SEfxCurve* Curve(unsigned i) override { return i<mCurves.size() ? &mCurves[i]:nullptr; }
     void Update() override;
-    void SetCurve(unsigned index,const SEfxCurve& value);
-    void Changed() override { mPrepared=false; }                              // 0x73db50, 0x73db60
+    void SetCurve(unsigned index,const SEfxCurve& value) override;
+    void Changed(unsigned,unsigned) override { mPrepared=false; }             // 0x73db50
+    void CurveChanged(unsigned) override { mPrepared=false; }                 // 0x73db60
     void Placed() override;
     std::array<SEfxCurve,27> mCurves;
     REmitterBlueprint* mBlueprint=nullptr;
@@ -89,7 +94,7 @@ public:
     gpg::RType* GetClass() const override { return gpg::RTYPE_Of<CEfxTrailEmitter>(); }
     gpg::RRef GetDerivedObjectRef() override { return {this,GetClass()}; }
     void Update() override;
-    void Changed() override {}                                                // 0x756d40
+    void Changed(unsigned,unsigned) override {}                               // 0x756d40
     RTrailBlueprint* mBlueprint=nullptr;                                      // +0x150
     int mPending=0;
     float mAge=0,mTime=0,mDistance=0;

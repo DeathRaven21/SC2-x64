@@ -31,4 +31,5 @@ void CallEntityMethod(Entity&,const char* method,
                       const char* value,const char* previous);                // 0x766990
 void CallEntityMethod(CScriptObject&,const char* method,const char* name,
                       const char* bone,int value);                            // 0x7a69e0
+void CallEntityIntegerMethod(CScriptObject&,const char* method,int value);   // 0x72bb30
 } // namespace Moho

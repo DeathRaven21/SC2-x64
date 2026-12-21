@@ -1240,3 +1240,16 @@ cargoser 1536
 simdebug 1024
 worldtext 1024
 pickuprefs 2048
+unitdebug 1024
+debuggrid 512
+fxcurves 768
+cmdferry 6144
+fxconsole 512
+debugweapons 1024
+editorrefs 1024
+aidebugcmd 128
+ferryser 2048
+debugcollision 128
+fxaccess 1024
+debugquads 512
+lightparticle 512

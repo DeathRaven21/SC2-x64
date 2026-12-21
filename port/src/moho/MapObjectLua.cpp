@@ -5,6 +5,7 @@
 #include "DecalBuffer.h"
 #include "DrawBounds.h"
 #include "EntityOrnament.h"
+#include "EntityBoneLua.h"
 #include "LuaVectors.h"
 #include "LuaFactory.h"
 #include "Prop.h"
@@ -112,6 +113,28 @@ int MapDecal(lua_State* L) {                                                 // 
     return splat ? 0:ReturnObject(L,item);
 }
 
+// The actual stack is entity, local offset, bone, then the texture and
+// dimensions. Keep the original help string even though it omits the entity.
+int CreateSplatOnBone(lua_State* L) {                                         // 0x751d80
+    auto& sim=RequireLuaSimulation(L);
+    auto& entity=*Entity::Require(L,1);
+    LuaStack args(L);
+    gpg::Vector3 offset{};
+    if (!args[2].IsNil()) offset=SCR_ReadVector3(LuaObject(L,2));
+    int bone=LuaBoneIndex(entity,args[3]);
+    SDecalInfo info;
+    info.mTextures[0]=Text(args[4]);
+    info.mLimitedVisibility=true;
+    info.mSize={args[5].ToNumber(),1,args[6].ToNumber()};
+    info.mLodParam=args[7].ToNumber();
+    auto duration=args[8].ToNumber();
+    info.mArmy=LuaEffectArmy(sim,args[9]);
+    auto pose=entity.WorldPose(bone);
+    pose.position=pose.rotation.Rotate(offset)+pose.position;
+    PlaceDecal(sim,info,pose,duration);
+    return 0;
+}
+
 int DestroyDecal(lua_State* L) {                                               // 0x751150
     if (auto* decal=RequireScriptObject<CDecalHandle>(L,1,true)) {
         auto* buffer=SIM_Control(RequireLuaSimulation(L)).decals;
@@ -129,6 +152,9 @@ const LuaBinding globals[]={
                    "sizeX, sizeZ, lodParam, duration, army, [depth], [sortorder])",Invoke<MapDecal<false>>},
     {"CreateSplat","CreateSplat(position, heading, textureName, sizeX, sizeZ, lodParam, duration, "
                    "army, [sortorder])",Invoke<MapDecal<true>>},
+    {"CreateSplatOnBone","CreateSplatOnBone(boneName, offset, textureName, sizeX, sizeZ, lodParam, duration, army)\n"
+                         "Add a splat to the game at an entity bone position and heading.",
+                         Invoke<CreateSplatOnBone>},
 };
 } // namespace
 
