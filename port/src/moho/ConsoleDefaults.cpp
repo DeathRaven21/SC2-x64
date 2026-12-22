@@ -8,6 +8,7 @@
 #include "ConsoleVariables.h"
 #include "Joystick.h"
 #include "UISceneTicks.h"
+#include "UISceneConsole.h"
 #include "MauiInputSettings.h"
 #include "ClientConsole.h"
 #include "SimDriverConsole.h"
@@ -41,6 +42,7 @@
 #include "UserSoundConsole.h"
 #include "UserFog.h"
 #include "UserFrameTiming.h"
+#include "WldSessionConsole.h"
 #include "UserWorldSettings.h"
 #include "WorldViewSettings.h"
 #include "CampaignState.h"
@@ -69,6 +71,7 @@ auto& GetDefaults() {
             "Joystick Held Button Detection Window",Joystick::Get().holdMs};
         TConVar<float> joystickAnalogRepeat{registry,"joy_uiAnalogRepeatRate",
             "Joystick analog repeat rate",ui::SceneTicks::analogRepeatRate};   // 0x108ee10
+        ui::SceneCommands sceneCommands{registry};
         TConVar<bool> disableMouse{registry,"con_disableMouseEvents",
             "Disable All Mouse Events? (true/false)",MauiInputSettings::disableMouseEvents}; // 0x10873a0
         TConVar<bool> appendQueue{registry,"ui_AutoAppendMode",
@@ -175,6 +178,7 @@ auto& GetDefaults() {
             "How much to adjust the sim rate based on one beat of skew.",UserFrameTiming::skewBase}; // 0x108d150
         TConVar<float> skewMax{registry,"wld_SkewRateAdjustMax",
             "Max amount to adjust the sim rate due to skew.",UserFrameTiming::skewMax}; // 0x108d190
+        WldSessionConsole sessionCommands{registry,simCommands.context};
         TConVar<bool> runFree{registry,"wld_RunWithTheWind",
             "If true, run beats as fast as we can.",UserFrameTiming::runFree}; // 0x108d5e0
         TConVar<float> syncLOD{registry,"ren_SyncTerrainLOD",

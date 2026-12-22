@@ -4,7 +4,7 @@
 #include "CameraList.h"
 #include "ConsoleOutput.h"
 #include "GroundDecals.h"
-#include "LaunchInfo.h"
+#include "SessionLaunch.h"
 #include "LuaCallObserver.h"
 #include "LuaTransfer.h"
 #include "SceneLights.h"
@@ -95,8 +95,8 @@ void UserFrameServices::UpdateWorld(const SimFrame& f,const UserMeshSight& sight
         std::vector<std::string> names;
         names.reserve(f.mDiscrepancies.size());
         for (const auto& entry:f.mDiscrepancies)
-            names.emplace_back(sources && entry.sender<sources->size() ?
-                               (*sources)[entry.sender].mName:std::string{});
+            names.emplace_back(start && entry.sender<start->sources.size() ?
+                               start->sources[entry.sender].mName:std::string{});
         desync(f.mTick,names);                                                 // 0xa8b371
     }
     if (firstStop) {

@@ -12,7 +12,7 @@ class CameraList;
 class CWldTerrainRes;
 class ISimResources;
 struct IWorldParticles;
-struct LaunchCommandSource;
+struct SessionRestartData;
 struct LaunchInfoBase;
 struct SessionPhase;
 struct SimFrame;
@@ -30,7 +30,7 @@ struct UserFrameServices {
     bool betsEnabled=false;                                                    // +0x4a4
     std::shared_ptr<ISimResources> resources;                                   // +0x440
     std::shared_ptr<SavedSelectionSets> selections;                             // +0x558
-    const std::vector<LaunchCommandSource>* sources=nullptr;                    // +0x4a8
+    const SessionRestartData* start=nullptr;                                   // +0x4a8..0x4be
     CWldTerrainRes* terrain=nullptr;
     CameraList* cameras=nullptr;
     IWorldParticles* particles=nullptr;

@@ -11,7 +11,7 @@ struct Native {
     lua_State* L=store.State();
     explicit Native(U) {}
     void Verify() {
-        Check(!store.HasFile() && store.Directory().empty() && store.FileName().empty());
+        Check(!store.HasFile() && store.BaseName().empty() && store.FileName().empty());
         Check(LuaIsTable(store.Root()) && !lua_gettop(L));
     }
     bool Boolean(const std::string& k,bool d) { return store.ReadBool(k,d); }

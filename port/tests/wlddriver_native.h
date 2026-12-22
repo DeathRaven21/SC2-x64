@@ -8,6 +8,7 @@
 #include "WldMap.h"
 #include "WldTerrainRes.h"
 #include "WldSessionDriver.h"
+#include "WldSessionLua.h"
 #include <chrono>
 #include <thread>
 
@@ -101,6 +102,9 @@ end
         player=nullptr;
     };
     WldSession session(phase,queue,loader,exit,factory);
+    WldSessionLua host(phase,queue,session);
+    host.Register(shared.Get());
+    Verify(!shared.Run("assert(GetSessionClients()==nil and not WorldIsPlaying())","@no-session"));
     session.skipInterface=[] { return true; };
     auto deadline=std::chrono::steady_clock::now()+std::chrono::seconds(20);
     auto step=[&] {
@@ -110,6 +114,7 @@ end
         std::this_thread::yield();
     };
     queue.Begin(std::move(launch));
+    Verify(!shared.Run("assert(WorldIsLoading())","@loading"));
     while (phase.phase!=8) step();
     Verify(player && phase.canRestart && !start->mMap);
     Verify(player->frames.Player().Army(0) && player->orders.armies.size()==request.count);
@@ -122,9 +127,13 @@ end
     while (!phase.Playing() || player->frames.tick<1) step();
     Verify(!queue.Pending() && player->runtime.Commands().mCameras.size()==1);
     Verify(!session.World().script->Run("assert(received>=2 and Sync.seq==received)","@next-sync"));
+    Verify(host.Current().hasArmy && !host.Current().replay && !host.Current().restrictSpeed);
+    Verify(!shared.Run("local c=GetSessionClients() assert(WorldIsPlaying() and c[1].name=='player'"
+                       " and c[1]['local'] and c[1].authorizedCommandSources[1]==1)","@playing"));
     phase.RequestExit();
     step();
     Verify(!player && !phase.Active() && !session.Driver() && !session.World().script);
+    Verify(!shared.Run("assert(GetSessionClients()==nil and not WorldIsPlaying())","@shutdown"));
     Verify(watch.Empty() && !ScrDiskWatcherTask::InstanceCount() && !CAiBrain::InstanceCount());
     DISK_SetFileSystem({});
 }

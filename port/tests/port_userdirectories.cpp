@@ -14,6 +14,10 @@ struct Native final : Moho::UserDirectories {
     }
     bool Documents(std::wstring& out) const override { return sample->Documents(out); }
     void Create(const std::wstring& path) const override { sample->Create(path); }
+    void Initialize() {
+        CreateLegacyTree(state.Get());
+        Check(!lua_gettop(state.Get()));
+    }
     std::string GetPath(U selector) {
         auto* s=state.Get();
         auto result=selector==0?Current(s):selector==1?Legacy(s):Screenshots(s);

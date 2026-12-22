@@ -1,4 +1,5 @@
 #include "SpecialDirectories.h"
+#include "LocalGameDirectories.h"
 #include "SerializedEnum.h"
 extern "C" {
 #include <lua.h>
@@ -6,7 +7,6 @@ extern "C" {
 
 namespace Moho {
 namespace {
-const std::string prefix="SC2";                                                // 0x108e7a0
 const std::string saves="savegames";                                          // 0x108e850
 const std::string campaignSave="SaveGame";                                    // 0x108e870
 const std::string skirmishSave="SkirmishSaveGame";                            // 0x108e890
@@ -44,6 +44,7 @@ std::string SpecialDirectories::SaveGames(lua_State* L) const {
 }
 
 std::string SpecialDirectories::SaveExtension(bool campaign) const {
+    auto& prefix=GamePathNames::Get().prefix;
     if (campaign) return prefix+campaignSave;
     return prefix+(DLCEnabled()?skirmishSaveDLC:skirmishSave);
 }
@@ -53,6 +54,6 @@ std::string SpecialDirectories::Replays(lua_State* L) const {
 }
 
 std::string SpecialDirectories::ReplayExtension() const {
-    return prefix+(DLCEnabled()?replayDLC:replay);
+    return GamePathNames::Get().prefix+(DLCEnabled()?replayDLC:replay);
 }
 } // namespace Moho

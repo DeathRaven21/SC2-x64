@@ -43,6 +43,7 @@ struct SessionRestartData {
     std::vector<LaunchCommandSource> sources;                                 // +0x4a8
     unsigned localIndex=255;                                                 // +0x4b8
     bool createReplay=false;                                                 // +0x4bd
+    bool replay=false,restrictSpeed=false;                                    // +0x4bc, +0x4be
     std::shared_ptr<GameSessionManager> manager;                              // +0x564
 
     void Capture(const SessionLaunch&);                                      // 0xa81761, 0xa80d00

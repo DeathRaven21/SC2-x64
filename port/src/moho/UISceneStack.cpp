@@ -1,6 +1,7 @@
 #include "UISceneStack.h"
 #include "UISceneDisplay.h"
 #include "UISceneTextures.h"
+#include "UISceneTicks.h"
 #include "../gpg/FloatMath.h"
 #include <cstring>
 
@@ -97,6 +98,12 @@ Scene* SceneStack::Load(const char* alias,const char* name) {
     if (host.display) host.display->scenes.reserve(host.display->scenes.size()+1);
     AppendScene(entries,std::move(entry));
     if (host.display) host.display->scenes.push_back(scene);
+    if (host.device || (host.textures && host.textures->collecting)) {
+        auto width=unsigned(host.width?host.width:scene->width);
+        auto height=unsigned(host.height?host.height:scene->height);
+        for (auto* item:scene->Layers()) if (item->kind==Kind::Image)
+            item->style.image.Refresh(*item,host.device,host.textures,width,height);
+    }
     return scene;
 }
 
@@ -104,6 +111,8 @@ void SceneStack::Release(SceneEntry& entry) {                                  /
     for (auto* element:entry.scene->Layers()) {
         if (element==host.current) host.current=nullptr;
         if (element==host.capture) host.capture=nullptr;
+        if (host.ticks && element==host.ticks->focus) host.ticks->focus=nullptr;
+        if (host.textures) host.textures->Forget(*element);
     }
     if (host.display) {
         auto& scenes=host.display->scenes;
@@ -157,8 +166,10 @@ SceneAnimations* SceneStack::Animations(Scene* scene) {
 void SceneStack::Update(float elapsed) {                                       // 0xb20f20
     elapsed=gpg::LoadX87(elapsed);
     for (auto& entry:entries) if (entry.scene->active) {
-        if (host.update) for (auto* item:entry.scene->Layers())
-            if (item->enabled) host.update(*item,elapsed);
+        for (auto* item:entry.scene->Layers()) if (item->enabled) {
+            if (item->kind==Kind::Image) item->style.image.Update(*item,elapsed);
+            if (host.update) host.update(*item,elapsed);
+        }
         for (auto& animation:entry.animations.items) animation->Update(elapsed);
     }
 }

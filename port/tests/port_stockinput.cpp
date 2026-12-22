@@ -1,6 +1,7 @@
 #include "../src/moho/DiskBootstrap.h"
 #include "stock_skirmish_native.h"
 #include "stock_ui_preferences.h"
+#include "stock_world_input.h"
 #include "stock_build_input.h"
 #include "stock_route_input.h"
 #include "stock_patrol_input.h"
@@ -21,6 +22,44 @@ namespace stockinput {
 using namespace Moho;
 using stockskirmish::Require;
 using stockskirmish::Script;
+
+// Drive a local AI long enough to transfer repeated score updates and
+// one-shot notifications. No renderer, OS input or sound host is needed.
+void SyncFrames(Sim& sim,freshproduction::LocalClient& client) {
+    stockworld::Session session(sim,client);
+    unsigned received=0,payloads=0;
+    session.Prepare("",[&](const SimFrame& frame) {
+        ++received;
+        if (!frame.mSync.empty()) ++payloads;
+        Require(!lua_gettop(session.L),"stack after frame Sync");
+    });
+    Script(session.L,R"lua(
+local clients=GetSessionClients()
+assert(WorldIsPlaying() and not WorldIsLoading())
+assert(#clients==1 and clients[1]['local'] and clients[1].name=='local')
+assert(type(GetGameSpeed())=='number')
+assert(type(OnSync)=='function' and type(Sync)=='table' and type(PreviousSync)=='table')
+assert(type(UnitData)=='table')
+local previous=OnSync
+syncCount=0
+function OnSync()
+    previous()
+    syncCount=syncCount+1
+end
+)lua");
+    unsigned before=payloads;
+    while (!sim.mStopped && sim.mTick<1600) client.Advance();
+    client.onFrame={};
+    Require(sim.mTick==1600 && payloads>before && !lua_gettop(session.L),"Sync frame progression");
+    auto assertion="assert(syncCount=="+std::to_string(payloads-before)+")";
+    Script(session.L,assertion.c_str());
+    Script(session.L,R"lua(
+assert(playerSync.music and playerSync.cameras)
+assert(type(playerSync.scores[1])=='number' and type(playerSync.scores[2])=='number')
+assert(WorldIsPlaying() and GetSessionClients()[1].connected)
+)lua");
+    std::printf("sync frames %u payloads %u clients %u\n",received,payloads,client.clients.ClientCount());
+}
 
 // Run the shipped command module and its marker resources without opening
 // a window. The host records feedback and supplies the inactive panels.
@@ -546,6 +585,8 @@ int main(int argc,char** argv) {
             return stockskirmish::Run(false,stockroute::Run);
         if (argc==2 && !std::strcmp(argv[1],"--patrol"))
             return stockskirmish::Run(false,stockpatrol::Run);
+        if (argc==2 && !std::strcmp(argv[1],"--sync"))
+            return stockskirmish::Run(true,stockinput::SyncFrames);
         if (argc!=1) return 2;
         return stockskirmish::Run(false,stockinput::Play);
     } catch (const std::exception& e) {

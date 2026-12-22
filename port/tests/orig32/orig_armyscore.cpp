@@ -50,7 +50,11 @@ static void Play(U sim,const Trial& t) {
             Call(0x8223b0,{0,stats},{P("Units_History"),bp,Bits(t.Built(j,i))});
         }
     }
-    U user[3]{};
+    struct Receiver {
+        U prefix[0x568/4]{};
+        U scores[3]{};
+    } receiver;
+    U* user=receiver.scores;
     Call(0x892100,{0,0,0,0,P(user)});
     for (U stage=0;stage<3;++stage) {
         Word(sim+0x920)=t.Tick(stage);
@@ -73,7 +77,13 @@ static void Play(U sim,const Trial& t) {
             Call(0x8717d0,{P(frame)});
         }
         U copy[3]{};
-        Call(0xa8f200,{},{P(copy),P(user)});
+        if (stage==1) Call(0xa8f200,{},{P(copy),P(user)});
+        else {
+            Regs args{};
+            args.eax=P(&receiver);
+            args.esi=P(copy);
+            Verify(Call(0xad4570,args)==P(copy));
+        }
         Print(P(copy));
         // Use an independent table to test deep copies, changing hints,
         // repeated keys, bidirectional iteration and partial erasure.

@@ -86,6 +86,8 @@ void OptionsMenu::Shutdown() {
         host.remove(pcAdvanced);
     }
     menu=audioVideo=controls=interfacePage=layout=nullptr;
+    dropdownOwner=nullptr;
+    lists.clear();
     keyOffset=0;
     keys.clear();
     host.remove(layoutName);
@@ -106,7 +108,7 @@ void OptionsMenu::SetVisible(bool show) {
         if (!host.controller) page=menu;
         else if (menu && host.focus) if (auto* wheel=menu->Find("rs_menu_wheel")) host.focus(wheel);
         LoadValues();
-        if (host.displayValues) host.displayValues();
+        DisplayValues();
         if (host.controller && menu) {
             if (auto* group=menu->Find("g_frontend")) group->SetVisible(!host.inGame);
             if (auto* group=menu->Find("g_ingame")) group->SetVisible(host.inGame);
@@ -142,7 +144,10 @@ void OptionsMenu::CloseDropDown() {
     if (!list) return;
     list->SetVisible(false);
     if (menu && list==menu->Find("dropdown_scrollbox")) list=menu->Find("dropdown_listbox");
-    if (dropdown && host.closeDropDown) host.closeDropDown(*dropdown);
+    if (dropdown) {
+        dropdownOwner=nullptr;
+        if (host.closeDropDown) host.closeDropDown(*dropdown);
+    }
 }
 void OptionsMenu::ShowAdvanced(bool show) {
     CloseDropDown();
@@ -161,7 +166,7 @@ void OptionsMenu::SelectPage(ui::Scene* next) {
     selected=page->Find("selection01");
     if (host.navigation) *host.navigation=true;
     if (host.navigationChanged) *host.navigationChanged=true;
-    if (host.displayValues) host.displayValues();
+    DisplayValues();
 }
 void OptionsMenu::ShowLayout() {
     SceneVisible(layout,true);
@@ -210,12 +215,40 @@ bool OptionsMenu::Dispatch(OptionsAction action,const MauiEvent& event,ui::Eleme
     case Action::Accept:                                                      // 0xc64ba0
         if (event.keyCode==1) {
             CloseDropDown();
-            if (host.saveValues) host.saveValues(false,false);
+            SaveValues(false,false);
             Activate(false);
         }
         break;
     case Action::Cancel:                                                      // 0xc64c30
         if (event.keyCode==1) { CloseDropDown();Activate(false); }
+        break;
+    case Action::Reset:                                                       // 0xc64cb0
+        if (event.keyCode==1) { CloseDropDown();ResetGroup(argument); }
+        break;
+    case Action::DropDown:                                                    // 0xc64d40
+        if (event.keyCode==1 && source) {
+            int index=ListFor(*source).Selected();
+            if (index>=0) Choose(source->userData,index);
+        }
+        break;
+    case Action::Decrement:                                                  // 0xc64de0
+    case Action::Increment:                                                  // 0xc64e60
+    case Action::Release:                                                    // 0xc64ee0
+        if (event.keyCode==1) {
+            CloseDropDown();
+            StepSlider(argument,action!=Action::Decrement);
+        }
+        break;
+    case Action::OptionButton:                                                // 0xc64f60
+        if (event.keyCode==1) {
+            auto* label=menu?menu->Find(argument):nullptr;
+            if (!label && advanced) label=advanced->Find(argument);
+            if (label) {
+                auto* previous=dropdownOwner;
+                CloseDropDown();
+                if (previous!=label) OpenDropDown(*label);
+            }
+        }
         break;
     case Action::Advanced:                                                    // 0xc65970, 0xc65aa0
     case Action::AdvancedAccept:
@@ -233,6 +266,8 @@ bool OptionsMenu::Dispatch(OptionsAction action,const MauiEvent& event,ui::Eleme
             BackSound();
         }
         break;
+    case Action::Analog: Analog(event);break;                                 // 0xc65510
+    case Action::Button: return Button(event,argument);                         // 0xc65040
     case Action::Controls: SelectPage(controls);break;                         // 0xc656f0
     case Action::Interface: SelectPage(interfacePage);break;                   // 0xc65760
     case Action::AudioVideo: SelectPage(audioVideo);break;                     // 0xc657d0

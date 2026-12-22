@@ -60,6 +60,7 @@ public:
     bool fogOfWar=true;                                                        // 0x15268bb
     unsigned localArmy=~0u;                                                    // +0x4c4
     const ArmyScoreTable& ArmyScores() const { return mArmyScores; }
+    ArmyScoreTable CopyArmyScores() const { return mArmyScores; }              // 0xad4570
     std::shared_ptr<draw::DebugDraw> CurrentRequest() const { return mCurrentRequest; } // 0x9fde70
     std::shared_ptr<draw::DebugDraw> PendingRequest() const { return mPendingRequest; } // 0x9fdea0
     unsigned FocusArmy() const { return mOrders.view.army; }

@@ -19,6 +19,8 @@ void SessionRestartData::Capture(const SessionLaunch& launch) {
     sources=launch.mInfo->mCommandSources;
     localIndex=launch.mLocalIndex;
     createReplay=launch.mFlag24;
+    replay=launch.mReplay;
+    restrictSpeed=launch.mFlag26;
     manager=launch.mManager;
     if (!launch.mReplay && !launch.mFlag26) info=launch.mInfo->Restart();
     else info.reset();

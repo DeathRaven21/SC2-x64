@@ -16,6 +16,13 @@ struct SimInitialProp {
     VTransform transform{{1,0,0,0},{}};
     float scale=1;
     bool flag=true;
+
+    SimInitialProp()=default;
+    SimInitialProp(std::string,VTransform={{1,0,0,0},{}},float=1.f,bool=true);
+    SimInitialProp(const SimInitialProp&);
+    SimInitialProp& operator=(const SimInitialProp&);
+    SimInitialProp(SimInitialProp&&) noexcept=default;
+    SimInitialProp& operator=(SimInitialProp&&) noexcept=default;
 };
 
 struct SimSessionOptions {

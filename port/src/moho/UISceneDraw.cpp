@@ -1,5 +1,7 @@
 #include "UISceneDraw.h"
 #include "UIScenePath.h"
+#include "UISceneScripts.h"
+#include "UISceneImageDraw.h"
 #include "UISceneDisplay.h"
 #include "UIStatusBar.h"
 #include "BatchCache.h"
@@ -58,8 +60,7 @@ struct ScenePainter::Graphics {
     ID3DDeviceResources& device;
     FontFiles files;
     CD3DFont::Cache cache;
-    struct Font { std::string family; int size; };
-    std::map<std::string,Font> families;
+    SceneFonts families;
     std::map<std::string,CD3DFont::Ptr> fonts;
     std::map<std::string,PrimBatcher::Sheet> textures;
     std::map<std::string,unsigned> colors;
@@ -73,25 +74,12 @@ struct ScenePainter::Graphics {
     }
     bool Tables(lua_State* L) {
         Stack stack{L};
+        SceneScriptHost host;
+        host.state=L;
+        if (!families.Load(host)) return Fail("HUD font script");
         lua_newtable(L);
         LuaReference env(L,-1);
-        if (!DoScript(L,"/ui/fonts/fonts.lua",&env) ||
-            !DoScript(L,"/lua/ui/ui_colors.lua",&env)) return Fail("HUD font or color script");
-        lua_getfield(L,-1,"Fonts");
-        if (!lua_istable(L,-1)) return Fail("Missing Fonts");
-        lua_pushnil(L);
-        while (lua_next(L,-2)) {
-            if (lua_type(L,-2)==LUA_TSTRING && lua_istable(L,-1)) {
-                lua_getfield(L,-1,"family");
-                lua_getfield(L,-2,"size");
-                const char* face=lua_tostring(L,-2);
-                int size=int(lua_tointeger(L,-1));
-                if (face && size>0) families[lua_tostring(L,-4)]={face,size};
-                lua_pop(L,2);
-            }
-            lua_pop(L,1);
-        }
-        lua_pop(L,1);
+        if (!DoScript(L,"/lua/ui/ui_colors.lua",&env)) return Fail("HUD color script");
         lua_getfield(L,-1,"ui_colors");
         if (!lua_istable(L,-1)) return Fail("Missing ui_colors");
         lua_pushnil(L);
@@ -101,21 +89,22 @@ struct ScenePainter::Graphics {
                 colors[lua_tostring(L,-2)]=color;
             lua_pop(L,1);
         }
-        return !families.empty() && !colors.empty();
+        return families.Size() && !colors.empty();
     }
     bool Prepare(const Element& e) {
         auto& style=e.style;
         if (e.kind==Kind::Label && !fonts.count(style.font)) {
-            auto found=families.find(style.font);
-            if (found==families.end()) return Fail("Unknown font "+style.font);
-            auto& spec=found->second;
-            auto font=cache.Get(spec.size,spec.family.c_str());
-            if (!font || font->Metrics().height<=0) return Fail("Missing font "+spec.family);
+            auto* spec=families.Find(style.font.c_str());
+            if (!spec || spec->size<=0) return Fail("Unknown font "+style.font);
+            auto font=cache.Get(spec->size,spec->family.c_str());
+            if (!font || font->Metrics().height<=0) return Fail("Missing font "+spec->family);
             fonts.emplace(style.font,std::move(font));
         }
+        if (e.kind==Kind::Image && style.image.sheet) return true;
         for (auto& name:style.textures) if (!name.empty() && !textures.count(name)) {
             auto sheet=device.LoadTexture(name.c_str(),nullptr,false);
             if (!sheet) return Fail("HUD texture "+name);
+            if (e.kind==Kind::Image) sheet->GetTexture();
             textures.emplace(name,std::move(sheet));
         }
         return true;
@@ -163,6 +152,17 @@ struct ScenePainter::Graphics {
             if (!state.surface(e) || !Screen(batch,state)) return Fail("Custom image "+e.name);
             return true;
         }
+        if (e.kind==Kind::Image) {
+            auto sheet=s.image.sheet;
+            if (!sheet && !s.textures[0].empty()) {
+                auto it=textures.find(s.textures[0]);
+                if (it==textures.end()) return Fail("Unprepared texture "+s.textures[0]);
+                sheet=it->second;
+            }
+            DrawImage(batch,e,sheet);
+            if (sheet) ++images;
+            return true;
+        }
         unsigned color=(s.color&0xffffffu)|
             unsigned(std::clamp(s.opacity,0.f,1.f)*float(s.color>>24))<<24;
         auto image=[&](unsigned index,gpg::Rect2f dest,gpg::Rect2f uv) {
@@ -180,11 +180,9 @@ struct ScenePainter::Graphics {
             return true;
         };
         switch (e.kind) {
-        case Kind::Image: return image(0,r,s.uv);
         case Kind::Toggle: {
             unsigned base=e.checked?3u:0u;
-            unsigned index=!e.enabled?6u+unsigned(e.checked):
-                           base+(state.hover!=&e?0u:state.pressed==&e?2u:1u);
+            unsigned index=e.ToggleTexture(state.hover!=&e?0u:state.pressed==&e?2u:1u);
             if (s.textures[index].empty()) index=base;
             return image(index,r,s.uv);
         }
@@ -273,6 +271,10 @@ bool ScenePainter::Load(Scene& scene,lua_State* L,const char* name,int w,int h) 
             }
         }
         if (!Prepare(*e)) return false;
+        if (e->kind==Kind::Image && e->style.image.tiled) {
+            auto it=g->textures.find(e->style.textures[0]);
+            if (it!=g->textures.end()) e->style.image.Tile(*e,unsigned(w),unsigned(h),it->second.get());
+        }
     }
     scene=std::move(next);
     return true;

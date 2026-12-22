@@ -14,6 +14,9 @@ struct Node {
     unsigned id=0;
     int order=0;
     int selectionIndex=0;
+    int radioAxis=0,radioSelection=-1;
+    bool radioAnimate=false;
+    U mUnknown18=0,mUnknown1C=0;
     std::string name;
     int l=0,r=0,t=0,b=0;
     U rotation=0;
@@ -70,7 +73,7 @@ struct Packed {
     }
 };
 
-static Bytes Generate(unsigned trial) {
+static Bytes Generate(unsigned trial,bool radio=false) {
     Packed p;
     U seed=trial+1337;
     auto pick=[&](unsigned n) {seed=1664525u*seed+1013904223u;return (seed>>8)%n;};
@@ -122,6 +125,22 @@ static Bytes Generate(unsigned trial) {
         Put(p.raw,pos+100,pick(3)==1);
         Put(p.raw,pos+104,(n-i+trial)%n);
     }
+    if (radio) {
+        auto pos=p.Space(120),r=p.Space(28);
+        Put(p.raw,32,1);
+        p.Link(36,pos);
+        p.Link(pos+16,r);
+        Put(p.raw,r+16,0x3f800000u+trial);
+        Put(p.raw,r+20,0xc1000000u-trial);
+        p.String(pos+20,"radio_group");
+        p.String(pos+24,"");
+        Put(p.raw,pos+28,800);
+        Put(p.raw,pos+32,1);
+        Put(p.raw,pos+104,n);
+        Put(p.raw,pos+108,trial%4);
+        Put(p.raw,pos+112,trial%3);
+        Put(p.raw,pos+116,n && trial%7?101+trial%n:0xffffffffu);
+    }
     return p.Finish();
 }
 
@@ -132,6 +151,8 @@ template<class Scene> void Report(Scene& s,int pass) {
         std::printf("%u %d %s %d %d %d %d %08x %d%d%d %d",e.id,e.order,e.name.c_str(),
                     e.l,e.r,e.t,e.b,e.rotation,e.visible,e.skip,e.secondary,e.parent);
         std::printf(" index %d",e.selectionIndex);
+        std::printf(" radio %d,%d,%d words %08x,%08x",e.radioAxis,e.radioSelection,int(e.radioAnimate),
+                    e.mUnknown18,e.mUnknown1C);
         for (auto i:e.children) std::printf(" +%u",i);
         for (auto& [event,actions]:e.events) {
             std::printf(" #%d",event);
@@ -157,7 +178,7 @@ template<class Scene> int Run(int argc,char** argv) {
             if (!std::fread(&size,4,1,in)) return 6;
             io.data.resize(size);
             if (!std::fread(io.data.data(),size,1,in)) return 7;
-        } else io.data=Generate(i);
+        } else io.data=Generate(i,i%5!=0);
         File f(io);
         std::int64_t start=0;
         unsigned bytes=0;

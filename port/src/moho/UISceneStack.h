@@ -5,6 +5,7 @@
 namespace Moho::ui {
 class SceneDisplay;
 class SceneTextures;
+class SceneTicks;
 
 struct SceneStackHost {
     explicit SceneStackHost(gpg::BdfIO& io) : files(io) {}
@@ -17,6 +18,8 @@ struct SceneStackHost {
     SceneTextures* textures=nullptr;
     Element* current=nullptr;                                                  // 0x18ca548
     Element* capture=nullptr;                                                  // 0x18f2568
+    SceneTicks* ticks=nullptr;
+    ID3DDeviceResources* device=nullptr;
 };
 
 // The host and display outlive this stack. Each Load returns a borrowed

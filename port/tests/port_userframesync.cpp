@@ -1,6 +1,6 @@
 #include "ClientManager.h"
 #include "GameRules.h"
-#include "LaunchInfo.h"
+#include "SessionLaunch.h"
 #include "LuaTransfer.h"
 #include "ScriptState.h"
 #include "SessionPhase.h"
@@ -51,7 +51,7 @@ struct Native : Listener<const UserSelectionChange&> {
     } rules;
     SessionPhase phase;
     Particles particles;
-    std::vector<LaunchCommandSource> sources;
+    SessionRestartData start;
     std::shared_ptr<bool> refresh=std::make_shared<bool>(false);
     UserFrameServices host;
     std::unique_ptr<UserFrameReceiver> frames;
@@ -72,7 +72,7 @@ struct Native : Listener<const UserSelectionChange&> {
         phase.phase=int(q.OriginalPhase());
         phase.canRestart=q.CanRestart();
         for (U i=0;i<4;++i)
-            sources.push_back({i,i==2?"the second long source":"src"+std::to_string(i),0});
+            start.sources.push_back({i,i==2?"the second long source":"src"+std::to_string(i),0});
         if (q.index&1) {
             LaunchInfoLoad loaded;
             loaded.mUnknown98=true;
@@ -87,7 +87,7 @@ function import(path)
 end
 )","@groups"));
         }
-        host.sources=&sources;
+        host.start=&start;
         host.particles=&particles;
         host.phase=&phase;
         host.exitOnGameOver=q.Exit();

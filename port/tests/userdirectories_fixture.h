@@ -38,6 +38,7 @@ template<class Host> int Run(int argc,char** argv) {
     for (U i=0;i<count;++i) {
         Trial s{i};
         host.Setup(s);
+        host.Initialize();
         for (U selector=0;selector<3;++selector) {
             auto result=host.GetPath(selector);
             std::printf("[%s] ",result.c_str());

@@ -44,6 +44,10 @@ struct Original {
         sample=&t;
         Check(!state.Run(t.Script().c_str()));
     }
+    void Initialize() {
+        Call(0xaccd20);
+        Check(!state.Top());
+    }
     std::string GetPath(U selector) {
         stats32::Text out{};
         U result=selector==2?Call(0xacc150,{},{P(&out)}):

@@ -51,6 +51,7 @@ struct Driver : IWldSessionDriver {
         Check(start.launch->mMap.get()!=&world.map->mTerrain->Map());
         Check(start.launch->mMap->Width()==8 && start.launch->mMap->Height()==12);
         Check(bool(start.replay)==restart.createReplay);
+        Check(restart.replay==Replay() && restart.restrictSpeed==NoRestart());
         if (start.replay) static_cast<Buffer&>(*start.replay).Verify();
         Installed(bool(start.replay),bool(restart.info));
     }

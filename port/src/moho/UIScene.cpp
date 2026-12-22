@@ -1,8 +1,10 @@
 #include "UIScene.h"
+#include "UISceneMenu.h"
 #include "GameSort.h"
 #include "MauiEvent.h"
 #include "SimVectorCount.h"
 #include "gpg/Bdf.h"
+#include "../gpg/FloatMath.h"
 #include <algorithm>
 #include <cstring>
 #include <iterator>
@@ -52,9 +54,16 @@ struct Section {
         auto& s=e.style;
         switch (e.kind) {
         case Kind::Image:
-            s.opacity=Real(p+108);
+            e.enabled=false;                                                     // 0xb178c0
+            s.image.tiled=Read(p+124)==1;                                        // 0xb17a60
+            s.opacity=gpg::LoadX87(Real(p+108));
             s.color=Read(p+120);
             return String(p+112,s.textures[0]) && UV(p+116,s.uv);
+        case Kind::RadioGroup:
+            e.skipHit=true;
+            s.radioAxis=int(Read(p+108));
+            s.radioAnimate=Read(p+112)!=0;
+            return true;
         case Kind::Toggle:
             s.opacity=Real(p+108);
             for (unsigned j=0;j<8;++j) if (!String(p+112+4*j,s.textures[j])) return false;
@@ -69,6 +78,7 @@ struct Section {
         case Kind::Label:
             s.color=Read(p+116);
             s.shadow=Read(p+120)!=0;
+            s.wrap=Read(p+140)!=0;
             s.localize=Read(p+144)==1;
             s.horizontal=int(Read(p+128));
             s.vertical=int(Read(p+132));
@@ -127,6 +137,8 @@ struct Section {
         if (Read(p+24)!=~Word(0) && !String(p+24,e.tooltip)) return false;
         int x=viewport?viewport->x0:0,y=viewport?viewport->y0:0;
         e.rect={int(Read(r))+x,int(Read(r+8))+y,int(Read(r+4))+x,int(Read(r+12))+y};
+        e.mUnknown18=Read(r+16);
+        e.mUnknown1C=Read(r+20);
         e.rotation=Real(r+24);
         e.id=Read(p+28);
         e.visible=Read(p+32)==1;
@@ -178,6 +190,9 @@ bool Scene::Load(const gpg::Bdf& file,int w,int h,const gpg::Rect2i* viewport) {
             for (Control* p=parent;p;p=p->parent) if (p==child) return false;
             child->SetParent(parent);
         }
+        if (parent->kind==Kind::RadioGroup)
+            if (auto* target=next.Find(Read(def+116))) parent->radioSelection=target->selectionIndex;
+        if (parent->kind==Kind::Menu) SceneMenu(def).Initialize(*parent);
     }
     OrderLayers(next.layers,int(next.layers.size()));
     next.Arrange(w?w:next.width,h?h:next.height,viewport);
@@ -224,7 +239,10 @@ void Scene::RemoveLayer(std::unique_ptr<Element>& element) {
 }
 
 void Scene::Arrange(int w,int h,const gpg::Rect2i* viewport) {
-    for (auto* e:layers) e->Arrange(w,h,viewport);
+    for (auto* e:layers) {
+        e->Arrange(w,h,viewport);
+        if (e->kind==Kind::Image) e->style.image.Tile(*e,unsigned(w),unsigned(h));
+    }
 }
 Element* Scene::Find(unsigned id) const {
     for (auto* e:layers) if (e->id==id) return e;

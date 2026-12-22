@@ -1,5 +1,6 @@
 #pragma once
 #include "UIControl.h"
+#include "UISceneImage.h"
 #include <array>
 #include <map>
 #include <memory>
@@ -13,7 +14,8 @@ namespace Moho::ui {
 // Table numbers in the packaged .win.bdf scene. Other widget kinds share
 // the common control record and can participate in layout and picking.
 enum class Kind : unsigned {
-    Image=0, Group=1, Toggle=4, Label=5, Button=6, List=7, Movie=9, Edit=10, Frame=12, Frame9=13, Bar=14
+    Image=0, Group=1, RadioGroup=3, Toggle=4, Label=5, Button=6, List=7, Scroll=8,
+    Movie=9, Edit=10, Frame=12, Frame9=13, Bar=14, Menu=16
 };
 struct Action { std::string name,argument; };
 struct Element;
@@ -25,6 +27,12 @@ struct Element : Control {
     int selectionIndex=0; // signed controller row from the packed widget definition
     bool skipHit=false,secondary=false,enabled=true,checked=false;
     int userData=0; // mutable per-control index, independent of the BDF record
+    int radioSelection=-1,buttonState=0;
+    bool buttonPressed=false;
+    std::uint32_t mUnknown18=0,mUnknown1C=0; // two packed words between bounds and rotation
+    unsigned ToggleTexture(unsigned state) const {                               // 0xb1f590
+        return enabled?(checked?3u:0u)+state:7u-unsigned(checked);
+    }
     std::string tooltip;
     std::map<int,std::vector<Action>> events;
     void AddActions(int,std::vector<Action>);                                  // 0xb11d70
@@ -38,8 +46,10 @@ struct Element : Control {
         std::string font,text;
         int horizontal=0,vertical=0;
         bool shadow=false,localize=false,barAdjustUV=false,movieLoop=false;
-        int barDirection=1;
+        bool radioAnimate=false,wrap=false;
+        int radioAxis=0,barDirection=1;
         float fill=0,barStep=10;
+        SceneImage image;
     } style;
 };
 

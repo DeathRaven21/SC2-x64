@@ -23,6 +23,11 @@ public:
     static const GSMPlayerData* FindPlayer(const GSMGameData&,unsigned);       // 0xad4d40
     const GSMPlayerData* FindPlayer(unsigned) const;                           // 0xad4d80
     const GSMPlayerData* FindPlayer(const GSMPlayerData&) const;               // 0xad4ca0
+    const GSMPlayerData* FindSlot(unsigned char slot) const;                   // 0xad4e60
+    bool FirstOpenSlot(unsigned char& slot) const;                             // 0xad88e0
+    unsigned char PlayerCount() const;                                         // 0xadc080
+    unsigned char TeamCount() const;                                           // 0xadc0c0
+    static bool PlayerChanged(const GSMPlayerData&,const GSMPlayerData&);      // 0xadc1b0
     const GSMPlayerData& LocalPlayer() const;                                  // 0xad81d0
     std::shared_ptr<GSMGameData> CopyGame() const;                             // 0xad8460
     Moho::SavedGameManager ForSave() const;

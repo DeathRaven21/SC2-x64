@@ -36,6 +36,10 @@ struct Native {
         Node a;
         a.id=e.id; a.order=e.order; a.name=e.name;
         a.selectionIndex=e.selectionIndex;
+        a.radioAxis=e.style.radioAxis;
+        a.radioSelection=e.radioSelection;
+        a.radioAnimate=e.style.radioAnimate;
+        a.mUnknown18=e.mUnknown18;a.mUnknown1C=e.mUnknown1C;
         a.l=e.rect.x0; a.r=e.rect.x1; a.t=e.rect.y0; a.b=e.rect.y1;
         std::memcpy(&a.rotation,&e.rotation,4);
         a.visible=e.visible; a.skip=e.skipHit; a.secondary=e.secondary;

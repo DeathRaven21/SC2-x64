@@ -1,0 +1,57 @@
+#include "UISceneConsole.h"
+#include "UISceneMovie.h"
+
+namespace Moho::ui {
+namespace {
+thread_local SceneRuntime* active=nullptr;
+void LoadScene(const ConsoleArgs& args) {                                     // 0xb28ad0
+    if (active && args.size()>1) {
+        auto* name=args[1].c_str();
+        active->stack.Load(name,name);
+    }
+}
+void CloseScene(const ConsoleArgs& args) {                                    // 0xb28b30
+    if (active && args.size()>1) active->stack.Remove(args[1].c_str());
+}
+} // namespace
+
+SceneCommands::SceneCommands(Console& registry)
+    : load(registry,"UILoadScene","Loads a specified scene filename.",LoadScene),
+      close(registry,"UICloseScene","Closes a specified scene filename.",CloseScene) {}
+
+SceneRuntime::SceneRuntime(gpg::BdfIO& files,SceneDisplay& display)
+    : previous(active),host(files),stack(host),builtins(stack) {
+    host.display=&display;
+    host.textures=&textures;
+    host.ticks=&ticks;
+    ticks.actions=actions.Sink();
+    active=this;
+}
+
+SceneRuntime::~SceneRuntime() {
+    // A replacement UI can already be active when the old one is released.
+    auto** link=&active;
+    while (*link && *link!=this) link=&(*link)->previous;
+    if (*link) *link=previous;
+}
+
+SceneRuntime* SceneRuntime::Current() { return active; }
+
+void SceneRuntime::Initialize(SceneScriptHost source) {
+    if (!source.installActions) source.installActions=[this]{ builtins.Install(actions); };
+    scripts.Initialize(source);
+}
+
+void SceneRuntime::SetInputDisabled(bool value) {
+    disabled=value;
+    if (inputChanged) inputChanged(value);
+}
+
+void SceneRuntime::ResumeMovies() const {
+    // Slot +0x1c receives false even on inactive and invisible scenes.
+    // The movie control resumes playback and the base control does nothing.
+    if (movie) for (auto& entry:stack.Entries())
+        for (auto* layer:entry.scene->Layers())
+            if (auto* playback=movie(*layer)) playback->Suspend(false);
+}
+} // namespace Moho::ui

@@ -45,7 +45,7 @@ static void Play(Sim& sim,const Trial& t) {
         user.Apply(frame);
         if (stage!=1) Verify(user.ArmyScores()==frame.mArmyScores);
         frame.mArmyScores.clear();
-        auto copy=user.ArmyScores();
+        auto copy=user.CopyArmyScores();
         Verify(copy.size()==t.count);
         for (auto& [army,values]:copy) {
             Show(U(army));Show(U(values.size()));

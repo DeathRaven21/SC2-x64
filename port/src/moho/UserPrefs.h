@@ -15,12 +15,12 @@ public:
     ~CUserPrefs() override=default;                                             // 0xac8020
     CUserPrefs(const CUserPrefs&)=delete;
     CUserPrefs& operator=(const CUserPrefs&)=delete;
-    const std::string& Directory() const { return directory; }                 // 0xac80f0
+    const std::string& BaseName() const { return baseName; }                   // 0xac80f0
     const std::string& FileName() const { return file; }                       // 0xac8100
     bool HasFile() const override { return !file.empty(); }
-    void SetLocation(std::string folder,std::string name) {
-        directory=std::move(folder);
-        file=std::move(name);
+    void SetLocation(std::string name,std::string path) {
+        baseName=std::move(name);
+        file=std::move(path);
     }
     // The owner supplies persistence. No ambient player profile is opened.
     std::function<void(const CUserPrefs&)> save;
@@ -29,6 +29,9 @@ public:
     // SavePreferences marks this for the owning loop to service.
     void RequestSave() { pending=true; }                                       // 0xacb520
     bool SavePending() const { return pending; }
+    // The overwrite warning consults a separate flag. A PC load failure
+    // leaves it clear even when the old file is renamed to .bad.
+    bool Corrupted() const { return corrupted; }                               // 0xaca0e0
     void Flush() {
         if (!pending) return;
         pending=false;
@@ -63,8 +66,9 @@ public:
     void WriteText(std::ostream&) const;                                       // 0xac8f10
     void Log() const;                                                          // 0xac94c0
 private:
-    bool pending=false;
-    std::string directory,file;
+    bool pending=false,corrupted=false;
+    friend class UserPrefsStore;
+    std::string baseName,file;
     ScriptState vm;
     LuaObject root;
     void Assign(const std::string&,const LuaObject&);

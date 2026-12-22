@@ -11,6 +11,9 @@
 #include "../src/moho/UIClock.h"
 #include "../src/moho/DiskWatchListener.h"
 #include "../src/moho/WldUIProvider.h"
+#include "../src/moho/WldSessionLua.h"
+#include "../src/moho/SessionLaunch.h"
+#include "../src/moho/UserFrameServices.h"
 #include <utility>
 #include "../src/moho/LuaGameLibraries.h"
 #include "../src/moho/UserOrderLua.h"
@@ -37,6 +40,13 @@ doscript('/lua/system/class.lua')
 doscript('/lua/system/utils.lua')
 moho=moho or {}
 moho.UIWorldView=Class{}
+doscript('/lua/UserSync.lua')
+-- Keep the latest notifications when the full HUD and sound host are absent.
+playerSync={scores={},results={}}
+function PlaySound(event) playerSync.sound=event end
+function PlayVoice(event) playerSync.voice=event end
+function UILoadingAllowPlayerReady(ready) playerSync.ready=ready end
+function UpdateUIScore(index,score) playerSync.scores[index]=score end
 local function checkbox()
     return {
         Disable=function(self) self.disabled=true end,
@@ -52,6 +62,11 @@ local modules={
     ['/lua/maui/layouthelpers.lua']={},
     ['/lua/maui/group.lua']={},
     ['/lua/maui/grid.lua']={},
+    -- Post-load transmission data is retained by the stock script. Its
+    -- window and widgets are not constructed while the panel is closed.
+    ['/lua/maui/itemlist.lua']={},
+    ['/lua/maui/movie.lua']={},
+    ['/lua/ui/game/windowmanager.lua']={},
     ['/lua/maui/checkbox.lua']={Checkbox=checkbox},
     ['/lua/maui/bitmap.lua']={},
     ['/lua/maui/button.lua']={},
@@ -60,16 +75,36 @@ local modules={
     ['/lua/ui/help/tooltips.lua']={},
     ['/lua/maui/slider.lua']={},
     ['/lua/maui/dragger.lua']={},
-    ['/lua/ui/game/ping.lua']={},
+    ['/lua/ui/game/ping.lua']={DisplayPing=function(value) playerSync.ping=value end},
+    ['/lua/user/usercamera.lua']={
+        ProcessCameraRequests=function() playerSync.cameras=Sync.CameraRequests end,
+    },
+    ['/lua/ui/game/avatars.lua']={
+        FocusArmyChanged=function() playerSync.focus=Sync.FocusArmyChanged end,
+    },
+    ['/lua/ui/game/multifunction.lua']={FocusArmyChanged=function() end},
+    ['/lua/ui/game/diplomacy.lua']={
+        SetAlliedVictory=function(value) playerSync.alliedVictory=value end,
+    },
+    ['/lua/user/usermusic.lua']={SetMusicEvent=function(value) playerSync.music=value end},
+    ['/lua/ui/game/missiontext.lua']={IsHeadPlaying=function() return false end},
+    ['/lua/ui/game/gameresult.lua']={
+        DoGameResult=function(index,value) playerSync.results[index]=value end,
+    },
     ['/lua/maui/text.lua']={},
     ['/lua/ui/game/worldview.lua']={GetWorldViews=function() return {world} end},
     ['/lua/user/userdecal.lua']={},
-    ['/lua/ui/game/construction.lua']={DisablePauseToggle=function() end},
+    ['/lua/ui/game/construction.lua']={
+        DisablePauseToggle=function() end,
+        NewTech=function(tech) playerSync.tech=tech end,
+    },
     ['/lua/ui/uimain.lua']={StopCursorText=function() end},
     ['/lua/user/stats/achievements.lua']={},
     ['/lua/ui/game/gamemain.lua']={
         AddBeatFunction=function(f) OnBeat=f end,
         IsNISMode=function() return false end,
+        OnPause=function(value) playerSync.paused=value end,
+        OnResume=function() playerSync.paused=false end,
     },
 }
 function import(name)
@@ -77,11 +112,12 @@ function import(name)
     if name=='defaultkeymap.lua' or name=='keyactions.lua' then name='/lua/keymap/'..name end
     if not modules[name] then
         assert(name=='/lua/ui/game/commandmode.lua' or name=='/lua/ui/game/commandresources.lua'
+            or name=='/lua/user/userupgrade.lua' or name=='/lua/user/userplayerquery.lua'
             or name=='/lua/user/prefs.lua' or name=='/lua/user/stats/statslogic.lua'
             or name=='/lua/ui/options/optionslogic.lua' or name=='/lua/ui/options/options.lua'
             or name=='/lua/keymap/keynames.lua' or name=='/lua/keymap/keymapper.lua'
             or name=='/lua/keymap/defaultkeymap.lua' or name=='/lua/keymap/keyactions.lua'
-            or name=='/lua/ui/game/zoomslider.lua'
+            or name=='/lua/ui/game/zoomslider.lua' or name=='/lua/ui/game/transmissionlog.lua'
             or name=='/lua/ui/game/selection.lua'
             or name=='/lua/ui/game/orders.lua' or name=='/lua/ui/controls/worldview.lua'
             or name=='/lua/ui/game/commandgraphparams.lua' or name=='/lua/sim/game.lua'
@@ -133,9 +169,14 @@ struct Session {
     ConsoleView consoleView;
     SimConsoleContext& view=consoleView.current;
     UserOrderContext orders{driver,db,view};
+    SessionPhase phase{11};
+    SessionLaunchQueue launches{phase};
+    WldSessionLua session{phase,launches};
+    UserFrameServices frameServices;
     UserFrameReceiver receiver;
     LuaInitGroups& groups=state.groups;
     WldUIBindings provider{groups};
+    WldSessionBindings sessionBindings{groups,session};
     stockprofile::Profile profile{groups};
     UIKeyMapBindings keyBindings{groups,UIKeyMap::Get()};
     UIClock clock;
@@ -170,7 +211,14 @@ struct Session {
     }
 
     Session(Sim& worldSim,freshproduction::LocalClient& local)
-        : sim(worldSim),client(local),receiver(Configure(),sim.mMap->Width(),sim.mMap->Height()) {}
+        : sim(worldSim),client(local),receiver(Configure(),sim.mMap->Width(),sim.mMap->Height()) {
+        receiver.services=&frameServices;
+        frameServices.phase=&phase;
+        session.current=[this] {
+            const bool hasArmy=receiver.Player().Army(receiver.FocusArmy())!=nullptr;
+            return WldSessionLua::View{&client.clients,true,input.pad.thirdActive,hasArmy,input.pause.blocked};
+        };
+    }
 
     ~Session() { client.onFrame={}; provider.Reset(); }
 
@@ -185,6 +233,13 @@ struct Session {
         clock=receiver.Clock();
         services.buildTemplate=&buildTemplate;
         receiver.Player().clients=&client.clients;
+        // The first publication already has Lua Sync data.
+        stockskirmish::BindCategories(L,[&] {
+            Require(state.Get()==L && groups.core.Initialized() && groups.user.Initialized(),
+                    "user script initialization");
+        });
+        Script(L,"assert(type(GetActiveBuildTemplate)=='function')");
+        Script(L,ui);
         client.onFrame=[this,receive=std::move(receive)](const SimFrame& frame) {
             receiver.Apply(frame);
             state.Tick();
@@ -193,12 +248,6 @@ struct Session {
         };
         const bool restored=client.PublishRestored();
         if (!restored) while (sim.mTick<10) client.Advance();
-        stockskirmish::BindCategories(L,[&] {
-            Require(state.Get()==L && groups.core.Initialized() && groups.user.Initialized(),
-                    "user script initialization");
-        });
-        Script(L,"assert(type(GetActiveBuildTemplate)=='function')");
-        Script(L,ui);
         profile.Initialize(L);
         Script(L,setup);
         Attach(widget,"world");

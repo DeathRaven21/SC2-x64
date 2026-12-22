@@ -1,6 +1,6 @@
-"""Drive mouse events through the local x64 client on the supplied SC2_MP_001.
+"""Check mouse events and Lua Sync through the local x64 client on the supplied SC2_MP_001.
 
-Run build_port.bat first to build the native simulation and input test. All eight
+Run build_port.bat first to build the native simulation and input test. All ten
 runs use the same unmodified game scripts in an isolated asset directory.
 """
 from pathlib import Path
@@ -19,6 +19,11 @@ def run(root, mode):
     if p.returncode or any(line.startswith("callback ") for line in errors):
         raise RuntimeError(f"Stock input failed with {p.returncode:#x}\n" + "\n".join(errors))
     output = p.stdout.decode("utf-8", errors="replace").splitlines()
+    if mode == "--sync":
+        if "sync frames 1600 payloads 1600 clients 1" not in output or \
+                output[-1] != "finished 1600 callback_errors 0 fatal 0":
+            raise RuntimeError("Unexpected client Sync result\n" + "\n".join(output))
+        return output
     if mode == "--patrol":
         expected = "patrol 0 1 changes 5 stop 2 retired tick 180"
         if expected not in output or output[-1] != "finished 180 callback_errors 0 fatal 0":
@@ -56,13 +61,13 @@ def main():
     with tempfile.TemporaryDirectory(dir=BUILD) as folder:
         root = Path(folder)
         stage(root)
-        for mode in (None, "--build", "--route", "--patrol"):
+        for mode in (None, "--build", "--route", "--patrol", "--sync"):
             first = run(root, mode)
             if first != run(root, mode):
                 raise RuntimeError("Stock input runs diverged")
             for line in first:
                 if line.startswith(("shift-right ", "move-button ", "right-click ", "launch ",
-                                    "selection ", "power ", "camera ", "route ", "patrol ", "finished ")):
+                                    "selection ", "power ", "camera ", "route ", "patrol ", "sync ", "finished ")):
                     print(line)
 
 

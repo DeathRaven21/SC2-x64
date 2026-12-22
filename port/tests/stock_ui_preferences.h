@@ -2,6 +2,7 @@
 #include "stock_skirmish_native.h"
 #include "../src/moho/UserOptions.h"
 #include "../src/moho/UserPrefsLua.h"
+#include "../src/moho/UserDumpLua.h"
 
 // Keep previews isolated from installed profiles. These scripts create the
 // first profile, supply the shipped defaults, and edit the private data VM.
@@ -10,7 +11,9 @@ struct Profile {
     Moho::CUserPrefs data;
     Moho::UserPrefsLua lua{data};
     Moho::UserPreferenceBindings bindings;
-    explicit Profile(Moho::LuaInitGroups& groups) : bindings(groups,lua) {}
+    Moho::UserDumpLua dump{data};
+    Moho::UserDumpBindings debug;
+    explicit Profile(Moho::LuaInitGroups& groups) : bindings(groups,lua),debug(groups,dump) {}
 
     void Initialize(lua_State* L) {
         Moho::EnsureUserProfile(L,"Player");

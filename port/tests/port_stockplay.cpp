@@ -122,14 +122,18 @@ struct Player final : draw::SceneGeometry {
         // the stock input fixture finishes binding the commander at tick 10.
         feedback.rules=s.sim.mRules;
         feedback.textures=&hud.Textures();
+        s.frameServices.terrain=v.world.environment.get();
+        s.frameServices.lights=&lights;
+        s.frameServices.decals=&decals;
         s.Prepare("",[this](const SimFrame& f) {
             feedback.tick=f.mTick;
-            v.controller.shake.Apply(f);
-            lights.Apply(f);
+            // The initial frames precede WorldCamera registration in BindKeys.
+            if (!s.frameServices.cameras) v.controller.shake.Apply(f);
             Require(effects.Apply(f),"Particle updates");
-            Require(decals.Apply(f),"Map decal geometry");
+            Require(decals.Good(),"Map decal geometry");
         });
         controls.BindKeys();
+        s.frameServices.cameras=&CameraList::Get();
         user=std::make_unique<UserPanel>(s.L,s.orders);
         if (!pointer.Attach(s.widget,s.input,s.world,s.services,s.cursorState,stockcursor::setup,&s.orders))
             throw std::runtime_error(pointer.Error());
@@ -139,6 +143,14 @@ struct Player final : draw::SceneGeometry {
         panels.Bind(slot);
         if (slot) slot->Restore(s);
         v.Prepare();
+    }
+
+    ~Player() {
+        s.client.onFrame={};
+        s.frameServices.cameras=nullptr;
+        s.frameServices.lights=nullptr;
+        s.frameServices.terrain=nullptr;
+        s.frameServices.decals=nullptr;
     }
 
     bool ProjectDecals(const draw::Camera& camera,unsigned head,draw::TerrainTargets& targets) override {

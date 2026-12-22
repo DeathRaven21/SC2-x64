@@ -28,6 +28,7 @@ public:
     void Release() { sheets.clear(); }                                        // 0xb281c0
     void ClearPending() { names.clear(); widgets.clear(); }                    // 0xb28200
 
+    void Forget(Element& item) { widgets.erase(&item); }
     const auto& Names() const { return names; }
     const auto& Handles() const { return pending.mHandles; }
     std::size_t WidgetCount() const { return widgets.size(); }

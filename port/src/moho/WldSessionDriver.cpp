@@ -24,7 +24,7 @@ WldSessionPlayer::WldSessionPlayer(SimDriverRuntime& driver,WldSessionLoad& data
       frames(Configure(),data.map->mTerrain->Map().Width(),data.map->mTerrain->Map().Height()),
       pump(orders,frames,tasks,user) {
     frames.Player().clients=&driver.Commands().Clients();
-    services.sources=&start.sources;
+    services.start=&start;
     services.terrain=data.map->mTerrain.get();
     services.particles=&CWorldParticles::Get();
     frames.services=&services;
