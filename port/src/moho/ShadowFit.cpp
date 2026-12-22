@@ -1,4 +1,5 @@
 #include "ShadowFit.h"
+#include "ShadowHull.h"
 #include "gpg/MatrixInverse.h"
 #include <algorithm>
 #include <cfloat>
@@ -83,40 +84,35 @@ Point2 Intersection(Point2 a,Point2 b,Point2 c,Point2 d) {
 }
 
 Hull Silhouette(const Points& input) {
-    Points sorted=input;
-    // Eight-element stable insertion sort. For almost equal X use Y as
-    // the tie breaker, as in the x86 small-range sort.
-    for (unsigned i=1;i<8;++i) {
-        auto p=sorted[i];
-        unsigned j=i;
-        while (j) {
-            auto q=sorted[j-1];
-            if (!Before(p,q)) break;
-            sorted[j]=q;
-            --j;
-        }
-        sorted[j]=p;
+    HullVertices sorted(8);
+    for (unsigned i=0;i<8;++i) {
+        sorted[i].point=input[i];
+        sorted[i].index=i;
     }
-    Hull result{};
-    auto& n=result.count;
-    auto& out=result.points;
-    unsigned path[9]{};
-    bool removed[8]{};
-    removed[0]=true;
-    auto extend=[&](unsigned index,unsigned base) {
+    SortHull(sorted,8);
+
+    HullVertices path;
+    ResizeHull(path,9);
+    unsigned n=0;
+    auto extend=[&](HullVertex& point,unsigned base,bool firstPass) {
         while (n>base+1) {
-            auto a=sorted[path[n-2]],b=sorted[path[n-1]];
-            float cross=Orientation(b,sorted[index],a);
+            float cross=Orientation(path[n-1].point,point.point,path[n-2].point);
             if (cross<0 && std::fabs(cross)>=FLT_EPSILON) break;
-            removed[path[--n]]=true;
+            --n;
+            if (firstPass) path[n].source->removed=true;
         }
-        path[n++]=index;
+        if (firstPass) point.removed=n==0;
+        path[n]=point;
+        if (firstPass) path[n].source=&point;
+        ++n;
     };
-    for (unsigned i=0;i<8;++i) extend(i,0);
+    for (auto& point:sorted) extend(point,0,true);
     unsigned top=n-1;
-    for (int i=6;i>=0;--i) if (removed[i]) extend(unsigned(i),top);
-    --n;
-    for (unsigned i=0;i<n;++i) out[i]=sorted[path[i]];
+    for (int i=6;i>=0;--i) if (sorted[i].removed) extend(sorted[i],top,false);
+    ResizeHull(path,--n);
+    Hull result{};
+    result.count=n;
+    for (unsigned i=0;i<n;++i) result.points[i]=path[i].point;
     return result;
 }
 

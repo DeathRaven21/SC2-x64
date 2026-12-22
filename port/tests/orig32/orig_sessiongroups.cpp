@@ -1,10 +1,12 @@
 #include "world_snapshot.h"
 #include "session_save.h"
+#include "vector_unwind.h"
 #include "../sessiongroups_fixture.h"
 
 namespace worldselect {
 static void CheckCaptureLifetime() {
     using namespace sessionser;
+    vector32::Cleanup(0xa93700,{0xa9376e});
     for (U drop:{0xa8d560,0xa8d590}) {
         for (const auto* name:{"A","Named selection set with allocated storage"}) {
             U pair[8]{};
@@ -26,6 +28,12 @@ static void CheckCaptureLifetime() {
     VerifyInput(ref.ptr==object && ref.control && Word(ref.control+4)==1);
     sessionser::Release(ref);
     VerifyInput(!ref.ptr && !ref.control);
+    ref.ptr=create();
+    ref.control=Call(0xefe00e,{},{16});
+    VerifyInput(Call(0xa939a0,{ref.control},{ref.ptr})==ref.control);
+    VerifyInput(Word(ref.control)==0x139e4cc && Word(ref.control+4)==1 &&
+                Word(ref.control+8)==1 && Word(ref.control+12)==ref.ptr);
+    sessionser::Release(ref);
     Call(0xa93ca0,{create()});
     Call(0xa93ca0,{0});
 }

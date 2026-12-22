@@ -49,6 +49,7 @@ struct QueueDriver : Original {
         Word(head)=Word(head+4)=Word(head+8)=head;
         *reinterpret_cast<unsigned char*>(head+0x25)=1;
         view.data[0x420/4]=graph;
+        for (U i=0;i<46;++i) data[1+i*21]=1; // one borrowed sheet for every line
         Word(0x1526808)=U(p.Limit());
         Call(0xa23c60,{},{P(ui.wrapper),1});
         for (U phase=0;phase<2;++phase) {
@@ -56,6 +57,15 @@ struct QueueDriver : Original {
             view.data[0x524/4]=phase?~0u:p.hover;
             Call(0xa260d0,{0,graph});
             Call(0xa265f0,{},{graph});
+            Show(data[0xfe0/4]);
+            for (U group=Word(head);group!=head;Call(0xa2cba0,{0,0,P(&group)})) {
+                if (Word(group+12)!=1) std::abort();
+                Show((Word(group+28)-Word(group+24))/4);
+                for (U it=Word(group+24);it!=Word(group+28);it+=4) {
+                    U edge=Word(it);
+                    Show(Word(Word(edge+8)));Show(Word(Word(edge+12)));
+                }
+            }
             auto lookup=[&](U table,U cmd) {
                 U head=Word(table+8);
                 for (U it=Word(head);it!=head;it=Word(it))

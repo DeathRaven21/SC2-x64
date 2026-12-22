@@ -1,10 +1,13 @@
 #pragma once
 #include "UserWorldView.h"
 #include "GraphTable.h"
+#include "GraphLines.h"
+#include "WaypointStyle.h"
 #include "gpg/fastvector.h"
 
 namespace Moho {
 class SpatialTree;
+struct CommandTextures;
 namespace draw { struct Camera; struct Point2; class MeshInstance; }
 
 struct CommandWaypointParams {
@@ -51,11 +54,14 @@ public:
     UICommandGraph& operator=(const UICommandGraph&)=delete;
     void Show(bool);                                                            // 0xa23c60
     bool Visible() const { return mVisible; }
+    void LoadStyles(const CommandTextures&);
     void ReadWaypointParams();                                                  // 0xa24730
     const CommandWaypointParams& Params() const { return mParams; }
     unsigned Pick(const draw::Camera&,draw::Point2) const;                     // 0xa29390
     void Collect(unsigned hoveredId=~0u);                                      // 0xa260d0
     void Layout();                                                            // 0xa265f0
+    const auto& Lines() const { return mLines; }
+    const auto& Styles() const { return mStyles; }
     const auto& Waypoints() const { return mWaypoints; }
     const CommandWaypoint* FindOrigin(UserCommand&) const;
     CommandWaypoint& Track(UserCommand&);                                      // 0xa29c90
@@ -75,6 +81,8 @@ private:
     GraphTable<UserCommand*,CommandWaypoint> mWaypoints,mOrigins;
     GraphTable<std::pair<CommandWaypoint*,CommandWaypoint*>,CommandEdge> mEdges;
     GraphTable<int,float> mWidths;
+    CommandStyles mStyles;
+    GraphLines mLines;
     CommandWaypointParams mParams;
     bool mVisible=false;
 };

@@ -1516,3 +1516,10 @@ visibleindex 1024
 userspawn 512
 graphtable 256
 shadowlines 4096
+graphlines 512
+shadowhull 1024
+orderconsole 512
+shadowplanes 1024
+templatesort 2048
+armyslots 1024
+commandghost 512

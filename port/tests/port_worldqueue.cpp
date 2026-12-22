@@ -1,5 +1,5 @@
 #include "worldview_native.h"
-#include "../src/moho/UICommandGraph.h"
+#include "../src/moho/CommandStyles.h"
 #include "../src/moho/SpatialTree.h"
 #include "worldqueue_fixture.h"
 
@@ -36,6 +36,11 @@ struct QueueDriver : Native {
         {
             UICommandGraph graph(orders,world,services);
             graph.scene=&scene;
+            auto sheet=std::shared_ptr<ID3DTextureSheet>(reinterpret_cast<ID3DTextureSheet*>(1),[](auto*){});
+            graph.LoadStyles({[&](const char* name) {
+                if (std::strcmp(name,"shared.dds")) std::abort();
+                return sheet;
+            },{}});
             lua_getglobal(L,"params");
             lua_pushinteger(L,p.Limit());
             lua_setfield(L,-2,"ui_CommandGraphMaxNodeUnits");
@@ -46,6 +51,12 @@ struct QueueDriver : Native {
                 orders.cursorTarget.Set(!phase && p.target<3?units+p.target:nullptr);
                 graph.Collect(phase?~0u:p.hover);
                 graph.Layout();
+                Show(graph.Lines().size());
+                for (auto& group:graph.Lines()) {
+                    if (group.first!=sheet) std::abort();
+                    Show(group.second.size());
+                    for (auto* edge:group.second) { Show(edge->source->id);Show(edge->dest->id); }
+                }
                 for (U i=0;i<8;++i) {
                     auto& cmd=*commands[i%4];
                     auto* node=i<4?graph.FindOrigin(cmd):graph.Find(cmd);

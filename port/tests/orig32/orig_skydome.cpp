@@ -100,9 +100,19 @@ void Prepare() {
     HookJump(0x45fa00,reinterpret_cast<void*>(Projection));
 }
 struct Test {
-    U object[0x8c/4]{};
-    Test() { Call(0xa11f50,{},{P(object)}); }
-    ~Test() { Call(0xa12010,{0,P(object)}); }
+    U storage[0x8c/4]{};
+    U* object=storage;
+    Test() {
+        if (serial&1) {
+            object=reinterpret_cast<U*>(Call(0xefe00e,{},{sizeof storage}));
+            std::memset(object,0,sizeof storage);
+        }
+        Call(0xa11f50,{},{P(object)});
+    }
+    ~Test() {
+        U address=P(object);
+        Check(Call(0xa11ff0,{0,address},{serial&1})==address);
+    }
     void Bounds(const AxisAlignedBox& box,float y) {
         Call(0xa12170,{0,0,0,0,P(object),P(&box)},{floats::Bits(y)});
     }

@@ -60,9 +60,13 @@ struct Original {
     }
     Original() {
         Call(0xa90190,{P(v)});
+        Call(0xa90960,{P(&channel)});
+        Check(Call(0xa90900,{P(&channel)})&255);
         for (U i=0;i<8;++i) units[i]=i;
     }
     ~Original() {
+        for (auto& item:items) Call(0xa90970,{P(&item.link)});
+        Check((Call(0xa90900,{P(&channel)})&255) && channel.prev==&channel);
         Call(0xa901a0,{0,0,0,0,P(v)});
         Check(!v[1] && !v[2] && !v[3]);
     }
@@ -84,7 +88,10 @@ struct Original {
             items[i].ops=ops;
             items[i].index=i;
             items[i].owner=this;
-            if (i<3 && ((trial/4)&(1u<<i))) items[i].link.Subscribe(channel);
+            if (i<3 && ((trial/4)&(1u<<i))) {
+                Call(0xa90910,{P(items+i),P(&channel)});
+                Check(!(Call(0xa90900,{P(&channel)})&255));
+            }
         }
         U first=0,last=0;
         Call(0xa90f90,{P(&first),P(v)});

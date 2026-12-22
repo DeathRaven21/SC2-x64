@@ -9,15 +9,24 @@ namespace detail {
 // Preserve the executable's partition swaps. Equal keys can change the
 // placement selected by a search or the unit assigned to a formation slot.
 // The comments below give the SMassInfo instantiation's addresses.
-template<class It,class Compare>
+template<class It>
+struct GameSortMoves {
+    // Some original instantiations use different instructions for the
+    // two halves of a swap. The default keeps the ordinary iterator order.
+    static void Swap(It a,It b,bool=false) { std::iter_swap(a,b); }
+    template<class T> static void Copy(It dest,T&& src) { *dest=std::forward<T>(src); }
+    static void Shift(It first,It last,It dest) { std::copy_backward(first,last,dest); }
+};
+
+template<class It,class Compare,class Moves=GameSortMoves<It>>
 struct GameSorter {
     using Value=typename std::iterator_traits<It>::value_type;
     Compare less;
 
     void Median3(It a,It b,It c) {                                              // 0x651540
-        if (less(*b,*a)) std::iter_swap(a,b);
-        if (less(*c,*b)) std::iter_swap(b,c);
-        if (less(*b,*a)) std::iter_swap(a,b);
+        if (less(*b,*a)) Moves::Swap(a,b,true);
+        if (less(*c,*b)) Moves::Swap(b,c,true);
+        if (less(*b,*a)) Moves::Swap(a,b,true);
     }
 
     void Median(It first,It middle,It last) {                                   // 0x651240
@@ -41,22 +50,22 @@ struct GameSorter {
         for (;;) {
             // Collect ties in [lo,hi) while scanning outwards.
             while (right<last && !less(*right,*lo)) {
-                if (!less(*lo,*right)) std::iter_swap(hi++,right);
+                if (!less(*lo,*right)) Moves::Swap(hi++,right);
                 ++right;
             }
             while (left>first && !less(*lo,*(left-1))) {
                 --left;
-                if (!less(*left,*lo)) std::iter_swap(--lo,left);
+                if (!less(*left,*lo)) Moves::Swap(--lo,left);
             }
             if (left==first && right==last) return {lo,hi};
             if (left==first) {
-                if (hi!=right) std::iter_swap(lo,hi);
+                if (hi!=right) Moves::Swap(lo,hi);
                 ++hi;
-                std::iter_swap(lo++,right++);
+                Moves::Swap(lo++,right++);
             } else if (right==last) {
-                std::iter_swap(--left,--lo);
-                std::iter_swap(lo,--hi);
-            } else std::iter_swap(--left,right++);
+                Moves::Swap(--left,--lo);
+                Moves::Swap(lo,--hi);
+            } else Moves::Swap(--left,right++,true);
         }
     }
 
@@ -65,20 +74,20 @@ struct GameSorter {
         while (i<count/2) {
             int child=i*2+1;
             if (child+1<count && !less(first[child+1],first[child])) ++child;
-            first[i]=first[child];
+            Moves::Copy(first+i,first[child]);
             i=child;
         }
         while (i>top && less(first[(i-1)/2],value)) {
-            first[i]=first[(i-1)/2];
+            Moves::Copy(first+i,first[(i-1)/2]);
             i=(i-1)/2;
         }
-        first[i]=value;
+        Moves::Copy(first+i,value);
     }
 
     void PopHeap(It first,It last) {                                          // 0x6518c0
         if (last-first<=1) return;
         Value tail=*--last;
-        *last=*first;
+        Moves::Copy(last,*first);
         Sift(first,0,int(last-first),tail);
     }
 
@@ -109,11 +118,11 @@ struct GameSorter {
             auto value=*i;
             It hole=i;
             if (less(value,*first)) {
-                std::copy_backward(first,i,i+1);                                // 0x651860
+                Moves::Shift(first,i,i+1);                                // 0x651860
                 hole=first;
             } else {
                 while (hole>first && less(value,*(hole-1))) {
-                    *hole=*(hole-1);
+                    Moves::Copy(hole,*(hole-1));
                     --hole;
                 }
             }

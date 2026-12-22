@@ -6,6 +6,9 @@ constexpr const char* queueScript=R"lua(
 result=""
 params={ui_CommandGraphMaxNodeUnits=1}
 function import(name)
+    if name=='/lua/ui/game/commandgraphparams.lua' then
+        return {CommandGraphParams={default={orderline_texture='shared.dds'}}}
+    end
     if name=='/lua/ui/game/commandgraph.lua' then
         return { OnCommandGraphShow=function(on) result=result..(on and 'Y' or 'N') end }
     end

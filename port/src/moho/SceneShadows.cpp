@@ -1,4 +1,5 @@
 #include "SceneShadows.h"
+#include "ShadowPlanes.h"
 #include "SceneRender.h"
 #include "CameraImpl.h"
 #include "ShaderPrograms.h"
@@ -54,14 +55,14 @@ bool SceneShadows::Prepare(UserFrameReceiver& receiver,ResourceFactoryHost& host
     auto& visible=models.Visible();
     stats.visible=unsigned(visible.size());
     std::vector<shadow::Caster> candidates;
-    std::vector<const UnitQueue::Object*> lookup;
+    shadow::Casters<UnitQueue::Object> lookup;
     candidates.reserve(visible.size());
-    lookup.reserve(visible.size());
+    lookup.reserve(2000);                                                     // 0xa0d956
     for (auto& object:visible) {
         if (!object.mesh->castShadow) continue;
         auto [box,radius]=SampleModelBounds(*object.mesh);
         candidates.push_back({box,radius});
-        lookup.push_back(&object);
+        shadow::AppendCaster(lookup,&object);
     }
     stats.eligible=unsigned(candidates.size());
     shadow::Settings settings;

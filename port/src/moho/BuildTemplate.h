@@ -24,4 +24,5 @@ struct BuildTemplate {
         mWidth=mHeight=0;
     }
 };
+void SortTemplate(BuildTemplate::Entries&);                                    // 0xa935b0
 } // namespace Moho

@@ -1,5 +1,6 @@
 #include "ShadowCamera.h"
 #include "ShadowFit.h"
+#include "ShadowPlanes.h"
 #include "DrawBox.h"
 #include "DrawCull.h"
 #include "ViewMatrix.h"
@@ -82,17 +83,17 @@ void LightView::Set(const Camera& camera,Vector3 sun) {
         minimum=std::min(p.z,minimum);
     }
     auto hull=Silhouette(projected);
-    volume.planes.resize(hull.count+1,{});
+    Planes planes;
     for (unsigned i=0;i<hull.count;++i) {
         auto point=[&](Point2 p) { return ProjectPoint(inv,{p.x,p.y,0}); };
         auto a=point(hull.points[i]),b=point(hull.points[(i+1)%hull.count]);
         auto normal=Cross(a-b,sun);
-        volume.planes[i]={normal,normal.x*a.x+normal.z*a.z+normal.y*a.y};
+        InsertPlane(planes,planes.size(),{normal,normal.x*a.x+normal.z*a.z+normal.y*a.y});
     }
     auto end=ProjectPoint(inv,{0,0,minimum});
     auto axis=direction*(-1);
-    volume.planes[hull.count]={axis,axis.Dot(end)};
-    volume.Rebuild();
+    InsertPlane(planes,planes.size(),{axis,axis.Dot(end)});
+    SetVolume(volume,planes);
 }
 
 bool LightView::Fit(const Camera& camera,float depth,float distance,float maximum,const Settings& settings,
@@ -102,7 +103,8 @@ bool LightView::Fit(const Camera& camera,float depth,float distance,float maximu
     if (volume.planes.size()==0 || camera.world.planes.size()<5 || settings.quality.size<8) return false;
     auto& nearPlane=camera.world.planes[4];
     auto shadow=direction*(-depth);
-    std::vector<unsigned> candidates;
+    Casters<Caster> candidates;
+    candidates.reserve(objects.size());
     float nearest=inf,farthest=-inf;
     for (unsigned i=0;i<objects.size();++i) {
         auto& item=objects[i];
@@ -111,7 +113,7 @@ bool LightView::Fit(const Camera& camera,float depth,float distance,float maximu
         float range=-(nearPlane.normal.DotReverse(p)-nearPlane.distance);
         nearest=std::min(nearest,range-item.radius);
         farthest=std::max(farthest,range+item.radius);
-        candidates.push_back(i);
+        AppendCaster(candidates,&item);
     }
     if (candidates.empty()) return false;
 
@@ -124,8 +126,9 @@ bool LightView::Fit(const Camera& camera,float depth,float distance,float maximu
     // the depth cut rejects every object from the broad phase.
     Extent bounds;
     float minimum=inf,maximumZ=-inf;
-    for (auto i:candidates) {
-        auto& item=objects[i];
+    for (auto* candidate:candidates) {
+        unsigned i=unsigned(candidate-objects.data());
+        const auto& item=*candidate;
         auto p=item.box.center;
         auto radius=item.radius;
         float range=-(nearPlane.normal.Dot(p)-nearPlane.distance);

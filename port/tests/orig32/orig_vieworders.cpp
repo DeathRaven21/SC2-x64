@@ -1,4 +1,5 @@
 #include "bvser.h"
+#include "vector_unwind.h"
 #include "../vieworders_fixture.h"
 
 namespace orders {
@@ -67,6 +68,11 @@ struct Test {
         HookJump(0xa28ea0,reinterpret_cast<void*>(DrawGraph));
         HookJump(0xa5e030,reinterpret_cast<void*>(Builds));
         HookJump(0xa53450,reinterpret_cast<void*>(Cursor));
+        vector32::Cleanup(0xa93a40,{0xa93aae});
+        U sample=NewGraph(P(player),Call(0xefe00e,{},{sizeof(U)}));
+        Call(0xa93eb0,{0,0,0,0,sample});
+        Call(0xa93eb0,{});
+        if (live) std::abort();
     }
     void Begin() {
         if (live || owner[0] || pin[0] || Count()) std::abort();
@@ -96,6 +102,7 @@ struct Test {
         controller[0x54/4]=U(t.mode);
         Call(0xc203d0,{0,P(view)});
         Call(0xc203f0,{0,P(view)},{P(&batch),t.context,Bits(t.fraction),Bits(t.elapsed)});
+        if (owner[1] && Call(0xa93e70,{0,owner[1]},{0})) std::abort();
         std::printf("[%u,%u]",owner[0]?Word(owner[0]):0u,Count());
     }
 };

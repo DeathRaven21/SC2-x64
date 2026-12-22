@@ -113,6 +113,8 @@ public:
     bool Handle(const MauiEvent&,WorldCursorState&);                            // 0xc22548
     void BeginSelection(const MauiEvent&,const WorldCursor&);                  // 0xc107f0
     void CancelSelection();
+    UserSelection CurrentSelection() const;
+    UserWorldView& View() const { return mView; }
     UserOrderContext& Orders() const { return mOrders; }
     WorldOrderServices& Services() const { return mServices; }
     UICommandGraph& CommandGraph();
@@ -163,7 +165,6 @@ public:
 
 private:
     friend class SelectionDragger2D;
-    UserSelection CurrentSelection() const;
     std::vector<UserEntity*> SelectionCandidates(bool inView) const;
     bool DispatchInput(const MauiEvent&,const WorldCursor&,WorldCursorState*);
     bool HandleSelection(const MauiEvent&);

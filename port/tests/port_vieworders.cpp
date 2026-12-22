@@ -44,6 +44,8 @@ struct Test final : draw::ViewportOrderTarget,draw::ViewportIndicators {
     Test() {
         camera=&active;
         frame=player.receiver.get();
+        NewGraph(*frame).reset();
+        if (live) std::abort();
     }
     void Begin() {
         if (live || owner || pin || session.current.use_count()) std::abort();
@@ -64,6 +66,7 @@ struct Test final : draw::ViewportOrderTarget,draw::ViewportIndicators {
                                     v.mode<0?nullptr:&state.mode};
         overlay.Prepare(*this,*this,flags);
         overlay.Draw(*this,*this,flags,v.context,v.fraction,v.elapsed);
+        if (std::get_deleter<std::default_delete<UICommandGraph>>(owner)) std::abort();
         std::printf("[%u,%ld]",owner?created:0u,session.current.use_count());
     }
     bool ShiftDown() override {

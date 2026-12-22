@@ -1,4 +1,5 @@
 #include "skydome_fixture.h"
+#include <optional>
 #include "../src/moho/SkyDome.h"
 #include "gpg/GraphicsBuffer.h"
 #include "gpg/VertexFormat.h"
@@ -95,7 +96,9 @@ struct Test {
     Gpu device;
     Library library;
     Resources resources;
-    draw::SkyDome sky;
+    std::optional<draw::SkyDome> local;
+    std::unique_ptr<draw::SkyDome> heap;
+    draw::SkyDome& sky=serial&1 ? *(heap=std::make_unique<draw::SkyDome>()) : local.emplace();
     draw::Camera camera;
     void Bounds(const AxisAlignedBox& box,float y) { sky.SetBounds(box,y); }
     void Change(const std::string& path) { sky.SetTexture(path); }

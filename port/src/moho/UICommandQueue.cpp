@@ -1,5 +1,6 @@
 #include "UICommandGraph.h"
 #include "SpatialTree.h"
+#include "CommandStyles.h"
 
 namespace Moho {
 namespace {
@@ -23,8 +24,13 @@ const CommandWaypoint* UICommandGraph::FindOrigin(UserCommand& cmd) const {
     return it==mOrigins.end()?nullptr:&it->second;
 }
 
+void UICommandGraph::LoadStyles(const CommandTextures& textures) {
+    ReadCommandStyles(mStyles,mOrders.view.lua,textures);
+}
+
 void UICommandGraph::ClearEdges() {
     mEdges.clear();
+    mLines.clear();
     for (auto& [cmd,node]:mWaypoints) {
         node.incoming.ResetStorage();
         node.outgoing.ResetStorage();
@@ -45,6 +51,10 @@ void UICommandGraph::Connect(CommandWaypoint& from,CommandWaypoint& to,bool high
         auto* link=&edge;
         from.outgoing.InsertRange(from.outgoing.end(),&link,&link+1);
         to.incoming.InsertRange(to.incoming.end(),&link,&link+1);
+        if (auto* cmd=to.command.Get()) {
+            auto type=unsigned(cmd->Type());
+            if (type<mStyles.size()) mLines.Append(mStyles[type].line,edge);
+        }
     }
     ++edge.count;
     edge.highlighted=highlighted;

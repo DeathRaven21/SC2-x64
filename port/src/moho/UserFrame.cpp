@@ -5,6 +5,7 @@
 #include "UISceneInterface.h"
 #include "UserHealth.h"
 #include "UserUnitVector.h"
+#include "UserArmyVector.h"
 #include "UserEntityInsert.h"
 #include "UserEntityPose.h"
 #include "UserMeshSight.h"
@@ -67,11 +68,12 @@ void UserFrameReceiver::UpdateArmies(const SimFrame& f) {                     //
     if (!f.mNewArmies.empty()) {
         if (!mArmies.empty() || f.mNewArmies.size()!=f.mResearchDefinitions.size())
             throw std::logic_error("invalid player army initialization");
+        mPlayer.armies=UserArmySlots(f.mNewArmies.size());
         for (std::size_t i=0;i<f.mNewArmies.size();++i) {
             auto& army=mArmies.emplace_back(std::make_unique<UserArmy>());
             army->mConstant=f.mNewArmies[i];
             army->InitializeResearch(f.mResearchDefinitions[i]);
-            mPlayer.armies.push_back(army.get());
+            mPlayer.armies[i]=army.get();
             mOrders.armies.push_back(&army->mVariable);
         }
     }
