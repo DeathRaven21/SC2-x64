@@ -28,6 +28,11 @@ public:
     bool StartSplashScreen();                                                 // 0xa3af40
     bool StartHostLobbyUI(const char*,int,const char*,const char*,const char*); // 0xa3b0d0
     bool StartJoinLobbyUI(const char*,const char*,const char*);                 // 0xa3b270
+    // Detach the borrowed player state before its owner closes the VM.
+    void ReleaseGameUI() {
+        if (reset) reset(nullptr);
+        mActive=mUser;
+    }
     bool StartFrontEndUI();                                                   // 0xa3b400
     bool StartGameUI(lua_State* game);                                        // 0xa3b590
     void ShowDesyncDialog(int,const std::vector<std::string>&) const;          // 0xa3b9f0

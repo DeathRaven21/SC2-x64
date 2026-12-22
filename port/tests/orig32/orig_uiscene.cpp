@@ -53,7 +53,9 @@ struct Original {
         widgets.resize(definitions.size());
         for (U i=0;i<widgets.size();++i) {
             auto* a=widgets[i].values;
+            a[20]=~U(0);
             Call(0xb115c0,{},{P(a),definitions[i],P(self),0,0});
+            if (a[20]) return false;
             a[0]=P(methods);
             layers.push_back(P(a));
         }

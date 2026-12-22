@@ -72,6 +72,12 @@ template<class Driver,class Rules> void Run(Rules rules,U count) {
             client.Submit(expr);
             std::putchar('\n');
         }
+        client.Submit("rec(SelectUnits{a,b,c})");
+        client.Refresh(i);
+        client.Submit("rec(GetSelectedUnits())");
+        client.Refresh(i&4);
+        client.Submit("rec(GetSelectedUnits())");
+        std::putchar('\n');
     }
 }
 } // namespace userselection

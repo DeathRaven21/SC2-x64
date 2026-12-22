@@ -538,7 +538,8 @@ struct Player final : draw::SceneGeometry {
         auto* graph=s.input.ActiveGraph().get();
         Require(graph && graph->Find(*command) && graph->Lines().size() && !orders.Labels(),
                 "Order graph and default ETA option");
-        stockskirmish::Script(s.L,"assert(world.showPings) displayETA=true");
+        stockskirmish::Script(s.L,"assert(world.showPings) import('/lua/user/prefs.lua').SetOption('display_eta',true)");
+        Require(GetUserOption(s.L,"display_eta") && s.profile.data.SavePending(),"Enable profile ETA");
         auto hit=screen(initial);
         host.Post(WM_MOUSEMOVE,MK_SHIFT,hit);
         controls.Poll();
@@ -572,7 +573,8 @@ struct Player final : draw::SceneGeometry {
         controls.Poll();
         Render();
         Require(!s.input.ActiveGraph(),"Release command graph");
-        stockskirmish::Script(s.L,"assert(world.showPings==false) displayETA=false");
+        stockskirmish::Script(s.L,"assert(world.showPings==false) import('/lua/user/prefs.lua').SetOption('display_eta',false)");
+        Require(!GetUserOption(s.L,"display_eta"),"Disable profile ETA");
         std::printf("Shift order %u dragged %.2f to %.2f and released\n",id,initial.z,goal.z);
         Key('S');
     }

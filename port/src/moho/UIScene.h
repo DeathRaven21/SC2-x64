@@ -24,6 +24,7 @@ struct Element : Control {
     int order=0;
     int selectionIndex=0; // signed controller row from the packed widget definition
     bool skipHit=false,secondary=false,enabled=true,checked=false;
+    int userData=0; // mutable per-control index, independent of the BDF record
     std::string tooltip;
     std::map<int,std::vector<Action>> events;
     void AddActions(int,std::vector<Action>);                                  // 0xb11d70

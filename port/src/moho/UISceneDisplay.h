@@ -43,16 +43,17 @@ public:
     std::vector<Scene*> scenes;                                                 // 0x18f2434
     static void CheckPending(std::size_t);
     static void CheckActive(std::size_t);
-private:
-    struct Callbacks {
+    template<class... Args> struct Callbacks {
+        using Callback=void(*)(Args...);
         std::set<Callback> active;
         std::list<Callback> additions,removals;
         void Add(Callback);
         void Remove(Callback);
-        void Notify(bool addFirst);
+        void Notify(bool addFirst,Args...);
         void InsertPending();
         void ErasePending();
     };
-    Callbacks resize,update;                                                   // 0x18f24a4, 0x18f245c
+private:
+    Callbacks<> resize,update;                                                   // 0x18f24a4, 0x18f245c
 };
 } // namespace Moho::ui

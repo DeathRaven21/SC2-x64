@@ -74,6 +74,13 @@ struct Native : Listener<const UserSelectionChange&> {
         units[2].mUnitVariable.mUnknown20=p.disabled?(1LL<<34):0;
     }
     void Active(bool yes) { view.session=yes?&driver:nullptr; }
+    void Refresh(U i) {
+        units[0].mDead=i&1;
+        units[1].mUnitVariable.mUnknown20=(i&2)?(1LL<<34):0;
+        units[0].mFlag15E=i&4;
+        if (i&8) ++orders.selectionCount;
+        orders.RefreshSelection();
+    }
     void Submit(const char* expr) {
         auto* L=ui.Get();
         if (ui.Run(expr,"@orders")) { std::fprintf(stderr,"%s: %s\n",expr,lua_tostring(L,-1));std::abort(); }

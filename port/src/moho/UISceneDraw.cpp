@@ -1,4 +1,5 @@
 #include "UISceneDraw.h"
+#include "UIScenePath.h"
 #include "UISceneDisplay.h"
 #include "UIStatusBar.h"
 #include "BatchCache.h"
@@ -255,7 +256,7 @@ bool ScenePainter::Initialize(lua_State* L) {
     return g->Tables(L);
 }
 bool ScenePainter::Load(Scene& scene,lua_State* L,const char* name,int w,int h) {
-    std::string key=std::string("/ui/scenes/")+name+"/pc_"+name+".win.bdf";
+    auto key=ScenePath(name,SceneWindowSuffix().c_str());
     auto path=DISK_GetFileSystem()->Resolve(key.c_str());
     BasicBDFLoadInterface io;
     gpg::Bdf file(io);

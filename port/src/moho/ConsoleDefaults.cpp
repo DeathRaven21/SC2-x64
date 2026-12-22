@@ -7,6 +7,7 @@
 #include "D3DTextureConsole.h"
 #include "ConsoleVariables.h"
 #include "Joystick.h"
+#include "UISceneTicks.h"
 #include "MauiInputSettings.h"
 #include "ClientConsole.h"
 #include "SimDriverConsole.h"
@@ -66,6 +67,8 @@ auto& GetDefaults() {
             "Joystick Double Click Detection Window",Joystick::Get().doubleClickMs};
         TConVar<float> joystickHold{registry,"joy_heldbuttonwindow",
             "Joystick Held Button Detection Window",Joystick::Get().holdMs};
+        TConVar<float> joystickAnalogRepeat{registry,"joy_uiAnalogRepeatRate",
+            "Joystick analog repeat rate",ui::SceneTicks::analogRepeatRate};   // 0x108ee10
         TConVar<bool> disableMouse{registry,"con_disableMouseEvents",
             "Disable All Mouse Events? (true/false)",MauiInputSettings::disableMouseEvents}; // 0x10873a0
         TConVar<bool> appendQueue{registry,"ui_AutoAppendMode",

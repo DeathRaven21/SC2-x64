@@ -9,6 +9,7 @@
 #include <memory>
 
 namespace Moho {
+struct UserFrameServices;
 
 // Objects belong to the player session. Simulation entities can already
 // have been retired by the time the frame reaches the user thread.
@@ -88,5 +89,7 @@ public:
     float GameTime() const { return Clock().GetGameTimeSeconds(); }          // 0xa8c1a0
 private:
     Broadcaster<UserUnit*> mUnitRemoved;
+public:
+    UserFrameServices* services=nullptr;                                       // borrowed from the session
 };
 } // namespace Moho

@@ -428,8 +428,12 @@ SimBoot::~SimBoot() {
     if (mSession) {
         // Remove partial spawns and deferred spatial entries while the map
         // and the entity ID pools are still available.
+        // No further beat runs after DestroySession. Apply the same set
+        // cleanup as EntityDB::Update before the first deferred destructor.
+        // A cargo unit can precede its carrier in the retirement queue.
+        if (auto& db=mSession->entities; db && !db->mDeferred.empty())
+            db->ReleaseDeferred();
         release(mSim.mSpawn,mSession->spawn);
-        if (mSession->entities) mSession->entities->mDeferred.clear();
     }
     mTerrain.reset();
     if (mSession) {

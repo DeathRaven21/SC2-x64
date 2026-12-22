@@ -1,5 +1,6 @@
 #include "../src/moho/DiskBootstrap.h"
 #include "stock_skirmish_native.h"
+#include "stock_ui_preferences.h"
 #include "stock_build_input.h"
 #include "stock_route_input.h"
 #include "stock_patrol_input.h"
@@ -59,12 +60,15 @@ local modules={
     ['/lua/user/UserDecal.lua']={},
     ['/lua/ui/game/construction.lua']={DisablePauseToggle=discard,EnablePauseToggle=discard},
     ['/lua/ui/uimain.lua']={StopCursorText=function() end},
-    ['/lua/user/prefs.lua']={GetOption=function() return false end},
+    ['/lua/user/stats/achievements.lua']={},
     ['/lua/ui/game/gamemain.lua']={AddBeatFunction=function(f) OnBeat=f end},
 }
 function import(name)
+    if not modules[name] then name=string.lower(name) end
     if not modules[name] then
         assert(name=='/lua/ui/game/commandmode.lua' or name=='/lua/ui/game/commandresources.lua'
+            or name=='/lua/user/prefs.lua' or name=='/lua/user/stats/statslogic.lua'
+            or name=='/lua/ui/options/optionslogic.lua' or name=='/lua/ui/options/options.lua'
             or name=='/lua/ui/game/orders.lua' or name=='/lua/ui/controls/worldview.lua',name)
         local env=setmetatable({},{__index=_G})
         modules[name]=env
@@ -187,6 +191,7 @@ void Play(Sim& sim,freshproduction::LocalClient& client) {
     goal.x+=8;
     goal.y=float(sim.mMap->TerrainHeight(goal.x,goal.z));
     LuaInitGroups groups;
+    stockprofile::Profile profile(groups);
     UserOrderLuaBindings bindings(groups,orders);
     CategoryLuaBindings categories(groups);
     StrategicView strategy(&orders);
@@ -204,6 +209,7 @@ void Play(Sim& sim,freshproduction::LocalClient& client) {
     Require(unit.mBlueprint->GetLuaObject(L).Push(),"copy commander blueprint into UI");
     lua_setglobal(L,"commander");
     Script(L,uiInit);
+    profile.Initialize(L);
     Require(strategy.Active(),"enable strategic view");
     Widget widget;
     Attach(L,widget,"world");

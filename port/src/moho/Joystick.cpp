@@ -312,7 +312,7 @@ void Joystick::FlushInput() {
     if (auto* device=all.Device()) device->Refresh();
 }
 void Joystick::Deliver(JoystickEvent& event) {
-    lastLive=*event.live;
+    SetLiveState(*event.live);
     if (!mapper) {
         if (handler) handler(event);
     } else if (auto* pad=GetController()) {

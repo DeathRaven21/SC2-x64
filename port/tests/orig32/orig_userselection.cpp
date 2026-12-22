@@ -81,6 +81,13 @@ struct Original {
         for (auto& unit:units) orders32::Detach(unit);
     }
     void Active(bool yes) { Word(0x18ca63c)=yes?view.Address():0; }
+    void Refresh(U i) {
+        clients::Byte(units[0].Address()+0x15d)=i&1;
+        units[1].data[0x24c/4]=(i&2)?4:0;
+        clients::Byte(units[0].Address()+0x15e)=bool(i&4);
+        if (i&8) ++view.data[0x4f0/4];
+        Call(0xa89da0,{},{view.Address()});
+    }
     void Submit(const char* expr) {
         if (ui.Run(expr)) {
             std::fprintf(stderr,"%s: %s\n",expr,reinterpret_cast<const char*>(Call(0x41b060,{},{ui.Get(),U(-1)})));

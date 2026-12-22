@@ -13,21 +13,21 @@ void SceneDisplay::CheckPending(std::size_t n) {                                
 void SceneDisplay::CheckActive(std::size_t n) {                                 // 0xb2af60
     if (n>=0x3ffffffeu) throw std::length_error("map/set<T> too long");
 }
-void SceneDisplay::Callbacks::Add(Callback fn) {
+template<class... Args> void SceneDisplay::Callbacks<Args...>::Add(Callback fn) {
     removals.remove(fn);
     if (!active.count(fn)) {
         CheckPending(additions.size());
         additions.push_back(fn);
     }
 }
-void SceneDisplay::Callbacks::Remove(Callback fn) {
+template<class... Args> void SceneDisplay::Callbacks<Args...>::Remove(Callback fn) {
     additions.remove(fn);
     if (active.count(fn)) {
         CheckPending(removals.size());
         removals.push_back(fn);
     }
 }
-void SceneDisplay::Callbacks::InsertPending() {
+template<class... Args> void SceneDisplay::Callbacks<Args...>::InsertPending() {
     while (!additions.empty()) {
         auto fn=additions.front();
         additions.pop_front();
@@ -37,17 +37,19 @@ void SceneDisplay::Callbacks::InsertPending() {
         }
     }
 }
-void SceneDisplay::Callbacks::ErasePending() {
+template<class... Args> void SceneDisplay::Callbacks<Args...>::ErasePending() {
     while (!removals.empty()) {
         auto fn=removals.front();
         removals.pop_front();
         active.erase(fn);
     }
 }
-void SceneDisplay::Callbacks::Notify(bool addFirst) {
+template<class... Args> void SceneDisplay::Callbacks<Args...>::Notify(bool addFirst,Args... args) {
     if (addFirst) InsertPending();
     ErasePending();
     if (!addFirst) InsertPending();
-    for (auto fn:active) fn();
+    for (auto fn:active) fn(args...);
 }
+template struct SceneDisplay::Callbacks<>;
+template struct SceneDisplay::Callbacks<float>;
 } // namespace Moho::ui

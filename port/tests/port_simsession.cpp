@@ -9,6 +9,9 @@
 #include "../src/moho/SimSpawn.h"
 #include "../src/moho/LuaTransfer.h"
 #include "../src/moho/DecalBuffer.h"
+#include "../src/moho/Entity.h"
+#include "../src/moho/EntityDB.h"
+#include "../src/moho/EntitySet.h"
 
 namespace simsession {
 void CreateProp(Sim& s,const SimInitialProp& item) {
@@ -22,6 +25,14 @@ template<class F> void ExpectRejected(F call) {
     catch (const std::logic_error&) { return; }
     Require(false);
 }
+
+// The transport destructor walks its stored cargo set. A passenger queued
+// before its carrier must have vanished from every registered set first.
+struct RetiredProbe final : Entity {
+    EntitySet& stored;
+    explicit RetiredProbe(EntitySet& set) : stored(set) { mUnknown1A2=true; }
+    ~RetiredProbe() override { simsession::Require(stored.mMembers.empty()); }
+};
 
 struct ShutdownProbe final : CSimConVarInstanceBase {
     Sim& sim;
@@ -53,6 +64,7 @@ void Test(const Start& d) {
     launch.mUnknown88=d.Cheats();launch.mUnknown8c=d.RequestSource();
     launch.mUnknown90=d.Rounds();launch.mUnknown94=d.RequestTarget();launch.mUnknown98=d.Bets();
     CDiskWatchHost watch;
+    EntitySet stored;
     {
         SimBoot boot;
         Sim& s=boot.State();
@@ -93,6 +105,11 @@ void Test(const Start& d) {
         s.mBeatComplete=false;
         boot.DestroySession();
         boot.DestroySession();
+        stored.MoveToTailOf(&s.mEntities->mEntitySets);
+        auto cargo=std::make_unique<RetiredProbe>(stored);
+        stored.Insert(cargo.get());
+        s.mEntities->mDeferred.push_back(std::move(cargo));
+        s.mEntities->mDeferred.push_back(std::make_unique<RetiredProbe>(stored));
         Show(s.mBeatComplete);Show(lua_gettop(L));
         lua_getglobal(L,"result");Name(lua_tostring(L,-1));lua_pop(L,1);
     }

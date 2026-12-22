@@ -25,7 +25,7 @@ EntityDB::EntityDB()=default;
 EntityDB::~EntityDB() {
     // A partial simulation shutdown may leave entities in the delete list.
     // Release them while their ID pools are still valid.
-    mDeferred.clear();
+    if (!mDeferred.empty()) ReleaseDeferred();
     while (!mEntitySets.Empty()) mEntitySets.mNext->Unlink();
 }
 
@@ -63,13 +63,17 @@ EntityDB::Range EntityDB::ByArmy(unsigned type,unsigned army) const {
     return ArmyRange((type<<8)|army);
 }
 
-void EntityDB::Update() {
+void EntityDB::ReleaseDeferred() {
     for (auto* item=mEntitySets.mNext;item!=&mEntitySets;item=item->mNext)
         static_cast<EntitySetBase*>(item)->Prune();
     while (!mDeferred.empty()) {
         auto dying=std::move(mDeferred.front());
         mDeferred.pop_front();
     }
+}
+
+void EntityDB::Update() {
+    ReleaseDeferred();
     for (auto& item:mIds) item.second.Update();
 }
 

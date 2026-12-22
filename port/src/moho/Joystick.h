@@ -86,6 +86,7 @@ public:
     void Queue(const JoystickEvent&);                                         // 0x9a41c0
     void FlushInput();                                                         // 0x9a4370
     void Dispatch();                                                           // 0x9a4420
+    void SetLiveState(const State& state) { lastLive=state; }                  // 0xb284b0
     const State& LastLiveState() const { return lastLive; }
     struct Status {
         int primary,slot,doubleButton,holdButton;

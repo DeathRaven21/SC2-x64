@@ -41841,13 +41841,19 @@ a80f70	ported	Moho::SessionLaunch::SetupLocal	test wldrestart
 a81100	ported	Moho::ReadScenarioInfo isolated dataInit and scenario scripts	test scenarioinfo
 a81350	ported	Moho::SessionPhase::RequestExit	test wldrestart
 a81390	ported	Moho::SessionPhase::RequestRestart	test wldrestart
+a813c0	ported	Moho::WldSession::Preload	test wldsession
+a81520	adapted	Moho::WldSession::Loading native rule and prop references, replay stream and driver handoff	test wldsession
+a818f0	ported	Moho::WldSession::Initialize	test wldsession
 a81a40	adapted	Moho::WldSessionUI::LoadMaui prefetch, readiness, interface creation	test wldstages
 a81b10	ported	Moho::WldSessionUI::LoadScenes starts scene texture requests before post-initialization	test wldstages
 a81c50	adapted	Moho::WldSessionUI::Prepare takes launch, attaches listeners and marks clients ready	test wldstages
 a81d30	ported	Moho::WldSessionUI::Ready starts simulation or opens wait dialog	test wldstages
 a81e30	adapted	Moho::WldSessionUI::UpdateTimeouts	test wldstages
 a81e80	ported	Moho::WldSessionUI::Waiting handles deferred exit, readiness and timeouts	test wldstages
+a81f10	adapted	Moho::WldSession::Playing driver and player callbacks	test wldsession
+a81fd0	ported	Moho::WldSession::Shutdown drain frames and release UI, player, world and driver	test wldsession
 a82160	ported	Moho::SessionRestartData::Begin	test wldrestart
+a82280	ported	Moho::WldSession::Update	test wldsession
 a823f0	adapted	Moho::CreateLocalSessionLaunch	test localsession
 a82a20	ported	SessionLaunchQueue::Begin replace pending launch and enter phase one	test replaysession
 a82a90	ported	UserFrameTiming::Rate applies bounded skew correction to effective simulation speed	test userframespeed
@@ -41923,6 +41929,8 @@ a89d30	inline	UserWorldInput::RequestResume	test uipause
 a89d50	dup	UserWorldInput::Resume forwarder	test uipause
 a89d60	ported	Moho::WorldController::BlocksCancel	test worldpad
 a89d90	inline	WorldController::firstBlock	test uipause
+a89da0	ported	Moho::UserOrderContext::RefreshSelection	test userselection
+a89f20	adapted	Moho::UserFrameReceiver::ApplyAt and UserFrameServices / player beat	test userframesync
 a8b8a0	ported	RestoreSelectionSets	test worldgroups
 a8bc0e	runtime	ResetSelectionSets callback exception cleanup	test worldgroups
 a8bc20	ported	release restored selection set table	test worldgroups
@@ -43235,7 +43243,59 @@ ac7c4b	runtime	GetUserProfileName returns its existing empty string on failure	t
 ac7c70	ported	Moho::GetUserOption (one string argument and one result)	test worldcontext
 ac7d30	inline	UserOptions Invoke with one Boolean argument and one result	test useroptions
 ac7e00	inline	UserOptions Invoke with one string and two Lua objects	test useroptions
+ac7f80	runtime	CUserPrefs base destruction	test userprefs
+ac7f90	ported	CUserPrefs::CUserPrefs	test userprefs
+ac8020	ported	CUserPrefs::~CUserPrefs	test userprefs
+ac80f0	inline	CUserPrefs::Directory	test userprefs
+ac8100	inline	CUserPrefs::FileName	test userprefs
+ac8110	ported	CUserPrefs::ReadBool	test userprefs
+ac81f0	ported	CUserPrefs::ReadInt	test userprefs
+ac82d0	ported	CUserPrefs::ReadFloat	test userprefs
+ac83b0	adapted	CUserPrefs::ReadHex (canonical 0x values)	test userprefs
+ac8570	ported	CUserPrefs::ReadString	test userprefs
+ac8690	ported	CUserPrefs::ReadList	test userprefs
+ac8880	inline	CUserPrefs::WriteBool value	test userprefs
+ac88e0	inline	CUserPrefs::WriteInt value	test userprefs
+ac8940	inline	CUserPrefs::WriteFloat value	test userprefs
+ac89b0	inline	CUserPrefs::WriteString value	test userprefs
+ac8a20	inline	CUserPrefs::WriteList value	test userprefs
+ac8b10	inline	CUserPrefs::WriteObject value	test userprefs
+ac8b40	inline	CUserPrefs::WriteBool wrapper	test userprefs
+ac8b60	inline	CUserPrefs::WriteInt wrapper	test userprefs
+ac8b80	inline	CUserPrefs::WriteFloat wrapper	test userprefs
+ac8ba0	ported	CUserPrefs::WriteHex	test userprefs
+ac8c10	inline	CUserPrefs::WriteString wrapper	test userprefs
+ac8c30	inline	CUserPrefs::WriteList wrapper	test userprefs
+ac8c50	inline	CUserPrefs::WriteObject wrapper	test userprefs
+ac8c70	ported	CUserPrefs::Option	test userprefs
+ac8e50	inline	CUserPrefs::Root	test userprefs
+ac8e90	ported	CUserPrefs::Read	test userprefs
+ac8f10	ported	CUserPrefs::WriteText	test userprefstext
+ac9050	ported	CUserPrefs text writer (key and value)	test userprefstext
+ac94c0	ported	CUserPrefs::Log	test userprefstext
+ac95f0	ported	CUserPrefs diagnostic writer (key and value)	test userprefstext
+ac9ae0	runtime	CUserPrefs deleting destructor	test userprefs
 ac9b90	inline	Moho::SavedGamePreamble product identifier initialization	test savefile
+ac9c00	ported	CUserPrefs::SelectProfile	test userprofile
+aca08c	runtime	SelectProfile runtime_error continuation	test userprofile
+acad20	inline	UserPrefsLua::GetOptions dispatcher	test userprefslua
+acad30	inline	UserPreferenceBindings GetOptions	test userprefslua
+acad90	ported	UserPrefsLua::GetOptions	test userprefslua
+acaee0	inline	UserPreferenceBindings GetAntiAliasingOptions	test userprefslua
+acaf50	ported	UserPrefsLua::GetAntiAliasingOptions	test userprefslua
+acb0c0	inline	UserPrefsLua::GetPreference dispatcher	test userprefslua
+acb0d0	inline	UserPreferenceBindings GetPreference	test userprefslua
+acb130	ported	UserPrefsLua::GetPreference	test userprefslua
+acb330	inline	UserPrefsLua::SetPreference dispatcher	test userprefslua
+acb340	inline	UserPreferenceBindings SetPreference	test userprefslua
+acb3a0	ported	UserPrefsLua::SetPreference	test userprefslua
+acb520	ported	CUserPrefs::RequestSave and SavePreferences registration	test userprefslua
+acb590	dup	SavePreferences and HaveRoomToSavePreferences callback thunks	test userprefslua
+acb5d0	inline	UserPreferenceBindings HaveRoomToSavePreferences	test userprefslua
+acb630	dup	HaveRoomToSavePreferences body	test userprefslua
+acb650	ported	UserPrefsLua::GetStorageDevice	test userprefslua
+acb680	inline	UserPreferenceBindings GetStorageDevice	test userprefslua
+acb6e0	dup	GetStorageDevice body	test userprefslua
 acb810	ported	UserDirectories::Game	test userdirectories
 acb980	ported	UserDirectories::Current	test userdirectories
 acb9a0	ported	UserDirectories::Legacy	test userdirectories
@@ -43266,6 +43326,13 @@ acdbc0	runtime	Construct a profile tree node	test specialmap
 acdc3b	runtime	Free profile node storage on copy exception	test specialmap
 acdc70	runtime	Profile iterator predecessor	test specialmap
 acdd20	runtime	Copy profile key and vector	test specialmap
+acdd90	ported	CUserPrefs::WriteBool	test userprefs
+ace0c0	ported	CUserPrefs::WriteInt	test userprefs
+ace3f0	ported	CUserPrefs::WriteFloat	test userprefs
+ace730	ported	CUserPrefs::WriteString	test userprefs
+acea70	ported	CUserPrefs::WriteList	test userprefs
+aceda0	ported	CUserPrefs::WriteObject	test userprefs
+acf1f0	runtime	std::ostream character insertion	test userprefstext
 acf550	runtime	UserResearchCommand army set destruction	test userresearch
 acf5b0	ported	Moho::UserResearchCommand constructor	test userresearch
 acf670	ported	Moho::UserResearchCommand destruction and weak invalidation via map erase	test userresearch
@@ -43475,18 +43542,44 @@ af0120	adapted	Moho::SessionExit::Apply request exit then detach platform state 
 af0250	inline	Moho::SessionExit::Done	test sessionexit
 af03d0	ported	Moho::SessionExit::Subscribe	test sessionexit
 af0410	ported	Moho::SessionExit::Unsubscribe	test sessionexit
+b0f0e0	inline	AnimationValue zero transform	test sceneanim
+b0f110	inline	SceneAnimation state assignment	test sceneanim
+b0f120	inline	SceneAnimation last frame access	test sceneanim
+b0f130	inline	SceneAnimation constructor	test sceneanim
+b0f160	runtime	SceneAnimation trivial x86 destructor	test sceneanim
+b0f170	ported	SceneAnimation::Update	test sceneanim
+b0f230	ported	SceneAnimation::Play	test sceneanim
+b0f270	inline	SceneAnimation::Pause	test sceneanim
+b0f280	inline	SceneAnimation::Stop	test sceneanim
+b0f290	ported	SceneAnimation::Apply	test sceneanim
+b0f2c0	adapted	AnimationTrack::Apply retains opacity on undefined two-bound non-linear branch	test sceneanim
+b0f5b0	inline	AnimationValue zero transform inside key	test sceneanim
+b0f5e0	ported	AnimationKey::Find	test sceneanim
+b0f610	ported	AnimationValue::Blend	test sceneanim
+b0f710	ported	AnimationTrack::Previous	test sceneanim
+b0f760	ported	AnimationTrack::Next	test sceneanim
+b0f7b0	runtime	Zero four-float record	test sceneanim
+b10280	ported	AnimationValue::Apply button opacity	test sceneanim
 b10ed0	adapted	StrategicView::Highlight updates widget state and sends hosted event 21 or 23	test worldclump
+b11460	inline	ui::SceneTicks::Navigating	test sceneticks
+b11470	inline	ui::SceneTicks::LeftBlocked	test sceneticks
+b11480	inline	ui::SceneTicks::RightBlocked	test sceneticks
+b11570	runtime	ui::Element base deleting destructor	test scenestack
+b115c0	inline	ui::Scene::Load common element initialization	test scenestack
+b11690	runtime	ui::Element common destruction	test scenestack
 b11770	ported	Moho::ui::Scene::Load common control initialization, child and action links	test uiscene
 b11ae0	inline	ui::Action empty string pair	test sceneactions
 b11b00	runtime	Release action and argument	test sceneactions
 b11b50	runtime	Release event key and action list	test sceneactions
 b11b90	dup	Alternate event key and action list cleanup	test sceneactions
+b11c10	ported	ui::SceneTicks::Dispatch	test sceneticks
 b11cf0	ported	ui::Element::Dispatch registered actions	test listboxevents
 b11d70	ported	ui::Element::AddActions snapshot, insert or append in order	test sceneactions
 b11eb0	ported	Moho::ui::Control::Arrange	test uicontrol
 b12080	ported	Moho::ui::Control::SetRect	test uicontrol
 b12110	ported	Moho::ui::Control::SetRotation	test uicontrol
 b12120	ported	Moho::ui::Control::Hit	test uicontrol
+b12150	ported	AnimationValue::Apply default no-op	test sceneanim
 b12160	ported	MauiSceneTarget::AcquireKeyboardFocus	test framemouse
 b12190	ported	MauiSceneTarget::AbandonKeyboardFocus	test framemouse
 b121c0	ported	Moho::ui::Control::SetVisible	test uicontrol
@@ -43550,6 +43643,10 @@ b14a20	dup	Alternate placement copy of an action	test sceneactions
 b14b50	runtime	Transfer action range while reallocating	test sceneactions
 b14ba7	runtime	Unwind partially transferred actions	test sceneactions
 b15bd0	adapted	Moho::ui::saveui::Manager::Edit PC save name and full selection	test savepanel
+b177d0	inline	ui::Scene::Load group initialization	test scenestack
+b177f0	runtime	ui::Element group deleting destructor	test scenestack
+b17820	inline	ui::SceneStack::Load group skipHit after common setup	test scenestack
+b18310	ported	AnimationValue::Apply image opacity	test sceneanim
 b1b6c0	ported	ui::LabelLines::Width maximum truncated line advance	test labellines
 b1b720	ported	ui::LabelLines::Remove erase an indexed line when present	test labellines
 b1c410	inline	ui::ListBox::Count	test listboxevents
@@ -43588,6 +43685,12 @@ b1e660	ported	ui::SceneMovie::Stop	test scenemovie
 b1e680	ported	ui::SceneMovie::Pause true	test scenemovie
 b1e6a0	ported	ui::SceneMovie::Pause false	test scenemovie
 b1e6c0	ported	ui::SceneMovie::Suspend	test scenemovie
+b1ff20	inline	ui::SceneStack::Load alias and active scene initialization	test scenestack
+b1ffb0	ported	ui::SceneStack::Release	test scenestack
+b200a0	runtime	ui::SceneStack raw scene storage release	test scenestack
+b200b0	inline	ui::Scene::Load signed order comparison	test scenestack
+b200c0	adapted	ui::SceneStack::Load packed scene via Scene::Load and animation section	test scenestack
+b20f20	ported	ui::SceneStack::Update enabled controls then animation playback	test scenestack
 b20f80	ported	Moho::ui::Scene::Draw	test uiscene
 b20fc0	ported	Moho::ui::FindControl	test uicontrol
 b210c0	ported	Moho::ui::Scene::Find by control id	test uiscene
@@ -43596,8 +43699,19 @@ b21160	ported	ui::Scene::RaiseLayer	test scenelayers
 b211f0	ported	ui::Scene::RemoveLayer	test scenelayers
 b21240	ported	Moho::ui::Scene::Arrange	test uiscene
 b212a0	ported	Moho::ui::Scene::Pick	test uiscene
+b212f0	ported	SceneAnimations::Play	test sceneanim
+b21340	ported	SceneAnimations::Pause	test sceneanim
+b21360	ported	SceneAnimations::Stop	test sceneanim
 b21380	ported	ui::SceneTransitions::SetVisible	test viewgestures
 b213c0	ported	ui::SceneTransitions::SetActive	test viewgestures
+b21400	ported	SceneAnimations::Find	test sceneanim
+b21670	runtime	ui::SceneAnimations::Insert uninitialized fill	test scenestack
+b21780	inline	ui::SceneAnimations::Insert	test scenestack
+b21940	inline	SimVectorAppendCapacity<4> animation vector length guard	test scenestack
+b21b00	runtime	ui::SceneAnimations::Insert uninitialized copy	test scenestack
+b21b30	runtime	ui::SceneAnimations::Insert fill	test scenestack
+b21b50	runtime	ui::SceneAnimations::Insert copy backward	test scenestack
+b21b80	runtime	ui::SceneAnimations::Insert checked allocation	test scenestack
 b21be0	ported	ui::OrderLayers	test scenelayers
 b21e10	inline	Partition layer pointers by signed order	test scenelayers
 b22110	inline	Select layer sort pivot	test scenelayers
@@ -43610,23 +43724,42 @@ b225f0	runtime	Shift layer pointers during insertion sort	test scenelayers
 b226c0	runtime	UISceneInterface deleting destructor	test scenerequest
 b226e0	ported	UISceneInterface::~UISceneInterface retire first registration	test scenerequest
 b24cf0	ported	UIStatusBar::Draw crops four axial fills, emits an untextured sector or rotates the two clock samples	test uistatusbar
+b25610	ported	AnimationValue::Apply bar opacity	test sceneanim
 b25750	ported	UIStatusBar::SetValue clamps the fill and sets separate angles, UVs and pivots for both clock halves	test uistatusbar
 b258d0	inline	LanguageSettings::SetSubtitleChannel	test uilanguage
 b258e0	inline	LanguageSettings::SetAudioTrack	test uilanguage
 b258f0	inline	LanguageSettings::SetWhitespaceWrap	test uilanguage
 b25900	ported	LanguageSettings::SetLanguageId by value	test uilanguage
 b25960	ported	LanguageSettings::GetLanguageId copy	test uilanguage
+b25d70	runtime	ui::SceneActions name table destruction	test scenebind
+b25dd0	dup	ui::SceneDisplay::Callbacks<float> active set unwind alias	test sceneticks
+b26490	ported	ui::SceneStack::Clear	test scenestack
+b26500	ported	ui::SceneTicks::Update	test sceneticks
 b267e0	ported	Moho::ui::SceneDisplay::NotifyUpdate deferred removal, addition and ordered callbacks	test scenebatch
 b268d0	ported	Moho::ui::SceneDisplay::Draw primary-head projection, visible scenes and batch submission	test scenebatch
 b26940	ported	Moho::ui::SceneDisplay::SetProjection pixel center projection and identity view	test scenebatch
+b26ad0	ported	ui::SceneStack::Load	test scenestack
+b26c20	ported	ui::SceneStack::Remove	test scenestack
+b26cf0	inline	ui::FindScene by alias	test sceneentries
 b26d50	ported	UISceneInterface::Find first exact name including null buffers	test scenerequest
 b26dc0	ported	UISceneInterface registration append	test scenerequest
+b26e50	inline	ui::RaiseScene to back of display order	test sceneentries
+b26ee0	inline	ui::LowerScene to front of display order	test sceneentries
 b26f50	ported	Moho::ui::SceneDisplay::Resize arrange scenes then apply deferred registration changes and dispatch	test sceneresize
+b27110	ported	ui::SceneActions::Bind	test scenebind
+b27220	runtime	ui::SceneActions transient name string release	test scenebind
+b27250	ported	ui::SceneActions::Unbind	test scenebind
+b27300	ported	ui::SceneActions::Dispatch	test scenebind
+b2739b	inline	ui::SceneActions::Dispatch copy argument and invoke handler	test scenebind
 b273f0	ported	Moho::ui::SceneDisplay::RegisterUpdate	test scenebatch
 b27490	ported	Moho::ui::SceneDisplay::UnregisterUpdate	test scenebatch
+b27530	inline	ui::SceneTicks::Register	test sceneticks
+b275d0	inline	ui::SceneTicks::Unregister	test sceneticks
 b27670	ported	Moho::ui::SceneDisplay::RegisterResize cancel pending removals and queue absent callback	test sceneresize
 b27710	ported	Moho::ui::SceneDisplay::UnregisterResize cancel pending additions and queue active callback	test sceneresize
 b277b0	ported	Moho::ui::PickSceneControl active scene stack in reverse	test mousepick
+b27800	inline	ui::SceneWindowSuffix	test scenepath
+b27830	inline	ui::ScenePath	test scenepath
 b27d50	ported	Moho::ui::SceneTextures::Queue name and borrowed widget	test scenetextures
 b27d80	ported	Moho::ui::SceneTextures::Queue name	test scenetextures
 b27da0	ported	Moho::ui::SceneTextures::Finalize	test scenetextures
@@ -43635,6 +43768,11 @@ b28180	ported	Moho::ui::SceneTextures::Ready	test scenetextures
 b281c0	inline	Moho::ui::SceneTextures::Release	test scenetextures
 b28200	inline	Moho::ui::SceneTextures::ClearPending	test scenetextures
 b28260	ported	Moho::ui::SceneTextures::Load	test scenetextures
+b28320	ported	ui::SceneTicks::SetFocus	test sceneticks
+b28400	inline	ui::SceneTicks::ResetRate	test sceneticks
+b28420	inline	ui::SceneTicks::Delay	test sceneticks
+b28460	inline	ui::SceneTicks::Ready	test sceneticks
+b284b0	inline	Joystick::SetLiveState	test sceneticks
 b28b80	inline	UISetMovieSubtitleChannel Lua entry	test uilanguage
 b28b90	ported	UISetMovieSubtitleChannel core registration	test uilanguage
 b28bf0	ported	UISetMovieSubtitleChannel Lua callback	test uilanguage
@@ -43647,21 +43785,57 @@ b28d90	ported	UISetEnableWhitespaceWordWrap Lua callback	test uilanguage
 b28dc0	inline	UISetLanguageId Lua entry	test uilanguage
 b28dd0	ported	UISetLanguageId core registration	test uilanguage
 b28e30	ported	UISetLanguageId Lua callback	test uilanguage
+b28f20	inline	ui::AppendScene	test sceneentries
+b29180	runtime	ui::SceneActions unique insertion	test scenebind
+b29280	runtime	ui::SceneActions erase and rebalance	test scenebind
+b29580	runtime	ui::SceneActions exact name lookup	test scenebind
 b29670	runtime	set<SceneDisplay::Callback> insert and report duplicate	test sceneresize
 b29730	runtime	set<SceneDisplay::Callback> erase key	test sceneresize
 b29790	runtime	set<SceneDisplay::Callback> lookup	test sceneresize
+b29990	runtime	ui::SceneDisplay::Callbacks<float> active set insert	test sceneticks
+b29a50	runtime	ui::SceneDisplay::Callbacks<float> active set erase	test sceneticks
+b29ab0	runtime	ui::SceneDisplay::Callbacks<float> active set find	test sceneticks
 b29e90	runtime	SceneTextures widget set unique insertion	test scenetextures
 b29fe0	runtime	SceneTextures texture owner set unique insertion	test scenetextures
+b2a5f0	inline	ui::InsertScene checked growth and placement	test sceneentries
+b2a73e	runtime	SceneEntries insertion storage unwind	test sceneentries
+b2a820	runtime	SceneEntries uninitialized fill	test sceneentries
+b2a840	runtime	SceneEntries vector owner accessor	test sceneentries
 b2a970	runtime	vector<UISceneInterface*> uninitialized fill	test scenerequest
+b2aa90	runtime	ui::SceneActions checked insertion and rebalance	test scenebind
+b2ac40	runtime	ui::SceneActions sentinel	test scenebind
+b2ac50	runtime	ui::SceneActions left rotation	test scenebind
+b2aca0	runtime	ui::SceneActions rightmost node	test scenebind
+b2acc0	runtime	ui::SceneActions leftmost node	test scenebind
+b2ace0	runtime	ui::SceneActions rightmost link	test scenebind
+b2acf0	runtime	ui::SceneActions root link	test scenebind
+b2ad00	runtime	ui::SceneActions right rotation	test scenebind
 b2ae60	runtime	set<SceneDisplay::Callback> range erase and clear	test sceneresize
 b2af60	runtime	set<SceneDisplay::Callback> bounded insertion and rebalance	test sceneresize
 b2b200	runtime	list<SceneDisplay::Callback> sentinel	test sceneresize
+b2b2e0	runtime	ui::SceneDisplay::Callbacks<float> active set range erase	test sceneticks
+b2b3a0	runtime	ui::SceneDisplay::Callbacks<float> active set lower_bound	test sceneticks
+b2b3d0	runtime	ui::SceneDisplay::Callbacks<float> active set equal_range	test sceneticks
+b2b3e0	runtime	ui::SceneDisplay::Callbacks<float> checked insertion and rebalance	test sceneticks
+b2b590	runtime	ui::SceneDisplay::Callbacks<float> active sentinel	test sceneticks
+b2b5a0	runtime	ui::SceneDisplay::Callbacks<float> active root link	test sceneticks
+b2b5b0	runtime	ui::SceneDisplay::Callbacks<float> active set destruction	test sceneticks
+b2b610	runtime	ui::SceneDisplay::Callbacks<float> pointer comparison	test sceneticks
+b2b650	runtime	ui::SceneDisplay::Callbacks<float> pending list insertion	test sceneticks
+b2b680	runtime	ui::SceneDisplay::Callbacks<float> pending list sentinel	test sceneticks
+b2b6a0	runtime	ui::SceneDisplay::Callbacks<float> pending list destruction	test sceneticks
 b2ba10	runtime	SceneTextures widget tree destruction	test scenetextures
 b2ba50	runtime	SceneTextures widget insertion count guard and balancing	test scenetextures
 b2bd00	runtime	SceneTextures retained texture release	test scenetextures
 b2bd70	runtime	SceneTextures texture owner insertion count guard and balancing	test scenetextures
+b2c380	inline	SimVectorAppendCapacity<8> throw length_error	test sceneentries
 b2c460	runtime	vector<UISceneInterface*> insert pointer	test scenerequest
 b2c620	runtime	vector<UISceneInterface*> length error	test scenerequest
+b2c710	runtime	ui::SceneActions name range erase	test scenebind
+b2c7d0	runtime	ui::SceneActions initialize tree	test scenebind
+b2c800	runtime	ui::SceneActions lower bound	test scenebind
+b2c850	runtime	ui::SceneActions allocate and construct node	test scenebind
+b2c8bd	runtime	ui::SceneActions insertion rollback	test scenebind
 b2c960	runtime	set<SceneDisplay::Callback> erase iterator and rebalance	test sceneresize
 b2cc50	runtime	set<SceneDisplay::Callback> equal range	test sceneresize
 b2cd30	runtime	set<SceneDisplay::Callback> left rotation	test sceneresize
@@ -43669,26 +43843,59 @@ b2cd90	runtime	set<SceneDisplay::Callback> right rotation	test sceneresize
 b2cde0	runtime	set<SceneDisplay::Callback> allocate and initialize node	test sceneresize
 b2ceb0	runtime	list<SceneDisplay::Callback> initialize queued callback node	test sceneresize
 b2cef0	ported	Moho::ui::SceneDisplay::CheckPending list length guard	test sceneresize
+b2d020	runtime	ui::SceneDisplay::Callbacks<float> active set erase and rebalance	test sceneticks
+b2d2e0	runtime	ui::SceneDisplay::Callbacks<float> active set clear	test sceneticks
+b2d310	runtime	ui::SceneDisplay::Callbacks<float> active set equal range search	test sceneticks
+b2d390	runtime	ui::SceneDisplay::Callbacks<float> active set start	test sceneticks
+b2d3c0	runtime	ui::SceneDisplay::Callbacks<float> active set lower bound search	test sceneticks
+b2d3f0	runtime	ui::SceneDisplay::Callbacks<float> active set left rotation	test sceneticks
+b2d440	runtime	ui::SceneDisplay::Callbacks<float> active rightmost link	test sceneticks
+b2d450	runtime	ui::SceneDisplay::Callbacks<float> active set right rotation	test sceneticks
+b2d4a0	runtime	ui::SceneDisplay::Callbacks<float> active node construction	test sceneticks
+b2d530	runtime	ui::SceneDisplay::Callbacks<float> pending list clear	test sceneticks
+b2d570	runtime	ui::SceneDisplay::Callbacks<float> pending node construction	test sceneticks
+b2d5b0	runtime	ui::SceneDisplay::Callbacks<float> pending list checked growth	test sceneticks
 b2dae0	runtime	SceneTextures widget tree left rotation	test scenetextures
 b2db30	runtime	SceneTextures widget tree right rotation	test scenetextures
 b2db80	runtime	SceneTextures widget tree construction of element	test scenetextures
 b2dd40	runtime	SceneTextures texture owner tree left rotation	test scenetextures
 b2dd90	runtime	SceneTextures texture owner tree right rotation	test scenetextures
 b2dde0	runtime	SceneTextures texture owner tree shared copy	test scenetextures
+b2df00	runtime	ui::SceneDisplay::Callbacks<float> active set successor	test sceneticks
 b2df80	runtime	set<SceneDisplay::Callback> successor	test sceneresize
+b2e030	runtime	ui::SceneActions iterator successor	test scenebind
+b2e1b0	runtime	ui::SceneActions allocate sentinel	test scenebind
 b2e220	runtime	set<SceneDisplay::Callback> free subtree	test sceneresize
 b2e260	runtime	set<SceneDisplay::Callback> rightmost node	test sceneresize
 b2e280	runtime	set<SceneDisplay::Callback> leftmost node	test sceneresize
 b2e2a0	runtime	set<SceneDisplay::Callback> allocate sentinel	test sceneresize
+b2e350	runtime	ui::SceneDisplay::Callbacks<float> active subtree clear	test sceneticks
+b2e390	runtime	ui::SceneDisplay::Callbacks<float> active maximum	test sceneticks
+b2e3b0	runtime	ui::SceneDisplay::Callbacks<float> active minimum	test sceneticks
+b2e3d0	runtime	ui::SceneDisplay::Callbacks<float> active sentinel allocation	test sceneticks
+b2ef00	runtime	ui::SceneDisplay::Callbacks<float> active set predecessor	test sceneticks
 b2ef60	runtime	set<SceneDisplay::Callback> predecessor	test sceneresize
+b2efe0	runtime	ui::SceneActions iterator predecessor	test scenebind
 b2f0c0	runtime	SceneTextures widget tree predecessor on insertion	test scenetextures
 b2f140	runtime	SceneTextures texture owner predecessor on insertion	test scenetextures
+b2f1c0	runtime	ui::SceneActions copy key and handler	test scenebind
+b2f3c0	runtime	ui::SceneActions destroy subtree	test scenebind
+b2f9b0	runtime	SceneEntries uninitialized copy	test sceneentries
+b2f9e0	runtime	SceneEntries range fill	test sceneentries
+b2fa10	runtime	SceneEntries copy backward	test sceneentries
+b2fa40	runtime	SceneEntries uninitialized fill count	test sceneentries
+b2fae0	runtime	SceneEntries checked allocation	test sceneentries
 b2fb30	runtime	vector<UISceneInterface*> copy tail	test scenerequest
 b2fb60	runtime	vector<UISceneInterface*> fill assignment	test scenerequest
 b2fb80	runtime	vector<UISceneInterface*> copy backward	test scenerequest
 b2fbb0	runtime	allocator<UISceneInterface*>::allocate	test scenerequest
 b2fc30	runtime	list<SceneDisplay::Callback> node allocation	test sceneresize
+b2fcc0	runtime	ui::SceneDisplay::Callbacks<float> checked pending node allocation	test sceneticks
+b2fdc0	runtime	ui::SceneActions checked node allocation	test scenebind
 b2fe30	runtime	set<SceneDisplay::Callback> node allocation	test sceneresize
+b2fec0	runtime	ui::SceneDisplay::Callbacks<float> checked active node allocation	test sceneticks
+b30440	runtime	SceneEntries element construction loop	test sceneentries
+b306d0	runtime	SceneEntries forward copy loop	test sceneentries
 b30740	ported	ui::Navigate directional focus and direct ray preference between siblings	test scenecontrols
 b30b40	dup	Destroy the 2D ray-box intersector through the common intersector base	test raybox2
 b30b50	ported	ui::PlaceTooltip horizontal alignment, viewport correction and vertical fallback	test scenecontrols
@@ -48526,6 +48733,153 @@ c5af80	ported	MainMenu::EndCredits	test maininput
 c5afc0	ported	MainMenuButtonHandler	test maininput
 c5b180	dup	Confirm controller exit	test maininput
 c5b190	ported	ToggleDLCEnabled	test maininput
+c5e1a0	inline	OptionsMenu::Option initialization	test optionsvalues
+c5e2a0	ported	OptionsMenu construction	test optionsmenu
+c5e350	runtime	OptionsMenu cleanup	test optionsmenu
+c5e3c0	ported	OptionsMenu::Initialize	test optionsmenu
+c5ebf0	ported	OptionsMenu::Shutdown	test optionsmenu
+c5ed90	ported	OptionsMenu::Activate	test optionsmenu
+c5edc0	ported	OptionsMenu::SetVisible	test optionsmenu
+c5ef90	ported	OptionsMenu::LoadValues	test optionsvalues
+c61390	runtime	OptionsMenu::Option destruction	test optionsvalues
+c61530	runtime	OptionsMenu::Choice destruction	test optionsvalues
+c61b60	inline	OptionsMenu::Choice copy construction	test optionsvalues
+c62520	ported	OptionsMenu::SelectTab	test optionsmenu
+c62c90	ported	OptionsMenu::CloseDropDown	test optionsmenu
+c63490	ported	OptionsMenu::SelectPage	test optionsmenu
+c63560	ported	OptionsMenu::ShowLayout	test optionsmenu
+c635d0	ported	OptionsMenu::HideLayout	test optionsmenu
+c63640	ported	OptionsMenu::NextLayout	test optionsmenu
+c63690	ported	OptionsMenu::PreviousLayout	test optionsmenu
+c636e0	ported	OptionsMenu::SetLayout	test optionsmenu
+c63810	ported	OptionsMenu::ShowBindings	test optionsmenu
+c63860	ported	OptionsMenu::HideBindings	test optionsmenu
+c638c0	ported	OptionsMenu::PopulateBindings	test optionskeys
+c64810	inline	OptionsKeyRows destruction	test optionskeyrows
+c64870	inline	OptionsKeyRows::Label construction	test optionskeys
+c648c0	inline	OptionsKeyRows::Label destruction	test optionskeyrows
+c64940	inline	OptionsKeyRows::Label copy	test optionskeys
+c649c0	inline	OptionsKeyRows pair destruction	test optionskeyrows
+c64a00	dup	OptionsKeyRows pair destruction alias	test optionskeyrows
+c64a50	ported	OptionsMenu::ScrollLines	test optionskeys
+c64a90	ported	OptionsMenu::ScrollPages	test optionskeys
+c64ae0	ported	OptionsMenu::ScrollTo	test optionskeys
+c64b10	ported	TabSelect	test optionsmenu
+c64ba0	ported	OptAccept	test optionsmenu
+c64c30	ported	OptCancel	test optionsmenu
+c65620	ported	OptionSelectButtonHandler	test optionsmenu
+c656f0	ported	RadialSelectControls	test optionsmenu
+c65760	ported	RadialSelectInterface	test optionsmenu
+c657d0	ported	RadialSelectAudioVideo	test optionsmenu
+c65840	ported	RadialSelectStorage	test optionsmenu
+c658a0	ported	OptionSelectUpdateToolTip	test optionsmenu
+c65970	ported	ShowAdvancedVideoOptions	test optionsmenu
+c65aa0	ported	AdvancedVideoAccept	test optionsmenu
+c65bd0	ported	ShowControlLayout	test optionsmenu
+c65c40	ported	ControlAnalogHandler	test optionsmenu
+c65cf0	ported	ControlButtonHandler	test optionsmenu
+c65dd0	ported	ShowKeyBindingsHandler	test optionsmenu
+c65e50	ported	HideKeyBindingsHandler	test optionsmenu
+c661c0	inline	OptionsMenu string choice append	test optionsvalues
+c66270	inline	OptionsMenu option append	test optionsvalues
+c66360	inline	OptionsMenu key row append	test optionsmenu
+c66530	inline	OptionsKeyRows construction	test optionskeyrows
+c66590	inline	OptionsKeyRows::Add iterator wrapper	test optionskeyrows
+c665b0	dup	OptionsKeyRows destruction alias	test optionskeyrows
+c66740	runtime	OptionsMenu choice vector release	test optionsvalues
+c66790	runtime	OptionsMenu choice initialization wrapper	test optionsvalues
+c66830	runtime	OptionsMenu option insertion wrapper	test optionsvalues
+c668a0	runtime	OptionsMenu option range erase	test optionsvalues
+c66930	runtime	OptionsMenu option vector release	test optionsvalues
+c66980	runtime	OptionsMenu option initialization wrapper	test optionsvalues
+c66a40	runtime	OptionsMenu key row insertion wrapper	test optionsmenu
+c66b30	runtime	OptionsMenu key row initialized fill	test optionsmenu
+c66c20	ported	OptionsKeyRows::Add stable ordered insertion	test optionskeyrows
+c66d50	runtime	OptionsMenu choice range destruction	test optionsvalues
+c66d70	runtime	OptionsMenu choice vector insertion	test optionsvalues
+c67090	runtime	OptionsMenu choice allocation	test optionsvalues
+c670f0	runtime	OptionsMenu option range destruction	test optionsvalues
+c67110	runtime	OptionsMenu option vector insertion	test optionsvalues
+c674d0	runtime	OptionsMenu option allocation	test optionsvalues
+c67550	runtime	OptionsMenu key row vector growth	test optionsmenu
+c67850	runtime	OptionsMenu key row allocation	test optionsmenu
+c67970	inline	OptionsKeyRows range erase	test optionskeyrows
+c67a60	inline	OptionsKeyRows checked insertion	test optionskeyrows
+c67c80	runtime	OptionsKeyRows next	test optionskeyrows
+c67d50	inline	OptionsMenu::Option copy construction	test optionsvalues
+c67f00	runtime	OptionsMenu choice vector copy construction	test optionsvalues
+c67f97	runtime	OptionsMenu choice vector copy cleanup	test optionsvalues
+c68030	runtime	OptionsKeyRows individual erase	test optionskeyrows
+c68340	runtime	OptionsKeyRows left rotation	test optionskeyrows
+c68390	runtime	OptionsKeyRows minimum	test optionskeyrows
+c683c0	runtime	OptionsKeyRows right rotation	test optionskeyrows
+c68410	runtime	OptionsKeyRows sentinel allocation	test optionskeyrows
+c68497	runtime	OptionsKeyRows sentinel allocation unwind	test optionskeyrows
+c684b0	runtime	OptionsKeyRows node allocation	test optionskeyrows
+c68526	runtime	OptionsKeyRows node allocation unwind	test optionskeyrows
+c685c0	runtime	OptionsKeyRows subtree release	test optionskeyrows
+c68640	runtime	OptionsKeyRows maximum	test optionskeyrows
+c686b0	runtime	OptionsKeyRows previous	test optionskeyrows
+c68720	runtime	OptionsKeyRows node construction	test optionskeyrows
+c68780	inline	OptionsKeyRows label pair copy	test optionskeyrows
+c68c90	inline	OptionsKeyRows temporary pair	test optionskeys
+c68d00	inline	OptionsKeyRows constant key pair	test optionskeys
+c68d70	runtime	OptionsMenu option range copy	test optionsvalues
+c68dc0	runtime	OptionsMenu key row copy on cleanup	test optionsmenu
+c68e40	runtime	OptionsMenu choice relocation	test optionsvalues
+c68f10	runtime	OptionsMenu option relocation	test optionsvalues
+c68ff0	runtime	OptionsMenu key row relocation	test optionsmenu
+c690d0	runtime	OptionsMenu choice copy wrapper	test optionsvalues
+c69190	runtime	OptionsKeyRows node label destruction	test optionskeyrows
+c69240	runtime	OptionsMenu uninitialized choice fill	test optionsvalues
+c692b3	runtime	OptionsMenu choice fill unwind	test optionsvalues
+c69330	runtime	OptionsMenu uninitialized option fill	test optionsvalues
+c693a6	runtime	OptionsMenu option fill unwind	test optionsvalues
+c69420	runtime	OptionsMenu key row uninitialized fill	test optionsmenu
+c69990	runtime	OptionsMenu key row construction	test optionsmenu
+c69bb0	runtime	OptionsMenu uninitialized choice copy	test optionsvalues
+c69c2c	runtime	OptionsMenu choice copy unwind	test optionsvalues
+c69ea0	runtime	OptionsMenu choice relocation copy	test optionsvalues
+c69f14	runtime	OptionsMenu choice relocation unwind	test optionsvalues
+c69f40	runtime	OptionsMenu uninitialized option copy	test optionsvalues
+c69fba	runtime	OptionsMenu option copy unwind	test optionsvalues
+c69fe0	runtime	OptionsMenu key row uninitialized copy	test optionsmenu
+c6a0e0	inline	Key lookup by Lua action key	test optionskeys
+c6a190	ported	SkirmishExclusions construction	test exclusions
+c6a210	runtime	SkirmishExclusions snapshot release	test exclusions
+c6a250	ported	SkirmishExclusions::Initialize	test exclusions
+c6a390	ported	SkirmishExclusions::Activate	test exclusions
+c6a520	ported	SkirmishExclusions::Populate	test exclusions
+c6ab80	ported	SkirmishExclusions::Row	test exclusions
+c6b050	ported	SkirmishExclusions::Select	test exclusions
+c6b350	ported	SkirmishExclusions::ToggleSelected	test exclusions
+c6b6d0	ported	SkirmishExclusions::Toggle	test exclusions
+c6b9c0	ported	SkirmishExclusions::Accept	test exclusions
+c6c3b0	inline	ExclusionMessages destruction	test exclusionmessages
+c6c410	ported	ExclusionsPress	test exclusions
+c6c4a0	ported	ExclusionsAccept	test exclusions
+c6c510	ported	ExclusionsCancel	test exclusions
+c6c580	ported	Exclusions popup button handler	test exclusions
+c6c630	ported	Exclusions popup analog handler	test exclusions
+c6c7b0	inline	ExclusionMessages construction	test exclusionmessages
+c6c810	dup	ExclusionMessages destruction alias	test exclusionmessages
+c6c870	ported	AddExclusionMessage ordered unique insertion	test exclusionmessages
+c6ca80	inline	ExclusionMessages checked insertion	test exclusionmessages
+c6cd30	inline	ExclusionMessages range erase	test exclusionmessages
+c6ce20	runtime	ExclusionMessages left rotation	test exclusionmessages
+c6ce80	runtime	ExclusionMessages right rotation	test exclusionmessages
+c6ced0	runtime	ExclusionMessages node allocation	test exclusionmessages
+c6cf46	runtime	ExclusionMessages node allocation unwind	test exclusionmessages
+c6cfd0	inline	ExclusionMessages single erase	test exclusionmessages
+c6d2e0	runtime	ExclusionMessages sentinel allocation	test exclusionmessages
+c6d367	runtime	ExclusionMessages sentinel allocation unwind	test exclusionmessages
+c6d3b0	runtime	ExclusionMessages previous	test exclusionmessages
+c6d410	runtime	ExclusionMessages next	test exclusionmessages
+c6d460	runtime	ExclusionMessages node construction and string copy	test exclusionmessages
+c6d4d0	runtime	ExclusionMessages subtree release	test exclusionmessages
+c6d550	runtime	ExclusionMessages maximum	test exclusionmessages
+c6d570	runtime	ExclusionMessages minimum	test exclusionmessages
+c6d660	runtime	ExclusionMessages node string release	test exclusionmessages
 c6d720	inline	SkirmishMenu::Option initial fields and owned strings	test skirmishmenu
 c6d810	ported	SkirmishMenu::CopyLevels	test skirmishmenu
 c6d8b0	inline	Copy the skirmish slot level map	test skirmishmenu
@@ -52530,6 +52884,7 @@ fdf5c0	runtime	WorldViewTracking listener construction exception cleanup	test vi
 108ea90	runtime	GSMPlayerData type startup	test gsmplayer
 108eab0	runtime	GSMPlayerData serializer startup	test gsmplayer
 108eaf0	runtime	GSMGameData string set startup	test gsmgame
+108ee10	inline	ConsoleDefaults joy_uiAnalogRepeatRate	test sceneticks
 108eef0	inline	UISetMovieSubtitleChannel static init	test uilanguage
 108ef00	inline	UISetMovieAudioTrack static init	test uilanguage
 108ef10	inline	UISetEnableWhitespaceWordWrap static init	test uilanguage
@@ -54762,6 +55117,7 @@ fdf5c0	runtime	WorldViewTracking listener construction exception cleanup	test vi
 10bed10	runtime	GSMPlayerData serializer teardown	test gsmplayer
 10bed40	runtime	GSMGameData string set type name teardown	test gsmgame
 10bed70	runtime	GSMGameData string set type teardown	test gsmgame
+10bee20	runtime	ConsoleDefaults joy_uiAnalogRepeatRate release	test sceneticks
 10beee0	inline	AnimSampleContext type exit	test animarchive
 10bef40	inline	AnimSampleContext serializer exit	test animarchive
 10bef70	inline	AnimControl type exit	test animarchive

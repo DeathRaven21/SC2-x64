@@ -1,6 +1,7 @@
 #pragma once
 #include "../src/moho/DiskBootstrap.h"
 #include "stock_skirmish_native.h"
+#include "stock_ui_preferences.h"
 #include "../src/moho/Camera.h"
 #include "../src/moho/MauiKeyCode.h"
 #include "../src/moho/SimArmy.h"
@@ -65,10 +66,7 @@ local modules={
     ['/lua/user/userdecal.lua']={},
     ['/lua/ui/game/construction.lua']={DisablePauseToggle=function() end},
     ['/lua/ui/uimain.lua']={StopCursorText=function() end},
-    ['/lua/user/prefs.lua']={
-        GetOption=function(key) return key=='display_eta' and displayETA or false end,
-        GetFromCurrentProfile=function() return nil end,
-    },
+    ['/lua/user/stats/achievements.lua']={},
     ['/lua/ui/game/gamemain.lua']={
         AddBeatFunction=function(f) OnBeat=f end,
         IsNISMode=function() return false end,
@@ -79,6 +77,8 @@ function import(name)
     if name=='defaultkeymap.lua' or name=='keyactions.lua' then name='/lua/keymap/'..name end
     if not modules[name] then
         assert(name=='/lua/ui/game/commandmode.lua' or name=='/lua/ui/game/commandresources.lua'
+            or name=='/lua/user/prefs.lua' or name=='/lua/user/stats/statslogic.lua'
+            or name=='/lua/ui/options/optionslogic.lua' or name=='/lua/ui/options/options.lua'
             or name=='/lua/keymap/keynames.lua' or name=='/lua/keymap/keymapper.lua'
             or name=='/lua/keymap/defaultkeymap.lua' or name=='/lua/keymap/keyactions.lua'
             or name=='/lua/ui/game/zoomslider.lua'
@@ -97,7 +97,6 @@ function IsJoystickTriggerDown() return false end
 function UIIssuedCommand(command) issued=command end
 world=setmetatable({},import('/lua/ui/controls/worldview.lua').WorldView)
 function world:ShowPings(show) self.showPings=show end
-displayETA=false
 mode=import('/lua/ui/game/commandmode.lua')
 commander={}
 shift=false
@@ -137,6 +136,7 @@ struct Session {
     UserFrameReceiver receiver;
     LuaInitGroups& groups=state.groups;
     WldUIBindings provider{groups};
+    stockprofile::Profile profile{groups};
     UIKeyMapBindings keyBindings{groups,UIKeyMap::Get()};
     UIClock clock;
     UIClockBindings times{groups,clock};
@@ -199,6 +199,7 @@ struct Session {
         });
         Script(L,"assert(type(GetActiveBuildTemplate)=='function')");
         Script(L,ui);
+        profile.Initialize(L);
         Script(L,setup);
         Attach(widget,"world");
         auto* commander=receiver.FindUnit({0});

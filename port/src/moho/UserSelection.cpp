@@ -34,6 +34,28 @@ UserUnit* UserOrderContext::SelectableUnit(UserUnit& unit) const {
         ?parent:nullptr;
 }
 
+void UserOrderContext::RefreshSelection() {
+    // The original set iterator unlinks expired weak entries as it counts.
+    // A marked entity also forces a notification when membership is stable.
+    UserSelection next;
+    bool notify=false;
+    for (auto it=view.selected.begin();it!=view.selected.end();) {
+        auto* entity=it->second.Get();
+        if (!entity) {
+            it=view.selected.erase(it);
+            continue;
+        }
+        ++it;
+        if (entity->Flag15E()) notify=true;
+        if (entity->mDead) continue;
+        auto* unit=entity->ToUserUnit();
+        if (unit && !unit->IsSelectable(rules)) continue;
+        InsertUserSelection(next,entity,entity);
+    }
+    auto count=view.selected.size();
+    if (notify || count<selectionCount || next.size()<count) Select(next,false);
+}
+
 void UserOrderContext::Select(const UserSelection& next,bool endMode) {
     auto previous=Gather(view,false);
     UserSelection added,removed;

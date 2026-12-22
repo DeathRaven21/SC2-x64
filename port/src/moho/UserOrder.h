@@ -44,6 +44,7 @@ public:
     }
     UserSelection Selected();                                                  // 0xa8c2a0
     void Select(const UserSelection&,bool endMode=true);                       // 0xa8c3f0
+    void RefreshSelection();                                                  // 0xa89da0
     UserUnit* SelectableUnit(UserUnit&) const;
 
     CSimDriver& driver;

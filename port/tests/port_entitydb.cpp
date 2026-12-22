@@ -11,6 +11,14 @@ struct Deferred : Entity {
     explicit Deferred(U n):value(n) {}
     ~Deferred() override { Print(value); }
 };
+struct Retired final : Entity {
+    EntitySetBase& stored;
+    Entity* live;
+    Retired(EntitySetBase& set,Entity& keep) : stored(set),live(&keep) { mUnknown1A2=true; }
+    ~Retired() override {
+        Check(stored.mMembers.size()==1 && stored.mMembers[0]==live);
+    }
+};
 struct Native {
     Sim sim;
     EntityDB db;
@@ -27,6 +35,15 @@ struct Native {
             Check(e.mWeakHead);
         }
         Check(!e.mWeakHead);
+        {
+            EntitySetBase stored;
+            EntityDB closing;
+            stored.MoveToTailOf(&closing.mEntitySets);
+            auto cargo=std::make_unique<Retired>(stored,e);
+            Entity* members[]={cargo.get(),&e};
+            stored.mMembers.InsertRange(stored.mMembers.end(),members,members+2);
+            closing.mDeferred.push_back(std::move(cargo));
+        }
     }
     void Allocate(U slot,U prefix) {
         auto id=db.Allocate(prefix);

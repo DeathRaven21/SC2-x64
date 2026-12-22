@@ -16,6 +16,7 @@ struct Native {
     bool Load(File& f,Bytes*,int w,int h,const View* view) {
         auto r=Rect(view);
         if (!scene.Load(f,w,h,view?&r:nullptr)) return false;
+        for (auto* e:scene.Layers()) if (e->userData!=0) return false;
         f.Unload(); // all strings, event chains and control links must outlive the BDF
         return true;
     }

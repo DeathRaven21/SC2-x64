@@ -24,6 +24,9 @@ public:
     EntId Allocate(unsigned prefix);                                          // 0x76cd60
     void Bind(EntId id,Entity&);                                              // 0x76cdf0
     void Release(EntId id);                                                   // 0x76cf70
+    // Drop retired references before releasing any of the referenced
+    // objects. Shutdown uses this step without advancing the ID pools.
+    void ReleaseDeferred();
     void Update();                                                            // 0x76ce40
     void MarkDirty();                                                         // 0x76d030
     bool Index(Entity&);

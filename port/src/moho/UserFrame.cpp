@@ -2,6 +2,9 @@
 #include "MatrixOps.h"
 #include "BoundsTree.h"
 #include "UserFrame.h"
+#include "UserFrameServices.h"
+#include "SceneLights.h"
+#include "StatValues.h"
 #include "EntitySensorWord.h"
 #include "UserWorldInput.h"
 #include "UISceneInterface.h"
@@ -305,11 +308,13 @@ void UserFrameReceiver::Apply(const SimFrame& f,Broadcaster<UserUnit*>* healthCh
 }
 
 void UserFrameReceiver::ApplyAt(const SimFrame& f,float fraction,Broadcaster<UserUnit*>* healthChanges) {
+    const bool firstStop=f.mStopped && !stopped;
+    stopped|=f.mStopped;
+    auto* camera=services ? services->Begin(f,firstStop):nullptr;
     beat=f.mBeat;
     tick=f.mTick;
     tickComplete=f.mTickComplete;
     this->fraction=fraction;
-    stopped=f.mStopped;
     // 0xa8a0a0. Keep the old local army while an eligible human
     // ally can provide vision after the focus changes to observer.
     if (f.mFocusArmy!=~0u) localArmy=f.mFocusArmy;
@@ -324,9 +329,13 @@ void UserFrameReceiver::ApplyAt(const SimFrame& f,float fraction,Broadcaster<Use
         }
         if (!keep) localArmy=~0u;
     }
+    if (mOrders.view.army!=f.mFocusArmy) {
+        mOrders.view.army=f.mFocusArmy;
+        mOrders.Select({},true);                                               // 0xa8a16e
+    }
     auto& sound=CUserSoundManagerImpl::Get();
     sound.Queue(f.mUpdates.mSounds);                                          // 0xa8a1cd
-    mOrders.view.army=f.mFocusArmy;
+    if (services) services->Visuals(f);
     UpdateArmies(f);
     for (auto& e:f.mNewEntities) Create(e,nullptr);
     std::vector<UserUnit*> created;
@@ -371,30 +380,47 @@ void UserFrameReceiver::ApplyAt(const SimFrame& f,float fraction,Broadcaster<Use
         if (auto* scene=UISceneInterface::Find(request.mName.Data()))
             scene->OnRequest(request);
     }
+    if (services && services->lights) services->lights->Apply(f);                // 0xa8ad44
+    if (auto refresh=mOrders.refresh.lock()) *refresh=true;                      // 0xa8adaf
+    if (services) services->Sync(f,mOrders,camera);
     if (auto* world=mOrders.view.world)
         world->pad.firstBlock=f.mPausedBy!=-1;                                // 0xa8b083
     mCurrentRequest=f.mCurrentRequest;                                        // 0xa8b089
     mPendingRequest=f.mPendingRequest;                                        // 0xa8b0f4
     fogOfWar=f.mFogOfWar;                                                     // 0xa8b15f
     UserMeshSight sight{mPlayer,FocusArmy(),localArmy,fogOfWar};
+    if (services) services->UpdateWorld(f,sight,mOrders,firstStop);
+    // Advance the unit tickers in the same spatial query order as the
+    // original. Visibility of non-units follows the retired prop pass.
+    {
+        gpg::fastvector_n<void*,100> tickers;
+        mScene.Query(0x100,tickers);                                           // 0xa8b490
+        auto& stats=EngineStats::Get();
+        {
+            std::lock_guard guard(stats.mMutex);
+            bool created=false;
+            auto* item=stats.FindUnlocked("UserSync_SessionTick_NumTickers",true,&created);
+            if (created) item->SetType(STAT_TYPE_INT);
+            item->mValue.store(int(tickers.size()));
+        }
+        for (auto* item:tickers)
+            if (auto* unit=static_cast<UserEntity*>(item)->ToUserUnit())
+                unit->Advance(beat,Owner(unit->mId),fogOfWar ? vision:nullptr,localArmy);
+    }
     for (auto it=mKilledProps.begin();it!=mKilledProps.end();) {              // 0xa8b572
         if (sight.ShouldReleaseProp(*it->first)) it=mKilledProps.erase(it);
         else ++it;
     }
     for (auto& [id,item]:mRecords) {
-        if (auto* unit=item.object->ToUserUnit())
-            unit->Advance(beat,Owner({id}),fogOfWar ? vision : nullptr,localArmy);
-        else if (item.data.mVisibility==VIZMODE_Intel)                         // 0xa8b5fe
+        if (!item.object->ToUserUnit() && item.data.mVisibility==VIZMODE_Intel)                         // 0xa8b5fe
             RefreshVisibility(*this,item);
     }
     mOrders.commands.Advance(beat);                                            // 0xa8b669
     if (auto* world=mOrders.view.world; world && world->pad.secondActive &&
         int(beat-world->pause.beat)>=0) world->pad.secondActive=false;          // 0xa8b66e
-    auto& selected=mOrders.view.selected;
-    for (auto it=selected.begin();it!=selected.end();) {
-        if (!it->second.Get()) it=selected.erase(it);
-        else ++it;
-    }
+    mOrders.RefreshSelection();                                                // 0xa8b690
+    if (services) services->NotifyBeat();
     if (f.mArmyStatsSyncRequested) mArmyScores=f.mArmyScores;                  // 0xa8b6b2
+    if (services) services->Scores(f,mArmyScores);
 }
 } // namespace Moho
