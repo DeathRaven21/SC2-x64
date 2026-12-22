@@ -33,6 +33,7 @@ public:
     gpg::RType* GetClass() const override;                                     // 0x7dc490
     gpg::RRef GetDerivedObjectRef() override;                                  // 0x7dc4b0
     static void RegisterReflection();                                         // 0x7dceb0
+    static void RegisterWeakReflection();                                     // 0x75b820
     static UnitWeapon* FromWeakHead(WeakLink** head) {
         return static_cast<UnitWeapon*>(CScriptObject::FromWeakHead(head));
     }

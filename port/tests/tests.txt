@@ -1353,3 +1353,13 @@ defensesort 1800
 flattenmap 512
 driverruntime 1024
 framecopies 512
+scenariocon 512
+aircandidate 512
+driveroverlay 512
+launchsources 512
+siloplan 1152
+simcorelua 512
+framealloc 512
+eventvector 512
+simownerfree 256
+eventindex 512

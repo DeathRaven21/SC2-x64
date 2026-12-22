@@ -2,7 +2,7 @@
 #include "AniActorReflect.h"
 #include "AniManipulatorFields.h"
 #include "ProjectileBlueprint.h"
-#include "RWeakPtrType.h"
+#include "UnitWeapon.h"
 #include "Unit.h"
 #include "WeaponBlueprint.h"
 
@@ -71,7 +71,7 @@ void AIM_RegisterReflection() {
     ANIACTOR_RegisterReflection();
     WEAPON_RegisterReflection();
     PROJECTILE_RegisterReflection();
-    static RWeakPtrType<UnitWeapon> weak(".?AV?$WeakPtr@VUnitWeapon@Moho@@@Moho@@"); // 0x75b820
+    UnitWeapon::RegisterWeakReflection();
     static SerSaveLoadHelper<CAimManipulator> data(Transfer<ReadArchive>,Transfer<WriteArchive>);
 }
 } // namespace Moho

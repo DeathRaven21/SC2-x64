@@ -25,6 +25,14 @@ struct Driver : attackPath::Native {
         DrawPlatoonCircle(platoon,cmdr::Vec(t.Stop(2)),t.Radius());
         std::printf("[%s] ",Result(game.vm).c_str());
         Check(!lua_gettop(game.L));
+        if (!t.n) {
+            Run(game.vm,"p.DrawDebugCircle=function() result='failed' error('circle test') end");
+            DrawPlatoonCircle(platoon,cmdr::Vec(t.Stop(2)),t.Radius());
+            Check(!lua_gettop(game.L) && Result(game.vm)=="failed");
+            Run(game.vm,"p.DrawDebugCircle=function() result='continued' end");
+            DrawPlatoonCircle(platoon,cmdr::Vec(t.Stop(2)),t.Radius());
+            Check(!lua_gettop(game.L) && Result(game.vm)=="continued");
+        }
     }
     void Travel() {
         auto& parent=*platoon.mController;

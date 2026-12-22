@@ -1,6 +1,8 @@
 #include "SimDebugCommands.h"
 #include "AiReconDB.h"
 #include "CommandUnits.h"
+#include "LuaCallObserver.h"
+#include "LuaTable.h"
 #include "Sim.h"
 #include "SimArmy.h"
 #include "SimConsole.h"
@@ -98,12 +100,25 @@ void SimLog(Sim&,const ConsoleArgs& args,SimCommandArgs) {                    //
 // SimWarn, SimError and SimAssert return immediately in the retail image.
 void EmptyDiagnostic(Sim&,const ConsoleArgs&,SimCommandArgs) {}              // 0x862830..0x862850
 
+void ScenarioMethod(Sim& sim,const ConsoleArgs& args,SimCommandArgs) {        // 0x87ecf0
+    auto* L=sim.mLua;
+    if (!L || args.size()<2) return;
+    auto scenario=LuaRawField(LuaObject(L,LUA_GLOBALSINDEX),"ScenarioInfo");
+    auto env=LuaRawField(scenario,"Env");
+    auto fn=LuaRawField(env,args[1].c_str());
+    const auto top=lua_gettop(L);
+    if (fn.PushArgument(L).IsPresent() && lua_toboolean(L,-1))
+        LuaCallback(L,0,0,args[1].c_str());
+    lua_settop(L,top);
+}
+
 thread_local LogCommands::Handler diagnostic;
-void SimCrash(Sim& sim,const ConsoleArgs& args,SimCommandArgs) {             // 0x862860
+template<bool debug>
+void SimCrash(Sim& sim,const ConsoleArgs& args,SimCommandArgs) {             // 0x862860, 0x87efc0
     if (!SIM_CheckCheats(sim)) return;
     // As for Debug_Crash, only a debug host may handle the intentional fault.
     if (diagnostic) diagnostic(LogDiagnostic::Crash,args);
-    else SIM_Message(sim,"SimCrash requires a debug handler.");
+    else SIM_Message(sim,"%s requires a debug handler.",debug ? "sim_DebugCrash":"SimCrash");
 }
 } // namespace
 
@@ -123,6 +138,8 @@ void SIM_RegisterDebugCommands() {
     static CSimConFunc warn("SimWarn",false,EmptyDiagnostic);                // 0x107f640
     static CSimConFunc error("SimError",false,EmptyDiagnostic);              // 0x107f6b0
     static CSimConFunc check("SimAssert",false,EmptyDiagnostic);             // 0x107f720
-    static CSimConFunc crash("SimCrash",false,SimCrash);                     // 0x107f790
+    static CSimConFunc crash("SimCrash",false,SimCrash<false>);                     // 0x107f790
+    static CSimConFunc method("ScenarioMethod",true,ScenarioMethod);          // 0x107fe80
+    static CSimConFunc debug("sim_DebugCrash",false,SimCrash<true>);              // 0x107ff00, 0x87efc0
 }
 } // namespace Moho

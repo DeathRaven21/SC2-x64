@@ -29819,8 +29819,11 @@
 86c700	ported	Moho::SimSaveDriver::AcquireSim	test driversave
 86c820	ported	Moho::SimSaveDriver::ReleaseSim	test driversave
 86c830	ported	Moho::SimSaveDriver::Request	test driversave
+86c8e0	ported	DriverOverlay::DrawTiming	test driveroverlay
+86ccc0	ported	DriverOverlay::DrawClients	test driveroverlay
 86e130	ported	CSimDriver::PollWhileWaiting client, app dispatch, idle and alertable wait	test driverframes
 86e220	ported	SimDriverRuntime::Create owned launch factory	test driverruntime
+86e2c0	inline	Zero-filled column width vector	test driveroverlay
 86e2e0	ported	CopyCameras assignment and capacity reuse	test driverinput
 86e470	inline	Shared launch reset	test driverruntime
 86e4f0	inline	SimBoot owner cleanup	test driverruntime
@@ -29837,28 +29840,47 @@
 86e8b0	inline	Release a SimFrame owner	test framequeue
 86e8e0	inline	SimFrame owner take	test framequeue
 86e8f0	inline	Release a SimFrame temporary	test framequeue
+86e920	inline	Default construction of the overlay columns	test driveroverlay
+86e970	inline	Release overlay column table	test driveroverlay
+86e9c0	inline	Index a client table column	test driveroverlay
 86ea00	inline	SimFrame destruction	test framequeue
+86f0a0	runtime	Vector<float> count and value constructor	test driveroverlay
 86f210	runtime	Frame deque release held pointers	test framequeue
 86f230	inline	SimFrameQueue non-null frame requirement	test framequeue
 86f270	runtime	Frame deque storage destructor	test framequeue
 86f2b0	inline	SimFrameQueue::Front	test framequeue
 86f310	runtime	Frame deque append pointer	test framequeue
+86f400	runtime	Client table count and value constructor	test driveroverlay
+86f471	runtime	Rethrow after releasing incomplete column table	test driveroverlay
+86f490	runtime	Clear and free the overlay column vector	test driveroverlay
 86f500	runtime	Original null pointer exception copy	test framequeue
 86f530	runtime	Original queue exception base copy	test framequeue
 86f670	runtime	Frame deque grow block map	test framequeue
 86f7f0	runtime	Frame deque release blocks	test framequeue
+86f8a0	runtime	Check and allocate overlay table storage	test driveroverlay
+86f960	inline	Empty allocator cleanup	test driveroverlay
 86fa30	runtime	Frame deque length error	test framequeue
+86fb10	inline	Empty allocator cleanup	test driveroverlay
+86fb30	ported	Oversized column table length error	test driveroverlay
 86fc10	runtime	Frame deque iterator dereference	test framequeue
 86fd70	runtime	SimWorkerHost::Launch joinable simulation and issue workers	test driverthread
 86fdf0	inline	CopyCameras assign initialized range	test driverinput
 86fe20	inline	CopyCameras construct new range	test driverinput
 86ff00	runtime	Frame deque release pointer range	test framequeue
+870000	inline	Destroy client column range	test driveroverlay
 870040	runtime	Frame deque block map allocation	test framequeue
+8700a0	runtime	Allocate raw client column table	test driveroverlay
 870230	runtime	Boost worker callback ownership	test driverthread
+8703a0	runtime	Release strings and storage in client column range	test driveroverlay
+8703f0	runtime	Construct copies of the source column	test driveroverlay
+870448	runtime	Release initialized string columns before rethrow	test driveroverlay
 8704a0	inline	CopyCameras assign camera and frustum data	test driverinput
+870660	inline	Copy client string column	test driveroverlay
+8706b0	runtime	Release string column storage	test driveroverlay
 870730	inline	Call captured driver member on the worker	test driverthread
 870780	inline	Camera uninitialized copy	test driverinput
 8707de	runtime	Camera copy unwind	test driverinput
+870870	inline	Copy client string column	test driveroverlay
 870950	inline	Camera copy construction adapter	test driverinput
 8709d0	runtime	Allocate worker callback and copy driver address	test driverthread
 870a40	runtime	Worker callback constructor allocation cleanup	test driverthread
@@ -30066,9 +30088,35 @@
 87e820	ported	Moho::SIM_SaveGameRecord	test simresume
 87ea00	ported	Set ejection flag on Sim	test orderflow
 87ea20	ported	Moho::FlattenMapRect	test flattenmap
+87ecf0	ported	Moho::ScenarioMethod	test scenariocon
+87ef20	ported	Moho::SimCoreLuaBindings print	test simcorelua
+87ef40	ported	Moho::SimCoreLuaBindings print registration	test simcorelua
+87efa0	inline	Moho::SimCoreLuaBindings direct print	test simcorelua
+87efc0	adapted	Moho::SimCrash<true> gated diagnostic	test scenariocon
+87efe0	ported	Moho::SimCoreLuaBindings CheatsEnabled	test simcorelua
+87f030	ported	Moho::SimCoreLuaBindings CheatsEnabled registration	test simcorelua
+87f090	inline	Moho::SimCoreLuaBindings direct CheatsEnabled	test simcorelua
+87f0d0	inline	Moho::SimCoreLuaBindings GetCurrentCommandSource adapter	test simcorelua
+87f0e0	ported	Moho::SimCoreLuaBindings GetCurrentCommandSource registration	test simcorelua
+87f140	ported	Moho::SimCoreLuaBindings GetCurrentCommandSource	test simcorelua
 87f1b0	inline	EndGame Lua stack adapter	test armystatus
 87f1d0	inline	EndGame simulation registration	test armystatus
 87f230	ported	EndGame Lua method	test armystatus
+87f250	ported	Moho::SimCoreLuaBindings SimRequestPause	test simcorelua
+87f270	ported	Moho::SimCoreLuaBindings SimRequestPause registration	test simcorelua
+87f2d0	inline	Moho::SimCoreLuaBindings direct SimRequestPause	test simcorelua
+87f2f0	ported	Moho::SimCoreLuaBindings SimResume	test simcorelua
+87f310	ported	Moho::SimCoreLuaBindings SimResume registration	test simcorelua
+87f370	inline	Moho::SimCoreLuaBindings direct SimResume	test simcorelua
+87f390	inline	Moho::SimCoreLuaBindings IsGameOver adapter	test simcorelua
+87f3a0	ported	Moho::SimCoreLuaBindings IsGameOver registration	test simcorelua
+87f400	ported	Moho::SimCoreLuaBindings IsGameOver	test simcorelua
+87f450	inline	Moho::SimCoreLuaBindings GetEntityById adapter	test simcorelua
+87f460	ported	Moho::SimCoreLuaBindings GetEntityById registration	test simcorelua
+87f4c0	ported	Moho::SimCoreLuaBindings GetEntityById	test simcorelua
+87f550	inline	Moho::SimCoreLuaBindings GetUnitById adapter	test simcorelua
+87f560	ported	Moho::SimCoreLuaBindings GetUnitById registration	test simcorelua
+87f5c0	ported	Moho::SimCoreLuaBindings GetUnitById	test simcorelua
 87f690	inline	resize army constants with a default record	test armyframevec
 87f6d0	inline	resize army variables with a default record	test armyframevec
 87f710	inline	ResizeResearchDefinitions with an empty map	test techvector
@@ -30077,6 +30125,20 @@
 87f860	inline	Moho::ReadMapAreas rectangle vector resize	test mapareas
 87f900	ported	AppendSyncDiscrepancy	test syncvector
 87f980	runtime	obtain or create the ArmyScore for a zero based army index	test armyscore
+87fbb0	runtime	SimBoot IEffectManager unique owner destruction	test simownerfree
+87fbc0	runtime	SimBoot IEffectManager unique owner reset	test simownerfree
+87fc00	runtime	SimBoot STIMap unique owner destruction	test simownerfree
+87fc20	runtime	SimBoot STIMap unique owner reset	test simownerfree
+87fc80	runtime	SimBoot AiConstructionUtility unique owner destruction	test simownerfree
+87fca0	runtime	SimBoot AiConstructionUtility unique owner reset	test simownerfree
+87fcd0	runtime	SimBoot AiMarkerUtility unique owner destruction	test simownerfree
+87fcf0	runtime	SimBoot AiMarkerUtility unique owner reset	test simownerfree
+87fd20	runtime	SimBoot AiSkirmishGlobalUtility unique owner destruction	test simownerfree
+87fd40	runtime	SimBoot AiSkirmishGlobalUtility unique owner reset	test simownerfree
+87fd90	runtime	SimBoot CRandomStream unique owner destruction	test simownerfree
+87fda0	runtime	SimBoot CRandomStream unique owner reset	test simownerfree
+87fdd0	runtime	SimBoot SimulationMap unique owner destruction	test simownerfree
+87fdf0	runtime	SimBoot SimulationMap unique owner reset	test simownerfree
 87fe20	runtime	owned navigation path manager destruction	test siminit
 87fe60	runtime	owned navigation path manager reset	test siminit
 87fec0	runtime	owned navigation agent manager destruction	test siminit
@@ -30395,17 +30457,22 @@
 88ae20	inline	SSTIArmyConstantData placement copy	test armyframevec
 88ae70	inline	STIResearchDefinitions placement copy	test techvector
 88aec0	inline	ResearchChanges placement copy	test researchvec
+88af50	inline	STIResearchDefinitions map assignment	test techvector
 88af80	runtime	Moho::CSimResources shared ownership control block	test simsession
+88afee	runtime	shared simulation resource allocation rollback	test simsession
 88b010	ported	Moho::SimBoot::ReadFields	test simfields
 88b650	ported	Moho::WriteSimFields	test simfields
 88bc80	runtime	shared_ptr<CDebugCanvas> control block	test armydebug
 88bcee	runtime	shared_ptr<CDebugCanvas> construction unwind	test armydebug
+88bd00	runtime	SParticleBuffer shared owner construction	test effectstate
+88bd6e	runtime	particle shared owner allocation rollback	test effectstate
 88bd80	runtime	std::sort partition for pending destruction entries	test simbeat
 88c890	ported	Moho::Merge changed entity runs	test simbeat
 88c950	runtime	uninitialized copy of launch command sources	test siminit
 88c99c	runtime	command source copy unwind	test siminit
 88cac0	inline	relocate research definition maps by tree header swap	test techvector
 88cb60	runtime	partial research definition map relocation cleanup	test techvector
+88cbc0	inline	STIResearchDefinitions map swap wrapper	test techvector
 88cbd0	inline	ResearchChanges vector relocate by transferring tree headers	test researchvec
 88cc70	runtime	ResearchChanges partial relocation cleanup	test researchvec
 88cd00	runtime	sync discrepancy backward shift	test syncvector
@@ -30418,9 +30485,21 @@
 88d360	inline	SSTIArmyConstantData placement copy caller cleanup	test armyframevec
 88d3b0	inline	STIResearchDefinitions placement copy caller cleanup	test techvector
 88d400	inline	ResearchChanges placement copy caller cleanup	test researchvec
+88d5e0	runtime	ISimResources shared control construction	test simsession
+88d600	runtime	ISimResources shared disposal	test simsession
+88d610	runtime	ISimResources default get_deleter	test simsession
+88d620	runtime	DebugDraw shared control construction	test armydebug
 88d640	runtime	shared_ptr<CDebugCanvas> dispose	test armydebug
 88d660	runtime	shared_ptr<CDebugCanvas> get_deleter	test armydebug
+88d670	runtime	SParticleBuffer shared control construction	test effectstate
+88d690	runtime	SParticleBuffer shared disposal	test effectstate
+88d6b0	runtime	SParticleBuffer default get_deleter	test effectstate
+88d6c0	runtime	ISimResources shared control deleting destructor	test simsession
 88d6e0	runtime	shared_ptr<CDebugCanvas> deleting destructor	test armydebug
+88d700	runtime	SParticleBuffer shared control deleting destructor	test effectstate
+88d720	runtime	ISimResources shared control base destructor	test simsession
+88d730	dup	shared control base destructor as at 88d720	test armydebug
+88d740	dup	shared control base destructor as at 88d720	test effectstate
 88d7b0	inline	REF_MakeDynamic<Sim> return slot	test simfields
 88d7e0	inline	REF_MakeDynamic<RRuleGameRules> return slot	test simfields
 88d810	inline	REF_Make<SRuleFootprintsBlueprint> return slot	test simfields
@@ -30428,6 +30507,7 @@
 88d8d0	inline	gpg::ReadArchive::Read Moho::BuildOccupancy field	test occupancyser
 88dbb0	inline	gpg::WriteArchive::Write Moho::BuildOccupancy field	test occupancyser
 88dde0	runtime	CDebugCanvas checked delete	test armydebug
+88de00	runtime	particle buffer checked deletion during owner allocation failure	test effectstate
 88de20	runtime	std::sort pivot selection for pending destruction entries	test simbeat
 88df90	runtime	std::make_heap for pending entity destruction	test simbeat
 88e020	runtime	std::sort_heap for pending entity destruction	test simbeat
@@ -30445,7 +30525,13 @@
 88e810	runtime	scene request uninitialized copy	test framecopies
 88e86e	runtime	partial scene request copy cleanup	test framecopies
 88e8a0	runtime	command source record copy	test siminit
+88e900	runtime	DebugDraw deletion helper	test armydebug
+88e920	runtime	particle buffer deletion helper	test effectstate
+88e940	inline	LaunchCommandSource local copy for aliased insertion	test launchsources
 88e970	runtime	Moho::draw::DebugDraw destructor	test armydebug
+88ea30	runtime	SParticleBuffer destructor releasing beams trails and particles	test effectstate
+88eb70	inline	exchange research map sentinels and counts	test techvector
+88ebf0	inline	replace the owned CRandomStream during archive read	test simowners
 88ec90	inline	Moho::archive_fields::Field<Moho::BuildOccupancy> read	test occupancyser
 88ecc0	inline	Moho::archive_fields::Field<Moho::BuildOccupancy> write	test occupancyser
 88f0c0	runtime	median of three pending destruction entries	test simbeat
@@ -30482,6 +30568,7 @@
 88fef0	runtime	Moho::Sim archive shared ISimResources release	test simowners
 88ffb0	runtime	sift pending destruction entry upward	test simbeat
 890140	runtime	std::pop_heap for pending entity destruction	test simbeat
+8901f0	runtime	std::copy_backward for the pending entity destruction deque	test framealloc
 890300	inline	Moho::AsConstants upcast	test physconst
 890340	inline	Moho::Sim archive reference cast to ISimResources	test simowners
 890380	runtime	Moho::Sim archive alias shared ISimResources reference	test simowners
@@ -30500,16 +30587,27 @@
 890ff0	ported	construct discrepancy with beat source local and remote	test simcontrols
 8910a0	runtime	army constants vector length error	test armyframevec
 891110	runtime	army constants vector allocation	test armyframevec
+891280	inline	Empty frame vector helper (RET)	test framealloc
+8916e0	ported	Research constant vector length error	test framealloc
+891750	runtime	Allocate SSTIResearchCommandConstantData storage	test framealloc
+891920	ported	ResearchCmdId vector length error	test framealloc
+8919a0	runtime	Allocate ResearchCmdId storage	test framealloc
+891a10	runtime	Initialize ResearchCmdId vector storage	test framealloc
 891ac0	runtime	research definition map vector length error	test techvector
 891b30	runtime	research definition map vector allocator	test techvector
 891c60	runtime	ResearchChanges vector length error	test researchvec
 891cd0	runtime	ResearchChanges vector allocator	test researchvec
+891e00	ported	Decal vector length error	test framealloc
+891e80	runtime	Allocate SDecalInfo storage	test framealloc
+891ef0	runtime	Initialize SDecalInfo vector storage	test framealloc
 891fd0	runtime	army score tree node allocator	test armyscore
 892050	runtime	allocate and initialize the empty ArmyScoreTable tree header	test armyscore
 892100	runtime	initialize an empty ArmyScoreTable	test armyscore
 892150	inline	SimFrame construction including first round default	test framequeue
 892560	runtime	removed light ID vector allocation	test framecopies
+8925f0	runtime	Initialize STISceneRequest vector storage	test framealloc
 892690	runtime	sound request vector allocation	test framecopies
+892720	runtime	Initialize entity pose vector storage	test framealloc
 8927c0	runtime	unit upgrade pair vector allocation	test framecopies
 892860	runtime	camera shake vector allocation	test framecopies
 8928f0	runtime	projectile camera vector allocation	test framecopies
@@ -32982,10 +33080,13 @@
 8e9590	inline	Moho::PlatoonNeuralAirAttackTask default lifecycle slots	test neuralplan
 8e95b0	inline	Moho::PlatoonNeuralAirAttackTask field helper alternate registration	test neuralplan
 8e95e0	inline	Moho::PlatoonNeuralAirAttackTask field callback installer	test neuralplan
+8e9630	inline	UnitSet member array restore inline storage	test aircandidate
+8e9690	inline	NeuralCandidate array release forwarding	test aircandidate
 8e96d0	inline	AirCandidate vector append	test airthink
 8e9760	inline	Moho::PlatoonNeuralAirAttackTask default construction slots	test neuralplan
 8e9770	inline	Moho::PlatoonNeuralAirAttackTask default destruction slots	test neuralplan
 8e97b0	inline	AirCandidate vector insertion by saved index	test airthink
+8e9810	inline	NeuralCandidate empty allocation	test aircandidate
 8e9860	inline	AirCandidate vector release	test airthink
 8e98b0	inline	AirCandidate copy into fresh vector storage	test airthink
 8e9910	inline	Moho::PlatoonNeuralAirAttackTask reflected type lookup	test neuralplan
@@ -32993,20 +33094,32 @@
 8e99b0	inline	Moho::PlatoonNeuralAirAttackTask reflected heap deletion	test neuralplan
 8e99d0	inline	Moho::PlatoonNeuralAirAttackTask reflected placement construction	test neuralplan
 8e9a30	inline	Moho::PlatoonNeuralAirAttackTask reflected placement destruction	test neuralplan
+8e9a60	runtime	NeuralCandidate range destruction	test aircandidate
 8e9a80	inline	AirCandidate vector insertion and growth	test airthink
+8e9c25	runtime	NeuralCandidate reallocation cleanup	test aircandidate
+8e9d00	runtime	NeuralCandidate insertion cleanup	test aircandidate
+8e9d80	inline	NeuralCandidate vector length error	test aircandidate
 8e9e80	inline	AirCandidate copy of point scores and unit snapshot	test airthink
 8e9f50	inline	Moho::PlatoonNeuralAirAttackTask PlatoonTask base	test neuralplan
 8e9fb0	inline	Moho::PlatoonNeuralAirAttackTask load forwarding	test neuralplan
 8e9fc0	inline	Moho::PlatoonNeuralAirAttackTask save forwarding	test neuralplan
 8ea030	inline	Moho::PlatoonNeuralAirAttackTask placement object reference	test neuralplan
+8ea080	inline	NeuralCandidate uninitialized range copy	test aircandidate
+8ea0c0	inline	NeuralCandidate overlapping back shift	test aircandidate
+8ea0f0	runtime	NeuralCandidate checked storage allocation	test aircandidate
 8ea160	inline	Moho::PlatoonNeuralAirAttackTask alternate load forwarding	test neuralplan
 8ea170	inline	Moho::PlatoonNeuralAirAttackTask alternate save forwarding	test neuralplan
 8ea180	inline	GameSort distance to DEFENSE units for neural retreat	test neuralretreat
 8ea320	inline	AirCandidate repeated placement construction	test airthink
+8ea378	runtime	NeuralCandidate repeated construction cleanup	test aircandidate
 8ea3b0	inline	Moho::PlatoonNeuralAirAttackTask reflected dynamic reference	test neuralplan
+8ea5b0	ported	NeuralCandidate copy assignment and repeated fill	test aircandidate
+8ea6b0	inline	NeuralCandidate placement copy construction	test aircandidate
 8ea710	ported	Moho::PlatoonNeuralAirAttackTask load	test neuralplan
 8eab70	ported	Moho::PlatoonNeuralAirAttackTask save	test neuralplan
 8eb050	inline	GameSort air retreat defense partition	test defensesort
+8eb720	ported	NeuralCandidate reverse assignment through nested arrays	test aircandidate
+8eb790	inline	NeuralCandidate cdecl placement copy construction	test aircandidate
 8eb810	inline	AiSkirmishStrategicManager pointer reader with archive in ECX	test neuralplan
 8eb850	inline	GameSort air retreat defense median selection	test defensesort
 8eb9a0	inline	GameSort air retreat defense heap construction	test defensesort
@@ -33015,6 +33128,8 @@
 8ebc60	inline	GameSort air retreat defense three-point median	test defensesort
 8ebe30	inline	GameSort air retreat defense sift down	test defensesort
 8ebf40	inline	GameSort air retreat defense pop heap	test defensesort
+8ebfd0	runtime	NeuralCandidate repeated range placement	test aircandidate
+8ec027	runtime	NeuralCandidate partial copy cleanup	test aircandidate
 8ec060	ported	Moho::AiSkirmishStrategicManager borrowed read	test neuralplan
 8ec0c0	ported	Moho::AiSkirmishStrategicManager borrowed write	test neuralplan
 8ec0f0	inline	GameSort air retreat defense sift up	test defensesort
@@ -33082,6 +33197,7 @@
 8f2e50	inline	Moho::PlatoonNeuralLandAttackTask load forwarding	test neuralplan
 8f2e60	inline	Moho::PlatoonNeuralLandAttackTask save forwarding	test neuralplan
 8f2ec0	ported	Moho::DrawPlatoonCircle optional DrawDebugCircle callback	test surfacetravel
+8f3104	adapted	DrawPlatoonCircle catch runtime error and return to callback cleanup	test surfacetravel
 8f3120	inline	Moho::PlatoonNeuralLandAttackTask placement object reference	test neuralplan
 8f3170	inline	Moho::PlatoonNeuralLandAttackTask alternate load forwarding	test neuralplan
 8f3180	inline	Moho::PlatoonNeuralLandAttackTask alternate save forwarding	test neuralplan
@@ -33179,19 +33295,67 @@
 8fc550	ported	PlatoonNUCTask construction	test nucplan
 8fc5c0	ported	PlatoonNUCTask attached entity set and weak link release	test nucplan
 8fc630	ported	PlatoonNUCTask deleting destructor	test nucplan
+8fc650	inline	PlatoonNUCTask type registration	test siloplan
+8fc6b0	inline	PlatoonNUCTask type setup	test siloplan
+8fc6f0	inline	PlatoonNUCTask type name	test siloplan
+8fc700	inline	PlatoonNUCTask type release	test siloplan
+8fc7d0	inline	PlatoonNUCTask load adapter	test siloplan
+8fc7f0	inline	PlatoonNUCTask save adapter	test siloplan
 8fc8a0	ported	PlatoonNUCTask link pruning list and select live cannon	test nucplan
 8fc9e0	ported	PlatoonNUCTask::Execute factory build, target, launch and platoon dispatch	test nucplan
 8fd220	ported	RootPlatoonTask NUCAttack factory	test nucplan
+8fd2d0	inline	PlatoonNUCTask helper binding	test siloplan
+8fd340	inline	PlatoonNUCTask new	test siloplan
+8fd3f0	inline	PlatoonNUCTask delete	test siloplan
+8fd410	inline	PlatoonNUCTask placement new	test siloplan
+8fd4a0	inline	PlatoonNUCTask in-place destructor	test siloplan
+8fd4b0	inline	PlatoonNUCTask PlatoonTask base	test siloplan
+8fd530	inline	PlatoonNUCTask placement reference	test siloplan
+8fd580	inline	PlatoonNUCTask reflected allocation reference	test siloplan
+8fd730	ported	PlatoonNUCTask read fields	test siloplan
+8fd7f0	ported	PlatoonNUCTask write fields	test siloplan
 8fd8d0	ported	PlatoonNukeTask attachment and maximum range	test strikesilo
 8fd950	ported	PlatoonNukeTask deleting destructor	test strikesilo
+8fd980	inline	PlatoonNukeTask type registration	test siloplan
+8fd9e0	inline	PlatoonNukeTask type setup	test siloplan
+8fda20	inline	PlatoonNukeTask type name	test siloplan
+8fda30	inline	PlatoonNukeTask type release	test siloplan
+8fdb00	inline	PlatoonNukeTask load adapter	test siloplan
+8fdb20	inline	PlatoonNukeTask save adapter	test siloplan
 8fdc00	ported	PlatoonNukeTask::Execute merging, silo production and strategic targeting	test strikesilo
 8feaa0	ported	RootPlatoonTask strategic missile platoon factory	test strikesilo
+8feb50	inline	PlatoonNukeTask helper binding	test siloplan
+8febc0	inline	PlatoonNukeTask new	test siloplan
+8fec50	inline	PlatoonNukeTask delete	test siloplan
+8fec70	inline	PlatoonNukeTask placement new	test siloplan
+8fecd0	inline	PlatoonNukeTask in-place destructor	test siloplan
+8fece0	inline	PlatoonNukeTask PlatoonTask base	test siloplan
+8fed60	inline	PlatoonNukeTask placement reference	test siloplan
+8fedb0	inline	PlatoonNukeTask reflected allocation reference	test siloplan
+8fef60	ported	PlatoonNukeTask read fields	test siloplan
+8feff0	ported	PlatoonNukeTask write fields	test siloplan
 8ff0c0	ported	PlatoonShieldMelterTask construction and attachment	test shieldsilo
 8ff140	ported	PlatoonShieldMelterTask releases both weak references	test shieldsilo
 8ff190	ported	PlatoonShieldMelterTask deleting destructor	test shieldsilo
+8ff1b0	inline	PlatoonShieldMelterTask type registration	test siloplan
+8ff210	inline	PlatoonShieldMelterTask type setup	test siloplan
+8ff250	inline	PlatoonShieldMelterTask type name	test siloplan
+8ff260	inline	PlatoonShieldMelterTask type release	test siloplan
+8ff330	inline	PlatoonShieldMelterTask load adapter	test siloplan
+8ff340	inline	PlatoonShieldMelterTask save adapter	test siloplan
 8ff3f0	ported	PlatoonShieldMelterTask chooses first live launcher and compatible weapon	test shieldsilo
 8ff580	ported	PlatoonShieldMelterTask::Execute EMP production and shield target selection	test shieldsilo
 8ffb60	ported	RootPlatoonTask ShieldMelter factory	test shieldsilo
+8ffc10	inline	PlatoonShieldMelterTask helper binding	test siloplan
+8ffc80	inline	PlatoonShieldMelterTask new	test siloplan
+8ffd30	inline	PlatoonShieldMelterTask delete	test siloplan
+8ffd50	inline	PlatoonShieldMelterTask placement new	test siloplan
+8ffde0	inline	PlatoonShieldMelterTask in-place destructor	test siloplan
+8ffdf0	inline	PlatoonShieldMelterTask PlatoonTask base	test siloplan
+8ffe70	inline	PlatoonShieldMelterTask placement reference	test siloplan
+8ffec0	inline	PlatoonShieldMelterTask reflected allocation reference	test siloplan
+900070	ported	PlatoonShieldMelterTask read fields	test siloplan
+900140	ported	PlatoonShieldMelterTask write fields	test siloplan
 900220	inline	Moho::EPlatoonResult type constructor	test rootplan
 900280	inline	Moho::EPlatoonResult type initialization	test rootplan
 900290	inline	Moho::EPlatoonResult type name	test rootplan
@@ -34339,6 +34503,9 @@
 9366d0	runtime	AiSkirmishEventManager field helper unlink	test eventser
 936700	runtime	AiSkirmishEventManager field helper unlink	test eventser
 936730	inline	AiSkirmishStrategicManager flag lookup or insertion	test skirmactions
+936800	runtime	response link storage release	test eventvector
+9368a0	runtime	response link vector clear	test eventvector
+936910	runtime	event link storage release	test eventvector
 936940	inline	AiSkirmishEventManager event bucket initialization	test skirmevents
 936b50	inline	AiSkirmishEventManager event group subscript	test skirmcomplete
 936cc0	inline	vector<AiSkirmishEvent*> reflected name	test eventlinks
@@ -34370,8 +34537,18 @@
 9373f0	inline	AiSkirmishEventManager serializer install	test eventser
 937420	inline	AiSkirmishEventManager field helper	test eventser
 937450	inline	AiSkirmishEventManager serializer install	test eventser
+937480	runtime	strategy flag name cleanup	test eventindex
+9374d0	runtime	event map value cleanup	test eventindex
 937560	inline	AiSkirmishStrategicManager insert flag with hint	test skirmactions
 9377b0	runtime	vector<AiSkirmishResponse*> erase	test eventlinks
+937800	runtime	response link vector allocation	test eventvector
+937840	runtime	response link copy storage release	test eventvector
+937870	runtime	construct repeated response pointers	test eventvector
+9379a0	runtime	event link vector clear	test eventvector
+9379e0	runtime	event link vector allocation	test eventvector
+937a30	runtime	event link copy storage release	test eventvector
+937a60	runtime	construct repeated event pointers	test eventvector
+937b30	runtime	hinted insertion of an event map entry	test eventindex
 937c90	inline	AiSkirmishEventManager erase event map subtree	test skirmevents
 937da0	inline	vector<AiSkirmishEvent*> load	test eventlinks
 937ef0	inline	vector<AiSkirmishEvent*> save	test eventlinks
@@ -34385,13 +34562,19 @@
 938750	inline	AiSkirmishStrategicManager insert flag node	test skirmactions
 938900	inline	Skirmish flag map lower bound	test aicondplan
 938970	runtime	vector<AiSkirmishResponse*> reserve	test eventlinks
+938a3b	runtime	response link reserve cleanup	test eventvector
 938af0	inline	AiSkirmishResponse pointer vector insertion	test skirmevents
+938cd0	runtime	response link vector length error	test eventvector
 938da0	runtime	vector<AiSkirmishEvent*> copy	test eventlinks
+938e49	runtime	event link copy cleanup	test eventvector
 938e60	runtime	vector<AiSkirmishEvent*> reserve	test eventlinks
+938f2b	runtime	event link reserve cleanup	test eventvector
 938fc0	runtime	vector<AiSkirmishEvent*> erase	test eventlinks
 939010	inline	AiSkirmishEvent pointer vector insertion	test skirmevents
+9391f0	runtime	event link vector length error	test eventvector
 939330	runtime	event map ordered insertion	test eventlinks
 9393f0	inline	AiSkirmishEventManager erase event map range	test skirmevents
+9394b0	runtime	event map empty tree construction	test eventindex
 9394e0	runtime	event map ordered insertion	test eventlinks
 939850	inline	AiSkirmishEvent* reflected name	test eventlinks
 939940	inline	AiSkirmishEvent* registration	test eventlinks
@@ -34416,12 +34599,22 @@
 93a100	runtime	map<string,bool> tree rotation	test strategymaps
 93a160	runtime	map<string,bool> tree rotation	test strategymaps
 93a1b0	inline	AiSkirmishStrategicManager allocate flag node	test skirmactions
+93a221	runtime	strategy flag map node rollback	test eventindex
+93a2b0	runtime	event map node erase and rebalance	test eventindex
+93a590	runtime	event map left rotation	test eventindex
+93a5e0	runtime	event map right rotation	test eventindex
 93a630	inline	AiSkirmishEventManager create event map node	test skirmevents
 93a670	runtime	event map node construction	test eventlinks
+93a6f3	runtime	event map node copy rollback	test eventindex
 93a760	runtime	map<string,bool> iterator movement	test strategymaps
 93a7c0	runtime	map<string,bool> iterator movement	test strategymaps
 93a840	runtime	event map predecessor	test eventlinks
 93a8a0	runtime	event map successor	test eventlinks
+93a970	runtime	strategy flag tree maximum	test eventindex
+93a990	runtime	strategy flag tree minimum	test eventindex
+93a9e0	runtime	event map tree maximum	test eventindex
+93aa00	runtime	event map tree minimum	test eventindex
+93aa80	runtime	strategy flag map node key and value construction	test eventindex
 93ab10	runtime	AiSkirmishEvent* delete	test eventlinks
 93ab20	inline	AiSkirmishEvent* constructor callbacks	test eventlinks
 93ab30	inline	AiSkirmishEvent* copy callbacks	test eventlinks
@@ -34452,14 +34645,25 @@
 93b050	inline	AiSkirmishEventManager dynamic object reference	test eventser
 93b080	inline	AiSkirmishEventManager load adapter	test eventser
 93b090	inline	AiSkirmishEventManager save adapter	test eventser
+93b0a0	runtime	event link assignment prefix copy	test eventvector
+93b0d0	runtime	event link assignment tail copy	test eventvector
 93b100	inline	AiSkirmishEvent* slot reference	test eventlinks
 93b140	inline	AiSkirmishResponse* slot reference	test eventlinks
+93b170	runtime	response link assignment prefix copy	test eventvector
 93b1f0	inline	AiSkirmishEvent borrowed pointer read	test eventser
 93b210	inline	AiSkirmishEvent borrowed pointer write	test eventser
 93b240	inline	vector<AiSkirmishEvent*> typed read	test eventlinks
 93b280	inline	vector<AiSkirmishEvent*> typed write	test eventlinks
 93b2c0	inline	AiSkirmishResponse borrowed pointer read	test eventser
 93b2e0	inline	AiSkirmishResponse borrowed pointer write	test eventser
+93b350	runtime	response link insertion tail copy	test eventvector
+93b380	runtime	response link insertion fill	test eventvector
+93b3a0	runtime	response link backward shift	test eventvector
+93b3d0	runtime	response pointer array allocator	test eventvector
+93b480	runtime	event link insertion tail copy	test eventvector
+93b4b0	runtime	event link insertion fill	test eventvector
+93b4d0	runtime	event link backward shift	test eventvector
+93b500	runtime	event pointer array allocator	test eventvector
 93b5e0	inline	Skirmish flag map allocate	test skirmboot
 93b640	inline	AiSkirmishEventManager event map node allocation	test skirmevents
 93b840	runtime	vector<AiSkirmishResponse*> swap	test eventlinks
@@ -34476,6 +34680,9 @@
 93bb30	runtime	vector<AiSkirmishEvent*> descriptor destruction	test eventlinks
 93bb90	runtime	event map descriptor destruction	test eventlinks
 93bbf0	runtime	vector<AiSkirmishResponse*> descriptor destruction	test eventlinks
+93bc50	runtime	vector of response pointers copy constructor	test eventvector
+93bcf9	runtime	response link copy cleanup	test eventvector
+93bd10	runtime	vector of response pointers assignment	test eventvector
 93be20	inline	AiSkirmishEvent dynamic reference	test eventlinks
 93bfd0	inline	AiSkirmishEvent load adapter	test eventser
 93bfe0	inline	AiSkirmishEvent save adapter	test eventser
@@ -34491,17 +34698,28 @@
 93ca50	inline	AiSkirmishEvent borrowed pointer write	test eventser
 93ca80	inline	AiSkirmishResponse borrowed pointer read	test eventser
 93cae0	inline	AiSkirmishResponse borrowed pointer write	test eventser
+93cb40	runtime	response link assignment tail copy	test eventvector
 93cb70	ported	AiSkirmishEvent load fields	test eventser
 93cd10	ported	AiSkirmishEvent save fields	test eventser
 93ce50	ported	AiSkirmishResponse load fields	test eventser
 93cef0	ported	AiSkirmishResponse save fields	test eventser
 93cfc0	ported	AiSkirmishEventManager load fields	test eventser
 93d4b0	ported	AiSkirmishEventManager save fields	test eventser
+93d850	runtime	uninitialized event pointer copy	test eventvector
+93d880	inline	uninitialized event pointer copy wrapper	test eventvector
+93da10	inline	read RAiSkirmishResponseBlueprint borrowed pointer wrapper	test eventser
 93da50	inline	event map typed read	test eventlinks
+93da90	inline	TransferOwned<AiSkirmishEvent> read	test eventser
+93db00	inline	TransferOwned<AiSkirmishResponse> read	test eventser
 93db70	inline	event map typed write	test eventlinks
+93dbb0	inline	TransferOwned<AiSkirmishEvent> write	test eventser
+93dbe0	inline	TransferOwned<AiSkirmishResponse> write	test eventser
+93dce0	runtime	uninitialized response pointer copy	test eventvector
 93dda0	inline	event map typed read	test eventlinks
 93ddd0	inline	event map typed write	test eventlinks
 93de10	inline	RTYPE_Of<event map>	test eventlinks
+93de80	runtime	response link reserve relocation	test eventvector
+93dec0	runtime	event link reserve relocation	test eventvector
 93df10	inline	RAiSkirmishResponseBlueprint borrowed pointer read	test eventser
 93df70	inline	RAiSkirmishResponseBlueprint borrowed pointer write	test eventser
 93e000	inline	Moho::AiSkirmishGlobalUtility descriptor	test aiglobal
@@ -36588,6 +36806,20 @@ a74540	adapted	Moho::ReadReplayHeader PC replay launch fields and valid command 
 a74f90	runtime	Launch command source vector resize wrapper	test launchinfo
 a750b0	runtime	Moho::SavedGameLaunch destructor	test launchsave
 a75150	runtime	Launch command source vector resize	test launchinfo
+a75230	ported	EraseLaunchCommandSources	test launchsources
+a75280	ported	InsertLaunchCommandSources	test launchsources
+a7544b	runtime	launch source insertion reallocation rollback	test launchsources
+a7552b	runtime	launch source insertion partial tail cleanup	test launchsources
+a75610	inline	launch source tail fill wrapper	test launchsources
+a75720	inline	launch source relocation wrapper	test launchsources
+a75760	inline	launch source backward shift wrapper	test launchsources
+a758c0	inline	launch source forward assignment	test launchsources
+a75930	inline	launch source fill by assignment	test launchsources
+a759b0	runtime	launch source uninitialized fill	test launchsources
+a759f3	runtime	launch source partial fill cleanup	test launchsources
+a75ac0	inline	launch source backward assignment	test launchsources
+a75b30	runtime	launch source uninitialized copy	test launchsources
+a75b75	runtime	launch source partial copy cleanup	test launchsources
 a75bc0	adapted	Moho::ScriptedDecal::ScriptedDecal with injected WorldCamera projection	test userdecal
 a75c90	ported	Moho::ScriptedDecal::SetPosition	test userdecal
 a75cf0	adapted	Moho::ScriptedDecal::SetPositionByScreen via camera height projection	test userdecal
@@ -43873,7 +44105,18 @@ eee0e0	ported	luaB_ipairs	test koreiter
 107fdd0	ported	SimTypeInfo registration	test cmddbser
 107fdf0	inline	Moho::LuaInitGroups Sim startup	test luabinder
 107fe10	runtime	Moho::Sim archive field registration	test simfields
+107fe80	ported	Moho::SIM_RegisterDebugCommands ScenarioMethod	test scenariocon
+107fec0	inline	Moho::SimCoreLuaBindings print startup	test simcorelua
+107fed0	ported	Moho::SimConsoleCommands sim_DebugCrash alias	test simalias
+107ff00	ported	Moho::SIM_RegisterDebugCommands sim_DebugCrash	test scenariocon
+107ff40	inline	Moho::SimCoreLuaBindings CheatsEnabled startup	test simcorelua
+107ff50	inline	Moho::SimCoreLuaBindings GetCurrentCommandSource startup	test simcorelua
 107ff60	inline	EndGame registration startup	test armystatus
+107ff70	inline	Moho::SimCoreLuaBindings SimRequestPause startup	test simcorelua
+107ff80	inline	Moho::SimCoreLuaBindings SimResume startup	test simcorelua
+107ff90	inline	Moho::SimCoreLuaBindings IsGameOver startup	test simcorelua
+107ffa0	inline	Moho::SimCoreLuaBindings GetEntityById startup	test simcorelua
+107ffb0	inline	Moho::SimCoreLuaBindings GetUnitById startup	test simcorelua
 107ffc0	inline	gpg::RVectorType<SimArmy*> startup	test aiglobal
 107ffe0	ported	Moho::SHIELD_RegisterListArchive	test shieldlist
 1080000	inline	gpg::RScopedPointerType<Moho::AiSkirmishGlobalUtility> startup	test simscoped
@@ -43883,14 +44126,17 @@ eee0e0	ported	luaB_ipairs	test koreiter
 1080080	inline	SourceAndDestPathableAmphibious startup	test skirmopen
 1080090	inline	SourceAndDestPathableLand startup	test skirmopen
 10800b0	inline	Moho::TerrainLuaBindings FlattenMapRect startup	test terrainlua
+10800e0	inline	Add SimLua alias to the user console	test simalias
 1080150	inline	ParseEntityCategory registration startup	test simforms
 10801b0	inline	GetGameTimeSeconds global startup	test scenariolua
 1080220	inline	Warp startup	test entitystate
 10802b0	inline	GetWaterHeight registration startup	test terrainlua
 1080360	inline	Sim AudioSetLanguage static init	test uilanguage
 1080370	inline	Sim HasLocalizedVO static init	test uilanguage
+10803a0	inline	Add DebugSetPlayableRect alias to the user console	test simalias
 1080410	ported	add DebugDumpArmyStats alias to the user console	test simalias
 1080440	ported	register DebugDumpArmyStats in simulation console	test armydump
+1080480	inline	Add DebugMoveCamera alias to the user console	test simalias
 1080500	inline	SubmitEliminatedArmyStats registration startup	test armystatus
 1080510	inline	SubmitVictoryArmyStats registration startup	test armystatus
 1080520	inline	SubmitXMLArmyStats registration startup	test armystatus
@@ -43900,6 +44146,8 @@ eee0e0	ported	luaB_ipairs	test koreiter
 10805a0	inline	IsProp registration startup	test entityidentity
 10805b0	inline	IsBlip registration startup	test entityidentity
 10805c0	inline	IsProjectile registration startup	test entityidentity
+10805e0	inline	Add TrackStats alias to the user console	test simalias
+1080650	inline	Add DumpUnits alias to the user console	test simalias
 1080720	ported	Moho::CIntel registration	test intelhandleser
 1080740	inline	gpg::SerSaveLoadHelper<CIntel> registration	test intelhandleser
 1080780	runtime	intel statistics teardown	test intelhandleser
@@ -44095,6 +44343,12 @@ eee0e0	ported	luaB_ipairs	test koreiter
 1083200	ported	Register simulation variable AI_NeuralFriendMultNaval	test simconsole
 1083250	inline	Moho::PlatoonNeuralNavalAttackTask descriptor startup	test neuralplan
 1083270	inline	Moho::PlatoonNeuralNavalAttackTask field helper startup	test neuralplan
+1083500	inline	PlatoonNUCTask register descriptor on startup	test siloplan
+1083520	inline	PlatoonNUCTask register save helper on startup	test siloplan
+1083590	inline	PlatoonNukeTask register descriptor on startup	test siloplan
+10835b0	inline	PlatoonNukeTask register save helper on startup	test siloplan
+1083620	inline	PlatoonShieldMelterTask register descriptor on startup	test siloplan
+1083640	inline	PlatoonShieldMelterTask register save helper on startup	test siloplan
 10836b0	inline	Moho::EPlatoonResult type startup	test rootplan
 10836d0	inline	gpg::SerSaveLoadHelper<Moho::EPlatoonResult> startup	test rootplan
 1083710	inline	Moho::PlatoonTask type startup	test rootplan
@@ -45687,6 +45941,9 @@ eee0e0	ported	luaB_ipairs	test koreiter
 10b1cc0	runtime	Unregister simulation variable sim_SyncLogCount	test simconsole
 10b1cd0	runtime	SimTypeInfo cleanup	test cmddbser
 10b1d30	runtime	Moho::Sim archive field teardown	test simfields
+10b1dc0	inline	Unregister ScenarioMethod simulation command	test scenariocon
+10b1dd0	inline	Unregister sim_DebugCrash console alias	test simalias
+10b1e30	inline	Unregister sim_DebugCrash simulation command	test scenariocon
 10b1e40	runtime	gpg::RScopedPointerType<Moho::AiMarkerUtility> cached name release	test simscoped
 10b1e70	runtime	gpg::RScopedPointerType<Moho::AiConstructionUtility> cached name release	test simscoped
 10b1ea0	runtime	gpg::RScopedPointerType<Moho::AiSkirmishGlobalUtility> cached name release	test simscoped
@@ -45881,6 +46138,12 @@ eee0e0	ported	luaB_ipairs	test koreiter
 10b59b0	runtime	Unregister simulation variable AI_NeuralFriendMultNaval	test simconsole
 10b59c0	runtime	Moho::PlatoonNeuralNavalAttackTask descriptor shutdown	test neuralplan
 10b5a20	runtime	Moho::PlatoonNeuralNavalAttackTask field helper shutdown	test neuralplan
+10b5a70	inline	PlatoonNUCTask release descriptor on shutdown	test siloplan
+10b5ad0	inline	PlatoonNUCTask release save helper on shutdown	test siloplan
+10b5b20	inline	PlatoonNukeTask release descriptor on shutdown	test siloplan
+10b5b80	inline	PlatoonNukeTask release save helper on shutdown	test siloplan
+10b5bd0	inline	PlatoonShieldMelterTask release descriptor on shutdown	test siloplan
+10b5c30	inline	PlatoonShieldMelterTask release save helper on shutdown	test siloplan
 10b5c80	inline	Moho::EPlatoonResult type shutdown	test rootplan
 10b5c90	inline	gpg::SerSaveLoadHelper<Moho::EPlatoonResult> shutdown	test rootplan
 10b5cc0	inline	Moho::PlatoonTask type shutdown	test rootplan

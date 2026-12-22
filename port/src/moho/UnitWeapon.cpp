@@ -1,5 +1,6 @@
 #include "UnitWeapon.h"
 #include "BlueprintType.h"
+#include "RWeakPtrType.h"
 #include "CommandCosts.h"
 #include "Unit.h"
 #include "WeaponBlueprint.h"
@@ -19,5 +20,10 @@ void UnitWeapon::RegisterReflection() {
     CScriptEvent::RegisterReflection();
     static BlueprintType<UnitWeapon> type("UnitWeapon",".?AVUnitWeapon@Moho@@",
         [](auto& t) { t.template Base<CScriptEvent>(); });                    // 0x7e8300
+}
+
+void UnitWeapon::RegisterWeakReflection() {
+    RegisterReflection();
+    static RWeakPtrType<UnitWeapon> weak(".?AV?$WeakPtr@VUnitWeapon@Moho@@@Moho@@");
 }
 } // namespace Moho

@@ -10,6 +10,8 @@
 namespace gpg { class WriteArchive; }
 
 namespace Moho {
+class PrimBatcher;
+
 struct SimSaveResult {
     bool success=false;
     std::string error;
@@ -71,6 +73,8 @@ public:
     void Step(SimFramePublisher&,const Delay& delay={});                        // 0x86c110
     void Poll(SimFramePublisher&,const Delay& delay={});
     SimStepTiming Timing() const;
+    void DrawTiming(PrimBatcher&) const;                                       // 0x86c8e0
+    void DrawClients(PrimBatcher&,float x,float y,float anchorX,float anchorY) const; // 0x86ccc0
     unsigned NextBeat() const;
     void PublishFrame(SimFramePublisher&);                                     // 0x86c3c0
     SimFrameQueue::Frame TakeFrame(MohoAppHost&);                              // 0x86a4f0

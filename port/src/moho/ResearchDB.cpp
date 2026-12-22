@@ -7,6 +7,7 @@
 #include "SerializedEnum.h"
 #include "Sim.h"
 #include "SimLog.h"
+#include "SimVectorCount.h"
 #include "gpg/RVectorType.h"
 #include <algorithm>
 #include <memory>
@@ -41,8 +42,10 @@ void DescribeCommand(BlueprintType<CResearchCommand>& type) {                   
 }
 
 template<class T> void Append(std::vector<T>& out,const T& item) {
-    if (out.size()==out.capacity())
-        out.reserve(out.size()+std::max(std::size_t(1),out.size()/2));
+    // The command constants, variable updates and IDs contain no pointers.
+    static_assert(sizeof(SSTIResearchCommandConstantData)==12 && sizeof(STIResearchUpdate)==16 &&
+                  sizeof(ResearchCmdId)==4);
+    if (out.size()==out.capacity()) out.reserve(SimVectorAppendCapacity<sizeof(T)>(out.size()));
     out.push_back(item);
 }
 

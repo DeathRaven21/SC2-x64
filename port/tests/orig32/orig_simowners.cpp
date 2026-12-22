@@ -24,7 +24,11 @@ struct Original {
             Reader archive(f);
             U a=P(&archive),root[]{w.sim,Lookup(0x153feb4)},owner[2]{},other[2]{};
             Call(0xb668c0,{0,0,0,0,0,a},{P(root)});
-            Check(Call(0x88f6d0,{P(owner),0,0,0,0,a},{w.sim+0x924})==a);
+            if (i%2) {
+                U p=Call(0xefe00e,{},{0x9cc});
+                w.Field(0x924)=Call(0x411510,{i,0,p});
+                Call(0x88ebf0,{0,0,0,0,w.sim+0x924,a},{P(owner)});
+            } else Check(Call(0x88f6d0,{P(owner),0,0,0,0,a},{w.sim+0x924})==a);
             for (U slot:{w.sim+0x8d4,P(other)}) Call(0x88f810,{},{a,slot,P(owner)});
             Check(other[0]==w.Field(0x8d4) && other[1]==w.Field(0x8d8));
             U copy[2]{};

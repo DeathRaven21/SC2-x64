@@ -1,4 +1,5 @@
 #include "PlatoonNeuralInputs.h"
+#include "PlatoonNeuralCandidate.h"
 #include "AiAttacker.h"
 #include "AiBrainSkirmishState.h"
 #include "CAiBrain.h"
@@ -93,13 +94,6 @@ void NeuralThreatPoint(std::vector<gpg::Vector3>& points,const CPlatoon& platoon
 }
 
 namespace {
-// 0x8e9430, 0x8e94a0. Each candidate owns a snapshot of the units in range.
-struct NeuralCandidate {
-    gpg::Vector3 point;
-    std::vector<float> inputs,outputs,stats;
-    UnitSet targets;
-};
-
 unsigned RunNetwork(CAiBrain& owner,const std::string& name,NeuralCandidate& candidate,int outputs) {
     auto* net=owner.FindNeuralNetwork(name);
     std::unique_ptr<NeuralNetwork> previous;
@@ -145,7 +139,7 @@ unsigned EvaluateTargets(NeuralAttackData& data,CPlatoon& p,Orders& orders,
     if (!owner) throw std::logic_error("neural attack requires the first army's brain");
     std::vector<gpg::Vector3> points;
     NeuralThreatPoint(points,p,position,orders.mRadius);
-    std::vector<NeuralCandidate> choices;
+    NeuralCandidates choices;
     unsigned trainingCount=0;
     for (const auto& point:points) {
         NeuralCandidate item;
@@ -153,7 +147,7 @@ unsigned EvaluateTargets(NeuralAttackData& data,CPlatoon& p,Orders& orders,
         item.targets=brain.GetUnitsAroundPoint(orders.mAll,point,orders.mSearchRadius,ALLIANCE_Enemy);
         NeuralCombatInputs(item.inputs,item.stats,p,layer,point,orders.mSearchRadius,data.mFriendly,item.targets);
         trainingCount=RunNetwork(*owner,network,item,air?12:15);
-        choices.push_back(item);
+        InsertNeuralCandidate(choices,choices.size(),item);
     }
     // NeuralThreatPoint supplies a zero point when the map is empty.
     auto* selected=&choices.front();

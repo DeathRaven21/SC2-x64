@@ -162,7 +162,8 @@ struct Original {
             Call(0x93cae0,{P(owner),r},{a});
         }
         U expected=action?Word(action+0x24):0,alias=0;
-        if (read) Call(0x93df10,{P(owner),0,0,0,a,P(&alias)});
+        if (read && d.i%2) Require(Call(0x93da10,{P(owner),a,0,0,0,P(&alias)})==a);
+        else if (read) Call(0x93df10,{P(owner),0,0,0,a,P(&alias)});
         else Call(0x93df70,{P(owner),expected},{a});
         Require(action==r && trigger==e && (!read || expected==alias));
         if (!e) return;
@@ -194,6 +195,39 @@ struct Original {
             Call(0x93af20,{},{r});
         }
     }
+    static void SeparateOwners(U a,Plan d,bool read) {
+        U owner[2]{},e=0,r=0;
+        if (read) {
+            Require(Call(0x93da90,{P(owner),0,0,0,0,a},{P(&e)})==a);
+            Require(Call(0x93db00,{P(owner),0,0,0,0,a},{P(&r)})==a);
+        } else {
+            if (d.i&1) {
+                e=Create(0x934c00,event);
+                Byte(e+8)=0;
+                Word(e+0xc)=Word(e+0x3c)=0;
+                Word(e+0x38)=d.A();
+            }
+            if (d.i&2) {
+                r=Create(0x935490,response);
+                Word(r+4)=Word(r+8)=Word(r+0xc)=Word(r+0x24)=0;
+                Word(r+0x10)=U(d.Hits(1));
+            }
+            if (e && r) {
+                auto& actions=*reinterpret_cast<Vector<U>*>(e+0xa8);
+                auto& events=*reinterpret_cast<Vector<U>*>(r+0x14);
+                actions.Resize(responseList,1);
+                actions.At(responseList,responsePtr,0)=r;
+                events.Resize(eventList,1);
+                events.At(eventList,eventPtr,0)=e;
+            }
+            Require(Call(0x93dbb0,{P(owner),e},{a})==a);
+            Require(Call(0x93dbe0,{P(owner),r},{a})==a);
+        }
+        Require(bool(e)==bool(d.i&1) && bool(r)==bool(d.i&2));
+        if (e && r) Require(At(e+0xa8,0)==r && At(r+0x14,0)==e);
+        if (e) { Require(Word(e+0x38)==d.A()); Call(0x93aea0,{},{e}); }
+        if (r) { Require(Word(r+0x10)==U(d.Hits(1))); Call(0x93af20,{},{r}); }
+    }
     template<class A> void Transfer(A& a,Stage& stage,U& p,Plan d,bool read) {
         cmdlist32::Bind(a,read,P(&stage),rootplan32::stageType);
         cmdlist32::Bind(a,read,brain,brain32archive::type);
@@ -223,6 +257,7 @@ struct Original {
         else Call(0x93d4b0,{0,P(&a)},{p});
         if (!d.StageFirst()) field(rootplan32::stageType,P(&stage));
         CheckAliases(P(&a),p,d,read);
+        SeparateOwners(P(&a),d,read);
     }
     void Write(FILE* f,U i) {
         Plan d{i};

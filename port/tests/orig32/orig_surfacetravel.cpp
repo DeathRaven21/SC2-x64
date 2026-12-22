@@ -3,6 +3,31 @@
 
 namespace travel {
 using namespace platoon32;
+// The isolated runner does not unwind the game's MSVC C++ exceptions.
+// Invoke the DrawDebugCircle catch block with a synthetic frame and check
+// the continuation it returns for the normal callback cleanup.
+struct Error {
+    U* vtable;
+    U seen=0;
+    static const char* __thiscall What(Error* self) {
+        ++self->seen;
+        return "circle test";
+    }
+};
+__attribute__((naked)) static U CircleCatch(U,U) {
+    __asm__ volatile("pushl %ebp\n\tmovl 8(%esp),%ebp\n\tcall *12(%esp)\n\tpopl %ebp\n\tret");
+}
+static void VerifyCatch() {
+    const auto handler=0x144fe54u;
+    auto* name=reinterpret_cast<const char*>(Word(handler+4)+8);
+    Check(!std::strcmp(name,".?AVruntime_error@std@@"));
+    Check(Word(handler+8)==U(-24) && Word(handler+12)==0x8f3104);
+    U slots[]{0,P(reinterpret_cast<void*>(Error::What))};
+    Error error{slots};
+    U frame[8]{P(&error)};
+    Check(CircleCatch(P(frame+6),Word(handler+12))==0x8f30d0 && error.seen==1);
+}
+
 struct Driver : attackPath::Original {
     Case t;
     U gate=units[4].Obj();
@@ -58,6 +83,7 @@ struct Driver : attackPath::Original {
 int main(int argc,char** argv) {
     if (!LoadOriginal(OriginalPath(argc,argv))) return 2;
     script32::Runtime runtime;
+    travel::VerifyCatch();
     porder::Prepare();
     spatial32::Prepare();
     int result=travel::Cases<travel::Driver>(argc>1?std::atoi(argv[1]):480);

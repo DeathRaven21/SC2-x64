@@ -97,7 +97,13 @@ constexpr Alias aliases[]={
     {"path_BackgroundBudget","Maximum number of steps to run pathfinder in background"}, // 0x107fc50
     {"sim_ChecksumPeriod","How many beats between checksums."}, // 0x107fcd0
     {"sim_SyncLogCount","How many sync logs should we store on disk."}, // 0x107fd50
+    {"sim_DebugCrash","Crash the sim."}, // 0x107fed0
+    {"SimLua","Run some lua code in the sim's Lua."}, // 0x10800e0
+    {"DebugSetPlayableRect","Set the playable rect of the map (minX, minZ, maxX, maxZ)."}, // 0x10803a0
     {"DebugDumpArmyStats","Dump current stats for army index."}, // 0x1080410
+    {"DebugMoveCamera","Debug function for moving the camera in sim script."}, // 0x1080480
+    {"TrackStats","Begin/End tracking stats of selected units."}, // 0x10805e0
+    {"DumpUnits","Print out units in play"}, // 0x1080650
     {"EnableQuickResearch",""}, // 0x1081b50
     {"AI_NeuralCutoffAir","Value to cut and run"}, // 0x1082af0
     {"AI_NeuralRethinkTimeAir","Number of ticks to rethink"}, // 0x1082b70

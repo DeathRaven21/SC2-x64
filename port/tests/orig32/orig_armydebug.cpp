@@ -1,4 +1,5 @@
 #include "army_console.h"
+#include "sim_counted.h"
 #include "../army_debug_fixture.h"
 
 namespace armydebug {
@@ -118,10 +119,13 @@ struct Original {
         Check(Word(s+0x9bc)==q);
         armyconsole32::FreeCanvas(s);
         Call(0x88dde0,{Call(0x8794a0,{},{Call(0xefe00e,{},{80})})});
+        U canvas=Call(0x8794a0,{},{Call(0xefe00e,{},{80})});
+        Check(Call(0x88e900,{canvas})==canvas);
     }
 };
 } // namespace armydebug
 int main(int argc,char** argv) {
     if (!LoadOriginal(OriginalPath(argc,argv))) return 2;
+    simcount32::CheckNull(0x88d620,0x1381af8,0x88d6e0,0x88d640,0x88d660,0x88d730);
     return armydebug::Cases<armydebug::Original>(argc,argv);
 }

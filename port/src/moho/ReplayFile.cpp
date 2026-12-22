@@ -1,4 +1,5 @@
 #include "ReplayFile.h"
+#include "LaunchCommandVector.h"
 #include <cstring>
 #include <utility>
 
@@ -81,7 +82,7 @@ bool ReadReplayHeader(gpg::Stream& in,ReplayHeader& header) {
     if (!blob(v.mScenarioMods) || !blob(v.mScenarioInfo) || !in.ReadUInt8(count))
         return false;
     BVIntSet sources;
-    v.mCommandSources.resize(count);
+    ResizeLaunchCommandSources(v.mCommandSources,count);
     for (unsigned i=0;i<count;++i) {
         auto& source=v.mCommandSources[i];
         source.mIndex=i;

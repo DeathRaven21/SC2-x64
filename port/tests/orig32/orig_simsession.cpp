@@ -1,4 +1,5 @@
 #include "army_create.h"
+#include "sim_counted.h"
 #include "diskwatch_probe.h"
 #include "statvalues.h"
 #include "entity_catch.h"
@@ -129,6 +130,8 @@ static void Test(const Start& d) {
     release(0xab8,0x880360);
     U resources=Word(s+0x8d8);
     Require(Word(resources+4)==1 && Word(resources+8)==1);
+    Require(Word(resources)==0x1381ae4 && Word(resources+12)==Word(s+0x8d4));
+    Require(!Call(0x88d610,{0,resources},{0}));
     Call(0x880070,{s+0x8d4});
     Require(!Word(s+0x8d4) && !Word(s+0x8d8));
     Require(!taskcounts32::Count(0x632a40) && !taskcounts32::Count(0x8497c0));
@@ -136,6 +139,8 @@ static void Test(const Start& d) {
 }
 void Setup() {
     Register();
+    vector32::Cleanup(0x88af80,{0x88afee});
+    simcount32::CheckNull(0x88d5e0,0x1381ae4,0x88d6c0,0x88d600,0x88d610,0x88d720);
     watch32::Install();
     RegisterAssets();
     HookJump(0x808920,reinterpret_cast<void*>(PropView));

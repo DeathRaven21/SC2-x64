@@ -1,4 +1,5 @@
 #include "AiEventArchive.h"
+#include "AiEventVector.h"
 #include "AiSkirmishBase.h"
 #include "AiSkirmishTypes.h"
 #include "ArchiveFields.h"
@@ -31,7 +32,7 @@ template<class T> void AppendLinks(ReadArchive& a,std::vector<T*>& links) {
     for (unsigned i=0;i<size;++i) {
         T* value=nullptr;
         TransferUnowned(a,value);
-        links.push_back(value);
+        AppendEventLink(links,value);
     }
 }
 template<class T> void AppendLinks(WriteArchive& a,const std::vector<T*>& links) {

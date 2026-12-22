@@ -116,6 +116,30 @@ struct Native : ISpec {
             RTYPE_Of<Action>()->mSerSave(&a,action,1,nullptr);
         }
     }
+    template<class A> static void SeparateOwners(A& a,Plan d) {
+        std::unique_ptr<Event> e;
+        std::unique_ptr<Action> r;
+        if constexpr (std::is_same_v<A,BinaryWriteArchive>) {
+            if (d.i&1) {
+                e=std::make_unique<Event>();
+                e->mCount=int(d.A());
+            }
+            if (d.i&2) {
+                r=std::make_unique<Action>();
+                r->mCount=d.Hits(1);
+            }
+            if (e && r) {
+                e->mResponses.push_back(r.get());
+                r->mEvents.push_back(e.get());
+            }
+        }
+        TransferOwned(a,e);
+        TransferOwned(a,r);
+        Require(bool(e)==bool(d.i&1) && bool(r)==bool(d.i&2));
+        if (e && r) Require(e->mResponses.at(0)==r.get() && r->mEvents.at(0)==e.get());
+        if (e) Require(U(e->mCount)==d.A());
+        if (r) Require(r->mCount==d.Hits(1));
+    }
     template<class A> void Transfer(A& a,CTaskStage& stage,std::unique_ptr<Manager>& m,Plan d) {
         if (d.StageFirst()) Field(a,stage);
         if (d.Owned()) TransferOwned(a,m);
@@ -124,6 +148,7 @@ struct Native : ISpec {
         else RTYPE_Of<Manager>()->mSerLoad(&a,m.get(),1,nullptr);
         if (!d.StageFirst()) Field(a,stage);
         CheckAliases(a,*m,d);
+        SeparateOwners(a,d);
     }
     void Write(FILE* f,U i) {
         Plan d{i};

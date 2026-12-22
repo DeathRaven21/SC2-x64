@@ -1,4 +1,5 @@
 #include "AiSkirmishEvent.h"
+#include "AiEventVector.h"
 #include "AiSkirmishStrategicManager.h"
 #include "CAiBrain.h"
 #include "GameRules.h"
@@ -75,8 +76,8 @@ void AiSkirmishEventManager::Add(const RAiSkirmishResponseBlueprint& spec) {
                 throw std::logic_error("missing skirmish event rules");
             event->mCategory=mBrain->mSim->mRules->ParseCategory(definition.mCategoryString.c_str());
         }
-        event->mResponses.push_back(response.get());
-        response->mEvents.push_back(event.get());
+        AppendEventLink(event->mResponses,response.get());
+        AppendEventLink(response->mEvents,event.get());
         pending.push_back(std::move(event));
     }
     // Only publish event pointers after the complete set has been parsed.
@@ -85,10 +86,10 @@ void AiSkirmishEventManager::Add(const RAiSkirmishResponseBlueprint& spec) {
     mResponses.push_back(std::move(response));
     for (auto& event:pending) mOwnedEvents.push_back(std::move(event));
     for (auto* event:events) {
-        mEvents[event->mSpec.mEventType].push_back(event);
+        AppendEventLink(mEvents[event->mSpec.mEventType],event);
         auto mode=event->mSpec.mRepeatType;
         if (mode==ESKIRMISHEVENTREPEAT_RepeatTest || mode==ESKIRMISHEVENTREPEAT_TrueOnceRepeatTest)
-            mRepeat.push_back(event);
+            AppendEventLink(mRepeat,event);
     }
 }
 

@@ -1,4 +1,5 @@
 #include "ai_brain_lua.h"
+#include "sim_counted.h"
 #include "unit_runtime.h"
 #include "../effectstate_fixture.h"
 
@@ -192,13 +193,32 @@ struct Original {
     void Clear() {
         Call(0x74e500,{0,manager});
         U count=sim.data[0x9e8/4];
-        if (count) Call(0x429250,{0,count});
+        if (count) {
+            Must(Word(count)==0x1381b0c && Word(count+12)==sim.data[0x9e4/4]);
+            Must(!Call(0x88d6b0,{0,count},{0}));
+            Call(0x429250,{0,count});
+        }
         sim.data[0x9e4/4]=sim.data[0x9e8/4]=0;
     }
 };
 
 void Setup() {
     aibrain32::Setup();
+    vector32::Cleanup(0x88bd00,{0x88bd6e});
+    simcount32::CheckNull(0x88d670,0x1381b0c,0x88d700,0x88d690,0x88d6b0,0x88d740);
+    // Release the same empty particle buffer through the two cleanup
+    // paths and through an allocated shared owner.
+    for (U f:{0x88de00,0x88e920,0x88bd00}) {
+        U p=Call(0xefe00e,{},{0x30});
+        std::memset(reinterpret_cast<void*>(p),0,0x30);
+        if (f==0x88bd00) {
+            U count=0;
+            Must(Call(f,{0,P(&count)},{p})==P(&count));
+            Must(Word(count)==0x1381b0c && Word(count+12)==p);
+            Must(Word(count+4)==1 && Word(count+8)==1);
+            Call(0x429250,{0,count});
+        } else Call(f,{0,0,0,0,p});
+    }
     unit32::RegisterUnits(false);
     for (U f:{0x69f600,0x1068d70,0x1080980,0x10772c0,0x1077190,0x1077490,0x1077a80}) Call(f);
     static U instances[16]{},stats[16]{};

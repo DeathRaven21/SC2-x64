@@ -42,7 +42,16 @@ struct Original {
             U next=0;
             Call(0x8721f0,{},{P(copies),P(&next),Word(copies[0][1])});
         }
+        U head=copies[0][1],count=copies[0][2];
+        Call(0x88eb70,{0,P(copies),P(copies+1)});
+        Check(copies[1][1]==head && copies[1][2]==count && copies[0][2]==source[2]);
+        Call(0x88cbc0,{0,P(copies),P(copies+1)});
+        Check(copies[0][1]==head && copies[0][2]==count && copies[1][2]==source[2]);
+        Call(0x88eb70,{0,P(copies),P(copies)});
+        Check(copies[0][1]==head && copies[0][2]==count);
         Check(Call(0x8867a0,{},{P(copies),P(copies+1),P(copies+1)})==P(copies+2));
+        Check(Call(0x88af50,{P(copies+1)},{P(copies)})==P(copies+1));
+        Check(Call(0x88af50,{P(copies)},{P(copies)})==P(copies));
         for (auto& map:copies) {
             if (seed) {
                 Show(map[2]);

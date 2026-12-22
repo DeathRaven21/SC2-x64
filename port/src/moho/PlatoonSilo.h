@@ -19,6 +19,7 @@ public:
 class AiSkirmishStrategicManager;
 class PlatoonNukeTask final : public PlatoonTask {
 public:
+    PlatoonNukeTask()=default;
     explicit PlatoonNukeTask(PlatoonTask& parent);                             // 0x8fd8d0
     int Execute() override;                                                   // 0x8fdc00
 
@@ -31,6 +32,7 @@ private:
 
 class PlatoonShieldMelterTask final : public PlatoonTask {
 public:
+    PlatoonShieldMelterTask()=default;
     explicit PlatoonShieldMelterTask(PlatoonTask& parent);                     // 0x8ff0c0
     int Execute() override;                                                   // 0x8ff580
 

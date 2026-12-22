@@ -5,6 +5,7 @@
 #include "LuaFactory.h"
 #include "Sim.h"
 #include "SimArmy.h"
+#include "SimVectorCount.h"
 #include "../gpg/FloatMath.h"
 #include <algorithm>
 #include <cmath>
@@ -153,6 +154,8 @@ void CDecalBuffer::Update() {
                     item.mPublished=false;
                 }
             } else if (!item.mPublished) {
+                if (mAdded.size()==mAdded.capacity())
+                    mAdded.reserve(SimVectorAppendCapacity<0x90>(mAdded.size())); // 0x8b3500
                 mAdded.push_back(info);
                 item.mPublished=true;
             }
