@@ -17,7 +17,9 @@ WldSessionLua::WldSessionLua(SessionPhase& state,SessionLaunchQueue& queue,WldSe
         auto* player=local ? local->Player():nullptr;
         bool hasArmy=player && player->frames.Player().Army(player->frames.FocusArmy());
         const auto& start=session.Restart();
-        return View{&driver->Clients(),player!=nullptr,start.replay,hasArmy,start.restrictSpeed};
+        return View{&driver->Clients(),player!=nullptr,start.replay,hasArmy,start.restrictSpeed,
+                    player ? &player->orders:nullptr,&start,player ? &player->state->scenario:nullptr,
+                    player && player->state->allowObservers};
     };
 }
 
@@ -160,7 +162,13 @@ WldSessionBindings::WldSessionBindings(LuaInitGroups& groups,WldSessionLua& host
       mLoading(groups.user,WldSessionLua::bindings[4],"<global>",nullptr,&host),
       mPlaying(groups.user,WldSessionLua::bindings[5],"<global>",nullptr,&host),
       mGet(groups.user,WldSessionLua::bindings[6],"<global>",nullptr,&host),
-      mSet(groups.user,WldSessionLua::bindings[7],"<global>",nullptr,&host) {}
+      mSet(groups.user,WldSessionLua::bindings[7],"<global>",nullptr,&host) {
+    for (const auto& binding:WldSessionLua::status)
+        mStatus.push_back(std::make_unique<CScrLuaBinder>(groups.user,binding,"<global>",nullptr,&host));
+}
 
-void WldSessionLua::Register(lua_State* L) { RegisterLuaBindings(L,bindings,8,this); }
+void WldSessionLua::Register(lua_State* L) {
+    RegisterLuaBindings(L,bindings,8,this);
+    RegisterLuaBindings(L,status,15,this);
+}
 } // namespace Moho

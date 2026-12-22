@@ -52,7 +52,9 @@ struct Original {
             sets[i][2]=P(words[i]);sets[i][3]=P(words[i]+2);
         }
         for (U a:{0x1066560,0x108d1d0,0x108d1e0,0x108d1f0,0x108d200,
-                  0x108d210,0x108d220,0x108d3b0,0x108d3c0}) Call(a);
+                  0x108d210,0x108d220,0x108d3b0,0x108d3c0,0x108d780,0x108d790,
+                  0x108d7a0,0x108d7b0,0x108d7c0,0x108d7d0,0x108d7e0,0x108d7f0,
+                  0x108d800,0x108d810,0x108d830,0x108d840,0x108d860,0x108d870,0x108d890}) Call(a);
         for (U p=Word(0x1528298);p;p=Word(p+16))
             std::printf("%s %s %s\n",reinterpret_cast<char*>(Word(p+4)),reinterpret_cast<char*>(Word(p+8)),
                                      reinterpret_cast<char*>(Word(p+12)));

@@ -119,7 +119,8 @@ OptionControls* Menu::AddRange(const std::string& key,int left,int top) {
     entry->value->style.horizontal=2;
     entry->value->style.text="WWWW";
     // The original measures the placeholder before assigning the percentage.
-    ui::LabelLines placeholder{{entry->value->style.text}};
+    ui::LabelLines placeholder;
+    placeholder.lines.push_back(entry->value->style.text);
     auto measure=[&]() {
         return placeholder.Width([&](const char* text) {
             return host.labelWidth?host.labelWidth(entry->value->style.font.c_str(),text):0.f;

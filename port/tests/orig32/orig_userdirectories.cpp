@@ -17,11 +17,22 @@ static int __stdcall Create(const wchar_t* path,U security) {
     Check(!security);
     return sample->Create(path);
 }
+static int __stdcall Tree(U owner,const wchar_t* path,U security) {
+    Check(!owner && !security);
+    return sample->Create(path)?0:183;
+}
+static int __stdcall MoveTree(const wchar_t* from,const wchar_t* to) {
+    return sample->Move(from,to);
+}
+static void __cdecl Log(const char* message,...) { std::printf("log(%s)",message); }
 static U __stdcall LastError() { return 183; }
 struct Original {
     script32::State state;
     U callbacks[4]{};
     Original() {
+        SetImport(0x10c560c,reinterpret_cast<void*>(Tree));
+        SetImport(0x10c5450,reinterpret_cast<void*>(MoveTree));
+        HookJump(0xb7d2b0,reinterpret_cast<void*>(Log));
         SetImport(0x10c5618,reinterpret_cast<void*>(Documents));
         SetImport(0x10c5460,reinterpret_cast<void*>(Create));
         SetImport(0x10c552c,reinterpret_cast<void*>(LastError));
@@ -43,6 +54,10 @@ struct Original {
     void Setup(const Trial& t) {
         sample=&t;
         Check(!state.Run(t.Script().c_str()));
+    }
+    void Move() {
+        Call(0xc4c8f0);
+        Check(!state.Top());
     }
     void Initialize() {
         Call(0xaccd20);

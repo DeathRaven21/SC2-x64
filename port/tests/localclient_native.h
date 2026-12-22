@@ -1,6 +1,7 @@
 #pragma once
 #include "freshspawn_native.h"
 #include "../src/moho/SimFrame.h"
+#include "../src/moho/LaunchInfo.h"
 #include <functional>
 #include <thread>
 #include <chrono>
@@ -10,6 +11,7 @@ namespace freshproduction {
 // the real wire encoder, local client's beat queue and wire decoder.
 struct LocalClient {
     Sim& sim;
+    const LaunchInfoBase* launch=nullptr;                                     // borrowed during the match
     SimulationCommandSink sink{sim};
     // A resumed launch already has a local player. Keep its manager alive
     // through the final decoder and marshaller call, exactly as on startup.

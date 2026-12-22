@@ -42,4 +42,16 @@ void SessionExit::Unsubscribe(Handler handler) {
     std::lock_guard lock(mDispatch);
     if (mHandler==handler) mHandler=nullptr;
 }
+void SessionExit::SubscribeGame(GameHandler handler) {
+    std::lock_guard lock(mDispatch);
+    mGameHandler=handler;
+}
+void SessionExit::UnsubscribeGame(GameHandler handler) {
+    std::lock_guard lock(mDispatch);
+    if (mGameHandler==handler) mGameHandler=nullptr;
+}
+SessionExit::GameHandler SessionExit::GameCallback() const {
+    std::lock_guard lock(mDispatch);
+    return mGameHandler;
+}
 } // namespace Moho

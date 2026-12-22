@@ -17,6 +17,11 @@ struct VM {
         std::fprintf(stderr,"script pair failure: %s\n",lua_tostring(L,-1));
         std::abort();
     }
+    unsigned Count() {
+        unsigned count=LuaTableCount(LuaRawField(SimGlobals(L),"world"));
+        if (lua_gettop(L)) std::abort();
+        return count;
+    }
     void Save(FILE* file) {
         gpg::BinaryWriteArchive archive(std::shared_ptr<FILE>(file,[](FILE*){}));
         Kore::LuaArchive session(archive,L);

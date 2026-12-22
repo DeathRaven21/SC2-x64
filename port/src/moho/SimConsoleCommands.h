@@ -19,7 +19,7 @@ struct SimConsoleContext {
     gpg::Vector3 cursor{};                                                     // +0x510
     UserWorldInput* world=nullptr;                                            // active player view
     float pointerX=0,pointerY=0;                                              // +0x528,+0x52c
-    const UserFrameReceiver* frames=nullptr;                                  // current published transforms
+    UserFrameReceiver* frames=nullptr;                                        // transforms and interpolation clock
     AppWindowServices* windows=nullptr;                                       // host clipboard service
 };
 

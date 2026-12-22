@@ -65,6 +65,7 @@ public:
     ArmyScoreTable CopyArmyScores() const { return mArmyScores; }              // 0xad4570
     std::shared_ptr<draw::DebugDraw> CurrentRequest() const { return mCurrentRequest; } // 0x9fde70
     std::shared_ptr<draw::DebugDraw> PendingRequest() const { return mPendingRequest; } // 0x9fdea0
+    bool UIHidden() const;                                                     // 0xbc12d0
     unsigned FocusArmy() const { return mOrders.view.army; }
 private:
     UserOrderContext& mOrders;

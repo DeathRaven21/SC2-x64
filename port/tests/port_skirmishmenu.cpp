@@ -65,7 +65,7 @@ struct Native {
     }
     void Load() {
         state->active=true;
-        state->voiceState=97;
+        state->dropdownSource=&controls[0];
         state->slots[99]=true;
         state->name="test name to be cleared";
         state->LoadOptions();
@@ -87,7 +87,8 @@ struct Native {
             if (!controls[j].visible) hidden|=1u<<j;
             if (controls[j].checked) pressed|=1u<<j;
         }
-        Status(screen.visible,hidden,pressed,state->contextY==&controls[Context],state->voiceState);
+        Check(!state->dropdownSource || state->dropdownSource==&controls[0]);
+        Status(screen.visible,hidden,pressed,state->contextY==&controls[Context],state->dropdownSource?97:0);
     }
     void Stop() {
         state->Shutdown();

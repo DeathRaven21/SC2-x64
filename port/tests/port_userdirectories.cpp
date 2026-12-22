@@ -14,6 +14,14 @@ struct Native final : Moho::UserDirectories {
     }
     bool Documents(std::wstring& out) const override { return sample->Documents(out); }
     void Create(const std::wstring& path) const override { sample->Create(path); }
+    void Move() {
+        Moho::UserDirectoryTransfer transfer;
+        transfer.createTree=[this](const auto& path){sample->Create(path);};
+        transfer.move=[this](const auto& from,const auto& to){return sample->Move(from,to);};
+        transfer.log=[](const char* message){std::printf("log(%s)",message);};
+        MoveLegacy(state.Get(),transfer);
+        Check(!lua_gettop(state.Get()));
+    }
     void Initialize() {
         CreateLegacyTree(state.Get());
         Check(!lua_gettop(state.Get()));

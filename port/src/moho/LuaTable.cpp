@@ -36,6 +36,15 @@ int AssignValue(lua_State* L) {                                                 
     return 0;
 }
 
+void FinishAssign(lua_State* L,int top) {
+    if (lua_pcall(L,3,0,0)) {
+        auto* error=lua_tostring(L,-1);
+        LuaRuntimeError message(error ? error:"script pair assignment failed");
+        lua_settop(L,top);
+        throw message;
+    }
+}
+
 bool IsType(const LuaObject& object,int type) {
     if (!object.Push()) return false;
     auto* state=object.State();
@@ -78,6 +87,34 @@ LuaObject LuaRawField(const LuaObject& table,const LuaObject& key) {
     return field;
 }
 
+void LuaRawAssign(const LuaObject& table,const char* key,const LuaObject& value) {
+    auto* L=table.State();
+    if (!LuaIsTable(table)) TableError(L,"Attempt to set an object in a non-table value: \n");
+    const int top=lua_gettop(L);
+    lua_pushcfunction(L,AssignValue);
+    table.Push();
+    lua_pushstring(L,key);
+    // A detached LuaPlus object represents nil. A live value may come
+    // from another coroutine of this VM. String keys bypass __newindex.
+    if (!value.State()) lua_pushnil(L);
+    else if (!value.PushArgument(L).State()) {
+        lua_settop(L,top);
+        throw LuaRuntimeError("invalid script field state");
+    }
+    FinishAssign(L,top);
+}
+
+void LuaRawAssignBool(const LuaObject& table,const char* key,bool value) {
+    auto* L=table.State();
+    if (!LuaIsTable(table)) TableError(L,"Attempt to set a boolean in a non-table value: \n");
+    const int top=lua_gettop(L);
+    lua_pushcfunction(L,AssignValue);
+    table.Push();
+    lua_pushstring(L,key);
+    lua_pushboolean(L,value);
+    FinishAssign(L,top);
+}
+
 void LuaRawAssign(const LuaObject& table,const LuaObject& key,const LuaObject& value) {
     auto* L=table.State();
     if (!LuaIsTable(table)) TableError(table.State(),"Attempt to set an object in a non-table value: \n");
@@ -87,12 +124,14 @@ void LuaRawAssign(const LuaObject& table,const LuaObject& key,const LuaObject& v
     table.Push();
     key.Push();
     value.Push();
-    if (lua_pcall(L,3,0,0)) {
-        auto* error=lua_tostring(L,-1);
-        LuaRuntimeError message(error ? error:"script pair assignment failed");
-        lua_settop(L,top);
-        throw message;
-    }
+    FinishAssign(L,top);
+}
+
+unsigned LuaTableCount(const LuaObject& table) {
+    // Named entries in the frontend's tip list count too.
+    unsigned count=0;
+    for (LuaTableIterator it(table);it;++it) ++count;
+    return count;
 }
 
 LuaTableIterator::LuaTableIterator(const LuaObject& table)

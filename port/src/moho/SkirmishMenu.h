@@ -9,6 +9,7 @@
 #include "UIListBox.h"
 
 namespace Moho {
+struct DialogRequest;
 enum class SkirmishAction {
     Analog,Button,CancelDropdown,Launch,AIToggle,AISelect,TeamToggle,TeamSelect,
     ColorToggle,ColorSelect,FactionToggle,FactionSelect,MapSelect,CheckSubmitChat,
@@ -34,18 +35,31 @@ struct SkirmishMenuHost : FrontendMenuHost<SkirmishAction> {
     std::function<void(ui::Element&)> scrollBottom;
     std::function<void(bool,const char*)> sendChat;
     std::function<void()> gameEnded;
-    std::function<void()> cancelSession,syncMap;
-    std::function<void(bool)> launchSession;
+    std::function<void()> requestTrim,syncMap;
+    std::function<void()> requestLaunch,openExclusions;
+    std::function<void(const DialogRequest&)> dialog;
+    std::function<void(ui::Element&)> clearEdit;
+    std::function<bool(bool)> launchSession;
+    std::function<void(const std::shared_ptr<CBackgroundTask>&)> startPreload;
     std::function<float(unsigned)> ping;
     std::function<bool(unsigned)> hasVoice,muted;
     std::function<void(const char*)> prepare;
     std::function<std::string()> lastScenario;
     std::function<void(bool,bool)> loadSetup;
+    std::function<bool(int)> hasMapPack;
+    ID3DDeviceResources* device=nullptr;
+    ui::SceneTextures* textures=nullptr;
     std::function<void()> applyMap,displayMap,fillMapList,refreshPlayers,selectHost;
     std::function<void(int)> selectSeat;
     std::function<void(GSMGameData&,bool)> applyOptions;
     std::function<void(const GSMGameData&)> displayOptions;
+    std::function<void(const GSMGameData&,unsigned)> submitGame;
     std::function<void(const GSMPlayerData&)> submitPlayer;
+    std::function<void(unsigned,bool)> setMuted;
+    std::function<void(bool)> recording;
+    std::function<void()> testPing,observe;
+    std::function<void(unsigned)> showStarts;
+    std::function<void(long long)> showProfile;
     std::function<bool(bool)> loadPacks;
     std::function<bool()> dialogVisible,selectorVisible,exclusionsVisible;
     std::function<void(bool)> toggleDialog;
@@ -81,8 +95,25 @@ public:
     void UpdateStatus(float elapsed);                                         // 0xc70ae0
     void ShowSpeaker(const GSMPlayerData&);                                   // 0xc70fa0
     void Speaking(unsigned player);                                           // 0xc71180
+    void ApplyMap();                                                          // 0xc71280
+    void Resize();                                                            // 0xc713d0
+    void ShowStarts(unsigned selected);                                       // 0xc71400
+    void ApplyPlayer(const GSMPlayerData&);                                   // 0xc75710
+    bool ReadPlayer(int seat,GSMPlayerData&) const;                           // 0xc758d0
+    void ClearReady(GSMGameData&);                                            // 0xc75880
     void ShowExclusionsMark();                                                // 0xc77370
+    void SyncMap();                                                           // 0xc78240
+    void CycleMap(bool next);                                                 // 0xc784c0,0xc78640
+    void CloseDropdowns();                                                    // 0xc791b0
+    bool RequestLaunch();                                                     // 0xc7c6f0
+    void StepStart(int index,bool next);                                      // 0xc7d090,0xc7d220
+    std::string PositionName(unsigned char index) const;                       // 0xc7d3b0
+    bool Dispatch(SkirmishAction,ui::Element&,const MauiEvent&,const std::string& argument={});
     void Leave();                                                             // 0xc7de70
+    void DisplayMap();                                                        // 0xc809d0
+    void LockedMap();                                                         // 0xc81000
+    void SelectMap(int index);                                                // 0xc812a0
+    void FillMapList();                                                       // 0xc81460
     void Disconnected(const std::string&);                                    // 0xc7c240
     void SubmitChat(const std::string&);                                      // 0xc7c3b0
     void AppendChat(const std::string&);                                      // 0xc7c560
@@ -99,8 +130,8 @@ public:
     bool loaded=false,initialized=false,active=false;
     std::string name;
     int mode=0,extra=0;
-    unsigned voiceState=0;
-    ui::ListBox playerList;
+    ui::Element* dropdownSource=nullptr;                                       // +0xc0
+    ui::ListBox playerList,mapList;
     const SkirmishSetup::Map* map=nullptr;
     bool multiplayer=false,voice=false,changed=false,refreshMap=false,refreshSlots=false;
     bool launchPending=false,connectionLost=false,kicked=false;
@@ -115,6 +146,20 @@ private:
     void Signal(const GameSessionManager::Event&);
     void ReturnToMenu(bool* pending);
     void Microphone(const GSMPlayerData&,bool speaking);
+    bool MapAvailable(const SkirmishSetup::Map&) const;
+    void SubmitMap(bool clearReady);
+    void SubmitPlayer(const GSMPlayerData&);
+    void SelectFlag(const ui::Element&);                                      // 0xc7d460
+    void MuteToggle(const ui::Element&);                                      // 0xc7d640
+    void ToggleVoice();                                                       // 0xc7d810
+    void SetPlayerReady(const ui::Element&);                                  // 0xc7d8b0
+    void ObserveButton();                                                     // 0xc7d9b0
+    void SelectAvatar(const ui::Element&);                                    // 0xc7dac0
+    void SelectPlayer(unsigned);
+    void HidePositions(int first);
+    void ConfirmLeave();
+    void StartPreload();
+    void Warning(const std::string& message,const std::string& ok);
     bool Current() const;
     bool DLC() const;
     void SaveOptions();

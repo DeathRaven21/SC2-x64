@@ -181,6 +181,7 @@ auto& GetDefaults() {
         WldSessionConsole sessionCommands{registry,simCommands.context};
         TConVar<bool> runFree{registry,"wld_RunWithTheWind",
             "If true, run beats as fast as we can.",UserFrameTiming::runFree}; // 0x108d5e0
+        WldViewCommands viewCommands{registry,simCommands.context};
         TConVar<float> syncLOD{registry,"ren_SyncTerrainLOD",
             "Distance at which to start display terrain sync changes",UserWorldSettings::syncTerrainLOD}; // 0x108d940
         TConVar<int> teamChannels{registry,"ren_TeamColorLookupCount",

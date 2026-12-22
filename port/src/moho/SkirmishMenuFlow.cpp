@@ -55,12 +55,11 @@ void SkirmishMenu::Visible(const char* key,bool show) {
     if (auto* control=menu->Find(key)) control->SetVisible(show);
 }
 void SkirmishMenu::VoiceButton() {
-    voice=false;
-    auto* e=menu->Find("i_voicechat");
+    auto* e=menu?menu->Find("i_voicechat"):nullptr;
     if (!e) return;
     constexpr auto off="/textures/ui/common/pc/frontend/common/mic_off.dds";
     constexpr auto on="/textures/ui/common/pc/frontend/common/mic_on.dds";
-    ui::SetButtonTextures(*e,off,on,on,off,host.prepare,host.refresh);
+    ui::SetButtonTextures(*e,voice?on:off,on,on,off,host.prepare,host.refresh);
 }
 
 void SkirmishMenu::MouseControls() {
@@ -82,7 +81,7 @@ void SkirmishMenu::ControllerControls() {
     if (host.loadPacks && !host.loadPacks(DLC()) && !(host.dialogVisible && host.dialogVisible())) {
         auto ok=host.localize?host.localize(nullptr,"dialog_ok"):"dialog_ok";
         auto msg=host.localize?host.localize("x360_warning","unable_to_load_dlc"):"unable_to_load_dlc";
-        if (host.warning) host.warning(msg,ok);
+        Warning(msg,ok);
     }
 }
 
@@ -126,7 +125,10 @@ void SkirmishMenu::Activate(bool show,int nextMode,int nextExtra,const FrontendS
     Actions(true);
     if (host.frameUpdates) host.frameUpdates(true);
     if (host.speaking) host.speaking(true);
-    if (!host.controller && multiplayer) VoiceButton();
+    if (!host.controller && multiplayer) {
+        voice=false;
+        VoiceButton();
+    }
     if (!Current()) return;
     localIndex=host.session->LocalPlayer().mUnknown10;
     if (!Current()) return;
@@ -137,12 +139,12 @@ void SkirmishMenu::Activate(bool show,int nextMode,int nextExtra,const FrontendS
             if (host.loadSetup) host.loadSetup(true,DLC());
         }
         map=host.catalog && !host.catalog->Maps().empty()?&host.catalog->Maps().front():nullptr;
-        if (host.displayMap) host.displayMap();
+        DisplayMap();
     } else {
-        if (host.applyMap) host.applyMap();
+        ApplyMap();
         name.clear();
-        if (host.displayMap) host.displayMap();
-        if (host.fillMapList) host.fillMapList();
+        DisplayMap();
+        FillMapList();
     }
     if (host.refreshPlayers) host.refreshPlayers();
     GSMGameData game;
@@ -170,10 +172,10 @@ void SkirmishMenu::Activate(bool show,int nextMode,int nextExtra,const FrontendS
     }
     if (host.controller) ControllerControls();
     else MouseControls();
-    if (DLC() && Current() && host.submitPlayer) {
+    if (DLC() && Current()) {
         GSMPlayerData player=host.session->LocalPlayer();
         player.mUnknown3C=true;
-        host.submitPlayer(player);
+        ApplyPlayer(player);
     }
 }
 } // namespace Moho

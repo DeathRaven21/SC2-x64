@@ -18,6 +18,7 @@ struct SessionPhase;
 struct SimFrame;
 class UIState;
 struct UserMeshSight;
+struct WorldOrderServices;
 namespace draw { class SceneLights; class GroundDecals; }
 
 // One user session owns these values. Rendering and shell objects are
@@ -44,6 +45,9 @@ struct UserFrameServices {
     std::function<void(const char*)> message;
     std::function<void(int,const std::vector<std::string>&)> desync;
     std::function<void(ArmyScoreTable)> eliminated,victory;
+
+    WorldOrderServices* placement=nullptr;                                   // borrowed from WldPlayerState
+    bool uiHidden=false;                                                      // +0x560
 
     void Prepare(LaunchInfoBase&);
     CameraImpl* Begin(const SimFrame&,bool firstStop);

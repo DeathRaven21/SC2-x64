@@ -56,6 +56,7 @@ WldPlayerState::WldPlayerState(const LaunchInfoBase& info,const SessionRestartDa
     scene.map=&terrain;
     buildTemplate.ClearTemplate();
     placement.map=&terrain;
+    placement.checkPlacement=true;                                           // +0x531
     placement.buildTemplate=&buildTemplate;
 
     auto watcher=watch ? std::make_unique<ScrDiskWatcherTask>(game,*watch)

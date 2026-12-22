@@ -79,7 +79,7 @@ struct Native {
         {
             WldPlayerState owner(info,start,map,world.Get(),ui.Get(),&watch);
             Check(!watch.Empty() && ScrDiskWatcherTask::InstanceCount()==1);
-            Check(owner.flag530==c.Flag88() && owner.flag531 && owner.betsEnabled==c.Bets());
+            Check(owner.flag530==c.Flag88() && owner.placement.checkPlacement && owner.betsEnabled==c.Bets());
             Check(owner.start.sources.size()==1 && owner.start.sources[0].mName=="SessionSource");
             Check(owner.scene.map==&map && owner.placement.map==&map);
             Check(owner.placement.buildTemplate==&owner.buildTemplate && !owner.buildTemplate.mTemplate.size());

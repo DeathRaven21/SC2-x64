@@ -19,6 +19,14 @@ struct VM {
         Call(0x46f3a0,{0,P(globals)},{P(result),P("world")});
         Call(0x422870,{0,P(globals)});
     }
+    U Count() {
+        U table[5]{};
+        Table(table);
+        U count=Call(0xecd6c0,{0,P(table)});
+        Call(0x422870,{0,P(table)});
+        if (state.Top()) std::abort();
+        return count;
+    }
     void Save(FILE* file) {
         Writer a(file);
         Call(0xb67050,{P(root),0,0,0,0,P(&a)});

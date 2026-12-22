@@ -27,6 +27,7 @@ WldSessionPlayer::WldSessionPlayer(SimDriverRuntime& driver,WldSessionLoad& data
     services.betsEnabled=state->betsEnabled;
     frames.Player().clients=&driver.Commands().Clients();
     services.start=&start;
+    services.placement=&state->placement;
     services.terrain=data.map->mTerrain.get();
     services.particles=&CWorldParticles::Get();
     frames.services=&services;

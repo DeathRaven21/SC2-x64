@@ -13,6 +13,7 @@
 #include "../src/moho/WldUIProvider.h"
 #include "../src/moho/WldSessionLua.h"
 #include "../src/moho/SessionLaunch.h"
+#include "../src/moho/LuaTransfer.h"
 #include "../src/moho/UserFrameServices.h"
 #include <utility>
 #include "../src/moho/LuaGameLibraries.h"
@@ -172,6 +173,9 @@ struct Session {
     SessionPhase phase{11};
     SessionLaunchQueue launches{phase};
     WldSessionLua session{phase,launches};
+    SessionRestartData launch;
+    LuaObject scenario;
+    bool allowObservers=false;
     UserFrameServices frameServices;
     UserFrameReceiver receiver;
     LuaInitGroups& groups=state.groups;
@@ -214,9 +218,25 @@ struct Session {
         : sim(worldSim),client(local),receiver(Configure(),sim.mMap->Width(),sim.mMap->Height()) {
         receiver.services=&frameServices;
         frameServices.phase=&phase;
+        frameServices.placement=&services;
+        if (client.launch) {
+            launch.sources=client.launch->mCommandSources;
+            scenario=LuaDecode(client.launch->mScenarioInfo,L);
+            const int top=lua_gettop(L);
+            if (scenario.Push() && lua_istable(L,-1)) {
+                lua_getfield(L,-1,"Options");
+                if (lua_istable(L,-1)) {
+                    lua_getfield(L,-1,"AllowObservers");
+                    allowObservers=lua_toboolean(L,-1)!=0;
+                }
+            }
+            lua_settop(L,top);
+        }
+        if (auto* source=client.clients.LocalClient()) launch.localIndex=source->mCommandSource;
         session.current=[this] {
             const bool hasArmy=receiver.Player().Army(receiver.FocusArmy())!=nullptr;
-            return WldSessionLua::View{&client.clients,true,input.pad.thirdActive,hasArmy,input.pause.blocked};
+            return WldSessionLua::View{&client.clients,true,input.pad.thirdActive,hasArmy,input.pause.blocked,
+                                       &orders,&launch,&scenario,allowObservers};
         };
     }
 

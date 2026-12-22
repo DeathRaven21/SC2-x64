@@ -5,7 +5,10 @@
 
 namespace Moho {
 void SkirmishMenu::ReturnToMenu(bool* pending) {
-    if (Current() && Current() && host.cancelSession) host.cancelSession();
+    if (Current()) {
+        if (host.requestTrim) host.requestTrim();
+        else host.session->RequestTrim();
+    }
     if (pending) {
         std::lock_guard guard(listeners->lock);
         *pending=false;
@@ -34,7 +37,7 @@ void SkirmishMenu::Update(float elapsed) {
         auto* key=pending==&connectionLost?"multiplayer_ConnectionLostFromMatch":"multiplayer_kicked";
         auto ok=host.localize?host.localize(nullptr,"dialog_ok"):"dialog_ok";
         auto message=host.localize?host.localize("multiplayer_general",key):key;
-        if (host.warning) host.warning(message,ok);
+        Warning(message,ok);
         return;
     }
     if (launch) {
@@ -43,7 +46,7 @@ void SkirmishMenu::Update(float elapsed) {
     }
     if (refreshSlots || refreshMap) {
         if (host.refreshPlayers) host.refreshPlayers();
-        if (host.syncMap) host.syncMap();
+        SyncMap();
         if (!Current()) return;
         GSMGameData game;
         host.session->ReadGame(game);

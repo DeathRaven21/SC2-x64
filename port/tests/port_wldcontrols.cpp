@@ -43,6 +43,7 @@ struct Native {
     UserWorldInput input{world,services,control};
     Console registry;
     std::unique_ptr<WldSessionConsole> commands;
+    std::unique_ptr<WldViewCommands> controls;
     Native() {
         Check(!vm.Run(translate,"@fixture"));
         view.lua=vm.Get();
@@ -50,13 +51,18 @@ struct Native {
         frames=std::make_unique<UserFrameReceiver>(orders,64,64);
         frames->services=&host;
         host.start=&launch;
+        host.placement=&services;
         driver.mPendingSince=1;
         Check(registry.Complete("WLD_").empty());
         commands=std::make_unique<WldSessionConsole>(registry,view);
         Check(registry.Complete("WLD_").size()==6);
+        controls=std::make_unique<WldViewCommands>(registry,view);
+        Check(registry.Complete("WLD_").size()==8);
     }
     ~Native() {
+        controls.reset();
         commands.reset();
+        Check(!registry.Find("SkipUIChecks"));
         Check(registry.Complete("WLD_").empty());
         view.world=&input;
     }
@@ -74,7 +80,18 @@ struct Native {
         clients.mGameSpeed=q.Speed();
         launch.replay=input.pad.thirdActive=q.Replay();
         launch.restrictSpeed=input.pause.blocked=q.Restricted();
+        if (q.Index()>=6) {
+            view.frames=q.World()?frames.get():nullptr;
+            if (q.i&1) view.world=nullptr; // No input device attached.
+            services.checkPlacement=q.i&2;
+            frames->fraction=0.375f;
+            frames->tick=197;
+        }
         registry.Execute(q.Command().c_str());
+        if (q.Index()>=6) {
+            Check(frames->tick==197);
+            View(frames->fraction,services.checkPlacement);
+        }
         Check(!lua_gettop(vm.Get()));
     }
 };

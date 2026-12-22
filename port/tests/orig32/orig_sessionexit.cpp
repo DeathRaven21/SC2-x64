@@ -28,6 +28,13 @@ struct Original {
     }
     void Subscribe(Handler handler) { Call(0xaf03d0,{},{U(handler)}); }
     static void Unsubscribe(Handler handler) { Call(0xaf0410,{},{U(handler)}); }
+    using GameFn=void(*)(const GSMGameData&);
+    void SubscribeGame(GameFn fn) { Call(0xaf0580,{},{U(fn)}); }
+    void UnsubscribeGame(GameFn fn) { Call(0xaf05c0,{},{U(fn)}); }
+    GameFn GameCallback() const {
+        Check(!W(base+0x64) && !W(base+0x74));
+        return reinterpret_cast<GameFn>(W(base+0x38));
+    }
     bool alternate=false;
     U Default() { return Call((alternate=!alternate)?0xaf0070:0xa84000)&0xffff; }
     static U Request(int reason,bool immediate) {

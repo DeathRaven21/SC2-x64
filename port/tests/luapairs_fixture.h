@@ -18,6 +18,12 @@ function make(i)
     world={t,t,math.abs,i%2==0,0-i}
     if i%4==1 then world.label='test' end
 end
+function sparse(i)
+    world=setmetatable({[0]=false,[-3]=true,[math.abs]=i,[{}]='key'},{
+        __index=function() error('unexpected lookup') end,
+        __len=function() return 65535 end})
+    for j=1,i%23 do world['tip_'..j]=world end
+end
 function target()
     writes=0
     world=setmetatable({[5]='previous',host=true},{
@@ -47,6 +53,7 @@ static int Run(int argc,char** argv,const char* path) {
     to.Run(setup);
     for (unsigned i=0;i<count;++i) {
         from.Run("make("+std::to_string(i)+")");
+        if (from.Count()!=(i%8==0 ? 0u : 5u+unsigned(i%4==1))) std::abort();
         std::rewind(file);
         from.Save(file);
         auto length=std::ftell(file);
@@ -60,6 +67,8 @@ static int Run(int argc,char** argv,const char* path) {
         to.Load(file);
         if (std::ftell(file)!=length) std::abort();
         to.Run("check("+std::to_string(i)+")");
+        to.Run("sparse("+std::to_string(i)+")");
+        if (to.Count()!=4+i%23) std::abort();
     }
     std::fclose(file);
     std::remove(path);

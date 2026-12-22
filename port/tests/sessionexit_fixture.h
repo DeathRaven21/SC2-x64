@@ -2,6 +2,7 @@
 #include <cstdio>
 #include <cstdlib>
 
+struct GSMGameData;
 namespace sessionexit {
 using U=unsigned;
 inline void Check(bool ok) { if (!ok) std::abort(); }
@@ -14,6 +15,8 @@ inline void First(int reason) {
     std::printf("A%d",reason);
     if (reenter) nested();
 }
+inline void FirstGame(const GSMGameData&) { std::putchar('a'); }
+inline void SecondGame(const GSMGameData&) { std::putchar('b'); }
 inline void Second(int reason) { std::printf("B%d",reason); }
 
 template<class Host> int Run(int argc,char** argv) {
@@ -27,6 +30,20 @@ template<class Host> int Run(int argc,char** argv) {
         if (i&2) host.Subscribe(Second);
         if (i&16) host.Unsubscribe(First);
         if (i&32) host.Unsubscribe(Second);
+        auto show=[&] {
+            auto callback=host.GameCallback();
+            std::putchar(callback==FirstGame?'a':callback==SecondGame?'b':'-');
+            Check(!callback || callback==FirstGame || callback==SecondGame);
+        };
+        show();
+        host.SubscribeGame(FirstGame);
+        if (i%3==0) host.SubscribeGame(SecondGame);
+        if (i%7==1) host.SubscribeGame(nullptr);
+        show();
+        host.UnsubscribeGame(i&4?FirstGame:SecondGame);
+        show();
+        if (i&8) host.UnsubscribeGame(nullptr);
+        show();
         // Pending requests coalesce. Cross the sequence wrap in the full run.
         U sequence=0;
         for (U j=0;j<64;++j) sequence=host.Request(j+100,false);
@@ -40,6 +57,7 @@ template<class Host> int Run(int argc,char** argv) {
         host.Show();
         if (host.Pending()) host.Apply();
         host.Show();
+        show();
         std::putchar('\n');
     }
     return 0;

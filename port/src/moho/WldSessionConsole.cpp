@@ -65,4 +65,28 @@ void WldSessionConsole::Speed(const ConsoleArgs& args) {
     if (auto* driver=dynamic_cast<CSimDriver*>(mView.session))
         driver->Clients().RequestGameSpeed(ui::ReplayControls::Limit(speed)); // 0xa83ae0
 }
+
+namespace {
+void NoSession(SimConsoleContext& view) {
+    ConsolePrint("%s",LOC(view.lua,"<LOC _No_session>").c_str());
+}
+void ToggleChecks(SimConsoleContext& view) {                                 // 0xa8de50
+    auto* services=view.frames ? view.frames->services:nullptr;
+    auto* placement=view.world ? &view.world->Services():services ? services->placement:nullptr;
+    if (placement) placement->checkPlacement=!placement->checkPlacement;
+    else NoSession(view);
+}
+void SetBeatFraction(SimConsoleContext& view,float value) {                  // 0xa8df00 / 0xa8dfb0
+    if (view.frames) view.frames->fraction=value;
+    else NoSession(view);
+}
+}
+
+WldViewCommands::WldViewCommands(Console& registry,SimConsoleContext& view)
+    : mSkip(registry,"SkipUIChecks","Don't perform any command validation in UI",
+            [&view](const ConsoleArgs&) { ToggleChecks(view); }),            // 0x108d6c0
+      mRestart(registry,"WLD_RestartBeat","Restart rendering the current beat.",
+               [&view](const ConsoleArgs&) { SetBeatFraction(view,0.f); }),  // 0x108d700
+      mAdvance(registry,"WLD_AdvanceBeat","Advance the sim one beat.",
+               [&view](const ConsoleArgs&) { SetBeatFraction(view,1.f); }) {} // 0x108d740
 } // namespace Moho

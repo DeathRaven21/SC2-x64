@@ -80,7 +80,12 @@ struct Original {
         Word(0x18ca648)=0;
         for (auto& unit:units) orders32::Detach(unit);
     }
-    void Active(bool yes) { Word(0x18ca63c)=yes?view.Address():0; }
+    void Active(bool yes) {
+        Word(0x18ca63c)=yes?view.Address():0;
+        Verify(Call(0xa8ed50,{P(ui.wrapper)})==1);
+        Verify(Word(Word(ui.Get()+0x20)-4)==unsigned(yes));
+        Call(0x426690,{},{ui.Get(),1});
+    }
     void Refresh(U i) {
         clients::Byte(units[0].Address()+0x15d)=i&1;
         units[1].data[0x24c/4]=(i&2)?4:0;
@@ -121,7 +126,7 @@ int main(int argc,char** argv) {
     Call(0xb661b0);
     clients::Init();
     orders32::RegisterUserForms();
-    for (auto init:{0xa8ecf0,0xacc960,0xab1630,0xaaf070}) Call(init);
+    for (auto init:{0x108d850,0xacc960,0xab1630,0xaaf070}) Call(init);
     HookJump(0xa3d350,reinterpret_cast<void*>(userselection::Original::Observe));
     HookJump(0xa3c9b0,reinterpret_cast<void*>(userselection::Original::End));
     {

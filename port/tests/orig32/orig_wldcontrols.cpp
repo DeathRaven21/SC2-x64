@@ -7,7 +7,7 @@ static U& Word(U a) { return *reinterpret_cast<U*>(a); }
 struct Original {
     static inline Case test{};
     script32::State vm;
-    U view[0x500/4]{},armies[2]{},driver[0x70/4]{},marshaller[2]{};
+    U view[0x568/4]{},armies[2]{},driver[0x70/4]{},marshaller[2]{};
     U slots[18]{},manager=P(slots);
     static int __thiscall Get(U) { return test.Speed(); }
     static void __thiscall Set(U,int rate) { Rate(rate); }
@@ -18,6 +18,7 @@ struct Original {
         Check(!vm.Run(translate));
         Word(0x18ca654)=P(vm.wrapper);
         for (U i=0;i<6;++i) Call(0x108d230+64*i);
+        for (U i=0;i<3;++i) Call(0x108d6c0+64*i);
         slots[13]=P(reinterpret_cast<void*>(Set));
         slots[15]=P(reinterpret_cast<void*>(Get));
         slots[17]=P(reinterpret_cast<void*>(Broadcast));
@@ -30,6 +31,7 @@ struct Original {
     }
     ~Original() {
         Word(0x18ca654)=Word(0x18f0698)=Word(0x18ca63c)=0;
+        for (U i=3;i;--i) Call(0x10be360+(i-1)*48);
         for (U i=6;i;--i) Call(0x10bdfd0+(i-1)*48);
         for (auto* name:names) Check(!console32::FindCommand(name));
     }
@@ -45,7 +47,16 @@ struct Original {
         view[0x4bc/4]=U(q.Replay())|(U(q.Restricted())<<16);
         view[0x4c0/4]=U(q.Focus());
         armies[0]=armies[1]=q.Active()?1:0;
+        auto& checks=*reinterpret_cast<unsigned char*>(P(view)+0x531);
+        auto& fraction=*reinterpret_cast<float*>(P(view)+0x47c);
+        checks=bool(q.i&2);
+        fraction=0.375f;
+        view[0x474/4]=197;
         console32::ExecuteCommand(q.Command().c_str());
+        if (q.Index()>=6) {
+            Check(view[0x474/4]==197);
+            View(fraction,checks);
+        }
         Check(!vm.Top());
     }
 };

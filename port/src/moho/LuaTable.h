@@ -5,9 +5,12 @@ namespace Moho {
 
 bool LuaIsNil(const LuaObject&);                                              // 0x46f260
 bool LuaIsTable(const LuaObject&);
+unsigned LuaTableCount(const LuaObject&);                                      // 0xecd6c0
 LuaObject LuaNil(lua_State*);                                                 // 0x46f3c0
 LuaObject LuaRawField(const LuaObject&,const char* name);                       // 0x46f3a0
 
+void LuaRawAssign(const LuaObject&,const char* key,const LuaObject& value);   // 0xeccea0
+void LuaRawAssignBool(const LuaObject&,const char* key,bool value);             // 0xecc7d0
 LuaObject LuaRawField(const LuaObject&,const LuaObject& key);                   // 0xecbe50
 void LuaRawAssign(const LuaObject&,const LuaObject& key,const LuaObject& value); // 0xeccfe0
 

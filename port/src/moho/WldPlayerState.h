@@ -32,6 +32,6 @@ struct WldPlayerState {
     bool allowObservers;                                                      // +0x4bf
     unsigned focus;                                                          // +0x4c0, +0x4c4
     gpg::Vector3 center;                                                      // +0x510
-    bool flag530,flag531=true;
+    bool flag530;
 };
 } // namespace Moho

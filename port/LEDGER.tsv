@@ -42018,6 +42018,8 @@ a8cd40	ported	Moho::SetPlayableArea updates player terrain and refreshes model v
 a8cd90	ported	BuildTemplate::ClearTemplate resets entries and both spacings	test buildtemplate
 a8cdf0	inline	Snapshot of current placement template and spacing	test worldplace
 a8ce20	ported	Assign a template and its two unmodified spacings	test templatecopy
+a8ce50	inline	Moho::WldSessionLua::ClearMenus	test wldstatus
+a8ce60	inline	Moho::WldSessionLua::PauseBlocked	test wldstatus
 a8ce90	ported	BuildTemplate::GenerateFromSelection	test templategen
 a8d2f0	ported	Moho::CaptureSessionGroups	test sessiongroups
 a8d530	runtime	Moho::SavedSelectionSets constructor	test sessionser
@@ -42025,6 +42027,15 @@ a8d560	runtime	Moho::SavedSelectionSets mutable entry cleanup	test sessiongroups
 a8d590	runtime	Moho::SavedSelectionSets constant key entry cleanup	test sessiongroups
 a8d5c0	runtime	Moho::SavedSelectionSets destructor	test sessionser
 a8d5f0	adapted	Moho::WldDriverFactory create and publish one player	test wldplayer
+a8d6c0	ported	Moho::WldRulePreload mod rule worker	test rulepreload
+a8d760	ported	Moho::WldRulePreload default rule worker	test rulepreload
+a8d7f0	ported	Moho::WldRulePreload default release worker	test rulepreload
+a8d810	ported	Moho::WldRulePreload mod release worker	test rulepreload
+a8d830	adapted	Moho::WldRulePreload::Queue	test rulepreload
+a8d980	ported	Moho::WldRulePreload::Resolve	test rulepreload
+a8da10	ported	Moho::WldRulePreload::Unload default	test rulepreload
+a8db00	ported	Moho::WldRulePreload::Unload mod	test rulepreload
+a8dbf0	inline	Moho::WldSessionLua::Current	test wldstatus
 a8dc00	ported	Moho::SSessionSaveData type registration	test sessionser
 a8dc60	ported	Moho::SSessionSaveData type initialization	test sessionser
 a8dca0	ported	Moho::SSessionSaveData type name	test sessionser
@@ -42036,11 +42047,60 @@ a8dda0	ported	Moho::SSessionSaveData write callback	test sessionser
 a8ddc0	runtime	Moho::SSessionSaveData archive helper registration	test sessionser
 a8ddf0	runtime	Moho::SSessionSaveData archive helper unlink	test sessionser
 a8de20	runtime	Moho::SSessionSaveData archive helper unlink alternate	test sessionser
+a8de50	ported	Moho::WldViewCommands SkipUIChecks	test wldcontrols
+a8df00	ported	Moho::WldViewCommands WLD_RestartBeat	test wldcontrols
+a8dfb0	ported	Moho::WldViewCommands WLD_AdvanceBeat	test wldcontrols
+a8e060	inline	SessionTogglePause Lua wrapper	test wldstatus
+a8e070	inline	SessionTogglePause user Lua binding	test wldstatus
+a8e0d0	ported	SessionTogglePause	test wldstatus
+a8e140	ported	SessionRequestPause	test wldstatus
+a8e160	inline	SessionRequestPause user Lua binding	test wldstatus
+a8e1c0	dup	SessionRequestPause direct entry	test wldstatus
+a8e1e0	inline	SessionResume Lua wrapper	test wldstatus
+a8e1f0	inline	SessionResume user Lua binding	test wldstatus
+a8e250	ported	SessionResume	test wldstatus
+a8e2c0	inline	SessionIsPaused Lua wrapper	test wldstatus
+a8e330	ported	SessionIsPaused	test wldstatus
+a8e390	ported	SessionIsGameOver	test wldstatus
+a8e3d0	inline	SessionIsGameOver user Lua binding	test wldstatus
+a8e430	dup	SessionIsGameOver direct entry	test wldstatus
+a8e470	inline	SessionGetCommandSourceNames Lua wrapper	test wldstatus
+a8e4e0	ported	SessionGetCommandSourceNames	test wldstatus
+a8e620	ported	SessionGetLocalCommandSource	test wldstatus
+a8e670	inline	SessionGetLocalCommandSource user Lua binding	test wldstatus
+a8e6d0	dup	SessionGetLocalCommandSource direct entry	test wldstatus
+a8e720	ported	SessionIsReplay	test wldstatus
+a8e770	inline	SessionIsReplay user Lua binding	test wldstatus
+a8e7d0	dup	SessionIsReplay direct entry	test wldstatus
+a8e820	ported	SessionIsBeingRecorded	test wldstatus
+a8e870	inline	SessionIsBeingRecorded user Lua binding	test wldstatus
+a8e8d0	dup	SessionIsBeingRecorded direct entry	test wldstatus
+a8e920	ported	SessionIsMultiplayer	test wldstatus
+a8e970	inline	SessionIsMultiplayer user Lua binding	test wldstatus
+a8e9d0	dup	SessionIsMultiplayer direct entry	test wldstatus
 a8ea20	inline	SessionIsCampaign Lua thunk	test gsmgame
 a8ea30	ported	Moho::SessionCampaignBinding user form	test gsmgame
 a8ea90	ported	SessionIsCampaign checks the live manager	test gsmgame
+a8eb00	ported	SessionIsObservingAllowed	test wldstatus
+a8eb50	inline	SessionIsObservingAllowed user Lua binding	test wldstatus
+a8ebb0	dup	SessionIsObservingAllowed direct entry	test wldstatus
+a8ec00	inline	SessionCanRestart Lua wrapper	test wldstatus
+a8ec10	inline	SessionCanRestart user Lua binding	test wldstatus
+a8ec70	ported	SessionCanRestart	test wldstatus
 a8ecc0	ported	SessionIsActive reads the active local session	test userselection
 a8ecf0	inline	user SessionIsActive registration	test userselection
+a8ed50	dup	SessionIsActive direct entry	test userselection
+a8ed80	inline	SessionGetScenarioInfo Lua wrapper	test wldstatus
+a8edf0	adapted	SessionGetScenarioInfo	test wldstatus
+a8ee80	ported	SessionEndGame	test wldstatus
+a8eeb0	inline	SessionEndGame user Lua binding	test wldstatus
+a8ef10	dup	SessionEndGame direct entry	test wldstatus
+a8ef40	adapted	Moho::WldRulePreload::Resume	test rulepreload
+a8ef80	ported	Moho::WldRulePreloadBindings	test rulepreload
+a8efe0	dup	Moho::WldRulePreload::Resume	test rulepreload
+a8f020	ported	DeactivateUI	test wldstatus
+a8f060	inline	DeactivateUI user Lua binding	test wldstatus
+a8f0c0	dup	DeactivateUI direct entry	test wldstatus
 a8f200	runtime	construct an ArmyScoreTable copy for the receiving view	test armyscore
 a8f26f	runtime	release the table on failed ArmyScoreTable copy construction	test armyscore
 a8f350	inline	Moho::SavedSelectionSets capture insertion	test sessiongroups
@@ -43543,11 +43603,13 @@ ad43c0	runtime	User research weak links copy fill	test userresearch
 ad4410	runtime	User research weak links backward assignment	test userresearch
 ad4570	ported	UserFrameReceiver::CopyArmyScores deep copy of the score table	test armyscore
 ad4660	ported	GameSessionManager construction from game and local player index	test gsmgame
+ad4740	inline	GameSessionManager owning release	test gsmlink
 ad4760	runtime	GameSessionManager listener map constructor unwind	test gsmsignals
 ad4790	ported	GSMGameData assignment including x87 float transfers	test gsmgame
 ad4a60	runtime	GSMGameData player multimap assignment	test gsmgame
 ad4a90	runtime	GSMGameData options set assignment	test gsmgame
 ad4ac0	ported	GameSessionManager default local state	test gsmgame
+ad4b90	adapted	GameSessionManager::~GameSessionManager and native member cleanup	test gsmlink
 ad4ca0	ported	GameSessionManager::FindPlayer by key and player index	test gsmgame
 ad4d40	ported	GameSessionManager::FindPlayer scans a game in map order	test gsmgame
 ad4d80	ported	GameSessionManager::FindPlayer with the manager lock	test gsmgame
@@ -43560,13 +43622,33 @@ ad5170	ported	GameSessionManager::Listeners returns a snapshot by event	test gsm
 ad53c0	ported	GameSessionManager::Create default	test gsmgame
 ad5420	ported	GameSessionManager::Create from saved data	test gsmgame
 ad54a0	ported	GameSessionManager::Host for a local session	test gsmgame
+ad56d0	ported	GameSessionManager::BeginHost	test gsmhost
+ad58b0	ported	GameSessionManager::RemovePlayer	test gsmslots
+ad5ad0	ported	GameSessionManager::BeginJoin	test gsmhost
+ad5bb0	ported	GameSessionManager::PrepareHost	test gsmhost
 ad5d30	ported	GameSessionManager::PrepareJoin	test gsmadmit
+ad5dd0	ported	GameSessionManager::InsertPlayer	test gsmslots
+ad6010	ported	GameSessionManager::SetSlotBit	test gsmslots
+ad6150	ported	GameSessionManager::UpdateSlotMask	test gsmslots
+ad6280	ported	GameSessionManager::RequestTrim	test gsmslots
+ad63a0	ported	GameSessionManager::TrimPlayers	test gsmslots
+ad64c0	ported	GameSessionManager::RequestMove local or remote	test gsmrequests
 ad65f0	ported	GameSessionManager::SubmitPlayer	test gsmsubmit
 ad6760	ported	GameSessionManager::SubmitGame	test gsmsubmit
+ad68c0	ported	GameSessionManager::RequestObserve	test gsmrequests
+ad69b0	inline	GameSessionManager::Observe base accepts the request	test gsmrequests
 ad69e0	ported	Moho::ScenarioPath	test gsmoptions
 ad6a50	ported	Moho::gsm::DefaultOptions	test gsmoptions
 ad6b70	ported	Moho::gsm::EmptyOptions	test gsmoptions
+ad6bf0	ported	GameSessionManager::CanLaunch	test gsmlaunch
+ad6c50	ported	GameSessionManager::Launch default readiness checks	test gsmlaunch
+ad6c60	ported	GameSessionManager::Launch forced or normal	test gsmlaunch
+ad6d80	ported	GameSessionManager::Disconnect	test gsmlink
+ad72d0	ported	GameSessionManager::MarkClosed	test gsmlink
+ad73c0	ported	GameSessionManager::IsParticipant	test gsmlink
 ad7fe0	ported	GameSessionManager::NotifyGameEnded	test gsmsignals
+ad8070	ported	GameSessionManager::MarkClosedOnce	test gsmlink
+ad8100	ported	GameSessionManager::ReadSlot	test gsmslots
 ad81d0	ported	GameSessionManager::LocalPlayer with fallback	test gsmgame
 ad82d0	ported	GameSessionManager::ReadGame	test gsmgame
 ad8350	ported	GameSessionManager::Active	test gsmgame
@@ -43577,9 +43659,14 @@ ad8610	ported	GameSessionManager::AdmitPlayer	test gsmadmit
 ad88e0	ported	GameSessionManager::FirstOpenSlot	test gsmroster
 ad8a30	ported	GameSessionManager::AssignSlot	test gsmadmit
 ad8d50	ported	GameSessionManager::NotifyJoin publishes state before callbacks	test gsmsignals
+ad8e70	adapted	GameSessionManager::RequestMove with a guard for missing player iterators	test gsmrequests
+ad8fc0	ported	GameSessionManager::MovePlayer	test gsmrequests
 ad9140	ported	GameSessionManager::SetPlayerOptions	test gsmsubmit
 ad9230	ported	GameSessionManager::SetGameOptions	test gsmsubmit
+ad92f0	ported	GameSessionManager::FillAIPlayers	test gsmslots
 ad95e0	ported	GameSessionManager::RefreshMap	test gsmmap
+adb390	ported	GameSessionManager::DefaultAITeam	test gsmslots
+adb660	ported	GameSessionManager::NotifyChat	test gsmrequests
 adb7e0	ported	GameSessionManager::NotifyState5 clears session state	test gsmsignals
 adb940	ported	GameSessionManager::NotifyState6 clears session state on local removal	test gsmsignals
 adba60	ported	GameSessionManager::NotifyRemoved	test gsmsignals
@@ -43611,6 +43698,7 @@ adc6d0	inline	GSMPlayerData serializer registration	test gsmplayer
 adc700	runtime	GSMPlayerData serializer unlink	test gsmplayer
 adc730	runtime	GSMPlayerData serializer destructor	test gsmplayer
 adc820	inline	GameSessionManager::FindSlot lower bound over duplicate slot keys	test gsmroster
+adc8c0	inline	GameSessionManager::TrimPlayers upper bound by slot	test gsmslots
 adc990	inline	event map insert with position hint	test gsmsignals
 adcac0	inline	event map find signed kind	test gsmsignals
 adccc0	inline	listener list snapshot construction	test gsmsignals
@@ -43698,12 +43786,30 @@ ae4350	inline	MatchmakingResult::Players uninitialized range copy	test matchinbo
 ae43af	runtime	GSM player vector uninitialized range unwind	test matchinbox
 ae56c0	ported	WriteGSMPlayerData serializes the player session packet	test gsmmsg
 ae5b50	ported	ReadGSMPlayerData builds a player record from a session stream	test gsmmsg
+aea750	ported	Moho::GSMConnection::Attach	test gsmlink
+aea7f0	ported	Moho::GSMConnection::HasSession	test gsmlink
+aea870	ported	Moho::GSMConnection::IsCurrent	test gsmlink
+aeaa70	ported	Moho::GSMConnection::Detach	test gsmlink
+aeb740	ported	GSMConnection::SendMove	test gsmrequests
+aeb8b0	ported	GSMConnection::SendObserve	test gsmrequests
+aebce0	ported	GSMConnection::CheckConnections	test gsmlaunch
+aebf10	ported	GSMConnection::CheckReady	test gsmlaunch
+aec080	ported	GSMConnection::CheckFinalized	test gsmlaunch
+aec1f0	ported	GSMConnection::CanLaunch	test gsmlaunch
+aec610	ported	GSMConnection::AnnounceLaunch	test gsmlaunch
 af0070	inline	Moho::SessionExit::Request default deferred reason 7	test sessionexit
 af0080	ported	Moho::SessionExit::Request replace deferred reason and advance sequence	test sessionexit
 af0120	adapted	Moho::SessionExit::Apply request exit then detach platform state and notify	test sessionexit
 af0250	inline	Moho::SessionExit::Done	test sessionexit
 af03d0	ported	Moho::SessionExit::Subscribe	test sessionexit
 af0410	ported	Moho::SessionExit::Unsubscribe	test sessionexit
+af0580	ported	SessionExit::SubscribeGame	test sessionexit
+af05c0	ported	SessionExit::UnsubscribeGame	test sessionexit
+af1860	runtime	recipient lookup by unsigned host ID	test gsmrequests
+af1a70	runtime	unsigned ID lookup in the lobby connection table	test gsmlaunch
+af4c60	runtime	advance the ordered lobby connection iterator	test gsmlaunch
+b02e40	ported	FrontendPlayer::PlatformName	test frontplayer
+b02ef0	ported	Moho::GetLobbyRating	test gsmhost
 b0ebf0	ported	ui::SceneBuiltins::Install	test scenebuiltin
 b0ec80	ported	ui::SceneBuiltins PlaySound	test scenebuiltin
 b0ed80	ported	ui::SceneBuiltins PlayAnimation	test scenebuiltin
@@ -43738,6 +43844,7 @@ b10ed0	adapted	StrategicView::Highlight updates widget state and sends hosted ev
 b11460	inline	ui::SceneTicks::Navigating	test sceneticks
 b11470	inline	ui::SceneTicks::LeftBlocked	test sceneticks
 b11480	inline	ui::SceneTicks::RightBlocked	test sceneticks
+b114b0	inline	ui::Element common default construction	test frontlayer
 b11570	runtime	ui::Element base deleting destructor	test scenestack
 b115c0	inline	ui::Scene::Load common element initialization	test scenestack
 b11690	runtime	ui::Element common destruction	test scenestack
@@ -43863,6 +43970,9 @@ b1c220	ported	ui::SceneLabel::ScrollTo	test labeldraw
 b1c270	inline	ui::SceneLabel::Top	test labeldraw
 b1c280	inline	ui::SceneLabel::Bottom	test labeldraw
 b1c2d0	ported	ui::SceneLabel::PageSize	test labeldraw
+b1c3d0	inline	UIFrontEnd layer group construction	test frontlayer
+b1c3e0	runtime	ui::Element layer deleting destructor	test frontlayer
+b1c400	runtime	ui::Element layer base destructor	test frontlayer
 b1c410	inline	ui::ListBox::Count	test listboxevents
 b1c440	inline	ui::ListBox::Selected alias	test listboxevents
 b1cea0	inline	ui::ListBox::Leading	test listbox
@@ -48220,6 +48330,7 @@ bbb660	runtime	allocation profile live map node allocation	test allocprofile
 bbb6d0	runtime	allocation profile early free set node allocation	test allocprofile
 
 
+bc12d0	inline	Moho::UserFrameReceiver::UIHidden	test wldstatus
 bc2930	inline	HudCommandBar::Activate resolves the command name from the bound PC slot	test hudability
 bc69f0	ported	ActivateOrder looks up the command cap and dispatches momentary or targeted orders using the loaded Lua behavior	test hudability
 bcbfa0	ported	PC HUD command names in original priority order	test hudcaps
@@ -49055,7 +49166,30 @@ c49bd0	inline	MatchmakingResult::Players assign prefix	test matchinbox
 c49c00	inline	MatchmakingResult::Players construct tail	test matchinbox
 c49d50	inline	MatchmakingResult::Players forward copy assignment	test matchinbox
 c49da0	inline	FrontendSessionArgs empty record and option flags	test frontargs
+c49e50	inline	UIFrontEnd::Active	test frontlayer
+c49e70	inline	SessionModSettings::MarkChanged	test modsettings
+c49e90	ported	UIFrontEnd::UIFrontEnd	test frontlayer
+c49f60	runtime	UIFrontEnd deleting destructor	test frontlayer
+c49f80	runtime	UIFrontEnd::~UIFrontEnd	test frontlayer
+c4a8f0	inline	UIFrontEnd::GameChanged	test frontlayer
+c4ade0	inline	UIFrontEnd::Update	test frontlayer
+c4adf0	inline	UIFrontEnd::SetActive	test frontlayer
+c4ae00	inline	UIFrontEnd::Handle	test frontlayer
+c4ae10	ported	UIFrontEnd::PauseMovie true	test frontlayer
+c4ae40	ported	UIFrontEnd::PauseMovie false	test frontlayer
+c4ae70	adapted	FrontendPlayer::Name profile path and null guard	test frontplayer
+c4b130	ported	FrontendSession::Current	test fronthost
+c4b150	inline	FrontendSession::Set	test fronthost
+c4b160	ported	FrontendSession::Close	test fronthost
+c4b180	ported	FrontendSession::Reset	test fronthost
 c4b3f0	runtime	Release all three frontend session argument strings	test frontargs
+c4c1b0	ported	SessionModSettings::SetEnabled	test modsettings
+c4c4a0	ported	FrontendSession::HostResult	test fronthost
+c4c540	inline	FrontendSession::CancelHost	test fronthost
+c4c5e0	ported	LoadOfficialSessionMods	test frontmods
+c4c7e0	ported	ClearSessionMods	test frontmods
+c4c8f0	ported	UserDirectories::MoveLegacy	test userdirectories
+c582f0	inline	SessionModSettings::MarkChanged alias	test modsettings
 c583a0	ported	LiveMenu::Initialize	test livemenu
 c58540	ported	LiveMenu::Shutdown	test livemenu
 c585b0	ported	LiveMenu::Activate	test livemenu
@@ -49379,10 +49513,19 @@ c706f0	ported	SkirmishMenu::Update	test skirmishframe
 c70ae0	ported	SkirmishMenu::UpdateStatus	test skirmishframe
 c70fa0	ported	SkirmishMenu::ShowSpeaker	test skirmishframe
 c71180	ported	SkirmishMenu::Speaking	test skirmishframe
+c71280	ported	SkirmishMenu::ApplyMap	test skirmishmapui
+c713d0	ported	SkirmishMenu::Resize	test skirmishmapui
+c71400	ported	SkirmishMenu::ShowStarts	test skirmishstarts
+c75710	ported	SkirmishMenu::ApplyPlayer	test skirmishstarts
+c75880	ported	SkirmishMenu::ClearReady	test skirmishmapui
 c758d0	ported	UICustomAI::ReadSlot looks up player metadata by embedded slot byte	test customaiload
 c77370	ported	SkirmishMenu::ShowExclusionsMark	test skirmishframe
+c78240	ported	SkirmishMenu::SyncMap	test skirmishmapui
+c784c0	ported	SkirmishMenu::CycleMap next	test skirmishmapui
+c78640	ported	SkirmishMenu::CycleMap previous	test skirmishmapui
 c78720	ported	UICustomAI::NextPlayerIndex first free player index from 100	test customaiplayer
 c78f10	ported	UICustomAI::NextColor unoccupied color excluding inactive records	test customaiplayer
+c791b0	ported	SkirmishMenu::CloseDropdowns	test skirmishinput
 c7a100	ported	UICustomAI::FactionColors count the faction color entries from GameColors.lua	test customaiplayer
 c7a420	ported	UICustomAI::PlayerNames::Load faction name lists	test customainames
 c7abe0	inline	NameFlags copy assignment with self-assignment check	test customainames
@@ -49397,6 +49540,16 @@ c7bee0	adapted	SkirmishSetup::AI entry count for dense lobby arrays	test skirmis
 c7c240	ported	SkirmishMenu::Disconnected	test skirmishsignals
 c7c3b0	ported	SkirmishMenu::SubmitChat	test skirmishsignals
 c7c560	ported	SkirmishMenu::AppendChat	test skirmishsignals
+c7c6f0	ported	SkirmishMenu::RequestLaunch	test skirmishlaunch
+c7d090	ported	SkirmishMenu::StepStart advances a seat	test skirmishplayers
+c7d220	ported	SkirmishMenu::StepStart reverses a roster row	test skirmishplayers
+c7d3b0	ported	SkirmishMenu::PositionName	test skirmishplayers
+c7d460	ported	SkirmishMenu::SelectFlag	test skirmishplayers
+c7d640	ported	SkirmishMenu::MuteToggle	test skirmishplayers
+c7d810	ported	SkirmishMenu::ToggleVoice	test skirmishplayers
+c7d8b0	ported	SkirmishMenu::SetPlayerReady	test skirmishplayers
+c7d9b0	ported	SkirmishMenu::ObserveButton	test skirmishplayers
+c7dac0	ported	SkirmishMenu::SelectAvatar	test skirmishplayers
 c7dc30	ported	SkirmishMenu player update signal	test skirmishsignals
 c7dc40	ported	SkirmishMenu player added signal	test skirmishsignals
 c7dc60	ported	SkirmishMenu player removed signal	test skirmishsignals
@@ -49404,6 +49557,23 @@ c7dd00	ported	SkirmishMenu game changed signal	test skirmishsignals
 c7dd10	inline	SkirmishMenu player notice no-op	test skirmishsignals
 c7dd20	ported	SkirmishMenu receive chat	test skirmishsignals
 c7de70	ported	SkirmishMenu::Leave	test skirmishframe
+c7e9e0	ported	SkirmishCancelDropdown	test skirmishinput
+c7ea80	ported	SkirmishLaunch button	test skirmishinput
+c7fff0	ported	SkirmishMapSelect	test skirmishinput
+c80080	ported	SkirmishCheckSubmitChat	test skirmishinput
+c80180	ported	SkirmishBack	test skirmishinput
+c80360	ported	SkirmishShowExclusions	test skirmishinput
+c80670	ported	SkirmishSelectFlag	test skirmishplayers
+c806f0	ported	SkirmishMuteToggle	test skirmishplayers
+c80770	ported	SkirmishToggleVoice	test skirmishplayers
+c807e0	ported	SkirmishTestPing	test skirmishplayers
+c80850	ported	SkirmishSetPlayerReady	test skirmishplayers
+c808d0	ported	SkirmishObserveButton	test skirmishplayers
+c80940	ported	SkirmishSelectAvatar	test skirmishplayers
+c809d0	ported	SkirmishMenu::DisplayMap	test skirmishmapui
+c81000	ported	SkirmishMenu::LockedMap	test skirmishmapui
+c812a0	ported	SkirmishMenu::SelectMap	test skirmishmapui
+c81460	ported	SkirmishMenu::FillMapList	test skirmishmapui
 c81560	ported	SkirmishMenu latch launch	test skirmishsignals
 c815d0	ported	SkirmishMenu latch removal	test skirmishsignals
 c81640	ported	SkirmishMenu latch connection loss	test skirmishsignals
@@ -49597,12 +49767,15 @@ ecc2d0	inline	convert Lua value to integer	test gamelibs
 ecc480	inline	LuaObject length via LuaLength	test mauihistogram
 ecc4b0	inline	LuaObject numeric type check for army argument	test transferlua
 ecc4f0	inline	LuaObject string type check for army argument	test transferlua
+ecc7d0	ported	LuaRawAssignBool	test modsettings
 eccaf0	inline	remove AuthorizedUnits from the script reply table	test worldscript
+eccea0	ported	LuaRawAssign named field	test frontmods
 eccfe0	ported	Moho::AssignValue (LuaPlus raw table assignment)	test luapairs
 ecd260	inline	LuaObject float conversion of network weights	test netdata
 ecd2d0	inline	LuaObject string conversion of network names	test netdata
 ecd340	ported	Moho::LuaPathNumber	test luapath
 ecd3b0	ported	Moho::LuaGetByName	test luapath
+ecd6c0	ported	LuaTableCount	test luapairs
 ecd870	ported	ipairsaux	test koreiter
 ecd8e0	ported	luaB_next	test koreiter
 ecd940	ported	kpairsaux	test koreiter
@@ -53218,9 +53391,33 @@ fdf5c0	runtime	WorldViewTracking listener construction exception cleanup	test vi
 108d4f0	inline	Register optional EngineStats owner 0x18f07d8 for shutdown	test statstree
 108d500	ported	Moho::WLD_IgnorePropsWhenLoading console variable startup	test mapprops
 108d5e0	inline	Register wld_RunWithTheWind	test userframespeed
+108d620	runtime	Moho::WldRulePreload default catalog lifetime	test rulepreload
+108d630	runtime	Moho::WldRulePreload mod catalog lifetime	test rulepreload
+108d640	runtime	Moho::WldRulePreload default task lifetime	test rulepreload
+108d650	runtime	Moho::WldRulePreload mod task lifetime	test rulepreload
 108d660	runtime	Moho::SSessionSaveData type startup	test sessionser
 108d680	runtime	Moho::SSessionSaveData archive startup	test sessionser
+108d6c0	ported	SkipUIChecks startup	test wldcontrols
+108d700	ported	WLD_RestartBeat startup	test wldcontrols
+108d740	ported	WLD_AdvanceBeat startup	test wldcontrols
+108d780	inline	SessionTogglePause user startup	test wldstatus
+108d790	inline	SessionRequestPause user startup	test wldstatus
+108d7a0	inline	SessionResume user startup	test wldstatus
+108d7b0	inline	SessionIsPaused user startup	test wldstatus
+108d7c0	inline	SessionIsGameOver user startup	test wldstatus
+108d7d0	inline	SessionGetCommandSourceNames user startup	test wldstatus
+108d7e0	inline	SessionGetLocalCommandSource user startup	test wldstatus
+108d7f0	inline	SessionIsReplay user startup	test wldstatus
+108d800	inline	SessionIsBeingRecorded user startup	test wldstatus
+108d810	inline	SessionIsMultiplayer user startup	test wldstatus
 108d820	inline	SessionIsCampaign startup	test gsmgame
+108d830	inline	SessionIsObservingAllowed user startup	test wldstatus
+108d840	inline	SessionCanRestart user startup	test wldstatus
+108d850	inline	SessionIsActive user startup	test userselection
+108d860	inline	SessionGetScenarioInfo user startup	test wldstatus
+108d870	inline	SessionEndGame user startup	test wldstatus
+108d880	ported	Moho::WldRulePreloadBindings startup	test rulepreload
+108d890	inline	DeactivateUI user startup	test wldstatus
 108d8a0	runtime	Moho::SavedSelectionSets type startup	test sessionser
 108d8c0	inline	Initialize infinite delay for locally held completed ticks	test userframespeed
 108d8e0	inline	Register optional EngineStats owner 0x18f07ec for shutdown	test statstree
@@ -53535,6 +53732,7 @@ fdf5c0	runtime	WorldViewTracking listener construction exception cleanup	test vi
 1092e60	runtime	Unused infinity initialization	test customaistate
 1092e80	runtime	Unused NaN initialization	test customaistate
 1092f50	runtime	MatchmakingMenu owner construction and exit registration	test matchmenu
+1093090	runtime	UIFrontEnd owner initialization	test frontlayer
 1093c70	dup	UIDialogBindings startup registration alias	test dialoglua
 1097ec0	inline	Moho::draw zero vector initialization	test geometree
 1098040	inline	Moho::draw::Pi	test luavectormath
@@ -55590,8 +55788,15 @@ fdf5c0	runtime	WorldViewTracking listener construction exception cleanup	test vi
 10be1a0	runtime	Release optional EngineStats owner 0x18f07d8 at shutdown	test statstree
 10be1c0	runtime	Moho::WLD_IgnorePropsWhenLoading console variable shutdown	test mapprops
 10be220	runtime	Unregister wld_RunWithTheWind	test userframespeed
+10be250	runtime	Moho::WldRulePreload default catalog cleanup	test rulepreload
+10be270	runtime	Moho::WldRulePreload mod catalog cleanup	test rulepreload
+10be290	runtime	Moho::WldRulePreload default task cleanup	test rulepreload
+10be2b0	runtime	Moho::WldRulePreload mod task cleanup	test rulepreload
 10be2d0	runtime	Moho::SSessionSaveData type teardown	test sessionser
 10be330	runtime	Moho::SSessionSaveData archive teardown	test sessionser
+10be360	runtime	SkipUIChecks deregistration	test wldcontrols
+10be390	runtime	WLD_RestartBeat deregistration	test wldcontrols
+10be3c0	runtime	WLD_AdvanceBeat deregistration	test wldcontrols
 10be3f0	runtime	Moho::SavedSelectionSets type name teardown	test sessionser
 10be420	runtime	Moho::SavedSelectionSets type teardown	test sessionser
 10be480	runtime	Release optional EngineStats owner 0x18f07ec at shutdown	test statstree
@@ -63109,3 +63314,4 @@ fdf5c0	runtime	WorldViewTracking listener construction exception cleanup	test vi
 10c0730	runtime	ECustomAIDiff global teardown	test customaienum
 10c0770	runtime	Empty neighboring storage teardown	test customaistate
 10c0790	runtime	MatchmakingMenu owner exit thunk	test matchmenu
+10c07c0	runtime	UIFrontEnd owner teardown	test frontlayer

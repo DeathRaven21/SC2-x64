@@ -1,12 +1,6 @@
 #include "GameSessionManager.h"
 #include "GSMDataCopy.h"
 #include "gpg/Log.h"
-#include <utility>
-
-void GameSessionManager::SetTransport(std::shared_ptr<const Transport> transport) {
-    std::lock_guard lock(mMutex);
-    mTransport=std::move(transport);
-}
 
 void GameSessionManager::Publish() {
     std::unique_lock lock(mMutex);

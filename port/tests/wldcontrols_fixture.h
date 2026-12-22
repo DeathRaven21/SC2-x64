@@ -7,11 +7,12 @@ namespace wldcontrols {
 using U=unsigned;
 inline void Check(bool ok) { if (!ok) std::abort(); }
 constexpr const char* names[]={"WLD_IncreaseSimRate","WLD_ResetSimRate","WLD_DecreaseSimRate",
-                                "WLD_SingleStep","WLD_RequestPause","WLD_GameSpeed"};
+                                "WLD_SingleStep","WLD_RequestPause","WLD_GameSpeed",
+                                "SkipUIChecks","WLD_RestartBeat","WLD_AdvanceBeat"};
 constexpr const char* translate="LOC=function(x) return 'ui '..x end";
 struct Case {
     U i;
-    U Index() const { return (i/3)%6; }
+    U Index() const { return (i/3)%9; }
     int Speed() const { return int((i*7)%25)-12; }
     bool Driver() const { return i%11!=1; }
     bool World() const { return i%13!=5; }
@@ -22,9 +23,10 @@ struct Case {
     std::string Command() const {
         const char* options[]={""," 1 2"," 5"," -27.5"," 9.95"," -9.99"," 4e1"," hello"," 10",
                                " 11"," 0"," -10"," -20"," 3e-2"," 1.23e-1"," +3"," 2147483648"," 00043"};
-        return std::string(names[Index()])+(Index()==5 ? options[(i/18)%18] : i%3==0?" arg":"");
+        return std::string(names[Index()])+(Index()==5 ? options[(i/27)%18] : i%3==0?" arg":"");
     }
 };
+inline void View(float value,bool enabled) { std::printf("B%g/%u ",value,unsigned(enabled)); }
 inline void Rate(int n) { std::printf("S%d ",n); }
 inline void Packet(const char* data,U n) {
     std::putchar('P');

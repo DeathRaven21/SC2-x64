@@ -29,6 +29,19 @@ bool GameSessionManager::AdmitPlayer(GSMPlayerData& player,unsigned& reason) {
     return true;
 }
 
+unsigned char GameSessionManager::FirstOpenStart() const {
+    unsigned char start=0;
+    const auto& slots=mGame.mPlayers;
+    while (start<mGame.mUnknown80) {
+        auto used=std::find_if(slots.begin(),slots.end(),[&](const auto& entry) {
+            return entry.second.mUnknown35==start && !entry.second.mUnknown2B;
+        });
+        if (used==slots.end()) break;
+        ++start;
+    }
+    return start;
+}
+
 bool GameSessionManager::AssignSlot(GSMPlayerData& player,unsigned& reason) {
     std::lock_guard lock(mMutex);
     auto& slots=mGame.mPlayers;
@@ -41,14 +54,7 @@ bool GameSessionManager::AssignSlot(GSMPlayerData& player,unsigned& reason) {
     }
     if (slots.size()<starts) {
         // A spectator may already be listed under the same start.
-        player.mUnknown35=0;
-        while (player.mUnknown35<starts) {
-            auto used=std::find_if(slots.begin(),slots.end(),[&](const auto& entry) {
-                return entry.second.mUnknown35==player.mUnknown35 && !entry.second.mUnknown2B;
-            });
-            if (used==slots.end()) break;
-            ++player.mUnknown35;
-        }
+        player.mUnknown35=FirstOpenStart();
     } else if (static_cast<unsigned char>(slots.size())==humans) {
         player.mUnknown2B=true;
     } else {

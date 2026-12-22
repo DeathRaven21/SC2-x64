@@ -6,7 +6,7 @@
 #include <mutex>
 #include <vector>
 
-namespace Moho { struct SavedGameManager; }
+namespace Moho { struct SavedGameManager; class GSMConnection; struct GSMHostServices; }
 
 // The settings and player records used by the session and saved-game paths.
 // The manager owns the fallback player for a missing local index.
@@ -35,6 +35,7 @@ public:
     bool CheckListener(int kind,const Listener&) const;                         // 0xad5090
     ListenerList Listeners(int kind) const;                                   // 0xad5170
     bool Notify(const Event&) const;
+    void NotifyChat(const GSMPlayerData&,unsigned channel,const char* text) const; // 0xadb660
     void NotifyGameEnded() const;                                              // 0xad7fe0
     void NotifyJoin(bool success,unsigned reason,const GSMGameData&,
                     const GSMPlayerData&);                                    // 0xad8d50
@@ -49,7 +50,18 @@ public:
     static std::shared_ptr<GameSessionManager> Create(const GSMGameData&,unsigned); // 0xad5420
     GameSessionManager()=default;                                              // 0xad4ac0
     GameSessionManager(const GSMGameData&,unsigned);                           // 0xad4660
+    ~GameSessionManager();                                                    // 0xad4b90, 0xad4740
+    bool CanLaunch(std::string& reason) const;                               // 0xad6bf0
+    bool Launch();                                                            // 0xad6c50
+    bool Launch(bool force);                                                  // 0xad6c60
+    void MarkClosed();                                                        // 0xad72d0
+    bool MarkClosedOnce();                                                    // 0xad8070
+    bool Disconnect();                                                        // 0xad6d80
+    bool IsParticipant() const;                                               // 0xad73c0
     void Host(const GSMGameData&,GSMPlayerData&);                              // 0xad54a0
+    bool BeginHost(const GSMGameData&,GSMPlayerData&);                         // 0xad56d0
+    bool PrepareHost(const GSMGameData&,const GSMPlayerData&);                 // 0xad5bb0
+    void BeginJoin(const GSMGameData&,unsigned char mode);                     // 0xad5ad0
     bool ReadGame(GSMGameData&) const;                                         // 0xad82d0
     bool Active() const;                                                       // 0xad8350
     bool IsCampaign() const;                                                   // 0xad8390
@@ -67,12 +79,29 @@ public:
         std::function<void(const GSMPlayerData&,unsigned)> submitPlayer;
         std::function<void(const GSMGameData&,unsigned)> submitGame;
         std::function<void(const GSMPlayerData&)> trimPlayers;
+        std::shared_ptr<Moho::GSMConnection> connection;
+        std::shared_ptr<Moho::GSMHostServices> host;
+        std::function<bool(GameSessionManager&)> startMatch;
     };
     void SetTransport(std::shared_ptr<const Transport>);
     bool SubmitPlayer(const GSMPlayerData&,unsigned source);                  // 0xad65f0
     bool SubmitGame(const GSMGameData&,unsigned source);                      // 0xad6760
     bool SetPlayerOptions(const GSMPlayerData&);                              // 0xad9140
     bool SetGameOptions(const GSMGameData&);                                  // 0xad9230
+    bool InsertPlayer(GSMPlayerData&,unsigned& reason);                       // 0xad5dd0
+    bool RemovePlayer(const GSMPlayerData&,unsigned& reason);                 // 0xad58b0
+    bool ReadSlot(unsigned char,GSMPlayerData&) const;                        // 0xad8100
+    bool SetSlotBit(unsigned char);                                           // 0xad6010
+    bool UpdateSlotMask(unsigned char,unsigned& reason);                      // 0xad6150
+    bool TrimPlayers();                                                       // 0xad63a0
+    bool RequestMove(unsigned char slot,unsigned& reason);                    // 0xad64c0
+    bool RequestMove(const GSMPlayerData&,unsigned char slot,unsigned& reason); // 0xad8e70
+    bool MovePlayer(const GSMPlayerData&,unsigned char slot);                  // 0xad8fc0
+    bool RequestObserve(unsigned& reason);                                    // 0xad68c0
+    bool Observe(const GSMPlayerData&,unsigned&) const { return true; }       // 0xad69b0
+    bool RequestTrim();                                                       // 0xad6280
+    void FillAIPlayers();                                                     // 0xad92f0
+    int DefaultAITeam() const { return -1; }                                  // 0xadb390
     bool PrepareJoin(const GSMGameData&,const GSMPlayerData&);                // 0xad5d30
     bool AssignSlot(GSMPlayerData&,unsigned& reason);                         // 0xad8a30
     bool AdmitPlayer(GSMPlayerData&,unsigned& reason);                        // 0xad8610
@@ -86,12 +115,16 @@ public:
     Moho::SavedGameManager ForSave() const;
 
 private:
+    unsigned char FirstOpenStart() const;
     void Publish();
     GSMGameData mGame;                                                         // +0x18
     unsigned mLocalIndex=~0u;                                                  // +0x1d0
     GSMPlayerData mFallback;                                                   // +0x1d4
     mutable std::recursive_mutex mMutex;                                       // +0x278
     bool mActive=false;                                                        // +0x298
+    bool mClosedOnce=false;                                                   // +0x299
+    bool mReported=false;                                                     // +0x29a
+    bool mUnknown29B=false;
     int mState=0;                                                              // +0x29c
     std::map<int,ListenerList> mListeners;                                     // +0x08
     std::shared_ptr<const Transport> mTransport;

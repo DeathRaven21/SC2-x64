@@ -9,6 +9,17 @@ const std::string publisherName="SquareEnix";                                 //
 const std::string screenshots="screenshots";                                  // 0x108e8d0
 } // namespace
 
+void UserDirectories::MoveLegacy(lua_State* state,const UserDirectoryTransfer& host) const {
+    auto target=Current(state);
+    // Skip the trailing separator, then truncate at the publisher boundary.
+    auto last=target.substr(0,target.size()-1).rfind('\\');
+    if (host.createTree) host.createTree(gpg::STR_Utf8ToWide(target.substr(0,last).c_str()));
+    auto destination=gpg::STR_Utf8ToWide(Current(state).c_str());
+    auto source=gpg::STR_Utf8ToWide(Legacy(state).c_str());
+    if (host.move && !host.move(source,destination) && host.log)
+        host.log("Did not move any files into publisher directory (perhaps there is nothing to move).");
+}
+
 void UserDirectories::CreateLegacyTree(lua_State* state) const {
     std::wstring path;
     if (!Documents(path)) return;

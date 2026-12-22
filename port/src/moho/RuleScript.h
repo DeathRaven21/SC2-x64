@@ -18,5 +18,6 @@ public:
 };
 
 extern const LuaBinding RuleUtilityBindings[2];
+LuaObject CallForResult(const LuaObject&);                                    // 0x5baec0
 LuaObject GetDefaultPlayerOptions(lua_State*);                                // 0x5b7a50
 } // namespace Moho

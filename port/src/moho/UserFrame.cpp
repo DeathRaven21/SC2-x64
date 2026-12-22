@@ -318,6 +318,8 @@ void UserFrameReceiver::Apply(const SimFrame& f,Broadcaster<UserUnit*>* healthCh
     ApplyAt(f,1,healthChanges);
 }
 
+bool UserFrameReceiver::UIHidden() const { return services && services->uiHidden; }
+
 void UserFrameReceiver::ApplyAt(const SimFrame& f,float fraction,Broadcaster<UserUnit*>* healthChanges) {
     const bool firstStop=f.mStopped && !stopped;
     stopped|=f.mStopped;

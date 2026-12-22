@@ -26,6 +26,12 @@ struct Trial {
         out=Root();
         return i%11!=1;
     }
+    bool Move(const std::wstring& from,const std::wstring& to) const {
+        std::printf("move ");
+        Create(from);
+        Create(to);
+        return (i&2)!=0;
+    }
     bool Create(const std::wstring& path) const {
         for (auto c:path) std::printf("%04x",U(c));
         std::putchar(' ');
@@ -43,6 +49,7 @@ template<class Host> int Run(int argc,char** argv) {
             auto result=host.GetPath(selector);
             std::printf("[%s] ",result.c_str());
         }
+        host.Move();
         std::putchar('\n');
     }
     return 0;

@@ -32,8 +32,8 @@ struct Native {
         host.controller=trial.Controller();
         host.session=session.get();
         host.currentSession=[](const GameSessionManager*) { return trial.Valid(); };
-        host.cancelSession=Cancel;
-        host.launchSession=Launch;
+        host.requestTrim=Cancel;
+        host.launchSession=[](bool force) { Launch(force);return true; };
         host.mainMenu=MainMenu;
         host.localize=Localize;
         host.warning=Warning;

@@ -407,6 +407,7 @@ inline int Run(bool ai,std::function<void(Sim&,freshproduction::LocalClient&)> c
         auto manager=connect?connect():nullptr;
         if (connect) Require(bool(manager),"missing local peer manager");
         freshproduction::LocalClient client(sim,std::move(manager),speed=="fast"?4:0,speed=="adjustable");
+        client.launch=&launch;
         client.initialFrame=false;
         if (checkOutcome)
             client.observePublication=[&](const SimFrame& frame) { scores.Observe(frame); };

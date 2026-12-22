@@ -122,6 +122,7 @@ class Session {
         auto& sim=boot.State();
         {
             freshproduction::LocalClient client(sim,std::move(launch.mClients));
+            client.launch=&info;
             observe(sim,client,*this);
             client.onFrame={};
         }

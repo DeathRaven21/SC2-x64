@@ -33,6 +33,8 @@ struct RestoreTop {
     ~RestoreTop() { lua_settop(state,top); }
 };
 
+}
+
 LuaObject CallForResult(const LuaObject& fn) {                                // 0x5baec0
     auto* L=fn.State();
     if (!L) throw LuaRuntimeError("missing options function");
@@ -43,7 +45,6 @@ LuaObject CallForResult(const LuaObject& fn) {                                //
         throw LuaRuntimeError(message ? message : "options call failed");
     }
     return LuaObject(L,-1);                                                   // 0x5d5f00
-}
 }
 
 const LuaBinding RuleUtilityBindings[2]{                                       // 0x5b2f50 / 0x5b2fe0

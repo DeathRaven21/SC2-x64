@@ -44,13 +44,17 @@ void SkirmishMenu::Initialize() {
 }
 
 void SkirmishMenu::Shutdown() {
-    preload.reset();
+    {
+        std::lock_guard guard(listeners->lock);
+        preload.reset();
+    }
     host.remove("skirmish_menu");
     options.clear();
     loaded=initialized=false;
     menu=nullptr;
     contextY=nullptr;
     playerList=ui::ListBox{};
+    mapList=ui::ListBox{};
 }
 
 void SkirmishMenu::LoadOptions() {
@@ -95,7 +99,7 @@ void SkirmishMenu::LoadOptions() {
     }
     name.clear();
     names.Load(host.lua);
-    if (!host.controller) voiceState=0;
+    if (!host.controller) dropdownSource=nullptr;
     for (int i=1;i<=(host.controller?4:8);++i) {
         auto id="p"+std::to_string(i)+(host.controller?"_bg":"_micon");
         auto* e=menu?menu->Find(id.c_str()):nullptr;
