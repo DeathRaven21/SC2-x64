@@ -9,14 +9,10 @@ int CALLBACK Initialize(HWND window,UINT message,LPARAM,LPARAM data) {
     if (message==BFFM_INITIALIZED && data) SendMessageW(window,BFFM_SETSELECTIONW,TRUE,data);
     return 0;
 }
-} // namespace
 
-// The retail wxDirDialog uses the current user's Desktop as its initial path.
-std::string PLAT_PickArmyStatsDirectory() {
-    auto* profile=_wgetenv(L"USERPROFILE");
-    std::wstring start=profile ? std::wstring(profile)+L"\\Desktop":L"";
+std::string PickDirectory(const wchar_t* title,const std::wstring& start) {
     BROWSEINFOW info{};
-    info.lpszTitle=L"Dump snap shot data to";
+    info.lpszTitle=title;
     info.ulFlags=BIF_RETURNONLYFSDIRS|BIF_EDITBOX;
     info.lpfn=Initialize;
     if (!start.empty()) info.lParam=reinterpret_cast<LPARAM>(start.c_str());
@@ -26,4 +22,15 @@ std::string PLAT_PickArmyStatsDirectory() {
     bool ok=SHGetPathFromIDListW(selected,dir);
     ILFree(selected);
     return ok ? gpg::STR_WideToUtf8(dir):std::string();
+}
+} // namespace
+
+std::string PLAT_PickArmyStatsDirectory() {
+    auto* profile=_wgetenv(L"USERPROFILE");
+    std::wstring start=profile ? std::wstring(profile)+L"\\Desktop":L"";
+    return PickDirectory(L"Dump snap shot data to",start);
+}
+
+std::string PLAT_PickFrameDirectory(const std::wstring& start) {
+    return PickDirectory(L"Dump frames to",start);
 }

@@ -6,9 +6,11 @@ struct Gesture : Original {
     using Original::Original;
     static inline U sound[8]{};
     static void __thiscall Play(void*,U* name) { Text(reinterpret_cast<const char*>(name[1])); }
+    static inline U clearView=0;
     static void __cdecl Observe(U vec) {
         U clear,order;
         asm volatile("" : "=c"(clear),"=d"(order));
+        if (clearView) Call(0xa8cd90,{0,0,0,0,clearView});
         Show(0xc01);Show(Word(order+0xc));Show(clear&255);
         for (U i=Word(vec);i<Word(vec+4);i+=4) Show(Word(Word(i)+0x1a8));
     }
@@ -87,6 +89,7 @@ struct Gesture : Original {
         view.data[0x530/4]=e.enable?0x100:0;
         view.data[0x50c/4]=1;
         view.data[0x524/4]=~0u;
+        clearView=(e.index&2)?view.Address():0;
         U entries=view.Address()+0x118;
         Word(entries-16)=Word(entries-4)=entries;
         Word(entries-8)=entries+0x2c0;

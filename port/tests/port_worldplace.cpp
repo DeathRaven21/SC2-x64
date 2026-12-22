@@ -19,7 +19,9 @@ struct Gesture : Native {
         view.lua=L;
         auto flag=std::make_shared<bool>(false);
         orders.refresh=flag;
-        orders.onIssued=[](const auto& selected,const SUnitCommand& order,bool clear) {
+        BuildTemplate placement;
+        orders.onIssued=[&](const auto& selected,const SUnitCommand& order,bool clear) {
+            if (e.index&2) placement.ClearTemplate();
             Show(0xc01);Show(order.mType);Show(clear);
             for (auto* unit:selected) Show(unit->mId.value);
         };
@@ -51,6 +53,7 @@ struct Gesture : Native {
         units[2].mFlags698=e.flags;
         units[2].mBeingBuilt=e.underway;
         WorldOrderServices s;
+        s.buildTemplate=&placement;
         s.map=&map;s.resources=&resources;s.checkPlacement=e.enable;s.waterChecks=e.waterChecks;
         s.queryUnits=[&](const gpg::AxisAlignedBox&,unsigned) {
             return UserOrderContext::Units{&units[2]};
@@ -108,10 +111,10 @@ struct Gesture : Native {
         auto& drag=*input.BuildDrag();
         drag.mDisplayWidth=e.displayWidth;
         drag.mAppend=e.append;
-        drag.mWidth=e.width;drag.mHeight=e.height;
+        placement.mWidth=e.width;placement.mHeight=e.height;
         for (U i=0;i<e.entries;++i) {
             auto p=e.GetEntry(i);
-            drag.mTemplate.push_back({{p.offset[0],p.offset[1],p.offset[2]},p.index,p.name});
+            placement.Add({{p.offset[0],p.offset[1],p.offset[2]},p.index,p.name});
         }
         if (e.subset) drag.mBuilders.try_emplace(units+1,units+1);
         bool replaced=false;

@@ -101,6 +101,24 @@ struct Native {
             Words(&part.geometry,20);
         }
         Words(out.palette.data(),48*out.palette.size());
+        Check(!out.PaletteDirty() && out.PaletteSource()==out.resource && !out.palette.empty());
+        auto before=out.resource.use_count();
+        auto retained=out.PaletteSource();
+        Check(retained.use_count()==before+1);
+        out.SetPaletteSource(std::move(retained));
+        Check(out.resource.use_count()==before);
+        U first=0,changed=0;
+        std::memcpy(&first,out.palette.data(),sizeof first);
+        changed=first^0x12345;
+        std::memcpy(out.palette.data(),&changed,sizeof changed);
+        out.UpdatePalette(out.pose);
+        Check(!std::memcmp(&changed,out.palette.data(),sizeof changed));
+        out.SetPaletteSource({});
+        Check(out.resource.use_count()==before-1);
+        out.UpdatePalette(out.pose);
+        Check(!std::memcmp(&first,out.palette.data(),sizeof first));
+        Check(out.resource.use_count()==before);
+        out.SetPaletteSource({});
         data.mUnknown119=false;
         Check(!out.Update(record,host,camera,s.tick,s.fraction,options));
         Check(!out.resource && out.sections.empty() && out.palette.empty());

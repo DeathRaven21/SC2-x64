@@ -47,6 +47,12 @@ public:
                         ResourceFactoryHost&,const draw::Camera&,const UserMeshOptions& options={});
     bool SelectGeometry(const RMeshBlueprintLOD&,std::shared_ptr<RScmResource> primary);
     void UpdatePalette(CAniPose&);
+    bool PaletteDirty() const { return paletteDirty; }                          // 0x9ebf90
+    void ClearPaletteDirty() { paletteDirty=false; }                           // 0x9ebfa0
+    std::shared_ptr<RScmResource> PaletteSource() const { return paletteSource; } // 0x9ebfb0
+    void SetPaletteSource(std::shared_ptr<RScmResource> source) {
+        paletteSource=std::move(source);                                       // 0x9ebfe0
+    }
     std::shared_ptr<RScmResource> resource;
     const RMeshBlueprintLOD* lod=nullptr;
     int lodIndex=-1;
@@ -93,6 +99,10 @@ public:
         return pose.mMesh ? pose.mMesh : resource;
     }
 private:
+    // A lower LOD can use a different set of bones from the primary model.
+    // Keep its source alive until the next palette replaces it.
+    std::shared_ptr<RScmResource> paletteSource;
+    mutable bool paletteDirty=true;
     void SampleTransform(const SSTIEntityVariableData&,float fraction);
     void InterpolatePose(unsigned tick,float fraction,const AnimCamera*) const;
 };

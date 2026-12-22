@@ -39085,6 +39085,7 @@
 9da820	ported	UnitSurface::Load	test unitmaterial
 9db490	ported	Bind feedback material diffuse and normal paths with default samplers and Unit shader state	test markerunit
 9dba10	ported	UnitShaderMacro	test unitmaterial
+9dbe00	ported	Prepare the first material for a legacy mesh	test meshbind
 9dc0b0	ported	UnitSurface::Prepare	test unitmaterial
 9dc310	ported	UnitPrograms::Bind	test unitmaterial
 9dca10	ported	UnitSurface::Ready	test unitmaterial
@@ -39094,8 +39095,13 @@
 9ddbf0	inline	Release a shared LOD reference on constructor unwind	test meshlods
 9ddc30	inline	Release an additional shared LOD reference on constructor unwind	test meshlods
 9ddc70	ported	Initialize a mesh level from an independent LOD blueprint copy	test meshlods
+9dddd0	ported	Build one mesh level from an SCM with optional material replacement	test meshbind
+9de5f0	ported	Destroy a mesh level and release material storage	test meshbind
+9de750	ported	Load mesh level sections, overrides and lighting textures	test meshbind
+9df330	ported	Clear level geometry, blueprint, materials and instance stream	test meshbind
 9df4a0	inline	Mesh scalar deleting destructor	test meshcache
 9df4e0	ported	Mesh::Mesh initializes the resource watcher and loads the blueprint	test meshlods
+9df5c0	ported	Mesh::Mesh for an asset supplied without a blueprint	test meshbind
 9df700	ported	Mesh::~Mesh releases the levels and watcher	test meshlods
 9df7c0	inline	Borrow the first LOD skeleton resource when the mesh has levels	test usermesh
 9df8b0	ported	Select the first surviving LOD by scaled distance and fade range	test usermesh
@@ -39103,6 +39109,7 @@
 9df9c0	inline	Release the current mesh description and empty the owned LOD list	test meshlods
 9dfa20	ported	Mesh::Load rebuilds each LOD and marks the final one	test meshlods
 9dfb10	inline	Build and append one mesh level with the primary skeleton reference	test meshlods
+9dfd00	inline	Insert the private mesh level	test meshbind
 9dfe70	ported	Mesh::OnChanged detaches the watcher and rebuilds the levels	test meshlods
 9dfee0	ported	Release each level's stream object and keep the mesh alive	test meshreset
 9dff60	ported	Release only the dynamic buffers across mesh levels	test meshreset
@@ -39138,6 +39145,7 @@
 9e15d0	runtime	Release retained streams before tearing down renderer storage	test meshreset
 9e1740	ported	MeshRenderer::Create probes the primary model and registers a keyed mesh instance	test meshactor
 9e1900	inline	Copy a MeshKey retaining the optional material	test meshcache
+9e1940	ported	MeshRenderer::Create from a direct resource with white secondary color	test meshbind
 9e1b10	runtime	Own a render instance and retain its primary geometry while registered	test meshprops
 9e1c30	runtime	Remove an owned model from the render tree and destroy it	test meshprops
 9e1c40	ported	Collect models from the render tree for a camera pass and build sorted draw groups	test unitvisibility
@@ -39197,6 +39205,7 @@
 9e4440	inline	Compare two draw record iterators for inequality	test meshreset
 9e4460	inline	Destroy a vector of shared mesh materials	test meshmatvec
 9e44e0	inline	Append one shared mesh material	test meshmatvec
+9e45a0	runtime	Release camera collection spill storage and restore the inline pointer range	test meshbind
 9e4870	inline	Construct repeated material sets in the current allocation	test meshmatvec
 9e4950	ported	UnitQueue::Pass::InsertEntry returns a reference after possible relocation	test meshreset
 9e49c0	runtime	Erase a range from a unit draw list and return the successor	test meshreset
@@ -39282,6 +39291,8 @@
 9e82b0	inline	Create a shared mesh material owner	test meshmaterial
 9e831e	runtime	Delete the material on shared owner construction failure	test meshmaterial
 9e8330	ported	Sort mesh materials by unsigned pass mode with the original partition and heap fallback	test meshmaterial
+9e8480	runtime	Allocate a shared control block for an uncached mesh	test meshbind
+9e84ee	runtime	Release the uncached mesh if control allocation throws	test meshbind
 9e8510	runtime	Order the visible model records with the game partition swaps	test unitqueue
 9e8680	runtime	Find the end of an equal-key draw group	test unitqueue
 9e8750	inline	Construct repeated copies of a material set	test meshmatvec
@@ -39303,7 +39314,10 @@
 9e90f0	ported	AssignMeshMaterialSet reuses capacity or allocates exactly enough space	test meshmatvec
 9e9290	inline	Dispose of a shared mesh material	test meshmaterial
 9e92b0	inline	Default material deleter lookup returns null	test meshmaterial
+9e92e0	runtime	Dispose an uncached mesh through its destructor	test meshbind
+9e9300	runtime	Empty custom deleter lookup for an uncached mesh	test meshbind
 9e9310	inline	Destroy a mesh material shared control block	test meshmaterial
+9e9330	runtime	Destroy the uncached mesh shared owner	test meshbind
 9e9390	inline	Erase a range of material references	test meshmatvec
 9e9400	inline	Destroy and free an unowned mesh material after allocation failure	test meshmaterial
 9e9420	inline	Partition a material set around equal modes	test meshmaterial
@@ -39367,6 +39381,11 @@
 9ebdd0	ported	Scale mesh bounds	test userbounds
 9ebe90	runtime	Release resource watcher link storage on unwind	test meshactor
 9ebec0	inline	Destroy the resource watcher and release outstanding subscriptions	test meshlods
+9ebf80	inline	Access the model's packed bone matrix buffer	test usermesh
+9ebf90	inline	UserMesh::PaletteDirty	test usermesh
+9ebfa0	inline	UserMesh::ClearPaletteDirty	test usermesh
+9ebfb0	ported	UserMesh::PaletteSource retains the geometry used for the previous bone palette	test usermesh
+9ebfe0	ported	UserMesh::SetPaletteSource replaces the previous shared geometry	test usermesh
 9ec0a0	ported	Interpolate material UV offset and rotation about the texture center	test unitstreams
 9ec3a0	ported	Construct a mesh batch and initialize its stream owners	test meshbatch
 9ec570	ported	Release mesh batch streams, geometry and palette remapping	test meshbatch
@@ -39544,6 +39563,10 @@
 9fcd50	ported	draw::post::Downsample4x4	test bloomkernel
 9fce60	ported	draw::post::Downsample8	test bloomkernel
 9fd000	ported	PopShaderDefine	test bloomkernel
+9fd230	ported	draw::FrameDumpConsole::Timestamp	test framedump
+9fd2d0	adapted	draw::FrameDumpConsole::ChooseDirectory (native Windows directory picker)	test framedump
+9fd5c0	ported	draw::FrameDumpConsole::Toggle	test framedump
+9fd620	ported	draw::FrameDumpConsole::Single	test framedump
 9fd740	inline	draw::FrameDump::Active	test framecapture
 9fd750	ported	draw::FrameDump::Capture and Submit	test framecapture
 9fd99d	runtime	frame dump filename release continuation	test framecapture
@@ -39564,7 +39587,12 @@
 9fe600	ported	SceneConsole::Fog	test sceneoverride
 9fe850	ported	SceneConsole::Depth	test sceneoverride
 9feae0	ported	SceneConsole::Shadow	test sceneoverride
+9fec90	ported	draw::SnapProjection	test framecapture
+9feeb0	ported	draw::SaveSnapshot and CaptureSnapshot	test framecapture
 9ff270	inline	WRenViewport::GetPrimitiveBatch borrows the active batch	test renviewport
+9ff280	ported	WRenViewport mouse entry focus to primary display	test viewportfocus
+9ff2b0	ported	WRenViewport mouse exit focus to secondary display	test viewportfocus
+9ff310	inline	WRenViewport::GetMouseEventTable	test viewportfocus
 9ff320	ported	Moho::WRenViewport::WRenViewport head selection and per-view resource ownership	test renviewport
 9ff530	runtime	Moho::WRenViewport scalar deleting destructor	test renviewport
 9ff560	runtime	Moho::WRenViewport shared atlas release	test renviewport
@@ -39794,6 +39822,10 @@ a22d60	inline	Build drag controller coordinates adapter	test worldplace
 a22da0	adapted	Build drag release sound, final sample, issue and endpoint cleanup	test worldplace
 a22fe0	adapted	UIBuildDragger cancellation through view capture ownership	test worldplace
 a22ff0	adapted	Per-view construction gesture capture and replacement	test worldplace
+a23040	runtime	BuildTemplate::Entries release and restore inline capacity	test buildtemplate
+a230b0	runtime	BuildTemplate::Entries cleanup on copy unwind	test buildtemplate
+a230e0	runtime	BuildTemplate::Entries alternate cleanup	test buildtemplate
+a23110	runtime	BuildTemplate::Entry name destruction across a range	test buildtemplate
 a231c0	ported	Script OnCommandDragBegin with no arguments	test worldedit
 a23303	runtime	Command drag begin protected cleanup continuation	test worldedit
 a23310	ported	Script OnCommandDragEnd for the MAUI release event and command ID	test worldedit
@@ -39826,6 +39858,11 @@ a262f0	adapted	UICommandGraph::Connect merges directed edges and caches Lua line
 a265f0	ported	UICommandGraph::Layout walks shared queue origins and command waypoints	test worldqueue
 a266a0	ported	CommandEdge::TravelTicks estimates movement time using the slowest positive member speed	test worldqueue
 a27360	ported	Per-node weighted tangent, branch spacing and waypoint size	test worldqueue
+a277a0	ported	CommandCurve::Draw generates cubic Hermite waypoint strips with distance-scaled UVs	test commandcurve
+a27f80	ported	CommandGraphDraw::Focus checks hovered and selected command members	test commanddraw
+a28030	ported	CommandWaypoint::Selected	test commanddraw
+a28070	ported	CommandGraphDraw::Node scales the waypoint icon and resolves a highlight fallback	test commanddraw
+a28690	ported	CommandGraphDraw::Line animates the path and applies its glow mask	test commanddraw
 a29390	ported	UICommandGraph::Pick projects, clips and ranks command waypoint hits	test worldgraph
 a29640	ported	UICommandGraph::Move edit preview, queued construction, target choice and order submission	test worldedit
 a29ba0	ported	UICommandGraph::Cancel reset to predicted target	test worldedit
@@ -40272,6 +40309,7 @@ a8c980	ported	UserWorldInput::RequestFocusArmy	test worldclick
 a8c9e0	ported	UserWorldInput::CanFocusArmy	test worldclick
 a8caf0	runtime	copy cargo selection	test worldorders
 a8cb40	ported	Moho::ui::construction::SelectPassenger start transport mode then insert	test cargobar
+a8cd90	ported	BuildTemplate::ClearTemplate resets entries and both spacings	test buildtemplate
 a8cdf0	inline	Snapshot of current placement template and spacing	test worldplace
 a8d2f0	ported	Moho::CaptureSessionGroups	test sessiongroups
 a8d530	runtime	Moho::SavedSelectionSets constructor	test sessionser
@@ -40805,6 +40843,10 @@ ac7200	ported	Moho::GetUserOption	test worldcontext
 ac7392	runtime	Moho::GetUserOption (Lua exception continuation)	test worldcontext
 ac7c70	ported	Moho::GetUserOption (one string argument and one result)	test worldcontext
 ac9b90	inline	Moho::SavedGamePreamble product identifier initialization	test savefile
+acb810	ported	UserDirectories::Game	test userdirectories
+acb980	ported	UserDirectories::Current	test userdirectories
+acb9a0	ported	UserDirectories::Legacy	test userdirectories
+acc150	ported	UserDirectories::Screenshots	test userdirectories
 acf550	runtime	UserResearchCommand army set destruction	test userresearch
 acf5b0	ported	Moho::UserResearchCommand constructor	test userresearch
 acf670	ported	Moho::UserResearchCommand destruction and weak invalidation via map erase	test userresearch
@@ -48316,6 +48358,12 @@ eee0e0	ported	luaB_ipairs	test koreiter
 1088ba0	ported	bandwidth update timer initialization	test bandwidth
 1088bc0	inline	ren_ColorCorrect registration	test scenevars
 1088c00	inline	ren_BloomStar registration	test scenevars
+1088c40	runtime	dump timestamp initialization	test framedump
+1088c50	runtime	dump folder initialization	test framedump
+1088c60	inline	dump_outputFrameNumber	test framedump
+1088ca0	inline	dump_Rate	test framedump
+1088ce0	inline	dump_Frames	test framedump
+1088d20	inline	dump_Frame	test framedump
 1088d60	inline	Register ren_RenderNothing	test scenevars
 1088da0	inline	Register ren_Oblivion	test scenevars
 1088de0	inline	Register ren_Ui	test scenevars
@@ -48505,6 +48553,10 @@ eee0e0	ported	luaB_ipairs	test koreiter
 108e4e0	dup	UserUnit:IsAbilityEnabled startup jump to abd850	test userpanel
 108e520	inline	Negative infinity for live maximum range accumulation	test rangeextract
 108e540	inline	Positive infinity for live minimum range accumulation	test rangeextract
+108e740	inline	legacy publisher component	test userdirectories
+108e760	inline	current publisher component	test userdirectories
+108e780	inline	game directory component	test userdirectories
+108e8d0	inline	screenshot directory component	test userdirectories
 108ea30	runtime	GSMGameData type startup	test gsmgame
 108ea50	runtime	GSMGameData serializer startup	test gsmgame
 108ea90	runtime	GSMPlayerData type startup	test gsmplayer
@@ -50352,6 +50404,12 @@ eee0e0	ported	luaB_ipairs	test koreiter
 10bacb0	runtime	ren_BandwidthDisplayKernel unregister	test scenevars
 10bace0	runtime	ren_ColorCorrect unregister	test scenevars
 10bad10	runtime	ren_BloomStar unregister	test scenevars
+10bad40	runtime	dump timestamp cleanup	test framedump
+10bad70	runtime	dump folder cleanup	test framedump
+10bada0	runtime	dump_outputFrameNumber cleanup	test framedump
+10badd0	runtime	dump_Rate cleanup	test framedump
+10bae00	runtime	dump_Frames cleanup	test framedump
+10bae30	runtime	dump_Frame cleanup	test framedump
 10bae60	runtime	frame dump readback texture cleanup	test framecapture
 10baea0	runtime	ren_RenderNothing cleanup	test scenevars
 10baed0	runtime	ren_Oblivion cleanup	test scenevars
@@ -50406,6 +50464,7 @@ eee0e0	ported	luaB_ipairs	test koreiter
 10bb800	runtime	fogOfWarOverride unregister	test sceneoverride
 10bb830	runtime	depthOfFieldOverride unregister	test sceneoverride
 10bb860	runtime	shadowDepthOverride unregister	test sceneoverride
+10bb890	runtime	independent screenshot readback texture cleanup	test framecapture
 10bb8d0	runtime	fog_OffsetMultiplier cleanup	test scenevars
 10bb920	runtime	ren_SelectionSizeFudge cleanup	test scenevars
 10bb950	runtime	ren_SelectionHeightFudge cleanup	test scenevars
@@ -50488,6 +50547,10 @@ eee0e0	ported	luaB_ipairs	test koreiter
 10be3f0	runtime	Moho::SavedSelectionSets type name teardown	test sessionser
 10be420	runtime	Moho::SavedSelectionSets type teardown	test sessionser
 10be800	runtime	UserUnit reflection cleanup	test userselection
+10be970	runtime	legacy publisher string cleanup	test userdirectories
+10be9a0	runtime	publisher string cleanup	test userdirectories
+10be9d0	runtime	title string cleanup	test userdirectories
+10beb00	runtime	screenshot directory name cleanup	test userdirectories
 10bec20	runtime	GSMGameData type teardown	test gsmgame
 10bec80	runtime	GSMGameData serializer teardown	test gsmgame
 10becb0	runtime	GSMPlayerData type teardown	test gsmplayer

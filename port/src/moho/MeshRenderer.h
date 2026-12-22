@@ -35,7 +35,11 @@ public:
     SpatialTree& Tree() { return spatial; }
     std::unique_ptr<MeshInstance> Create(ResourceFactoryHost&,unsigned tick,
         unsigned primaryColor,unsigned secondaryColor,const RMeshBlueprint*,
-        const gpg::Vector3& scale,bool animated,std::shared_ptr<UnitSurface> material={}); // 0x9e1740
+        const gpg::Vector3& scale,bool animated,MeshMaterialPtr material={}); // 0x9e1740
+
+    std::unique_ptr<MeshInstance> Create(unsigned tick,unsigned primaryColor,
+        const gpg::Vector3& scale,bool animated,float cutoff,
+        std::shared_ptr<RScmResource>,MeshMaterialPtr material={});             // 0x9e1940
 
     using LightPaths=std::array<std::string,4>;
     void SetLighting(CVirtualFileSystem&,const LightPaths&);                   // 0x9e2d90

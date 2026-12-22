@@ -34,6 +34,11 @@ bool Intersects(const UserSelection& selected,const UserSelection& members) {
 }
 } // namespace
 
+bool CommandWaypoint::Selected(UserOrderContext& orders) const {
+    auto* current=command.Get();
+    return current && Intersects(orders.Selected(),current->Members(orders.entities));
+}
+
 UICommandGraph::~UICommandGraph() {
     if (mVisible) Show(false);
 }

@@ -2,12 +2,17 @@
 #include <memory>
 #include <string>
 
+namespace gpg::gal { class Renderer; class Texture; }
+
 namespace Moho {
 class CD3DDevice;
 struct ID3DRenderTarget;
 struct ID3DTextureSheet;
 
 namespace draw {
+void WriteFrameBitmap(gpg::gal::Renderer&,const std::shared_ptr<gpg::gal::Texture>&,
+                      const std::string& filename);
+
 struct FrameDump {
     static FrameDump& Get();
     static void Capture(CD3DDevice&,ID3DRenderTarget*);

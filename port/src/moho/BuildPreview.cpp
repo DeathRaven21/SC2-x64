@@ -165,9 +165,10 @@ void BuildPreview::Collect(const WorldOrderEvent& event,const UIBuildDragger& dr
     auto a=SOCellPos::FromCenter({start.x,start.z},fp.mSizeX,fp.mSizeZ);
     auto b=SOCellPos::FromCenter({end.x,end.z},fp.mSizeX,fp.mSizeZ);
     const auto& physics=bp->mPhysics;
-    auto entries=drag.mTemplate;
+    const BuildTemplate placement=services.buildTemplate?*services.buildTemplate:BuildTemplate{};
+    const auto& entries=placement.mTemplate;
     float step=entries.empty()?std::max(physics.mSkirtSizeX,physics.mSkirtSizeZ):
-        std::abs(b.x-a.x)>std::abs(b.z-a.z)?drag.mWidth:drag.mHeight;
+        std::abs(b.x-a.x)>std::abs(b.z-a.z)?placement.mWidth:placement.mHeight;
     if (!(step>0) && (a.x!=b.x || a.z!=b.z)) return;
     LineSamples line(a.x,a.z,b.x,b.z,step);
     for (;line.remaining>0;line.Advance()) {

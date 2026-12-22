@@ -99,10 +99,11 @@ void UIBuildDragger::Commit(const WorldCursor& cursor,unsigned modifiers) {
     };
     // Commands can call back into the view. The original copies the template
     // before starting the traversal, so later changes only affect future drags.
-    auto entries=mTemplate;                                                    // 0xa8cdf0
+    const BuildTemplate placement=mServices.buildTemplate?*mServices.buildTemplate:BuildTemplate{}; // 0xa8cdf0
+    const auto& entries=placement.mTemplate;
     const auto& physics=bp->mPhysics;
     const float step=entries.empty()?std::max(physics.mSkirtSizeX,physics.mSkirtSizeZ):
-        std::abs(last.x-first.x)>std::abs(last.z-first.z)?mWidth:mHeight;
+        std::abs(last.x-first.x)>std::abs(last.z-first.z)?placement.mWidth:placement.mHeight;
     LineSamples line(first.x,first.z,last.x,last.z,step);
     if (line.remaining<=0) return;
     for (;line.remaining>0;line.Advance()) {

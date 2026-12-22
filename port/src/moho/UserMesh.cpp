@@ -108,11 +108,18 @@ bool UserMesh::SelectGeometry(const RMeshBlueprintLOD& level,std::shared_ptr<RSc
 }
 
 void UserMesh::UpdatePalette(CAniPose& sample) {
+    if (!resource) return;
+    if (&sample==&pose && !PaletteDirty() && PaletteSource()==resource &&
+        palette.size()==resource->UsedBones().size()) return;                   // 0x9eda9d
     Palette(sample,*resource,scale,palette);
+    ClearPaletteDirty();
+    SetPaletteSource(resource);
 }
 
 void UserMesh::Release() {
     body.reset();
+    SetPaletteSource({});
+    paletteDirty=true;
     pose=CAniPose{};
     pose.mUserControls.clear();
     pose.mUserAnims.clear();
@@ -183,6 +190,7 @@ void UserMesh::ApplyUnitVisibility(const UserUnit& unit,const SSTIEntityVariable
         bool freeze=!(unit.mFlags698&8);
         if (body->frozen==freeze) return;                                       // 0x9e0860
         body->frozen=freeze;
+        paletteDirty=true;
         if (!freeze) fraction=-1;
         else if (unit.mPoses[1]) pose.CopyTransforms(*unit.mPoses[1]);
     }
@@ -193,6 +201,7 @@ void UserMesh::SampleTransform(const SSTIEntityVariableData& data,float fraction
     const auto& from=data.mTransform44;
     const auto& to=data.mTransform28;
     this->fraction=fraction;
+    paletteDirty=true;                                                        // 0x9e1101
     body->poseDirty=Animated() && !body->frozen;
     if (!Animated()) {
         body->motion->Update(++body->stamp,fraction,*primary,body->axes,false);
@@ -204,6 +213,7 @@ void UserMesh::SampleTransform(const SSTIEntityVariableData& data,float fraction
 }
 
 void UserMesh::InterpolatePose(unsigned tick,float fraction,const AnimCamera* camera) const {
+    paletteDirty=true;
     auto& [previous,current]=body->endpoints;
     if (previous && current) {
         pose.Interpolate(fraction,*previous,*current,int(body->primary->Header().bones),

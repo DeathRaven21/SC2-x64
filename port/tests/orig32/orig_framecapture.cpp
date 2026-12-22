@@ -10,8 +10,8 @@ struct Sheet {
 };
 static Sheet sheets[4]{};
 static U callbacks[56]{},resources[23]{},renderer[25]{},texture[6]{};
-static U pool=P(resources),graphics=P(renderer),nextSheet=0,finish=0,head=13;
-static bool available=false;
+static U pool=P(resources),graphics=P(renderer),nextSheet=0,finish=0,finishSnap=0,head=13;
+static bool available=false,snapshot=false;
 
 static U __thiscall GetRenderer(void*) {
     Print(U(available));
@@ -22,13 +22,16 @@ static Ref* __thiscall HeadColor(void*,Ref* out,U i) {
     Check(!i); *out={P(&head),nullptr}; return out;
 }
 static void __thiscall Stretch(void*,U* from,U* to,U a,U b,U linear) {
-    Check(from==&head && !a && !b && linear);
+    Check(from==&head && !a && !b && linear==U(!snapshot));
     Print(*to);
 }
 static Ref* __thiscall Readback(void*,Ref* out,U* target,Ref previous) {
     Print(*target);
     Print(previous.value?reinterpret_cast<Sheet*>(previous.value)->id:0u);
-    if (previous.count) { Check(previous.count[1]==3); --previous.count[1]; }
+    if (previous.count) {
+        Check(previous.count[1]==3+U(P(previous.count)==Word(snapshot?0x193731c:0x19373c4)));
+        --previous.count[1];
+    }
     auto& sheet=sheets[nextSheet];
     *out={P(&sheet),sheet.counts};
     ++sheet.counts[1];
@@ -43,15 +46,20 @@ static void __thiscall Export(void*,Ref* data,const stats32::Text* file,U format
     Filename(data->value,file->c_str());
 }
 static int __cdecl AtExit(U callback) {
-    Check(!finish && callback==0x10bae60);
-    finish=callback;
+    if (callback==0x10bb890) { Check(!finishSnap); finishSnap=callback; }
+    else { Check(!finish && callback==0x10bae60); finish=callback; }
     return 0;
+}
+static stats32::Text* __cdecl Folder(stats32::Text* out) {
+    stats32::Init(*out,Directory().c_str());
+    return out;
 }
 template<class F> U Fn(F f) { return P(reinterpret_cast<void*>(f)); }
 struct Original {
     Original() {
         HookJump(0xf21edc,reinterpret_cast<void*>(bvser32::Print));
         HookJump(0xefdfec,reinterpret_cast<void*>(AtExit));
+        HookJump(0xacc150,reinterpret_cast<void*>(Folder));
         Word(0x1937314)=1;
         Word(0x18f9760)=P(callbacks);
         callbacks[1]=Fn(GetRenderer);
@@ -83,7 +91,26 @@ struct Original {
         Print(Word(0x18ca568)); Print(Word(0x18c98ac)); Print(Call(0x9fd740));
         for (U i=1;i<4;++i) Print(sheets[i].counts[1]);
     }
+    void Projection(const Picture& p) {
+        Word(0x15268d4)=p.rows;
+        Word(0x15268d8)=p.columns;
+        U camera[0x11c/4]{},result[16]{};
+        std::memcpy(camera+0xdc/4,p.matrix,sizeof p.matrix);
+        Call(0x9fec90,{P(result),P(camera)},{U(p.row),U(p.column)});
+        Print(result);
+    }
+    void Snapshot(const Picture& p,bool ready,U value,U pick) {
+        Word(0x18f9530)=p.sequence;
+        available=ready; nextSheet=pick; snapshot=true;
+        U counts[3]{0,2,1};
+        Call(0x9feeb0,{},{U(p.row),U(p.column),U(p.single),P(&value),P(counts)});
+        Check(counts[1]==1);
+        Print(Word(0x18f9530));
+        for (U i=1;i<4;++i) Print(sheets[i].counts[1]);
+        snapshot=false;
+    }
     void Finish() {
+        if (finishSnap) Call(finishSnap);
         if (finish) Call(finish);
         for (U i=1;i<4;++i) Check(sheets[i].counts[1]==1);
         Call(0x4034a0,{0,0x1529f60});

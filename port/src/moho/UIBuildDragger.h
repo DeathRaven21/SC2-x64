@@ -1,8 +1,7 @@
 #pragma once
 #include "UserWorldView.h"
 #include "MauiInputSettings.h"
-#include <string>
-#include <vector>
+#include "BuildTemplate.h"
 
 namespace Moho {
 namespace draw { struct Camera; }
@@ -24,13 +23,6 @@ public:
     unsigned mDisplayWidth=0;
     float mSnapFactor=.2f;                                                    // 0x15264d0
 
-    struct Entry {
-        gpg::Vector3 offset;
-        unsigned index;
-        std::string name;
-    };
-    std::vector<Entry> mTemplate;                                              // +0x108
-    float mWidth=0,mHeight=0;                                                 // +0x3d8, +0x3dc
     gpg::Vector3 mStart,mEnd;
     UserSelection mBuilders;                                                  // view +0x4d8
     inline static bool& mAppend=MauiInputSettings::autoAppendMode;              // 0x18ca544

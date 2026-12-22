@@ -1,16 +1,15 @@
 #pragma once
-#include "MeshBlueprint.h"
+#include "MeshMaterial.h"
 #include "ResourceManager.h"
 #include "ScmResource.h"
 #include <map>
 
 namespace Moho {
-class UnitSurface;
 namespace draw { class MeshBatch; }
 
 struct MeshKey {
     const RMeshBlueprint* blueprint;
-    std::shared_ptr<UnitSurface> material;
+    MeshMaterialPtr material;
     bool animated;
     bool operator<(const MeshKey&) const;                                     // 0x9d9cb0
 };
@@ -22,12 +21,14 @@ class Mesh final : public ResourceWatcher {
 public:
     struct Level {
         Level()=default;
-        Level(Mesh&,const RMeshBlueprintLOD&);                                 // 0x9ddc70
+        Level(Mesh&,const RMeshBlueprintLOD&,const MeshMaterial* = nullptr);   // 0x9ddc70
+        Level(Mesh&,std::shared_ptr<RScmResource>,const MeshMaterial*);        // 0x9dddd0
         ~Level();                                                              // 0x9de5f0
         void Reset();                                                         // 0x9df330
         Mesh* owner=nullptr;
         std::shared_ptr<RMeshBlueprintLOD> blueprint;
         std::shared_ptr<RScmResource> geometry,primary;
+        MeshMaterialSets materials;
         std::shared_ptr<draw::MeshBatch> batch;
         float cutoff=1000;
         bool last=false;
@@ -37,6 +38,7 @@ public:
     static void InsertLevel(LevelList&,std::size_t,LevelPtr);                  // 0x9e5950
 
     Mesh(ResourceFactoryHost&,const MeshKey&);                                // 0x9df4e0
+    Mesh(std::shared_ptr<RScmResource>,const MeshMaterial*,float cutoff);     // 0x9df5c0
     ~Mesh() override;                                                          // 0x9df700
     void OnChanged(const char*) override;                                     // 0x9dfe70
     void ResetStreams(bool release);
@@ -44,9 +46,9 @@ public:
     const RMeshBlueprint* Blueprint() const { return blueprint; }
     const auto& Levels() const { return levels; }
 private:
-    void Load(const RMeshBlueprint&);                                                              // 0x9dfa20
-    ResourceFactoryHost& host;
-    const RMeshBlueprint* blueprint;
+    void Load(const RMeshBlueprint&,const MeshMaterial* = nullptr);           // 0x9dfa20
+    ResourceFactoryHost* host=nullptr;
+    const RMeshBlueprint* blueprint=nullptr;
     LevelList levels;
 };
 

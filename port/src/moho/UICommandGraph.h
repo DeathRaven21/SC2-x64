@@ -25,6 +25,7 @@ struct CommandWaypoint {
     float size=0;
     unsigned arrival=0;
     std::vector<CommandEdge*> incoming,outgoing;
+    bool Selected(UserOrderContext&) const;                                    // 0xa28030
     gpg::Vector3 Position() const { return position*(1.f/weight); }             // 0xa23be0
 };
 

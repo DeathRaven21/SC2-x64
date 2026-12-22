@@ -1492,3 +1492,10 @@ bloomkernel 4096
 meshmatvec 1024
 framecapture 512
 uiaction 2048
+userdirectories 512
+meshbind 1024
+framedump 512
+buildtemplate 512
+commandcurve 1024
+viewportfocus 512
+commanddraw 1024

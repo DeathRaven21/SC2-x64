@@ -74,7 +74,8 @@ struct Original {
         Word(0x18f3238)=0;
         Call(0x10ba4a0);
     }
-    static void Palette(U* scene,U* item,U primary,U source) {
+    static void Palette(U* scene,U* item,U primary,scm32::Resource& selected) {
+        U source=selected.mesh;
         U batch[64]{},staging[128]{};
         auto begin=reinterpret_cast<U*>(Word(source+0xa0));
         auto end=reinterpret_cast<U*>(Word(source+0xa4));
@@ -92,13 +93,40 @@ struct Original {
         batch[0xc/4]=count;
         batch[0x1c/4]=1;
         batch[0x30/4]=P(indices.data());
+        auto* control=selected.handle.control;
+        const auto before=control->strong;
         batch[0x44/4]=source;
+        batch[0x48/4]=P(control);
         batch[0x54/4]=P(&stream.vtable);
         batch[0x94/4]=P(staging);
         batch[0x9c/4]=P(packed.data());
-        Check(Call(0x9ed870,{},{P(batch),P(item),P(item+10),1,0})==1);
-        Check(cache==packed && !scene[0x170/4] && scene[0x174/4]==source);
+        auto upload=[&] {
+            batch[0x28/4]=batch[0xa0/4]=0;
+            Check(Call(0x9ed870,{},{P(batch),P(item),P(item+10),1,0})==1);
+            Check(cache==packed && !(Call(0x9ebf90,{P(scene)})&255));
+            Check(scene[0x174/4]==source && control->strong==before+1);
+        };
+        Check(Call(0x9ebf80,{P(scene)})==P(cache.data()));
+        upload();
         Words(packed.data(),48*count);
+        U ref[2]{};
+        Check(Call(0x9ebfb0,{P(ref),P(scene)})==P(ref));
+        Check(ref[0]==source && ref[1]==P(control) && control->strong==before+2);
+        Call(0x9ebfe0,{0,P(scene)},{ref[0],ref[1]});
+        Check(control->strong==before+1);
+        scene[0x170/4]=1;
+        Check(Call(0x9ebf90,{P(scene)})&255);
+        Call(0x9ebfa0,{P(scene)});
+        auto first=cache[0];
+        cache[0]^=0x12345;
+        upload();
+        Check(cache[0]==(first^0x12345));
+        Call(0x9ebfe0,{0,P(scene)},{0,0});
+        Check(control->strong==before);
+        upload();
+        Check(cache[0]==first);
+        Call(0x9ebfe0,{0,P(scene)},{0,0});
+        Check(control->strong==before);
     }
     static void Render(const Sample& s,scm32::Resource* resources) {
         U manager[128]{},entry[10]{},group[2]{},scene[128]{};
@@ -180,7 +208,7 @@ struct Original {
             U geometry[]={0,Word(source+0x58)/3,0,0,Word(source+0x5c)};
             Words(geometry,20);
         }
-        Palette(scene,entry,primary,source);
+        Palette(scene,entry,primary,resources[index]);
     }
     static void Test(const Sample& s) {
         scm32::Resource files[3];

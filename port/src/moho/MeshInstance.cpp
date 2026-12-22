@@ -5,7 +5,7 @@
 namespace Moho::draw {
 std::unique_ptr<MeshInstance> MeshRenderer::Create(ResourceFactoryHost& resources,unsigned tick,
         unsigned primaryColor,unsigned secondaryColor,const RMeshBlueprint* blueprint,
-        const gpg::Vector3& scale,bool animated,std::shared_ptr<UnitSurface> material) {
+        const gpg::Vector3& scale,bool animated,MeshMaterialPtr material) {
     if (!blueprint || blueprint->mLODs.empty()) return {};
     // Probe the first resource even on a cache hit. A missing primary model
     // prevents creation without invalidating instances already using it.
@@ -15,6 +15,16 @@ std::unique_ptr<MeshInstance> MeshRenderer::Create(ResourceFactoryHost& resource
     if (!mesh || mesh->Levels().empty() || !mesh->Levels().front()->geometry) return {};
     return std::unique_ptr<MeshInstance>(new MeshInstance(*this,std::move(mesh),tick,
         primaryColor,secondaryColor,scale,animated));
+}
+
+std::unique_ptr<MeshInstance> MeshRenderer::Create(unsigned tick,unsigned primaryColor,
+        const gpg::Vector3& scale,bool animated,float cutoff,
+        std::shared_ptr<RScmResource> geometry,MeshMaterialPtr material) {
+    if (!geometry) return {};
+    // A model supplied directly has no cache key and owns one private LOD.
+    auto mesh=std::make_shared<Mesh>(std::move(geometry),material.get(),cutoff);
+    return std::unique_ptr<MeshInstance>(new MeshInstance(*this,std::move(mesh),tick,
+        primaryColor,0xffffffffu,scale,animated));
 }
 
 MeshInstance::MeshInstance(MeshRenderer& renderer,std::shared_ptr<Mesh> resource,unsigned tick,

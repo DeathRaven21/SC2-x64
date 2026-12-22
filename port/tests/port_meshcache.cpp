@@ -1,6 +1,6 @@
 #include "meshcache_fixture.h"
 #include "MeshCache.h"
-#include "UnitSurface.h"
+#include "MeshMaterial.h"
 
 namespace meshcache {
 using namespace Moho;
@@ -17,8 +17,8 @@ struct Native {
     Spec spec;
     Host host;
     std::array<std::unique_ptr<RMeshBlueprint>,8> blueprints;
-    UnitSurface surfaces[3];
-    std::shared_ptr<UnitSurface> materials[4];
+    MeshMaterial surfaces[3];
+    std::shared_ptr<MeshMaterial> materials[4];
     std::shared_ptr<Mesh> models[Count];
     MeshCache cache;
     static void Setup() {
@@ -42,7 +42,7 @@ struct Native {
     Native() {
         for (auto& bp:blueprints) bp=std::make_unique<RMeshBlueprint>("test",&spec);
         std::sort(blueprints.begin(),blueprints.end());
-        for (U i=1;i<4;++i) materials[i]=std::shared_ptr<UnitSurface>(surfaces+i-1,[](UnitSurface*){});
+        for (U i=1;i<4;++i) materials[i]=std::shared_ptr<MeshMaterial>(surfaces+i-1,[](MeshMaterial*){});
     }
     MeshKey Key(U i) {
         Id id(i);

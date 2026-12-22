@@ -77,6 +77,18 @@ public:
     void OnDeviceLost(bool final) override;                                    // 0x9ffef0
     PrimitiveBatch* GetPrimitiveBatch() const override;                         // 0x9ff270
 
+    struct MouseEntry {
+        enum Event { EnterWindow, LeaveWindow };
+        int first,last;
+        Event event;
+        void Dispatch(HWND (WINAPI* focus)(HWND)=::SetFocus) const;           // 0x9ff280, 0x9ff2b0
+    };
+    struct MouseTable {
+        const EventEntry* base;
+        MouseEntry entries[2];
+    };
+    static const MouseTable& GetMouseEventTable();                            // 0x9ff310
+
     RenderViewportHost& host;
     draw::DebugDraw debug;                                                     // +0x128
     const bool dual;                                                           // +0x194

@@ -9,6 +9,7 @@ class CommandLine;
 class STIMap;
 class IResources;
 struct BuildSite;
+struct BuildTemplate;
 struct UserCommandMode;
 struct SCoordsVec2;
 // Each cursor snapshot owns its own weak link. The event retains the
@@ -64,6 +65,7 @@ struct WorldOrderServices {
     std::function<void(const char*)> sound;
     std::function<void(gpg::Vector3,const char*,unsigned,float,bool)> message;
     lua_State* preferences=nullptr;                                           // optional separate user VM, 0x18ca654
+    const BuildTemplate* buildTemplate=nullptr;                                // borrowed from the active view
 };
 
 EUnitCommandType CommandForAction(ERuleBPUnitCommandCaps action);             // 0xa214e0

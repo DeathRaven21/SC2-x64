@@ -20,16 +20,18 @@ std::string FrameDump::NextName() {
 void FrameDump::Capture(CD3DDevice& device,ID3DRenderTarget* target) {
     if (!target || !Get().Active()) return;
     static std::shared_ptr<ID3DTextureSheet> scratch;                          // 0x1937318,0x10bae60
-    Get().Submit(device,*target,scratch,[](gpg::gal::Renderer& renderer,
-            const std::shared_ptr<gpg::gal::Texture>& texture,const std::string& filename) {
-        using namespace gpg::gal;
-        if (auto* d9=dynamic_cast<DeviceD3D9*>(&renderer)) {
-            if (auto* t=dynamic_cast<TextureAccess9*>(texture.get()))
-                d9->Export().Texture(t->SurfaceTexture(),filename,ImageFormat::Bmp,nullptr);
-        } else if (auto* d10=dynamic_cast<DeviceD3D10*>(&renderer)) {
-            if (auto* t=dynamic_cast<TextureD3D10*>(texture.get()))
-                d10->Export().Texture(t->Native(),filename,ImageFormat::Bmp,nullptr);
-        }
-    });
+    Get().Submit(device,*target,scratch,WriteFrameBitmap);
+}
+
+void WriteFrameBitmap(gpg::gal::Renderer& renderer,const std::shared_ptr<gpg::gal::Texture>& texture,
+                      const std::string& filename) {
+    using namespace gpg::gal;
+    if (auto* d9=dynamic_cast<DeviceD3D9*>(&renderer)) {
+        if (auto* t=dynamic_cast<TextureAccess9*>(texture.get()))
+            d9->Export().Texture(t->SurfaceTexture(),filename,ImageFormat::Bmp,nullptr);
+    } else if (auto* d10=dynamic_cast<DeviceD3D10*>(&renderer)) {
+        if (auto* t=dynamic_cast<TextureD3D10*>(texture.get()))
+            d10->Export().Texture(t->Native(),filename,ImageFormat::Bmp,nullptr);
+    }
 }
 } // namespace Moho::draw
