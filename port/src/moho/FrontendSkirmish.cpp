@@ -1,0 +1,202 @@
+#include "FrontendSkirmish.h"
+#include "FrontendMods.h"
+#include "GSMConnection.h"
+#include "UISceneConsole.h"
+#include "UISceneButton.h"
+#include "UISceneCheckbox.h"
+#include "UserPrefs.h"
+
+namespace Moho {
+thread_local FrontendSkirmish* FrontendSkirmish::current=nullptr;
+
+FrontendSkirmish::FrontendSkirmish(ui::SceneRuntime& runtime,SessionExit& exit,CUserPrefs& prefs,
+                                   lua_State* state,SkirmishSetup& maps,SessionLaunchQueue& queue)
+    : host(runtime,exit,prefs,state),catalog(maps),hosting(front,services),lifecycle(front,host) {
+    host.BindMain(main);
+    host.BindSkirmish(setup);
+    BindActions();
+    BindSession(queue);
+}
+
+FrontendSkirmish::~FrontendSkirmish() { Shutdown(); }
+
+void FrontendSkirmish::RegisterFrame(bool start,void(*callback)(float)) {
+    auto& ticks=host.runtime.ticks;
+    if (start) ticks.Register(callback);
+    else ticks.Unregister(callback);
+}
+void FrontendSkirmish::MainFrame(float) {
+    if (current) current->main.Update();
+}
+void FrontendSkirmish::SetupFrame(float elapsed) {
+    if (current) current->setup.Update(elapsed);
+}
+
+void FrontendSkirmish::BindActions() {
+    auto& ui=host.runtime;
+    setupHost.prepare=[&ui](const char* path) { ui.textures.Load(ui.host.device,path); };
+    host.refresh=setupHost.refresh=[&ui](ui::Element& item) {
+        if (item.kind==ui::Kind::Button) {
+            ui::SceneButton button;
+            button.device=ui.host.device;
+            button.textures=&ui.textures;
+            button.Refresh(item);
+        } else if (item.kind==ui::Kind::Checkbox) {
+            ui::SceneCheckbox checkbox;
+            checkbox.device=ui.host.device;
+            checkbox.textures=&ui.textures;
+            checkbox.Refresh(item);
+        } else if (item.kind==ui::Kind::Image)
+            item.style.image.Refresh(item,ui.host.device,&ui.textures,
+                                      unsigned(ui.host.width),unsigned(ui.host.height));
+    };
+    mainHost.lua=setupHost.lua=host.state;
+    mainHost.navigation=setupHost.navigation=&ui.ticks.navigation;
+    setupHost.navigationChanged=&navigationChanged;
+    mainHost.dlcEnabled=setupHost.dlcEnabled=&front.dlcEnabled;
+    mainHost.catalog=setupHost.catalog=&catalog;
+    mainHost.lastScenario=setupHost.lastScenario=[this] { return LastScenario(); };
+    mainHost.loadSetup=setupHost.loadSetup=[this](bool a,bool b) { Reload(a,b); };
+    mainHost.load=setupHost.load=[&ui](const char* alias,const char* file) { return ui.stack.Load(alias,file); };
+    mainHost.remove=setupHost.remove=[&ui](const char* alias) { ui.stack.Remove(alias); };
+    mainHost.localize=setupHost.localize=[this](const char* group,const char* key) {
+        return host.localize?host.localize(group,key):host.runtime.scripts.Text(key,group);
+    };
+    mainHost.focus=setupHost.focus=[&ui](ui::Element* e) { ui.ticks.SetFocus(e); };
+    mainHost.bind=[this](const char* key,MainMenuAction action) {
+        host.runtime.actions.Bind(key,[this,action](auto& item,const auto& event,const auto& arg) {
+            return main.Dispatch(action,event,&item,arg);
+        });
+    };
+    setupHost.bind=[this](const char* key,SkirmishAction action) {
+        host.runtime.actions.Bind(key,[this,action](auto& item,const auto& event,const auto& arg) {
+            return setup.Dispatch(action,item,event,arg);
+        });
+    };
+    mainHost.unbind=setupHost.unbind=[&ui](const char* key) { ui.actions.Unbind(key); };
+    mainHost.frameUpdates=[this](bool active) { RegisterFrame(active,MainFrame); };
+    setupHost.frameUpdates=[this](bool active) { RegisterFrame(active,SetupFrame); };
+    setupHost.mainMenu=[this](bool show) { main.Activate(show); };
+    mainHost.skirmish=[this](int mode,bool extra) {
+        setupHost.backdrop=front.rings;
+        setup.SetSession(front.sessions->Current());
+        setup.Open(mode,extra);
+    };
+    mainHost.activateMods=[this] { LoadOfficialSessionMods(host.state); };
+    mainHost.setDLC=[this](bool value) {
+        if (host.dlcAvailable)
+            SessionModSettings{front.dlcEnabled,setup.changed}.SetEnabled(host.preferences,host.state,value);
+    };
+    auto& prefs=host.preferences;
+    setupHost.preferenceInt=[&prefs](const char* key,int fallback) { return prefs.ReadInt(key,fallback); };
+    setupHost.preferenceText=[&prefs](const char* key,const char* fallback) { return prefs.ReadString(key,fallback); };
+    setupHost.preference=[&prefs](const char* key) { return prefs.Read(key); };
+    setupHost.storePreference=[&prefs](const char* key,const LuaObject& value) { prefs.WriteObject(key,value); };
+}
+
+void FrontendSkirmish::BindSession(SessionLaunchQueue& queue) {
+    services.player.prefs=&host.preferences;
+    services.lastScenario=[this] { return catalog.LastScenario(LastScenario()); };
+    services.transport->queue=&queue;
+    services.transport->userLua=host.state;
+    sessionHost.lua=host.state;
+    sessionHost.preferences=&host.preferences;
+    services.create=[this] { return SCGameSessionManager::Create(sessionHost); };
+    setupHost.SetConnection(front.sessions->connection);
+    mainHost.openSession=[this](const FrontendSessionArgs& args,int mode) {
+        return hosting.OpenSession(args,mode);
+    };
+    mainHost.closeSession=[this] {
+        setupHost.session=nullptr;
+        front.sessions->Reset();
+    };
+    mainHost.session=&setupHost.session;
+    mainHost.currentSession=setupHost.currentSession=[this](const GameSessionManager* session) {
+        return session && front.sessions->Current()==session;
+    };
+    mainHost.skirmishRefreshMap=&setup.refreshMap;
+    mainHost.skirmishRefreshSlots=&setup.refreshSlots;
+}
+
+std::string FrontendSkirmish::LastScenario() const {
+    auto& prefs=host.preferences;
+    auto index=std::to_string(prefs.ReadInt("profile.current",0));
+    return prefs.ReadString("profile.profiles."+index+".options.LastScenario",{});
+}
+
+void FrontendSkirmish::Reload(bool,bool) {
+    // Only the mounted, available maps belong in the local list. The
+    // catalog owns the current map pointer and replacing it invalidates it.
+    setup.map=nullptr;
+    catalog.Load(host.state);
+    mainHost.catalogReady=true;
+}
+
+bool FrontendSkirmish::Dispatch(ui::Element& target,const MauiEvent& event) {
+    auto& ui=host.runtime;
+    if (!initialized || ui.disabled) return false;
+    if (setup.active && target.kind==ui::Kind::List) {
+        for (auto* list:{&setup.mapList,&setup.optionList,&setup.playerList}) {
+            if (list->element!=&target) continue;
+            if (list->Handle(event,ui.ticks.actions)) return true;
+            auto* parent=static_cast<ui::Element*>(target.parent);
+            return parent && ui.ticks.Dispatch(*parent,event);
+        }
+    }
+    return ui.ticks.Dispatch(target,event);
+}
+
+void FrontendSkirmish::Update(float elapsed) {
+    if (!initialized) return;
+    if (auto* currentSession=front.sessions->Current()) {
+        // A manager notification can transfer ownership to the launch queue
+        // or remove this session from the active frontend.
+        auto keep=currentSession->shared_from_this();
+        keep->SessionUpdate(elapsed);
+    }
+    auto& ui=host.runtime;
+    ui.ticks.Update(elapsed,&ui.stack);
+}
+
+bool FrontendSkirmish::Initialize() {
+    if (initialized) return true;
+    previous=current;
+    current=this;
+    initialized=true;
+    auto& ui=host.runtime;
+    mainHost.dlcAvailable=host.dlcAvailable;
+    mainHost.catalogReady=!catalog.Maps().empty();
+    setupHost.textures=&ui.textures;
+    setupHost.device=ui.host.device;
+    setupHost.viewWidth=ui.host.width;
+    setupHost.viewHeight=ui.host.height;
+    try {
+        lifecycle.Initialize();
+        if (main.menu && setup.menu) {
+            front.SetActive(true);
+            return true;
+        }
+    } catch (...) {
+        Shutdown();
+        throw;
+    }
+    Shutdown();
+    return false;
+}
+
+void FrontendSkirmish::Shutdown() {
+    if (!initialized) return;
+    if (setup.active) setup.Close();
+    if (main.active) main.Activate(false);
+    lifecycle.Shutdown();
+    front.SetActive(false);
+    setupHost.session=nullptr;
+    front.sessions->Close();
+    // Unlink even if a replacement frontend was already opened.
+    auto** link=&current;
+    while (*link && *link!=this) link=&(*link)->previous;
+    if (*link) *link=previous;
+    previous=nullptr;
+    initialized=false;
+}
+} // namespace Moho

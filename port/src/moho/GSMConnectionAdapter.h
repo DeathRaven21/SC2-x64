@@ -39,6 +39,8 @@ public:
     std::optional<unsigned> PendingId(INetConnection&) const;
     std::vector<unsigned> Established() const;
     bool CloseQueued() const;
+    GSMPlayerData CopyLocalPlayer() const;
+    void WithManager(const std::function<void(GameSessionManager*)>& visit) const;
     void Disconnected(INetConnection&);                                       // 0xaea0a0
     bool Introduce(INetConnection&,bool response);                            // 0xae9e00, 0xae9f50
     bool SendFailure(unsigned id);                                          // 0xae9a10

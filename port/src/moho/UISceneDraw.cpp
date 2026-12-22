@@ -107,7 +107,7 @@ struct ScenePainter::Graphics {
             if (!face.font || face.font->Metrics().height<=0) return Fail("Missing font "+face.family);
             fonts.emplace(style.font,std::move(face.font));
         }
-        if ((e.kind==Kind::Image || e.kind==Kind::Checkbox) && style.image.sheet) return true;
+        if ((e.kind==Kind::Image || e.kind==Kind::Button || e.kind==Kind::Checkbox) && style.image.sheet) return true;
         for (auto& name:style.textures) if (!name.empty() && !textures.count(name)) {
             auto sheet=device.LoadTexture(name.c_str(),nullptr,false);
             if (!sheet) return Fail("HUD texture "+name);
@@ -163,6 +163,11 @@ struct ScenePainter::Graphics {
         if (state.surface && (e.kind==Kind::Movie || (e.kind==Kind::Image && s.textures[0].empty()))) {
             batch.Flush();
             if (!state.surface(e) || !Screen(batch,state)) return Fail("Custom image "+e.name);
+            return true;
+        }
+        if (e.kind==Kind::Button && s.image.sheet) {
+            DrawButtonQuad(batch,e,s.image.sheet);
+            ++images;
             return true;
         }
         if (e.kind==Kind::Checkbox) {

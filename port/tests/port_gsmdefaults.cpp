@@ -22,8 +22,8 @@ struct Native {
         auto s=t.Text();
         U result=session->DefaultHook0C();
         session->DefaultHook6C();
-        session->DefaultHook70(t.Player());
-        session->DefaultHook74(~t.Player());
+        session->DefaultHook70({4,t.Player(),t.Slot(),~t.Player()});
+        session->DefaultHook74({6,~t.Player(),t.Slot(),t.Player()});
         session->ReceiveText(s);
         link.ForwardText(s);
         auto& p=session->LocalPlayer();

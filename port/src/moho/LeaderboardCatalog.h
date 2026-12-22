@@ -15,6 +15,9 @@ public:
     using LoadMaps=std::function<const std::vector<SkirmishSetup::Map>&(bool,bool)>;
     explicit LeaderboardCatalog(LeaderboardService& provider) : service(provider) {}
 
+    LeaderboardCatalog(LeaderboardService&,bool enabled,const LoadMaps&,const char* language);
+    void Clear();                                                             // 0xb06660
+    void RequestAll(bool enabled,const LoadMaps& load={},const char* language=nullptr); // 0xb09800
     bool Add(Table&,const char* key,const LeaderboardInfo&);                  // 0xb0c460
     static CLeaderboardHandle* Find(const Table&,const char* key);             // 0xb0c550
     static bool Ready(const Table&);                                          // 0xb0ab10

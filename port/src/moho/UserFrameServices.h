@@ -1,5 +1,6 @@
 #pragma once
 #include "ArmyScore.h"
+#include "GSMBet.h"
 #include "SelectionConsole.h"
 #include <functional>
 #include <memory>
@@ -24,10 +25,8 @@ namespace draw { class SceneLights; class GroundDecals; }
 // One user session owns these values. Rendering and shell objects are
 // borrowed and may be absent when running without a display.
 struct UserFrameServices {
-    struct Bet {
-        int state=0;
-        unsigned source=0xff,rounds=1,target=0xff;
-    } request;                                                                // +0x494
+    using Bet=GSMBet;
+    Bet request;                                                               // +0x494
     bool betsEnabled=false;                                                    // +0x4a4
     std::shared_ptr<ISimResources> resources;                                   // +0x440
     std::shared_ptr<SavedSelectionSets> selections;                             // +0x558

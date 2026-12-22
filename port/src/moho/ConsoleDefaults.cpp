@@ -14,6 +14,7 @@
 #include "SimDriverConsole.h"
 #include "SelectionConsole.h"
 #include "UIConsole.h"
+#include "Voice.h"
 #include "UIKeyMap.h"
 #include "UserLuaConsole.h"
 #include "UserDebugConsole.h"
@@ -191,6 +192,9 @@ auto& GetDefaults() {
         TConVar<float> buildRange{registry,"joy_resourcebuildrange",
             "Joystick Resource Build Snap-To Range",UserWorldSettings::resourceBuildRange}; // 0x108e210
         TConVar<int> fog{registry,"ren_FogIntensity","intensity of gray fog",UserFog::intensity}; // 0x108dd50
+        CConFunc toggleVoice{registry,"UIToggleVoice",
+            "UIToggleVoice - Called on key bound request to activate voice recording.",
+            [](const ConsoleArgs&) { CVoice::Get().ToggleRecording(); }};      // 0x108ed40, 0xb064f0
         UserLuaConsole lua{registry};
         LuaDocCommand luaDoc{registry};
         VersionCommand version{registry};

@@ -3,10 +3,10 @@
 #include "QuadPrimitives.h"
 
 namespace Moho::ui {
-// 0xb10b90. Opacity supplies the entire alpha byte. The packed tint
+// 0xb0fcb0 and 0xb10b90. Opacity supplies the entire alpha byte. The packed tint
 // contributes only the three color channels.
 template<class Batch>
-void DrawCheckbox(Batch& batch,const Element& item,const std::shared_ptr<ID3DTextureSheet>& sheet) {
+void DrawButtonQuad(Batch& batch,const Element& item,const std::shared_ptr<ID3DTextureSheet>& sheet) {
     if (!sheet) return;
     auto& s=item.style;
     batch.SetSheet(sheet);
@@ -19,5 +19,9 @@ void DrawCheckbox(Batch& batch,const Element& item,const std::shared_ptr<ID3DTex
         draw::Point2 center{r.x0+(r.x1-r.x0)*.5f,r.y0+(r.y1-r.y0)*.5f};
         draw::DrawRotatedQuad(batch,r,s.uv,r,color,s.image.hasPivot?s.image.pivot:center,item.rotation);
     } else draw::DrawClippedQuad(batch,r,s.uv,r,color);
+}
+template<class Batch>
+void DrawCheckbox(Batch& batch,const Element& item,const std::shared_ptr<ID3DTextureSheet>& sheet) {
+    DrawButtonQuad(batch,item,sheet);
 }
 } // namespace Moho::ui

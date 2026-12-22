@@ -58,6 +58,7 @@ template<class Harness> int Run(int argc,char** argv) {
     for (trial=0;trial<n;++trial) {
         std::printf("%u ",trial);
         Harness h;
+        h.Key();
         h.Start();
         Check(!h.Send());
         h.Initialize(0);
@@ -104,6 +105,8 @@ template<class Harness> int Run(int argc,char** argv) {
         h.Stop();
         h.Stop();
         h.Toggle();
+        h.Key();
+        h.Key();
         captures=1+trial%3;
         failed=false;
         h.Update();
@@ -127,6 +130,7 @@ template<class Harness> int Run(int argc,char** argv) {
         h.SetMute(Uid(1),false);
         Check(h.Send());
         h.Shutdown();
+        h.Key();
         h.Shutdown();
         h.Slots(1,false);
         h.Slots(2,false);

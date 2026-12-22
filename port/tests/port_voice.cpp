@@ -1,4 +1,5 @@
 #include "Voice.h"
+#include "Console.h"
 #include "GSMPlayerMessage.h"
 #include "voice_fixture.h"
 
@@ -65,6 +66,13 @@ struct Native {
     void Start() { voice.StartRecording(); }
     void Stop() { voice.StopRecording(); }
     void Toggle() { voice.ToggleRecording(); }
+    void Key() {
+        auto* command=Console::Get().Find("UIToggleVoice");
+        Check(command!=nullptr);
+        Check(!std::strcmp(command->Help(),
+            "UIToggleVoice - Called on key bound request to activate voice recording."));
+        command->Execute({"UIToggleVoice"});
+    }
     void Update() { voice.Update(); }
     void CallbackAdd(Callback fn) { voice.RegisterCallback(fn); }
     void CallbackRemove(Callback fn) { voice.UnregisterCallback(fn); }

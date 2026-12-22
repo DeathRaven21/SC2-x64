@@ -1,0 +1,26 @@
+#pragma once
+#include <cstdint>
+#include <functional>
+#include <string>
+
+namespace Moho {
+struct UserFrameServices;
+class UserFrameReceiver;
+class CSimDriver;
+struct MatchmakingInbox;
+
+// Session objects are borrowed from the host while a game is active.
+struct SCGameSessionServices {
+    const UserFrameServices* frames=nullptr;
+    std::function<std::string(const char*,const char*)> localize;
+    std::function<void(const std::string&)> notice;
+    std::function<void(unsigned,const std::string&,std::int64_t)> challenge;
+    const UserFrameReceiver* world=nullptr;
+    CSimDriver* driver=nullptr;
+    MatchmakingInbox* inbox=nullptr;
+    bool summaryVisible=false;                                                 // 0x18f77c4
+    std::function<void()> showSummary,shutdownVoice,afterSave;
+    unsigned disconnectedPlayer=0;                                            // 0x18f409c
+    std::function<void(const std::string&)> summaryLine;
+};
+} // namespace Moho

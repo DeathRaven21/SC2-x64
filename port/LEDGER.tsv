@@ -44271,6 +44271,7 @@ afe970	adapted	Moho::SteamCallbackQueue::CheckPush original deque length limit	t
 afea30	runtime	Moho::SteamCallbackQueue iterator dereference	test steamqueue
 afeb20	runtime	Moho::SteamCallbackQueue pending work block ownership	test steamqueue
 afeb90	runtime	Moho::SteamCallbackQueue block map ownership	test steamqueue
+afed30	ported	Moho::SteamConnObject::MatchNotice default rating and names	test steammatch
 afedf0	runtime	SteamInviteAcceptedCallback work release	test steamqueue
 afee40	runtime	SteamLaunchedFromInviteCallback work release	test steamqueue
 afee90	runtime	SteamLobbyEnteredCallback work release	test steamqueue
@@ -44293,11 +44294,28 @@ affa70	ported	Moho::SteamConnObject::OnDisconnected	test steamowner
 affac0	adapted	Moho::SteamConnObject::~SteamConnObject	test steamowner
 affcf0	inline	Moho::SteamConnObject::Connected	test steamowner
 affd00	ported	Moho::SteamConnObject::Acknowledge	test steamowner
+affd30	adapted	Moho::SteamConnObject::JoinLobby owner callback and dual request registration	test steamjoin
+affe60	adapted	Moho::SteamConnObject::Entered queued lobby response	test steamjoin
 b000f0	ported	Moho::SteamLobbyEvents::LaunchedFromInvite	test steamqueue
 b00140	ported	Moho::SteamLobbyEvents::OnInviteAccepted	test steamqueue
 b001a0	ported	Moho::SteamLobbyEvents::OnLobbyEntered	test steamqueue
 b00220	ported	Moho::SteamConnectionCallback lobby data notification	test steamcallback
+b002a0	ported	Moho::SteamConnObject::LeaveLobby	test steamjoin
+b00380	adapted	Moho::SteamConnObject::LobbyState::Joined local player and leaderboard request	test steammatch
+b004e0	adapted	Moho::SteamConnObject::LobbyState::Launch ranked opponent and player statistics	test steammatch
+b00780	adapted	Moho::SteamConnObject::Acknowledge active owner callback	test steamjoin
+b007c0	dup	Moho::SteamConnObject::Acknowledge same lock-only success as affd00	test steamjoin
+b00840	adapted	Moho::SteamConnObject::LobbyState::Notify match status callback	test steammatch
+b00a10	runtime	Moho::SteamConnObject::MatchNotice string release	test steammatch
+b018f0	adapted	Moho::SteamConnObject::LobbyState::Create visibility and slot limits	test steamcreate
+b019b0	adapted	Moho::SteamConnObject::LobbyState::Publish host metadata and ranked ranges	test steampublish
+b023c0	adapted	Moho::SteamConnObject::LobbyState::Created ranked and regular lobby outcomes	test steamcreate
 b027a0	ported	Moho::SteamLobbyEvents::OnLobbyCreated	test steamqueue
+b02820	adapted	Moho::SteamConnObject::Begin state and network lobby dispatch	test steamcreate
+b02910	ported	Moho::SteamConnObject::LobbyState::Validate ranked admission, progress and notice	test steamvalidate
+b02a70	adapted	Moho::SteamConnObject::LobbyState::Remove host and ranked disconnect transitions	test steamvalidate
+b02c30	adapted	Moho::SteamConnObject::Close voice and current lobby release	test steamjoin
+b02dc0	ported	Moho::SteamConnObject::InGame launch-state lock and predicate	test steammatch
 b02e40	ported	FrontendPlayer::PlatformName	test frontplayer
 b02ef0	ported	Moho::GetLobbyRating	test gsmhost
 b03040	ported	Moho::SteamConnObject::LocalIdText	test steamowner
@@ -44306,6 +44324,7 @@ b03170	ported	Moho::SteamConnObject::SetInviteReady false	test steamowner
 b031b0	ported	Moho::SteamConnectionCallback servers connected	test steamcallback
 b031d0	ported	Moho::SteamConnectionCallback servers disconnected	test steamcallback
 b031f0	adapted	Moho::FriendFinder optional local account ID with zero fallback	test friendfinder
+b03230	ported	Moho::SteamConnObject::LobbyState::AcceptConnection state 3 or 5 guard	test steamvalidate
 b03260	ported	Moho::SteamConnObject::ClearQuery	test steamsearch
 b032d0	ported	Moho::SteamConnObject::TagKeys	test steamsearch
 b03510	ported	Moho::SteamConnObject::AddQuery	test steamsearch
@@ -44328,9 +44347,20 @@ b03fa0	ported	Lua SetOnlineAchievement truncates the supplied achievement index	
 b04010	inline	SaveOnlineAchievements returns no Lua results	test steamachievements
 b04020	ported	Moho::SteamAchievementBindings registers SaveOnlineAchievements	test steamachievements
 b04090	ported	Moho::SteamAchievements::Set sets a ready achievement and stores it	test steamachievements
+b040f0	ported	store campaign results and nineteen profile counters and samples	test steammatchstats
+b045c0	inline	forward single-player results to match classification	test steammatchstats
+b045d0	ported	store multiplayer counters and samples and classify the match	test steammatchstats
+b04a80	ported	update plays wins losses and integer-divided win ratio	test steammatchstats
+b04ba0	ported	increment the local faction counter for a match category	test steammatchstats
+b04c10	ported	Moho::SteamMatchStats::Classify	test steammatchstats
+b04fb0	ported	Moho::SteamMatchStats::Sync	test steammatchstats
+b05130	ported	Moho::SteamMatchStats::Rating reads the last ranked result in state two	test steammatchstats
 b051f0	ported	Moho::AdjustSteamRatings computes both results from the starting ratings	test steamrating
 b05290	ported	Moho::SteamRatingMean resets the running mean and count	test steamrating
 b052a0	ported	Moho::SteamRatingMean::Add uses a single-precision weighted mean	test steamrating
+b052d0	ported	compute generic team rating changes against each opposing group	test steammatchstats
+b05600	runtime	destroy the signed team-to-rating map	test ratingteams
+b05630	ported	Moho::SteamMatchStats::Ranked	test steammatchstats
 b058a0	ported	Moho::SteamPlayerStats initializes the 181-entry profile and requests data	test steamstats
 b05960	runtime	deleting destructor for a player statistic owner	test steamstats
 b05980	ported	Moho::SteamPlayerStats unregisters stored and received callbacks	test steamstats
@@ -44350,7 +44380,32 @@ b06120	ported	Moho::SteamAchievements::Request checks user and statistics interf
 b061d0	ported	Moho::SteamAchievements::OnReceived fills earned flags and localized text	test steamachievements
 b062f0	ported	Moho::SteamAchievements::OnStored	test steamachievements
 b06360	ported	Moho::SteamAchievements::OnAchievementStored	test steamachievements
+b06390	ported	Moho::SteamAvatarSource::Load reads local avatar dimensions and RGBA pixels	test steamavatar
+b064b0	inline	dispatch the platform's SteamCallbackQueue	test steamqueue
+b064d0	inline	post a local work item to the platform's SteamCallbackQueue	test steamqueue
+b064f0	ported	UIToggleVoice dispatches a key request to CVoice::ToggleRecording	test voice
+b06530	ported	initialize the five local leaderboard tables and request the catalog	test boardcatalog
+b06630	runtime	release the leaderboard handle map	test boardcatalog
+b06660	ported	Moho::LeaderboardCatalog::Clear releases each handle before clearing its table	test boardcatalog
+b06990	ported	request ranked ladder counters and rating	test boardcatalog
+b06ea0	ported	request the victory and ratio boards	test boardcatalog
+b074f0	ported	request skirmish victory statistics and score totals	test boardcatalog
+b07830	ported	request total and per-game counters	test boardcatalog
+b081f0	ported	request universal time score and numeric counters	test boardcatalog
+b08500	ported	request universal opponent and faction categories	test boardcatalog
 b08fd0	ported	LeaderboardCatalog::RequestMaps	test mapboards
+b09160	ported	request plain profile and optional locale boards	test boardcatalog
+b09800	ported	Moho::LeaderboardCatalog::RequestAll	test boardcatalog
+b09870	ported	mark map boards for refresh and request the map catalog	test boardcatalog
+b09880	ported	check all requested boards before writing and report missing downloads	test boardscores
+b098a0	ported	Moho::LeaderboardScores::Submit	test boardscores
+b09b80	ported	Moho::LeaderboardScores::Participation	test boardscores
+b09c50	ported	Moho::LeaderboardScores::Factions	test boardscores
+b09ed0	ported	Moho::LeaderboardScores::Map	test boardscores
+b0a010	ported	Moho::LeaderboardScores::Ranked	test boardscores
+b0a280	ported	Moho::LeaderboardScores::Outcome	test boardscores
+b0a450	ported	Moho::LeaderboardScores::ScoreTime	test boardscores
+b0a600	ported	Moho::LeaderboardScores::Counters	test boardscores
 b0ab10	ported	LeaderboardCatalog::Ready	test mapboards
 b0ab50	ported	LeaderboardCatalog::RefreshReady	test mapboards
 b0aba0	ported	CLeaderboardHandle destructor and pending result removal	test leaderhandle
@@ -44363,6 +44418,7 @@ b0b070	inline	CLeaderboardHandle::Entry	test leaderhandle
 b0b0a0	ported	CLeaderboardHandle::Write	test leaderhandle
 b0b0f0	ported	CLeaderboardHandle::Increment	test leaderhandle
 b0b170	inline	CLeaderboardHandle::Name	test leaderhandle
+b0bc50	runtime	look up the first matching player slot for the ranked opponent	test steammatchstats
 b0bdb0	ported	Moho::SteamProfileCallback::Set replaces the outstanding stats request	test steamstats
 b0be00	runtime	unregister a pending player stats result	test steamstats
 b0be30	ported	Moho::SteamProfileCallback::Run clears the pending request before dispatch	test steamstats
@@ -44441,6 +44497,11 @@ b0cb70	runtime	Moho::SteamConnectionCallback invite unregister on destruction	te
 b0cb90	ported	Moho::SteamConnectionCallback invite simple dispatch	test steamcallback
 b0cba0	ported	Moho::SteamConnectionCallback invite extended dispatch	test steamcallback
 b0cbc0	inline	Moho::SteamConnectionCallback invite payload size	test steamcallback
+b0cc00	runtime	rating means indexed by signed team key	test ratingteams
+b0cc80	runtime	equivalent destructor for team ratings	test ratingteams
+b0ccb0	runtime	first team rating	test ratingteams
+b0ccc0	runtime	end of team ratings	test ratingteams
+b0ccd0	runtime	find a team by key	test ratingteams
 b0cef0	runtime	Moho::SteamCallbackQueue deque teardown	test steamcallback
 b0cf70	ported	Moho::SteamProfileCallback::Register replaces a stored player stats registration	test steamstats
 b0cfb0	ported	register or re-register the stored stats notification for achievements	test steamachievements
@@ -44450,17 +44511,35 @@ b0d110	runtime	LeaderboardCatalog::Table std::map insertion and balancing	test m
 b0d360	adapted	Moho::SteamConnectionCallback::Register servers connected with supplied watcher	test steamcallback
 b0d3b0	adapted	Moho::SteamConnectionCallback::Register servers disconnected with supplied watcher	test steamcallback
 b0d400	adapted	Moho::SteamConnectionCallback::Register invite with supplied watcher	test steamcallback
+b0d4a0	runtime	insert a team mean with a lower bound hint	test ratingteams
 b0d7c0	runtime	LeaderboardCatalog::Table std::map::erase range	test mapboards
 b0d8e0	runtime	LeaderboardCatalog::Table std::map left rotation	test mapboards
 b0d930	runtime	LeaderboardCatalog::Table std::map right rotation	test mapboards
 b0d980	runtime	LeaderboardCatalog::Table std::map node construction	test mapboards
+b0da70	runtime	insert unique team mean	test ratingteams
+b0db30	runtime	erase team rating range	test ratingteams
+b0dbf0	runtime	initialize empty team ratings	test ratingteams
+b0dc20	runtime	link and balance a new team node	test ratingteams
+b0de90	runtime	advance to next team	test ratingteams
 b0df00	runtime	LeaderboardCatalog::Table std::map iterator increment	test mapboards
 b0df90	runtime	LeaderboardCatalog::Table std::map::erase one	test mapboards
 b0e250	runtime	LeaderboardCatalog::Table std::map subtree minimum	test mapboards
 b0e270	runtime	LeaderboardCatalog::Table std::map sentinel	test mapboards
+b0e310	runtime	erase single team and rebalance	test ratingteams
+b0e600	runtime	team map left rotation	test ratingteams
+b0e650	runtime	leftmost team in subtree	test ratingteams
+b0e680	runtime	team map right rotation	test ratingteams
+b0e6d0	runtime	allocate and initialize team map sentinel	test ratingteams
+b0e710	runtime	allocate and initialize team rating node	test ratingteams
+b0e770	runtime	post-increment team iterator	test ratingteams
+b0e780	runtime	previous team iterator	test ratingteams
 b0e7f0	runtime	LeaderboardCatalog::Table std::map iterator decrement	test mapboards
+b0e850	runtime	initialize leaderboard map node links and key handle pair	test boardcatalog
 b0e8b0	runtime	LeaderboardCatalog::Table std::map subtree maximum	test mapboards
+b0e8f0	runtime	release team rating subtree	test ratingteams
+b0e930	runtime	rightmost team in subtree	test ratingteams
 b0ea80	runtime	LeaderboardCatalog::Table std::map node allocation	test mapboards
+b0eb30	runtime	allocate team rating nodes	test ratingteams
 b0ebf0	ported	ui::SceneBuiltins::Install	test scenebuiltin
 b0ec80	ported	ui::SceneBuiltins PlaySound	test scenebuiltin
 b0ed80	ported	ui::SceneBuiltins PlayAnimation	test scenebuiltin
@@ -44489,7 +44568,25 @@ b0f710	ported	AnimationTrack::Previous	test sceneanim
 b0f760	ported	AnimationTrack::Next	test sceneanim
 b0f7b0	runtime	Zero four-float record	test sceneanim
 b0f7d0	inline	ui::Element default movie suspension no-op	test sceneruntime
+b0f860	inline	ui::Element::rect	test scenebutton
+b0f870	inline	ui::Element::style.opacity assignment	test scenebutton
+b0f880	inline	ui::Element::style.opacity	test scenebutton
+b0f890	inline	ui::Element::enabled	test scenebutton
+b0f8a0	inline	ui::Element::style.color	test scenebutton
+b0f8b0	inline	ui::Element::style.color assignment	test scenebutton
+b0f8c0	inline	ui::SceneTextures::collecting	test scenebutton
+b0f8d0	inline	ui::Element button initialization	test scenebutton
+b0f9d0	inline	ui::Element button deleting destructor	test scenebutton
+b0f9f0	inline	ui::Element button cleanup	test scenebutton
+b0fb50	ported	ui::SceneButton::Initialize	test scenebutton
+b0fca0	inline	ui::SceneStack button update (empty)	test scenebutton
+b0fcb0	ported	ui::DrawButtonQuad	test scenebutton
+b0fe90	ported	ui::SceneButton::SetTexture	test scenebutton
+b10000	ported	ui::SceneButton::Refresh	test scenebutton
+b100e0	inline	ui::SceneButton::Refresh dispatch	test scenebutton
+b100f0	ported	ui::SceneButton::Handle	test scenebutton
 b10280	ported	AnimationValue::Apply button opacity	test sceneanim
+b102a0	inline	ui::SceneButton::SetState	test scenebutton
 b102c0	inline	ui::SetButtonTextures	test skirmishframe
 b10380	inline	ui::Element::Style opacity for checkbox	test scenecheck
 b10390	inline	ui::Element::enabled for checkbox	test scenecheck
@@ -49084,6 +49181,7 @@ bdef40	runtime	Construction blueprint insertion sort	test constructioncatalog
 bdf020	runtime	gpg::sort_detail::Median construction blueprints	test constructioncatalog
 bdf2b0	runtime	Construction blueprint insertion move backwards	test constructioncatalog
 be4ad0	inline	WorldViewTracking::OnEvent updates the tracking_bg control and its children	test viewtracking
+be4ce0	ported	SCGameSessionManager::DisconnectNotice formats the Lua-localized in-game disconnect notification	test scgameremoval
 be4fe0	ported	ResearchActions::HudOpenResearch consumes every event and toggles on press	test researchactions
 be5050	inline	Moho::draw::MiniMap::Draw guard and PC HUD map image callback	test minimap
 be59d0	adapted	Moho::ui::SelectionBar::Update PC panel visibility	test selectionbar
@@ -50764,8 +50862,30 @@ c942f0	ported	SCGameSessionManager::Create allocates the game-specific session o
 c94350	ported	SCGameSessionManager construction and initial launch timer state	test scgameowner
 c943f0	runtime	SCGameSessionManager destruction and optional owner release	test scgameowner
 c94480	ported	SCGameSessionManager::CanLaunch delegates to the base connection check after the empty duplicate lookup	test scgamestarts
+c94680	ported	SCGameSessionManager::PrepareLocalHost keeps the session lock around the base host setup	test scgameadmit
+c94730	ported	SCGameSessionManager::UpdateGame wraps replacement and notification	test scgameadmit
+c947e0	ported	SCGameSessionManager::PrepareJoin wraps the guest preparation	test scgameadmit
+c94890	ported	SCGameSessionManager::SessionUpdate advances challenge and finalized launch timing	test scgametick
+c94a00	ported	SCGameSessionManager::AssignColor resolves colliding army colors across ten entries	test scgameadmit
+c94ac0	ported	SCGameSessionManager::DefaultAITeam finds the lowest unused positive team	test scgameadmit
+c94c80	ported	SCGameSessionManager::AdmitPlayer blocks countdown joins then resolves team and color before admission	test scgameadmit
+c94d60	ported	SCGameSessionManager::PendingPlayer branches by active match, host, observer and launch state	test scgameremoval
+c95330	ported	SCGameSessionManager::DisconnectDetected suppresses duplicate, summary and recent warnings	test scgamedisconnect
+c95470	ported	SCGameSessionManager::DisconnectCleared hides a shown warning and clears its flags	test scgamedisconnect
+c954a0	ported	SCGameSessionManager::DisconnectDismissed records the tick of acknowledgement	test scgamedisconnect
+c954d0	ported	SCGameSessionManager::DisconnectQuit stops recording and quits or ejects other clients	test scgamedisconnect
+c95550	ported	SCGameSessionManager::DefaultHook6C cancels the countdown and posts an empty matchup	test scgamedisconnect
+c95630	ported	SCGameSessionManager::HandleRemoval retains the reason and aborts pending launches	test scgameremoval
+c958d0	ported	SCGameSessionManager::SyncPlayerStats wraps base scoring with voice and preferences callbacks	test scgamedisconnect
+c959a0	ported	SCGameSessionManager::Waiting presents incoming challenges and outgoing progress	test scgametick
+c95ce0	ported	SCGameSessionManager::UpdateBet dispatches challenge timing, raised stakes and rejection	test scgametick
+c95f00	ported	SCGameSessionManager::DefaultHook70 stores challenge rounds and starts the response timer	test scgametick
+c95f30	ported	SCGameSessionManager::DefaultHook74 records the response round count	test scgametick
+c95f40	ported	SCGameSessionManager::Observe toggles an active lobby player and republishes	test scgameadmit
+c96000	inline	Erase an occupied team from the available set	test scgameadmit
 c96310	inline	Temporary map-refresh player list sentinel	test scgamemap
 c96376	runtime	Free player list header on construction failure before rethrow	test scgamemap
+c96500	inline	Team-set equal range uses signed integer ordering	test scgameadmit
 c965a0	inline	Destroy copied player records and clear temporary list	test scgamemap
 c96620	inline	Copy a GSMPlayerData record into a linked list node	test scgamemap
 c966a5	runtime	Free player list node on copy failure before rethrow	test scgamemap
@@ -50784,6 +50904,7 @@ caa130	adapted	ui::PostGameView PC summary sides, scores and bars, no Xbox branc
 cab250	inline	ui::PostGameView::Select PC units	test postgame
 cab2d0	inline	ui::PostGameView::Select PC resources	test postgame
 cab350	inline	ui::PostGameView::Select PC research	test postgame
+cab670	ported	SCGameSessionManager::SummaryDisconnect sends the localized player departure to summary chat	test scgameremoval
 cc6030	ported	MauiMouseEvent::ButtonDClick	test mousepick
 cc60c0	ported	MauiMouseEvent::ButtonDown	test mousepick
 cc6150	ported	MauiMouseEvent::ButtonUp	test mousepick
@@ -54742,6 +54863,7 @@ fdf5c0	runtime	WorldViewTracking listener construction exception cleanup	test vi
 108eab0	runtime	GSMPlayerData serializer startup	test gsmplayer
 108eaf0	runtime	GSMGameData string set startup	test gsmgame
 108eb70	inline	Moho::GSMLobby owner startup	test gsmlobby
+108ed40	ported	register the voice toggle with the built-in console commands	test voice
 108ed80	inline	CD3DFont::Draw unbounded advance for edit fields	test editdraw
 108eda0	inline	CD3DFont::Draw unbounded advance quiet NaN	test labeldraw
 108ee10	inline	ConsoleDefaults joy_uiAnalogRepeatRate	test sceneticks
@@ -57004,6 +57126,7 @@ fdf5c0	runtime	WorldViewTracking listener construction exception cleanup	test vi
 10bed40	runtime	GSMGameData string set type name teardown	test gsmgame
 10bed70	runtime	GSMGameData string set type teardown	test gsmgame
 10bedd0	inline	Moho::GSMLobby owner shutdown	test gsmlobby
+10bedf0	runtime	release the built-in voice command	test voice
 10bee20	runtime	ConsoleDefaults joy_uiAnalogRepeatRate release	test sceneticks
 10bee50	adapted	ui::SceneRuntime scoped manager teardown	test sceneruntime
 10bee60	runtime	ui::SceneCommands UILoadScene release	test sceneruntime

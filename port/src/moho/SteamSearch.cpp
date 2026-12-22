@@ -64,6 +64,6 @@ void SteamConnObject::StopFind() {
 void SteamConnObject::CompleteFind() {
     const bool empty=mGames.Listed()==0;
     std::lock_guard lock(mMutex);
-    if ((mKind==1 || mKind==2) && mProgress==8) mProgress=empty?11:9;
+    if ((mLobby.kind==1 || mLobby.kind==2) && mLobby.progress==8) mLobby.progress=empty?11:9;
 }
 } // namespace Moho

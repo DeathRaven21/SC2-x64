@@ -1,4 +1,5 @@
 #include "UISceneStack.h"
+#include "UISceneButton.h"
 #include "UISceneCheckbox.h"
 #include "UISceneDisplay.h"
 #include "UISceneEdit.h"
@@ -103,12 +104,16 @@ Scene* SceneStack::Load(const char* alias,const char* name) {
     if (host.device || host.textures) {
         auto width=unsigned(host.width?host.width:scene->width);
         auto height=unsigned(host.height?host.height:scene->height);
+        SceneButton button;
+        button.device=host.device;
+        button.textures=host.textures;
         SceneCheckbox checkbox;
         checkbox.device=host.device;
         checkbox.textures=host.textures;
         for (auto* item:scene->Layers()) {
             if (item->kind==Kind::Image && (host.device || host.textures->collecting))
                 item->style.image.Refresh(*item,host.device,host.textures,width,height);
+            if (item->kind==Kind::Button) button.Initialize(*item);
             if (item->kind==Kind::Checkbox) checkbox.Initialize(*item);
         }
     }

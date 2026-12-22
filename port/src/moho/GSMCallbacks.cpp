@@ -98,6 +98,14 @@ void GSMCallbacks::BindWorld(CWldUiInterface& client,UserFrameServices& frames,W
         Payload(id,data);
     });
     mWorld->Set(frames.desync,[this](int tick,const Names& names) { Desync(tick,names); });
+    mWorld->Set(frames.requestStart,[this](const GSMBet& request) {             // 0xa8a026
+        std::lock_guard lock(mLink->mMutex);
+        if (auto* manager=mLink->mCurrent) manager->DefaultHook70(request);
+    });
+    mWorld->Set(frames.requestEnd,[this](const GSMBet& request) {               // 0xa8a065
+        std::lock_guard lock(mLink->mMutex);
+        if (auto* manager=mLink->mCurrent) manager->DefaultHook74(request);
+    });
     mWorld->Set(ui.showTimeout,[this] { DisconnectDetected(); });
     mWorld->Set(ui.hideTimeout,[this] { DisconnectCleared(); });
 }

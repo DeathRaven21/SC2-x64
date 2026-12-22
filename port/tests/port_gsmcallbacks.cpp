@@ -30,6 +30,15 @@ struct Factory final : NetConnectorFactory {
 // A child method may be reached only when the matching handler is absent.
 struct Child final : GameSessionManager {
     bool blocked=false;
+    U starts=0,ends=0;
+    void DefaultHook70(const GSMBet& r) override {
+        Check(r.state==4 && r.source==9 && r.target==12 && r.rounds==3);
+        ++starts;
+    }
+    void DefaultHook74(const GSMBet& r) override {
+        Check(r.state==6 && r.source==12 && r.target==9 && r.rounds==5);
+        ++ends;
+    }
     void PendingPlayer(U id) override { Check(!blocked);gsmcallbacks::Event(id); }
     void Payload(U id,const gpg::MemBuffer<const char>& bytes) override {
         Check(!blocked);
@@ -156,6 +165,13 @@ void Restore() {
         GSMCallbacks callbacks(link);
         callbacks.BindWorld(client,frames,ui);
         callbacks.BindMenu(menu,host,services);
+        auto child=std::make_shared<Child>();
+        Check(link->Attach(child.get()));
+        frames.requestStart({4,9,3,12});
+        frames.requestEnd({6,12,5,9});
+        Check(link->Detach(child.get()));
+        frames.requestEnd({7,42,17,9});
+        Check(child->starts==1 && child->ends==1);
         host.joinRequests(true);
         stale=ui.showTimeout;
         ui.hideTimeout=[&] { called|=8; };
@@ -163,6 +179,7 @@ void Restore() {
     }
     Check(!host.joinResults && !host.acceptRequests && !services.pendingPlayer);
     Check(!frames.desync && !client.Hooks().payload);
+    Check(!frames.requestStart && !frames.requestEnd);
     host.joinRequests(false);
     services.invitationStarted();
     stale();

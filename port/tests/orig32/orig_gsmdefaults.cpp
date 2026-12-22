@@ -44,8 +44,10 @@ struct Original {
         Check(bvser32::Slot(actor,28)==0xad69c0 && bvser32::Slot(actor,29)==0xad69d0);
         U result=Call(0xad5490,{~0u,actor});
         Call(0xadb3a0,{0,actor});
-        Call(0xad69c0,{0,actor},{t.Player()});
-        Call(0xad69d0,{0,actor},{~t.Player()});
+        U start[]{4,t.Player(),t.Slot(),~t.Player()};
+        U end[]{6,~t.Player(),t.Slot(),t.Player()};
+        Call(0xad69c0,{0,actor},{P(start)});
+        Call(0xad69d0,{0,actor},{P(end)});
         Text(actor,s,false);
         Text(actor,s,true);
         U p=Call(0xad81d0,{0,0,0,0,0,actor});

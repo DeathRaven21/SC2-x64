@@ -26,6 +26,11 @@ SteamConnObject::SteamConnObject(Services services)
      mCallbacks(mEvents,mServices.watch),mInvites(InvitationServices()),
      mGames(mServices.games),mFriends(mServices.friends),mMonitor(MonitorServices()) {
     auto& events=mEvents.Callbacks();
+    events.lobbyCreated=[this](Id lobby,unsigned result) {
+        std::lock_guard lock(mMutex);
+        mLobby.Created(mServices,Player(),mPending,lobby,result);
+    };
+    events.lobbyEntered=[this](Id lobby,bool failed) { Entered(lobby,failed); };
     events.launchedFromInvite=[this](Id id) { mInvites.Accept(id); };
     events.inviteAccepted=[this](Id sender,Id lobby) { Accept(sender,lobby); };
 
@@ -57,7 +62,7 @@ void SteamConnObject::LeaveLocal(unsigned prefix) {
         if (mServices.leaveLobby) mServices.leaveLobby(session.lobby);
         // Both diagnostics print the stored lobby, not the one queried above.
         gpg::LOG_Printf("%u SteamMatchmaking()->LeaveLobby( %llu )",prefix,
-                        static_cast<unsigned long long>(mLobby));
+                        static_cast<unsigned long long>(mLobby.id));
     }
 }
 void SteamConnObject::OnConnected() {
@@ -89,7 +94,7 @@ bool SteamConnObject::Acknowledge() const {
 }
 bool SteamConnObject::InGame() const {
     std::lock_guard lock(mMutex);
-    return mState==6;
+    return mLobby.state==6;
 }
 void SteamConnObject::SetInviteReady(bool ready) { mInvites.SetReady(ready); }
 void SteamConnObject::Accept(Id sender,Id lobby) {
@@ -136,14 +141,10 @@ void SteamConnObject::ShowProfile(Id id) const {
 void SteamConnObject::Close() {
     std::lock_guard lock(mMutex);
     if (mServices.shutdownVoice) mServices.shutdownVoice();
-    if (mState==3 || mState==5 || mState==4) {
-        if (mServices.leaveLobby) mServices.leaveLobby(mLobby);
-        gpg::LOG_Printf("10 SteamMatchmaking()->LeaveLobby( %llu )",
-                        static_cast<unsigned long long>(mLobby));
-    }
+    if (mLobby.state==3 || mLobby.state==5 || mLobby.state==4) Leave(10,mLobby.id);
     if (mServices.shutdownVoice) mServices.shutdownVoice();
-    mState=0;
-    if (!mRetainProgress) mProgress=mKind=0;
+    mLobby.state=0;
+    if (!mRetainProgress) mLobby.progress=mLobby.kind=0;
     mRetainProgress=false;
     if (Connected()) LeaveLocal(11);
 }

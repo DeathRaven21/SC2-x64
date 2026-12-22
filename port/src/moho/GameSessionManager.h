@@ -1,5 +1,6 @@
 #pragma once
 #include "GSMGameData.h"
+#include "GSMBet.h"
 #include "ArmyScore.h"
 #include "LuaBinder.h"
 #include "gpg/MemBuffer.h"
@@ -93,8 +94,8 @@ public:
     virtual void DisconnectQuit();                                              // +0x64 0xadb930
     virtual bool HandleRemoval(const GSMPlayerData&,unsigned& reason);          // +0x68 0xadb3b0
     virtual void DefaultHook6C() {}                                             // +0x6c 0xadb3a0
-    virtual void DefaultHook70(unsigned) {}                                     // +0x70 0xad69c0
-    virtual void DefaultHook74(unsigned) {}                                     // +0x74 0xad69d0
+    virtual void DefaultHook70(const Moho::GSMBet&) {}                          // +0x70 0xad69c0
+    virtual void DefaultHook74(const Moho::GSMBet&) {}                          // +0x74 0xad69d0
     virtual int DefaultAITeam() const { return -1; }                            // +0x78 0xadb390
     virtual void SyncPlayerStats(bool repeat,const Moho::GSMScoreServices&);    // +0x7c 0xad6e40
 

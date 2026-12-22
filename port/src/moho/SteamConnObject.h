@@ -3,14 +3,25 @@
 #include "InviteAccepter.h"
 #include "SteamConnectionCallback.h"
 #include "SteamConnectionMonitor.h"
+#include <utility>
 
+class GameSessionManager;
 namespace Moho {
+class SteamPlayerStats;
 class GSMConnection;
 class GSMCallbacks;
+struct GSMUpdateServices;
 class SteamConnObject {
 public:
     using Id=std::uint64_t;
     using Warning=void(*)(int,const char*);
+    struct MatchNotice {                                                       // 0xafed30
+        unsigned short minimum=0,maximum=0;
+        std::string player;
+        unsigned short rating=0;
+        std::string otherPlayer;
+        unsigned short otherRating=0;
+    };
     struct Services {
         // Platform delivery and reporting are borrowed for this lifetime.
         SteamConnectionCallback::Watch watch;
@@ -36,7 +47,57 @@ public:
         std::function<std::string()> language;
         std::function<void(const char*)> overlay,overlayWeb;
         std::function<void(const char*,Id)> overlayUser;
+        std::function<bool(Id,const char*,const char*)> setLobbyData;
+        std::function<Id(Id)> joinLobby,lobbyOwner;
+        std::function<void(Id)> connectLobby;
+        std::function<void()> failJoin;
+        std::function<GSMPlayerData()> localPlayer;
+        std::function<void(const GSMPlayerData&)> startVoice;
+        std::function<void()> requestLeaderboards;
+        std::function<SteamPlayerStats*()> playerStats;
+        std::function<void(GameSessionManager*,unsigned,const MatchNotice&)> match;
+        std::function<Id(int,unsigned)> createLobby;
+        std::function<GameSessionManager*(const GSMGameData&,const GSMPlayerData&)> createLobbyHost;
+        std::function<void(bool,unsigned)> hostResult;
+        std::function<void(const std::function<void(GameSessionManager*)>&)> withManager;
+        void BindConnection(std::weak_ptr<GSMConnection>);
     };
+    struct LobbyState {
+        unsigned state=0;
+        Id id=0;
+        unsigned rating=0;
+        float range=0;
+        int ladder=0;
+        unsigned kind=0,progress=0;
+        Id expected=0;
+        unsigned char allowOther=0;
+        unsigned rankedValue=0;                                               // +0x204
+        unsigned faction=0,flag200=0;
+        unsigned action=0;                                                   // +0x18
+        bool Validate(const GSMPlayerData&);
+        bool Remove(const Services&,const GSMPlayerData&);
+        bool AcceptConnection(Id) const;
+        static unsigned Rank(float);
+        std::pair<unsigned,unsigned> Bounds() const;
+        GSMPlayerData RankedPlayer(const Services&,const FrontendPlayer&,unsigned) const;
+        void Create(const Services&,SteamConnectionCallbacks&,const GSMGameData&);
+        void Created(const Services&,const FrontendPlayer&,const GSMGameData&,Id,unsigned);
+        void Notify(const Services&,const FrontendPlayer&,GameSessionManager*,unsigned) const;
+        bool Joined(const Services&,const FrontendPlayer&,GameSessionManager*);
+        bool Launch(const Services&);
+        void Publish(const Services&,const GSMGameData&) const;               // 0xb019b0
+    };
+    void Publish(const GSMGameData&);
+    LobbyState Snapshot() const;
+    static void BindJoin(GSMUpdateServices&,std::weak_ptr<SteamConnObject>);
+    bool JoinLobby(bool direct,unsigned char allowOther,Id expected,Id lobby);  // 0xaffd30
+    bool LeaveLobby();                                                        // 0xb002a0
+    bool Joined(GameSessionManager*);                                         // 0xb00380
+    bool Begin(const GSMGameData&);                                          // 0xb02820
+    bool Validate(const GSMPlayerData&);                                      // 0xb02910
+    bool Remove(const GSMPlayerData&);                                        // 0xb02a70
+    bool AcceptConnection(Id) const;                                          // 0xb03230
+    bool LaunchGame();                                                         // 0xb004e0
     explicit SteamConnObject(Services);                                       // 0xaff2c0
     ~SteamConnObject();                                                       // 0xaffac0
     SteamConnObject(const SteamConnObject&)=delete;
@@ -79,10 +140,11 @@ private:
     InviteAccepter::Services InvitationServices();
     void Accept(Id sender,Id lobby);                                          // 0xb02290
     void LeaveLocal(unsigned prefix);
+    void Leave(unsigned prefix,Id);
+    void Entered(Id,bool failed);                                             // 0xaffe60
     void CompleteFind();                                                      // 0xb03ca0, 0xb03cb0
     Services mServices;
     mutable std::recursive_mutex mMutex;
-    unsigned mState=0,mKind=0,mProgress=0;
     bool mRetainProgress=false;
     std::atomic<bool> mDLC1{false};
     std::int64_t mCreatedAt=0;
@@ -92,7 +154,7 @@ private:
     SteamLobbyEvents mEvents{mQueue};
     SteamConnectionCallbacks mCallbacks;
     InviteAccepter mInvites;
-    Id mLobby=0;
+    LobbyState mLobby;
     GSMGameData mPending;
     GameFinder mGames;
     FriendFinder mFriends;

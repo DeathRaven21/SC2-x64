@@ -13,6 +13,27 @@ const GSMPlayerData& GSMConnectionAdapter::LocalPlayer() const {
     return mDummy;
 }
 
+GSMPlayerData GSMConnectionAdapter::CopyLocalPlayer() const {
+    std::lock_guard lock(mLink.mMutex);
+    return LocalPlayer();
+}
+
+void GSMConnectionAdapter::WithManager(const std::function<void(GameSessionManager*)>& visit) const {
+    if (!visit) return;
+    std::unique_lock lock(mLink.mMutex);
+    auto* manager=mLink.mCurrent;
+    // A shared session can be detached while the callback runs. Borrowed
+    // sessions stay under the same recursive guard as local player reads.
+    std::shared_ptr<GameSessionManager> owner;
+    if (manager) {
+        auto weak=manager->weak_from_this();
+        owner=weak.lock();
+        if (!owner && (weak.owner_before(owner) || owner.owner_before(weak))) manager=nullptr;
+    }
+    if (owner || !manager) lock.unlock();
+    visit(manager);
+}
+
 bool GSMConnectionAdapter::Introduce(INetConnection& peer,bool response) {
     std::lock_guard lock(mLink.mMutex);
     CMessage message(response?0x87:0x86);

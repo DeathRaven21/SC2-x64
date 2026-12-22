@@ -92,6 +92,6 @@ bool SkirmishMenu::RequestLaunch() {
     else host.session->SubmitGame(game,index);
     StartPreload();
     if (!Current()) return false;
-    return host.launchSession?host.launchSession(false):host.session->Launch(false);
+    return host.launchSession?host.launchSession(false):host.session->Launch();
 }
 } // namespace Moho

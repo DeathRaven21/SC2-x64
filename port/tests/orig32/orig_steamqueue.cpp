@@ -42,7 +42,15 @@ struct Original {
         if (U event=Word(queue+0x2c)) asyncnetwork32::CloseEvent(event);
         Word(0x18f207c)=0;
     }
-    void Launch(Id lobby) { steamqueue::Launch(lobby); }
+    void Launch(Id lobby) {
+        if (lobby&1) { steamqueue::Launch(lobby);return; }
+        U record=Call(0xefe00e,{},{12});
+        Check(record);
+        Word(record)=0x13a4dc0;
+        Word(record+4)=U(lobby);
+        Word(record+8)=U(lobby>>32);
+        Call(0xb064d0,{record,platform});
+    }
     void Accept(Id lobby,Id sender) {
         Id event[2]={lobby,sender};
         Call(0xb00140,{0,platform},{P(event)});
@@ -62,7 +70,10 @@ struct Original {
             Check(Word(begin) && begin==Call(0xafe6b0,{queue}));
         }
     }
-    void Dispatch() { Call(0xafe380,{0,0,0,0,queue}); }
+    void Dispatch() {
+        if (Word(queue+0x1c)&1) Call(0xafe380,{0,0,0,0,queue});
+        else Call(0xb064b0,{platform});
+    }
 };
 void Prepare() {
     asyncnetwork32::Prepare();

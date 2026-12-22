@@ -1,4 +1,5 @@
 #include "gsm_message.h"
+#include "console.h"
 #include "classic_locale.h"
 #include "../voice_fixture.h"
 #include <windows.h>
@@ -150,6 +151,13 @@ struct Original {
     void Start() { Call(0xa9b7d0,{self}); }
     void Stop() { Call(0xa9b800,{self}); }
     void Toggle() { Call(0xa9b820,{self}); }
+    void Key() {
+        auto* command=console32::FindCommand("UIToggleVoice");
+        Check(command && command->value==0xb064f0);
+        Check(!std::strcmp(command->help,
+            "UIToggleVoice - Called on key bound request to activate voice recording."));
+        Call(command->value);
+    }
     void Update() { Call(0xa9b670,{},{self}); }
     void CallbackAdd(Callback fn) { Call(0xa9ace0,{0,0,0,0,self},{Address(fn)}); }
     void CallbackRemove(Callback fn) { Call(0xa9ad20,{0,0,0,0,self},{Address(fn)}); }
@@ -207,9 +215,13 @@ struct Original {
 int main(int argc,char** argv) {
     if (!LoadOriginal(OriginalPath(argc,argv))) return 2;
     ClassicLocale32 locale;
+    console32::SetupCommands();
+    Call(0x108ed40);
     voicetest::Prepare();
     int result=voicetest::Run<voicetest::Original>(argc,argv);
     Call(0xa7c6f0,{},{0x18f2130});
     Call(0x109c120);
+    Call(0x10bedf0);
+    console32::FinishCommands();
     return result;
 }

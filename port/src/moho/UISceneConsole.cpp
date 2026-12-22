@@ -1,6 +1,7 @@
 #include "UISceneConsole.h"
 #include "UISceneMovie.h"
 #include "UISceneRadio.h"
+#include "UISceneButton.h"
 #include "UISceneCheckbox.h"
 #include <algorithm>
 
@@ -44,6 +45,14 @@ SceneRuntime::SceneRuntime(gpg::BdfIO& files,SceneDisplay& display)
                 }
             }
             return edits.Handle(item,event,layers,ticks.actions);
+        }
+        if (item.kind==Kind::Button) {
+            SceneButton button;
+            button.device=host.device;
+            button.textures=host.textures;
+            button.actions=ticks.actions;
+            button.dispatch=dispatch;
+            return button.Handle(item,event);
         }
         if (item.kind==Kind::Checkbox) {
             SceneCheckbox checkbox;
