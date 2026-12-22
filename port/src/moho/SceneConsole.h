@@ -1,0 +1,110 @@
+#pragma once
+#include "ConsoleVariables.h"
+#include "SceneRender.h"
+
+namespace Moho::draw {
+class SceneConsole {
+public:
+    explicit SceneConsole(Console& owner) : registry(owner) {}
+private:
+    Console& registry;
+    TConVar<bool> renderNothing{registry,"ren_RenderNothing",               // 0x1088d60
+        "Render nothing?",SceneRenderSettings::renderNothing};
+    TConVar<bool> oblivion{registry,"ren_Oblivion",                         // 0x1088da0
+        "",SceneRenderSettings::oblivion};
+    TConVar<bool> ui{registry,"ren_Ui",                                     // 0x1088de0
+        "Render UI?",SceneRenderSettings::ui};
+    TConVar<bool> fx{registry,"ren_Fx",                                     // 0x1088e20
+        "Render FX?",SceneRenderSettings::fx};
+    TConVar<bool> showWireframe{registry,"ren_ShowWireframe",               // 0x1088e60
+        "Variable to track show/hide wireframe rendering.",SceneRenderSettings::showWireframe};
+    TConVar<bool> playableBoundary{registry,"ren_PlayableBoundary",         // 0x1088ea0
+        "",SceneRenderSettings::playableBoundary};
+    TConVar<bool> ranges{registry,"ren_Ranges",                             // 0x1088ee0
+        "",SceneRenderSettings::ranges};
+    TConVar<bool> distanceFog{registry,"fog_DistanceFog",                   // 0x1088f20
+        "Distance fog enabled?",SceneRenderSettings::distanceFog};
+    TConVar<bool> bloom{registry,"ren_Bloom",                               // 0x1088f60
+        "Render Blooms?",SceneRenderSettings::bloom};
+    TConVar<bool> depthOfField{registry,"ren_DepthOfField",                 // 0x1088fa0
+        "Depth of field",SceneRenderSettings::depthOfField};
+    TConVar<bool> onlyFirstView{registry,"ren_OnlyFirstView",               // 0x1088fe0
+        "Render only the first view in the list",SceneRenderSettings::onlyFirstView};
+    TConVar<bool> terrainMips{registry,"ren_TerrainMips",                   // 0x1089020
+        "Debug render view showing mip texture as diffuse on terrain",SceneRenderSettings::terrainMips};
+    TConVar<bool> terrainNormals{registry,"ren_TerrainNormals",             // 0x1089060
+        "Debug render view showing normals texture as diffuse on terrain",SceneRenderSettings::terrainNormals};
+    TConVar<bool> terrainDynamicLights{registry,"ren_TerrainDynamicLights", // 0x10890a0
+        "Toggle rendering of dynamic lights on terrain",SceneRenderSettings::terrainDynamicLights};
+    TConVar<bool> terrainDynamicDecals{registry,"ren_TerrainDynamicDecals", // 0x10890e0
+        "Toggle rendering of dynamic decals on terrain",SceneRenderSettings::terrainDynamicDecals};
+    TConVar<bool> terrain{registry,"ren_Terrain",                           // 0x1089120
+        "Toggle rendering of terrain",SceneRenderSettings::terrain};
+    TConVar<bool> unitMips{registry,"ren_UnitMips",                         // 0x1089160
+        "Debug render view showing mip texture as diffuse on units",SceneRenderSettings::unitMips};
+    TConVar<bool> unitNormals{registry,"ren_UnitNormals",                   // 0x10891a0
+        "Debug render view showing normals texture as diffuse on units",SceneRenderSettings::unitNormals};
+    TConVar<bool> unitLODs{registry,"ren_UnitLODs",                         // 0x10891e0
+        "Debug render view showing unit LOD's as solid colors",SceneRenderSettings::unitLODs};
+    TConVar<bool> debugShadowColor{registry,"ren_DebugShadowColor",         // 0x1089220
+        "Debug the shadow fill color",SceneRenderSettings::debugShadowColor};
+    TConVar<unsigned> shadowColor{registry,"ren_ShadowColor",               // 0x1089260
+        "Color of the debug shadow fill",SceneRenderSettings::shadowColor};
+    TConVar<bool> resolveSceneDepth{registry,"ren_ResolveSceneDepth",       // 0x10892a0
+        "Resolve the depth texture from the scene result",SceneRenderSettings::resolveSceneDepth};
+    TConVar<bool> water{registry,"ren_Water",                               // 0x10892e0
+        "Render water?",SceneRenderSettings::water};
+    TConVar<unsigned> clearColor{registry,"ren_ClearColor",                 // 0x1089320
+        "Color of the backbuffer clear",SceneRenderSettings::clearColor};
+    TConVar<bool> skyDome{registry,"ren_SkyDome",                           // 0x1089360
+        "Render sky",SceneRenderSettings::skyDome};
+    TConVar<bool> fogOfWar{registry,"ren_FogOfWar",                         // 0x10893a0
+        "Render fog of war?",SceneRenderSettings::fogOfWar};
+    TConVar<float> fogOfWarFeather{registry,"ren_FogOfWarFeather",          // 0x10893e0
+        "Feather distance of the fog of war circles",SceneRenderSettings::fogOfWarFeather};
+    TConVar<float> fogOfWarShrink{registry,"ren_FogOfWarShrink",            // 0x1089420
+        "Amount of shrinkage applied to the feather distance when drawing fog of war",SceneRenderSettings::fogOfWarShrink};
+    TConVar<float> intelFeather{registry,"ren_IntelFeather",                // 0x1089460
+        "Feather distance of the intel circles",SceneRenderSettings::intelFeather};
+    TConVar<float> intelNearZoomAmount{registry,"ren_IntelNearZoomAmount",  // 0x10894a0
+        "Alpha of intel circles at near zoom",SceneRenderSettings::intelNearZoomAmount};
+    TConVar<float> intelFarZoomAmount{registry,"ren_IntelFarZoomAmount",    // 0x10894e0
+        "Alpha of intel circles at far zoom",SceneRenderSettings::intelFarZoomAmount};
+    TConVar<bool> showBoneNames{registry,"ren_ShowBoneNames",               // 0x1089520
+        "Show bone names",SceneRenderSettings::showBoneNames};
+    TConVar<bool> hideSecondary{registry,"ren_HideSecondary",               // 0x1089560
+        "Hide secondary views",SceneRenderSettings::hideSecondary};
+    TConVar<bool> mouseAutoFocus{registry,"UI_MouseAutoFocus",              // 0x10895c0
+        "Allows dualhead windows to have mouse focus set properly",SceneRenderSettings::mouseAutoFocus};
+    TConVar<bool> showControlUnderMouse{registry,"UI_ShowControlUnderMouse",// 0x1089600
+        "Highlights the control currently under the mouse",SceneRenderSettings::showControlUnderMouse};
+    TConVar<bool> enableHook{registry,"ed_EnableHook",                      // 0x1089640
+        "",SceneRenderSettings::enableHook};
+    TConVar<bool> showAnimInfo{registry,"ren_ShowAnimInfo",                 // 0x1089680
+        "",SceneRenderSettings::showAnimInfo};
+    TConVar<bool> showUserThreadAnimInfo{registry,"ren_ShowUserThreadAnimInfo",// 0x10896c0
+        "",SceneRenderSettings::showUserThreadAnimInfo};
+    TConVar<bool> showSoundInfo{registry,"ren_ShowSoundInfo",               // 0x1089700
+        "",SceneRenderSettings::showSoundInfo};
+    TConVar<bool> showBoneBounds{registry,"ren_ShowBoneBounds",             // 0x1089740
+        "",SceneRenderSettings::showBoneBounds};
+    TConVar<bool> showEntityRoot{registry,"ren_ShowEntityRoot",             // 0x1089780
+        "",SceneRenderSettings::showEntityRoot};
+    TConVar<int> rows{registry,"screen_SnapRows",                           // 0x10897c0
+        "Number of rows to have the camera view split the shots into",ScreenSnapSettings::rows};
+    TConVar<int> columns{registry,"screen_SnapCols",                        // 0x1089800
+        "Number of columns to have the camera view split the shots into",ScreenSnapSettings::columns};
+    TConVar<bool> snap{registry,"screen_Snap",                              // 0x1089840
+        "Take a multi-part screenshot",ScreenSnapSettings::snap};
+    TConVar<bool> showFrameTime{registry,"ren_ShowFrameTime",               // 0x1089880
+        "Display last frame and sim times as text.",SceneRenderSettings::showFrameTime};
+    TConVar<bool> showFrameTimes{registry,"ren_ShowFrameTimes",             // 0x10898c0
+        "Graphically show the frame times.",SceneRenderSettings::showFrameTimes};
+    TConVar<float> frameTimeSeconds{registry,"ren_FrameTimeSeconds",        // 0x1089900
+        "Number of seconds to display.",SceneRenderSettings::frameTimeSeconds};
+    TConVar<bool> showNetworkStats{registry,"ren_ShowNetworkStats",         // 0x1089940
+        "Show various network stats.",SceneRenderSettings::showNetworkStats};
+    TConVar<bool> showBandwidthUsage{registry,"ren_ShowBandwidthUsage",     // 0x1089980
+        "Show the amount of network bandwidth we are using.",SceneRenderSettings::showBandwidthUsage};
+};
+} // namespace Moho::draw

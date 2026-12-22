@@ -83,15 +83,16 @@ CameraImpl* CameraList::Find(const char* name) const {
 
 std::vector<CameraImpl*> CameraList::Cameras() const {
     std::vector<CameraImpl*> result;
-    for (const auto& entry:entries) result.push_back(entry.camera);
+    for (const auto& entry:entries)
+        InsertCameraEntry(result,result.size(),entry.camera);                   // 0x9c7df0
     return result;
 }
 
 std::vector<draw::Camera> CameraList::Views() const {
     std::vector<draw::Camera> result;
-    for (const auto& entry:entries)
-        if (_stricmp(entry.camera->tracking.name.c_str(),"MiniMap"))
-            result.push_back(entry.camera->View());
+    for (auto* camera:Cameras())
+        if (_stricmp(camera->tracking.name.c_str(),"MiniMap"))
+            InsertCameraView(result,result.size(),camera->View());
     return result;
 }
 

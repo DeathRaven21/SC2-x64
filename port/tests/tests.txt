@@ -1450,3 +1450,12 @@ camtrack 4096
 camview 8192
 scenetargets 512
 camconsole 4096
+scenevars 1024
+camcopies 4096
+rangeextract 1024
+rangeregistry 512
+camcurve 32768
+rangefilters 512
+viewportlist 1024
+camweak 4096
+overlaylua 512

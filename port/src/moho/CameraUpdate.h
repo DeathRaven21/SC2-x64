@@ -18,6 +18,31 @@ struct CameraScene {
     unsigned focusArmy;
 };
 
+// Weak links enter the front of their owner's chain. When insertion fits
+// the existing storage, the two backwards passes determine that order.
+template<class T>
+void InsertVisibleRange(gpg::managed_fastvector<ScopedWeakPtr<T>>& links,
+                        std::size_t at,const ScopedWeakPtr<T>* first,
+                        const ScopedWeakPtr<T>* last) {                       // 0x9c6c10
+    if (first==last) return;
+    const auto old=links.size(),count=std::size_t(last-first);
+    if (at>old) throw std::out_of_range("camera visibility position");
+    if (at==old || count>links.capacity()-old) {
+        links.InsertRange(links.begin()+at,first,last);
+        return;
+    }
+    const auto tail=old-at;
+    links.resize(old+count);
+    if (tail<count) {
+        for (auto j=tail;j<count;++j) links[at+j]=first[j];
+        for (auto j=at;j<old;++j) links[j+count]=links[j];
+    } else {
+        for (auto j=old-count;j<old;++j) links[j+count]=links[j];
+        for (auto j=old-count;j>at;--j) links[j+count-1]=links[j-1];          // 0x9c9300
+    }
+    for (auto j=tail<count?tail:count;j;--j) links[at+j-1]=first[j-1];       // 0x9c9290
+}
+
 // One per camera. The scene is borrowed only for the duration of the update,
 // while the three weak lists can survive a change of frame or a retirement.
 class CameraUpdate {

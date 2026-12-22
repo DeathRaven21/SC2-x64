@@ -1,22 +1,9 @@
 #include "driver_orders.h"
-#include "frustum.h"
+#include "driver_camera.h"
 #include "bvser.h"
-#include "../driverinput_fixture.h"
 
 namespace driverinput {
 using clients::W;
-struct Camera {
-    planes32::Pose pose{};
-    struct { gpg::Matrix4 projection,view,viewProjection; } matrices{};
-    gpg::Matrix4 inverse[3]{};
-    U spare=0;
-    planes32::Frustum local,world;
-    float lod=1;
-    gpg::Vector4 width{},scaled{},pixel{};
-    struct Point { float x,y; } origin{},size{};
-    U tail=0;
-};
-static_assert(sizeof(Camera)==0x568);
 struct Original {
     local32::Driver driver{0,123};
     U p=driver.Address(),input=p+0xc8,snapshot[16]{},published[16]{};

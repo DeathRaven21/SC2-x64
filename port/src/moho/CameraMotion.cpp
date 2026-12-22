@@ -1,10 +1,30 @@
 #include "CameraImpl.h"
+#include "CameraCurve.h"
+#include "OrderedFloat.h"
 #include "Orientation.h"
 #include <algorithm>
 #include <cmath>
 #include <cstring>
 
 namespace Moho {
+gpg::Vector3 EvaluateCameraCurve(const gpg::Matrix4& basis,float t,
+                                 gpg::Vector3 a,gpg::Vector3 b,
+                                 gpg::Vector3 c,gpg::Vector3 d) {
+    using F=draw::detail::OrderedFloat;
+    const F x(t),square=x*x,cube=square*x;
+    const auto& m=basis.row;
+    // The first column accumulates the quadratic and linear terms first.
+    const F w0=F(m[1][0])*square+F(m[2][0])*x+F(m[0][0])*cube+F(m[3][0]);
+    const auto weight=[&](int i) {
+        return F(m[0][i])*cube+F(m[1][i])*square+F(m[2][i])*x+F(m[3][i]);
+    };
+    const F w1=weight(1),w2=weight(2),w3=weight(3);
+    gpg::Vector3 result;
+    for (int i=0;i<3;++i)
+        result[i]=F(a[i])*w0+F(b[i])*w1+F(c[i])*w2+F(d[i])*w3;
+    return result;
+}
+
 namespace {
 constexpr float pi=3.1415927410125732f;
 constexpr float radians=.01745329238474369f;

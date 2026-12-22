@@ -38706,26 +38706,47 @@
 9c59c0	ported	EnableReticleDrift script method	test cammethod
 9c5a50	inline	CameraSetMinNearClipNIS Lua registration	test cammethod
 9c5ab0	ported	CameraSetMinNearClipNIS shared projection setting	test cammethod
+9c5b00	runtime	Copy a draw camera snapshot vector	test camcopies
+9c5bbe	runtime	Destroy the partial camera vector after a failed copy	test camcopies
 9c5bd0	runtime	Append a draw camera snapshot by value	test cameracommands
 9c5c60	inline	Moho::ScopedWeakPtr<UserEntity> for a camera projectile	test cameraevents
 9c5cd0	inline	Moho::SpatialTree::QueryView with the camera for the displayed entity layers	test camerascene
 9c5d40	runtime	UserSelection entity set construction	test userselection
 9c5d70	runtime	UserSelection weak entity insertion	test userselection
+9c5e30	runtime	Destroy a temporary selection tree and its sentinel	test camweak
 9c5e70	adapted	Moho::CameraImpl::NotifyTracking via Broadcaster of named tracking events	test camerafocus
+9c5fc0	dup	DListNode::Unlink reset both neighbors and self	test camweak
+9c6000	runtime	Destroy the camera subject list and its weak links	test camweak
 9c60a0	runtime	Insert a tracked camera subject before the current subject	test cameraevents
 9c6140	runtime	Moho::CameraTracking weak-subject vector clear	test camerafocus
 9c61f0	inline	Release owned camera clock	test cameraclock
+9c6250	runtime	Release camera visibility storage and recover inline capacity	test camweak
 9c62d0	runtime	Append a weak unit link to a managed camera vector	test camerascene
 9c6330	runtime	initialize fastvector_n of 100 user scene pointers	test worldclick
 9c6350	runtime	release fastvector_n of 100 user scene pointers	test worldclick
 9c63a0	runtime	UserSelection next live element	test worldorders
+9c6400	runtime	Copy the camera registry pointer vector	test camcopies
+9c64a9	runtime	Camera registry copy failure cleanup	test camcopies
+9c64c0	runtime	Release camera registry pointer storage	test camcopies
+9c65d0	runtime	Copy camera result pointers	test camcopies
+9c6679	runtime	Camera result pointer copy failure cleanup	test camcopies
+9c6690	runtime	Release camera result pointers	test camcopies
 9c6700	inline	CameraImpl Lua reference metatable	test cammethod
+9c6800	inline	Copy the third 32-bit field into a caller result	test camweak
+9c6810	runtime	InsertCameraView return the inserted position after a move	test camcopies
+9c6880	runtime	Construct repeated camera values at an uninitialized position	test camcopies
 9c68e0	runtime	insert user selection entry with duplicate check	test worldclick
 9c6ae0	inline	Initialize empty tracked-entity list	test cameracreate
 9c6c10	runtime	Camera weak vector insertion and capacity growth	test camerascene
 9c6da0	runtime	Camera weak vector range destruction	test camerascene
+9c6f10	runtime	Clear storage for a temporary camera registry	test camcopies
 9c6f40	inline	Construct camera slots	test cameraentries
+9c70c0	runtime	Clear storage for a temporary camera pointer result	test camcopies
+9c70f0	runtime	Construct repeated camera pointers	test camcopies
 9c7160	runtime	pair user entity key with its weak reference	test worldclick
+9c71f0	runtime	InsertCameraView preserve aliased source, limit and 0x568 stride growth	test camcopies
+9c73ae	runtime	Camera vector reallocation cleanup and in-place tail copy	test camcopies
+9c74b0	runtime	Camera vector insertion cleanup and middle shift	test camcopies
 9c7590	runtime	UserSelection entity set range erase	test userselection
 9c7650	runtime	balanced user selection tree insertion	test worldclick
 9c7890	runtime	Moho::CameraTracking weak-subject construction in vector	test camerafocus
@@ -38734,22 +38755,43 @@
 9c7a80	runtime	Camera weak vector link copy	test camerascene
 9c7b00	ported	InsertCameraEntry	test cameraentries
 9c7cc0	inline	Camera pointer vector length error	test cameraentries
+9c7df0	runtime	InsertCameraEntry for camera results with original growth	test camcopies
+9c7fb0	runtime	Camera pointer vector length check	test camcopies
+9c8110	runtime	Clear weak selection nodes while retaining the head	test camweak
 9c8170	runtime	allocate and construct user selection node	test worldclick
+9c82a0	runtime	Release weak entries in a selection subtree	test camweak
 9c8300	runtime	UserSelection entity set head allocation	test userselection
 9c8390	runtime	previous user selection iterator	test worldclick
 9c8420	runtime	initialize user selection node and link weak reference	test worldclick
 9c8530	inline	CameraLuaFactory prototype lookup	test cameracreate
+9c86b0	ported	EvaluateCameraCurve cubic basis and four vector weights	test camcurve
 9c8840	runtime	Remove camera pointer from registry	test cameracommands
 9c8890	ported	CameraImpl CScriptEvent base registration	test camref
 9c88f0	ported	RequireCamera script receiver	test camref
+9c8bd0	runtime	Copy draw camera range into uninitialized storage	test camcopies
+9c8c00	runtime	Fill an existing range with a draw camera	test camcopies
+9c8c30	runtime	Shift draw cameras from the end backward	test camcopies
 9c8c80	inline	Allocate tracked-entity list sentinel	test cameracreate
 9c8cf0	inline	Copy camera pointer suffix	test cameraentries
 9c8d20	inline	Assign camera pointer range	test cameraentries
 9c8d40	inline	Move camera pointer tail backward	test cameraentries
 9c8d70	inline	Allocate camera pointer storage	test cameraentries
+9c8dd0	runtime	Move camera result pointers to a new range	test camcopies
+9c8e00	runtime	Assign repeated camera result pointers	test camcopies
+9c8e20	runtime	Backward shift for camera result pointers	test camcopies
+9c8e50	runtime	Allocate camera result pointers	test camcopies
 9c8ee0	runtime	user selection node allocator	test worldclick
 9c8f60	inline	CameraImpl Lua metatable factory construction	test cammethod
+9c91e0	runtime	Construct draw camera elements with frusta and x87 field loads	test camcopies
+9c923b	runtime	Release partially constructed draw camera elements	test camcopies
+9c9290	ported	InsertVisibleRange assign incoming weak links in reverse	test camweak
+9c9300	ported	InsertVisibleRange shift existing weak links backward	test camweak
 9c95c0	runtime	Compact remaining camera pointers	test cameracommands
+9c9610	inline	Read a single 32-bit value	test camweak
+9c9630	runtime	Uninitialized draw camera snapshot range copy	test camcopies
+9c9693	runtime	Unwind partial camera snapshot range	test camcopies
+9c96e0	runtime	Uninitialized camera registry pointer copy	test camcopies
+9c9720	runtime	Uninitialized camera result pointer copy	test camcopies
 9c9ae0	inline	CameraImpl deleting destructor from CScriptEvent	test cameracreate
 9c9af0	inline	CameraImpl deleting destructor from CScriptObject	test cameracreate
 9ca100	runtime	release temporary guard set	test worldorders
@@ -38992,12 +39034,126 @@
 9ed870	ported	Rotate, pack and upload an animated or static instance group	test unitstreams
 9edf10	ported	draw::DrawUnitBatches	test unitbatches
 9ee330	runtime	Find the first exact primary bone name for an alternate LOD	test usermesh
+9ee4a0	ported	RangeSource::Position interpolates the live unit position	test rangeextract
 9ee4d0	ported	Destination from UserCommand::Target	test worldselect
 9ee520	runtime	UserCommandTarget temporary weak entity link release	test worldqueue
+9ee580	ported	CombinedMilitaryExtractor checks OVERLAYMISC before weapon range	test rangeextract
+9ee750	inline	Combined military range has no blueprint preview	test rangeextract
+9ee760	runtime	Delete the combined military extractor	test rangeextract
+9ee7b0	ported	WeaponExtractor returns the live range for a category	test rangeextract
+9ee850	ported	WeaponExtractor uses the first matching initially enabled blueprint weapon	test rangeextract
+9ee940	runtime	Delete a weapon extractor	test rangeextract
+9ee980	ported	CountermeasureExtractor checks shield diameter before a live defense weapon	test rangeextract
+9eea80	ported	CountermeasureExtractor aggregates all defense weapons for blueprint previews	test rangeextract
+9eecf0	runtime	Delete a countermeasure extractor	test rangeextract
+9eed20	ported	ShieldExtractor tests the returned radius including unordered values	test rangeextract
+9eedc0	ported	ShieldExtractor previews half the blueprint shield size	test rangeextract
+9eee40	ported	IntelExtractor uses the greatest live detector radius	test rangeextract
+9eef10	ported	IntelExtractor includes radar stealth in blueprint previews	test rangeextract
+9ef020	ported	OmniExtractor live radius	test rangeextract
+9ef0d0	ported	OmniExtractor blueprint radius	test rangeextract
+9ef160	ported	RadarExtractor live radius	test rangeextract
+9ef210	ported	RadarExtractor blueprint radius	test rangeextract
+9ef2a0	ported	SonarExtractor live radius	test rangeextract
+9ef350	ported	SonarExtractor blueprint radius	test rangeextract
+9ef3e0	ported	CounterIntelExtractor live field radius	test rangeextract
+9ef470	ported	CounterIntelExtractor compares jam, spoof, radar field and two boolean bytes	test rangeextract
+9ef570	ported	MiscellaneousExtractor live staging or guard scan radius	test rangeextract
+9ef630	ported	MiscellaneousExtractor blueprint staging or guard scan radius	test rangeextract
+9ef6b0	ported	WaypointAbilityExtractor chooses Jump or Teleport range and Shift destination	test rangeextract
+9ef9e0	inline	Waypoint ability has no blueprint preview	test rangeextract
 9ef9f0	runtime	UserCommandMode destructor	test worldmode
+9efa60	ported	RangeRegistry constructor	test rangeregistry
+9f0060	ported	RangeRegistry ordered shutdown	test rangeregistry
+9f0100	ported	RangeRegistry::Find	test rangeregistry
+9f0130	runtime	Destroy range extractor table	test rangeregistry
+9f01f0	runtime	MiscellaneousExtractor scalar deleting destructor	test rangeregistry
+9f0210	runtime	IntelExtractor scalar deleting destructor	test rangeregistry
+9f0230	runtime	ShieldExtractor scalar deleting destructor	test rangeregistry
+9f0250	runtime	RadarExtractor scalar deleting destructor	test rangeregistry
+9f0270	runtime	SonarExtractor scalar deleting destructor	test rangeregistry
+9f0290	runtime	OmniExtractor scalar deleting destructor	test rangeregistry
+9f02b0	runtime	CounterIntelExtractor scalar deleting destructor	test rangeregistry
+9f02d0	runtime	WaypointAbilityExtractor scalar deleting destructor	test rangeregistry
+9f0370	ported	RangeRenderer construction	test rangefilters
+9f0450	runtime	RangeRenderer scalar deleting destructor	test rangefilters
+9f0470	runtime	Destroy range filter map	test rangefilters
+9f04a0	ported	RangeRenderer destructor	test rangefilters
+9f12a0	ported	RangeRenderer::Reset	test rangefilters
+9f1420	ported	RangeRenderer::Define	test rangefilters
+9f16f0	runtime	Destroy range filter name and category	test rangefilters
+9f1740	inline	Assign RangeFilter fields	test rangefilters
+9f17e0	ported	RangeRenderer::SetActive	test rangefilters
 9f1f60	runtime	WorldOrderEvent weak link destructor	test worldevents
+9f2c50	inline	RangeRenderer::Define filter table slot	test rangefilters
+9f2db0	dup	Destroy range filter map	test rangefilters
+9f2e00	inline	Find filter by name	test rangefilters
+9f2e80	runtime	Destroy active filter vector	test rangefilters
+9f2f00	inline	Append active filter	test rangefilters
+9f2ff0	ported	RangeRegistry::Slot	test rangeregistry
+9f3120	inline	Find range extractor in ordered map	test rangeregistry
 9f3360	runtime	UserCommand member iterator increment	test userretarget
+9f33c0	runtime	Destroy range filter key and record	test rangefilters
+9f3410	runtime	Destroy range filter string	test rangefilters
+9f3500	runtime	Insert range filter with hint	test rangefilters
+9f3700	ported	RangeRenderer::Insert	test rangefilters
+9f3830	runtime	Construct copies of an active filter	test rangefilters
+9f38e0	runtime	Insert range extractor slot with hint	test rangeregistry
+9f3d50	runtime	Construct range filter key and record	test rangefilters
+9f3e20	inline	Copy RangeFilter fields	test rangefilters
+9f3f70	runtime	Unique insert of range filter name	test rangefilters
+9f4080	runtime	Erase range filter iterator interval	test rangefilters
+9f4140	inline	RangeRenderer::CheckFilterCount and tree insert	test rangefilters
+9f4300	runtime	Range filter lower bound	test rangefilters
+9f43e0	runtime	Destroy a range of active filters	test rangefilters
+9f4400	inline	Grow or shift the active filter vector	test rangefilters
+9f45b4	runtime	Active filter growth unwind	test rangefilters
+9f46a1	runtime	Active filter tail unwind	test rangefilters
+9f4740	inline	Active filter vector length error	test rangefilters
+9f4860	runtime	Insert unique range extractor key	test rangeregistry
+9f4960	runtime	Erase range extractor iterator interval	test rangeregistry
+9f4a40	inline	RangeRegistry::CheckSize and tree insert	test rangeregistry
+9f4c20	runtime	Range extractor lower bound	test rangeregistry
+9f5040	runtime	Advance filter table iterator	test rangefilters
+9f5160	runtime	Erase individual range filter	test rangefilters
+9f5540	runtime	Rotate range filter tree	test rangefilters
+9f5590	runtime	Leftmost range filter node	test rangefilters
+9f55c0	runtime	Rotate range filter tree	test rangefilters
+9f5620	runtime	Allocate range filter sentinel	test rangefilters
+9f5660	runtime	Allocate range filter map entry	test rangefilters
+9f56e1	runtime	Range filter map construction unwind	test rangefilters
+9f5750	runtime	Erase individual range extractor entry	test rangeregistry
+9f5a30	runtime	Clear range extractor tree	test rangeregistry
+9f5a70	runtime	Rotate range extractor tree	test rangeregistry
+9f5ad0	runtime	Rotate range extractor tree	test rangeregistry
+9f5b20	runtime	Allocate range extractor sentinel	test rangeregistry
+9f5b60	runtime	Allocate range extractor node	test rangeregistry
+9f5bcd	runtime	Range extractor node construction unwind	test rangeregistry
+9f5c20	runtime	Previous range extractor entry	test rangeregistry
+9f5c80	runtime	Next range extractor entry	test rangeregistry
+9f5ce0	runtime	Previous range filter entry	test rangefilters
+9f5dc0	runtime	Destroy range filter subtree	test rangefilters
+9f5e70	runtime	Rightmost range filter node	test rangefilters
+9f5f00	runtime	Destroy range extractor subtree	test rangeregistry
+9f5f60	runtime	Rightmost range extractor node	test rangeregistry
+9f5f80	runtime	Leftmost range extractor node	test rangeregistry
+9f6050	runtime	Copy range extractor key and slot	test rangeregistry
+9f60a0	runtime	Copy range filter entry into node	test rangefilters
 9f6190	ported	REF_Make for world command action	test worldevents
+9f61d0	runtime	Shift active filter range during erase	test rangefilters
+9f62a0	runtime	Copy active filter suffix	test rangefilters
+9f62d0	runtime	Assign active filter range	test rangefilters
+9f6300	runtime	Shift active filter range backward	test rangefilters
+9f6330	runtime	Allocate active filter vector storage	test rangefilters
+9f6490	runtime	Allocate range filter map storage	test rangefilters
+9f6530	runtime	Allocate extractor node storage	test rangeregistry
+9f66e0	runtime	Construct active filter copies	test rangefilters
+9f673b	runtime	Repeated active filter construction unwind	test rangefilters
+9f6810	runtime	Release active filter range	test rangefilters
+9f69c0	runtime	Placement copy of range filter	test rangefilters
+9f6b10	runtime	Placement copy of range filter	test rangefilters
+9f6bf0	runtime	Uninitialized copy of active filter range	test rangefilters
+9f6c4d	runtime	Active filter copy unwind	test rangefilters
 9f7b70	ported	Allocate six post-processing targets, compile Gaussian and Bloom programs, prepare the star palette	test bloompass
 9f9960	ported	Reuse case-insensitive grading names and specialize the color programs from loaded lookup sheets	test bloompass
 9fa0e0	ported	Composite scene correction, fog, optional depth of field, bloom and star rays in player view order	test bloompass
@@ -39010,6 +39166,7 @@
 9fcba0	ported	Generate four quarter-weight samples at the source half-texel offsets	test bloompass
 a002b0	ported	draw::SceneTargets::AllocateVisibility	test scenetargets
 a004d0	ported	draw::SceneTargets::ReleaseVisibility	test scenetargets
+a00580	ported	Moho::draw::ViewportList::Render ordered view updates, dual heads and tiled screenshot dispatch	test viewportlist
 a00830	inline	Moho::draw::MiniMap::Draw world viewport delegation	test minimap
 a008b0	ported	draw::SceneDepth::Draw	test scenedepth
 a00f00	ported	Copy the active display color into the refraction source surface	test scenefx
@@ -39021,9 +39178,25 @@ a01ab0	ported	Convert depth-of-field and sharpening settings to view-relative sh
 a01b80	ported	Refresh WATER_QUALITY and recompile affected Water programs only when their define changes	test waterpass
 a03860	adapted	Moho::draw::MiniMap::Draw fog layout, indicator viewport and active camera dispatch with explicit HUD inputs	test minimap
 a046a0	ported	Moho::draw::mini::DrawOutline	test minimap
+a04c70	ported	Moho::draw::ViewportList::Add unique by pointer then stable priority	test viewportlist
+a04cd0	ported	Moho::draw::ViewportList::Remove first pointer match	test viewportlist
 a04d80	adapted	draw::SceneMapBinding::SetMap borrowing the selected world map	test scenetargets
+a04ed0	ported	Moho::draw::SceneFrameTime::Update beat fraction and smoothed frame stats	test viewportlist
 a055c0	ported	TConVar<uint32>::TConVar	test consolevars
 a055f0	ported	TConVar<uint32>::Execute	test consolevars
+a056b0	runtime	Moho::draw::ViewportList::List storage destruction	test viewportlist
+a05730	inline	Moho::draw::ViewportList::Render single-view copy	test viewportlist
+a057c0	inline	Moho::draw::ViewportList::List insert and recover the selected position	test viewportlist
+a05b40	ported	Moho::draw::ViewportList::Add signed priority insertion and x86 capacity growth	test viewportlist
+a05cc7	runtime	Moho::draw::ViewportList::List release uncommitted storage and in-place insert	test viewportlist
+a05dd0	runtime	Moho::draw::ViewportList::List uninitialized fill dispatcher	test viewportlist
+a05f00	runtime	Moho::draw::ViewportList::List length error	test viewportlist
+a06160	runtime	Moho::draw::ViewportList::List uninitialized copy dispatcher	test viewportlist
+a06190	runtime	Moho::draw::ViewportList::List fill initialized range	test viewportlist
+a061c0	runtime	Moho::draw::ViewportList::List move initialized tail backward	test viewportlist
+a06230	runtime	Moho::draw::ViewportList::List over-limit allocation	test viewportlist
+a063b0	runtime	Moho::draw::ViewportList::List uninitialized fill	test viewportlist
+a06730	runtime	Moho::draw::ViewportList::List uninitialized copy	test viewportlist
 a06a30	adapted	Moho::draw::SelectionStyle::Load — imported RenderSelectParams for the player session	test selectstyle
 a07000	adapted	Moho::draw::EmitSelectionBrackets — typed visible entity and supplied render parameters instead of the lazy settings singleton	test brackets
 a07ef0	ported	Moho::draw::HighlightTexture	test selectionpass
@@ -39291,6 +39464,12 @@ a41130	ported	Moho::UserOrderLuaBindings IssueArmyCommand	test userarmylua
 a41ed0	adapted	GetMouseWorldPos Lua thunk via ani_lua::Invoke	test cursororder
 a41ee0	adapted	Moho::WorldCursorLua registers GetMouseWorldPos	test cursororder
 a41f40	adapted	GetMouseWorldPos callback for native user state	test cursororder
+a45980	inline	SetOverlayFilter Lua VM wrapper	test overlaylua
+a45990	inline	SetOverlayFilter user binder	test overlaylua
+a459f0	ported	SetOverlayFilter	test overlaylua
+a45e10	inline	SetOverlayFilters Lua VM wrapper	test overlaylua
+a45e20	inline	SetOverlayFilters user binder	test overlaylua
+a45e80	ported	SetOverlayFilters	test overlaylua
 a47090	runtime	copy active selection	test worldorders
 a470d0	runtime	erase user selection iterator and advance	test worldclick
 a472d0	runtime	append authorized unit	test worldscript
@@ -40028,6 +40207,7 @@ ab50e0	ported	Moho::UserUnit::GetDerivedObjectRef	test userselection
 ab5100	inline	UserUnit selection ID	test userselection
 ab5110	inline	UserUnit::mPosition via IUnit	test worldselect
 ab5130	inline	UserUnit blueprint field via IUnit	test commanddata
+ab5140	inline	User unit attributes via the IUnit interface	test rangeextract
 ab5150	inline	UserUnit::mUnitVariable.mAttributes	test worldorders
 ab5160	inline	UserUnit script table	test userselection
 ab51b0	inline	UserUnit dead flag	test userselection
@@ -40059,6 +40239,10 @@ ab54f0	ported	UserUnit::HasSelectionSet	test worldsnapshot
 ab5590	ported	Moho::UserUnit::RegisterReflection	test userselection
 ab55f0	ported	Moho::DescribeUnit	test userselection
 ab5610	inline	UserUnit descriptor name	test userselection
+ab60a0	ported	RangeSource::Weapon scans live weapons and factory attachments	test rangeextract
+ab63f0	ported	RangeSource::Intel honors the intel capability and toggle bits	test rangeextract
+ab64d0	ported	RangeSource::Shield reads half the current unit shield size	test rangeextract
+ab6510	ported	Live counter-intelligence range with jamming and stealth toggle checks	test rangeextract
 ab65f0	ported	UserUnit::InheritSelectionSets	test worldsnapshot
 ab6840	ported	Initialize an animated unit instance at blueprint scale with its owner's two packed colors	test modelgather
 ab6b00	ported	Clear the unit instance and release both animation endpoints	test modelgather
@@ -44257,6 +44441,7 @@ c20320	inline	CUIWorldView viewport camera focus	test viewport
 c20330	inline	CUIWorldView viewport camera distance	test viewport
 c20340	ported	CUIWorldView viewport capped playable-area camera distance	test viewport
 c20350	inline	CUIWorldView viewport eye range	test viewport
+c20360	adapted	Moho::draw::ViewportList::SetHidden CUIWorldView requests through borrowed CMauiControl and ViewportIndicators	test viewportlist
 c203d0	adapted	CUIWorldView prepares order cursor via viewport target	test vieworders
 c203f0	adapted	CUIWorldView order visibility and graph ownership (key state, graph creation and layer drawing supplied by target)	test vieworders
 c20570	runtime	UICommandGraph viewport shared assignment	test vieworders
@@ -47596,6 +47781,58 @@ eee0e0	ported	luaB_ipairs	test koreiter
 10881c0	inline	CameraImpl script factory index	test cammethod
 1088420	runtime	Initialize ground material map at startup	test groundmaterials
 1088460	runtime	Initialize player lights at process startup	test scenelight
+1088a70	inline	RangeRegistry::Get startup	test rangeregistry
+1088aa0	inline	Positive infinity for blueprint minimum range comparisons	test rangeextract
+1088d60	inline	Register ren_RenderNothing	test scenevars
+1088da0	inline	Register ren_Oblivion	test scenevars
+1088de0	inline	Register ren_Ui	test scenevars
+1088e20	inline	Register ren_Fx	test scenevars
+1088e60	inline	Register ren_ShowWireframe	test scenevars
+1088ea0	inline	Register ren_PlayableBoundary	test scenevars
+1088ee0	inline	Register ren_Ranges	test scenevars
+1088f20	inline	Register fog_DistanceFog	test scenevars
+1088f60	inline	Register ren_Bloom	test scenevars
+1088fa0	inline	Register ren_DepthOfField	test scenevars
+1088fe0	inline	Register ren_OnlyFirstView	test scenevars
+1089020	inline	Register ren_TerrainMips	test scenevars
+1089060	inline	Register ren_TerrainNormals	test scenevars
+10890a0	inline	Register ren_TerrainDynamicLights	test scenevars
+10890e0	inline	Register ren_TerrainDynamicDecals	test scenevars
+1089120	inline	Register ren_Terrain	test scenevars
+1089160	inline	Register ren_UnitMips	test scenevars
+10891a0	inline	Register ren_UnitNormals	test scenevars
+10891e0	inline	Register ren_UnitLODs	test scenevars
+1089220	inline	Register ren_DebugShadowColor	test scenevars
+1089260	inline	Register ren_ShadowColor	test scenevars
+10892a0	inline	Register ren_ResolveSceneDepth	test scenevars
+10892e0	inline	Register ren_Water	test scenevars
+1089320	inline	Register ren_ClearColor	test scenevars
+1089360	inline	Register ren_SkyDome	test scenevars
+10893a0	inline	Register ren_FogOfWar	test scenevars
+10893e0	inline	Register ren_FogOfWarFeather	test scenevars
+1089420	inline	Register ren_FogOfWarShrink	test scenevars
+1089460	inline	Register ren_IntelFeather	test scenevars
+10894a0	inline	Register ren_IntelNearZoomAmount	test scenevars
+10894e0	inline	Register ren_IntelFarZoomAmount	test scenevars
+1089520	inline	Register ren_ShowBoneNames	test scenevars
+1089560	inline	Register ren_HideSecondary	test scenevars
+10895a0	ported	SceneRenderSettings::Configure /mouseautofocus	test scenevars
+10895c0	inline	Register UI_MouseAutoFocus	test scenevars
+1089600	inline	Register UI_ShowControlUnderMouse	test scenevars
+1089640	inline	Register ed_EnableHook	test scenevars
+1089680	inline	Register ren_ShowAnimInfo	test scenevars
+10896c0	inline	Register ren_ShowUserThreadAnimInfo	test scenevars
+1089700	inline	Register ren_ShowSoundInfo	test scenevars
+1089740	inline	Register ren_ShowBoneBounds	test scenevars
+1089780	inline	Register ren_ShowEntityRoot	test scenevars
+10897c0	inline	Register screen_SnapRows	test scenevars
+1089800	inline	Register screen_SnapCols	test scenevars
+1089840	inline	Register screen_Snap	test scenevars
+1089880	inline	Register ren_ShowFrameTime	test scenevars
+10898c0	inline	Register ren_ShowFrameTimes	test scenevars
+1089900	inline	Register ren_FrameTimeSeconds	test scenevars
+1089940	inline	Register ren_ShowNetworkStats	test scenevars
+1089980	inline	Register ren_ShowBandwidthUsage	test scenevars
 1089db0	ported	ren_SelectionMeshes console registration	test indicatorvars
 1089df0	ported	ren_CullVolume console registration	test indicatorvars
 1089e30	ported	ren_InterpolatedSphere console registration	test indicatorvars
@@ -47608,6 +47845,8 @@ eee0e0	ported	luaB_ipairs	test koreiter
 108b260	inline	GetUnitCommandData startup	test commanddata
 108b270	inline	GetUnitCommandFromCommandCap startup	test usercap
 108b280	inline	IssueDockCommand startup	test userdock
+108b470	inline	Register SetOverlayFilter at startup	test overlaylua
+108b480	inline	Register SetOverlayFilters at startup	test overlaylua
 108b5b0	inline	User IsXbox static init	test uilanguage
 108b720	inline	CommandFeedbackTechnique default string TSelectionBracket	test uifeedback
 108b740	ported	ren_CommandFeedbackTechnique console registration	test uifeedback
@@ -47708,6 +47947,8 @@ eee0e0	ported	luaB_ipairs	test koreiter
 108e490	dup	UserUnit:GetWorkProgress startup jump to abcc30	test userpanel
 108e4c0	dup	UserUnit:GetMissileInfo startup jump to abd460	test userpanel
 108e4e0	dup	UserUnit:IsAbilityEnabled startup jump to abd850	test userpanel
+108e520	inline	Negative infinity for live maximum range accumulation	test rangeextract
+108e540	inline	Positive infinity for live minimum range accumulation	test rangeextract
 108ea30	runtime	GSMGameData type startup	test gsmgame
 108ea50	runtime	GSMGameData serializer startup	test gsmgame
 108ea90	runtime	GSMPlayerData type startup	test gsmplayer
@@ -49502,6 +49743,56 @@ eee0e0	ported	luaB_ipairs	test koreiter
 10ba5a0	runtime	ReloadCameraDefaults teardown	test camconsole
 10ba780	dup	Ground material shutdown jump to 9cf150	test groundmaterials
 10ba790	dup	Player light shutdown jump to 9d3e00	test scenelight
+10bac50	runtime	RangeRegistry exit callback	test rangeregistry
+10baea0	runtime	ren_RenderNothing cleanup	test scenevars
+10baed0	runtime	ren_Oblivion cleanup	test scenevars
+10baf00	runtime	ren_Ui cleanup	test scenevars
+10baf30	runtime	ren_Fx cleanup	test scenevars
+10baf60	runtime	ren_ShowWireframe cleanup	test scenevars
+10baf90	runtime	ren_PlayableBoundary cleanup	test scenevars
+10bafc0	runtime	ren_Ranges cleanup	test scenevars
+10baff0	runtime	fog_DistanceFog cleanup	test scenevars
+10bb020	runtime	ren_Bloom cleanup	test scenevars
+10bb050	runtime	ren_DepthOfField cleanup	test scenevars
+10bb080	runtime	ren_OnlyFirstView cleanup	test scenevars
+10bb0b0	runtime	ren_TerrainMips cleanup	test scenevars
+10bb0e0	runtime	ren_TerrainNormals cleanup	test scenevars
+10bb110	runtime	ren_TerrainDynamicLights cleanup	test scenevars
+10bb140	runtime	ren_TerrainDynamicDecals cleanup	test scenevars
+10bb170	runtime	ren_Terrain cleanup	test scenevars
+10bb1a0	runtime	ren_UnitMips cleanup	test scenevars
+10bb1d0	runtime	ren_UnitNormals cleanup	test scenevars
+10bb200	runtime	ren_UnitLODs cleanup	test scenevars
+10bb230	runtime	ren_DebugShadowColor cleanup	test scenevars
+10bb260	runtime	ren_ShadowColor cleanup	test scenevars
+10bb290	runtime	ren_ResolveSceneDepth cleanup	test scenevars
+10bb2c0	runtime	ren_Water cleanup	test scenevars
+10bb2f0	runtime	ren_ClearColor cleanup	test scenevars
+10bb320	runtime	ren_SkyDome cleanup	test scenevars
+10bb350	runtime	ren_FogOfWar cleanup	test scenevars
+10bb380	runtime	ren_FogOfWarFeather cleanup	test scenevars
+10bb3b0	runtime	ren_FogOfWarShrink cleanup	test scenevars
+10bb3e0	runtime	ren_IntelFeather cleanup	test scenevars
+10bb410	runtime	ren_IntelNearZoomAmount cleanup	test scenevars
+10bb440	runtime	ren_IntelFarZoomAmount cleanup	test scenevars
+10bb470	runtime	ren_ShowBoneNames cleanup	test scenevars
+10bb4a0	runtime	ren_HideSecondary cleanup	test scenevars
+10bb4d0	runtime	UI_MouseAutoFocus cleanup	test scenevars
+10bb500	runtime	UI_ShowControlUnderMouse cleanup	test scenevars
+10bb530	runtime	ed_EnableHook cleanup	test scenevars
+10bb560	runtime	ren_ShowAnimInfo cleanup	test scenevars
+10bb590	runtime	ren_ShowUserThreadAnimInfo cleanup	test scenevars
+10bb5c0	runtime	ren_ShowSoundInfo cleanup	test scenevars
+10bb5f0	runtime	ren_ShowBoneBounds cleanup	test scenevars
+10bb620	runtime	ren_ShowEntityRoot cleanup	test scenevars
+10bb650	runtime	screen_SnapRows cleanup	test scenevars
+10bb680	runtime	screen_SnapCols cleanup	test scenevars
+10bb6b0	runtime	screen_Snap cleanup	test scenevars
+10bb6e0	runtime	ren_ShowFrameTime cleanup	test scenevars
+10bb710	runtime	ren_ShowFrameTimes cleanup	test scenevars
+10bb740	runtime	ren_FrameTimeSeconds cleanup	test scenevars
+10bb770	runtime	ren_ShowNetworkStats cleanup	test scenevars
+10bb7a0	runtime	ren_ShowBandwidthUsage cleanup	test scenevars
 10bbb30	ported	ren_SelectionMeshes console deregistration	test indicatorvars
 10bbb60	ported	ren_CullVolume console deregistration	test indicatorvars
 10bbb90	ported	ren_InterpolatedSphere console deregistration	test indicatorvars

@@ -8,7 +8,7 @@ namespace {
 template<class T> void Append(gpg::managed_fastvector<ScopedWeakPtr<T>>& list,T* entity) {
     ScopedWeakPtr<T> link;
     link.WeakLink::Set(&static_cast<UserEntity*>(entity)->mWeakHead);
-    list.InsertRange(list.end(),&link,&link+1);
+    InsertVisibleRange(list,list.size(),&link,&link+1);
 }
 } // namespace
 
