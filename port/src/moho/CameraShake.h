@@ -1,5 +1,6 @@
 #pragma once
 #include "gpg/Geometry.h"
+#include <vector>
 
 namespace Moho {
 class SharedRandom;
@@ -10,6 +11,9 @@ struct CameraShake {
     float mRadius,mMax,mMin,mDuration;
 };
 static_assert(sizeof(CameraShake)==28);
+
+void AssignCameraShakes(std::vector<CameraShake>&,const std::vector<CameraShake>&); // 0x887b70
+std::vector<CameraShake> CopyCameraShakes(const std::vector<CameraShake>&);         // 0x887a90
 
 // One tremor at a time per view. The input event belongs to the sim frame,
 // while the elapsed time and alternating direction follow the render clock.

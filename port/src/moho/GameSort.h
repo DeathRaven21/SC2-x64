@@ -75,14 +75,17 @@ struct GameSorter {
         first[i]=value;
     }
 
+    void PopHeap(It first,It last) {                                          // 0x6518c0
+        if (last-first<=1) return;
+        Value tail=*--last;
+        *last=*first;
+        Sift(first,0,int(last-first),tail);
+    }
+
     void HeapSort(It first,It last) {                                           // 0x651360, 0x6513d0
         int n=int(last-first);
         for (int i=n/2;i-->0;) Sift(first,i,n,first[i]);
-        while (n>1) {
-            Value tail=first[--n];                                          // 0x6518c0
-            first[n]=first[0];
-            Sift(first,0,n,tail);
-        }
+        while (n>1) PopHeap(first,first+n--);
     }
 
     void Sort(It first,It last,int budget) {

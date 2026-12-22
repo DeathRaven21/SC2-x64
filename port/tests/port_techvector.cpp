@@ -1,5 +1,6 @@
 #include "techvector_fixture.h"
 #include "../src/moho/ResearchFrameVector.h"
+#include <algorithm>
 #include <iterator>
 #include <stdexcept>
 
@@ -14,6 +15,18 @@ struct Native {
     explicit Native(U seed) {
         for (U i=0;i<seed%7;++i)
             Check(source.emplace(seed*0xaba73u+((i*7)%11),STIResearchInfo{Name(seed,i),~i}).second);
+        STIResearchDefinitions copies[]{source,source};
+        for (auto& map:copies) {
+            Check(map.size()==source.size());
+            if (!map.empty()) map.erase(map.begin());
+        }
+        std::fill(copies,copies+2,source);
+        if (!source.empty()) copies[0].erase(copies[0].begin());
+        Check(std::copy(copies,copies+1,copies+1)==copies+2);
+        if (seed) for (auto& map:copies) {
+            Show(U(map.size()));
+            for (auto& [key,info]:map) DumpItem(key,info.mName.c_str(),info.mFlags);
+        }
     }
     std::uintptr_t First(U i) const {
         return v[i].empty()?0:reinterpret_cast<std::uintptr_t>(&*v[i].begin());

@@ -6,6 +6,7 @@
 #include "CAiBrain.h"
 #include "GameRules.h"
 #include "PlatoonOrders.h"
+#include "PointVector.h"
 #include "PlatoonTeleport.h"
 #include "ReconBlip.h"
 #include "STIMap.h"
@@ -72,13 +73,14 @@ bool SelectPlatoonStart(CPlatoon& p,gpg::Vector3& goal,bool allowFallback) {
     auto pos=enemy ? enemy->GetStartPosition():Vector2f{};
     bool previous=draw::CompareVectorBytes(goal,{})!=0;
     if (!enemy || (previous && pos.x==goal.x && pos.y==goal.z)) {
-        std::vector<Vector2f> choices;
+        point_vector::Points choices;
         const auto armies=p.mSim->mArmies;
         for (auto* army:armies) {
             if (!army || army->mConstant.mIndex==p.mArmy->mConstant.mIndex || army->mVariable.mUnknown160)
                 continue;
             auto v=army->GetStartPosition();
-            if (!previous || v.x!=goal.x || v.y!=goal.z) choices.push_back(v);
+            if (!previous || v.x!=goal.x || v.y!=goal.z)
+                point_vector::Insert(choices,choices.size(),1,v);
         }
         if (choices.empty()) return false;
         auto n=p.mSim->mRandom->mTwister.Integer(0,unsigned(choices.size()));

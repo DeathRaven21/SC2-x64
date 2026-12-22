@@ -1344,3 +1344,12 @@ framescript 512
 techvector 512
 driverthread 1024
 structureplan 1728
+armyframevec 512
+beatlogs 512
+surfaceplan 1024
+frameslots 512
+pointvec 2048
+defensesort 1800
+flattenmap 512
+driverruntime 1024
+framecopies 512

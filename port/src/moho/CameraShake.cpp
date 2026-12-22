@@ -2,10 +2,38 @@
 #include "DrawMath.h"
 #include "SharedRandom.h"
 #include "SimFrame.h"
+#include "SimVectorCount.h"
 #include "../gpg/FloatMath.h"
 #include <algorithm>
 
 namespace Moho {
+namespace {
+// Both the assignment loop and the placement copy load all seven floats
+// through x87, including the tail that grows into unused vector storage.
+CameraShake CopyShake(const CameraShake& event) {                              // 0x88cf20, 0x88e510
+    const auto& pos=event.mPosition;
+    return {{gpg::LoadX87(pos.x),gpg::LoadX87(pos.y),gpg::LoadX87(pos.z)},
+            gpg::LoadX87(event.mRadius),gpg::LoadX87(event.mMax),gpg::LoadX87(event.mMin),
+            gpg::LoadX87(event.mDuration)};
+}
+} // namespace
+
+void AssignCameraShakes(std::vector<CameraShake>& dst,const std::vector<CameraShake>& src) {
+    if (&dst==&src) return;
+    const auto n=SimVectorCount<28>(src.size());
+    if (n>dst.capacity()) {
+        std::vector<CameraShake>{}.swap(dst);
+        dst.reserve(n);
+    }
+    dst.resize(n);
+    std::transform(src.begin(),src.end(),dst.begin(),CopyShake);
+}
+
+std::vector<CameraShake> CopyCameraShakes(const std::vector<CameraShake>& src) {
+    std::vector<CameraShake> dst;
+    AssignCameraShakes(dst,src);
+    return dst;
+}
 
 void CameraShakeState::Apply(const SimFrame& frame) {
     for (const auto& event:frame.mCameraShakes) Start(event);
@@ -13,10 +41,7 @@ void CameraShakeState::Apply(const SimFrame& frame) {
 
 void CameraShakeState::Start(const CameraShake& event) {
     if (!enabled || (elapsed<source.mDuration && event.mMax<=source.mMax)) return;
-    const auto& pos=event.mPosition;
-    source={{gpg::LoadX87(pos.x),gpg::LoadX87(pos.y),gpg::LoadX87(pos.z)},
-            gpg::LoadX87(event.mRadius),gpg::LoadX87(event.mMax),gpg::LoadX87(event.mMin),
-            gpg::LoadX87(event.mDuration)};
+    source=CopyShake(event);
     elapsed=0;
 }
 

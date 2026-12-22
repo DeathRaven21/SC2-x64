@@ -27,6 +27,27 @@ struct Original {
         if (seed%3==0) Call(0x871f70,{0,P(copy+3)},{P(copy)});
         else Call(seed%3==1?0x81d880:0x871ed0,{P(copy)});
         Check(!copy[1] && !copy[2]);
+        U copies[2][3]{};
+        Call(0x88aec0,{0,P(source)},{P(copies)});
+        Call(0x88d400,{0,P(source)},{P(copies+1)});
+        for (auto& map:copies) {
+            Check(map[1]!=source[1] && map[2]==source[2]);
+            if (map[2]) {
+                U next=0;
+                Call(0x81d3a0,{},{P(map),P(&next),Word(map[1])});
+            }
+        }
+        Check(copies[0][1]!=copies[1][1]);
+        Check(Call(0x886840,{},{P(source),P(source+3),P(copies+1)})==P(copies+2));
+        for (auto& map:copies) {
+            if (seed) {
+                Show(map[2]);
+                armyresearch32::Walk(P(map),[](U key,U p) {
+                    Show(key);Show(Word(p));Show(Word(p+4));
+                });
+            }
+            Call(0x81d8e0,{P(map)});
+        }
     }
     ~Original() {
         Call(0x871fe0,{0,0,0,0,P(&v)});

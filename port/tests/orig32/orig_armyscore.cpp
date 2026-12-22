@@ -1,4 +1,5 @@
 #include "fresh_script.h"
+#include "vector_unwind.h"
 #include "../armyscore_fixture.h"
 
 namespace armyscore {
@@ -109,5 +110,7 @@ static void Play(U sim,const Trial& t) {
 } // namespace armyscore
 
 int main(int argc,char** argv) {
-    return freshscript::Cases<armyscore::Trial>(argc,argv,{},armyscore::Play);
+    int result=freshscript::Cases<armyscore::Trial>(argc,argv,{},armyscore::Play);
+    if (!result) vector32::Cleanup(0x884de0,{0x884e69});
+    return result;
 }

@@ -25,6 +25,10 @@ float DistanceSquared(const gpg::Vector3& a,const gpg::Vector3& b) {
 }
 } // namespace
 
+bool NeuralDefenseOrder::operator()(const Unit* a,const Unit* b) const {
+    return DistanceSquared(a->GetPosition(),position)<DistanceSquared(b->GetPosition(),position);
+}
+
 bool NearestSafeBase(const AiSkirmishStrategicManager& strategy,const gpg::Vector3& p,
                      gpg::Vector3& out) {
     float best=-1.f;
@@ -50,9 +54,7 @@ void MoveToFriendlyDefense(CPlatoon& platoon,const gpg::Vector3& position,bool s
     if (nearby.mMembers.empty()) return;
     std::vector<Unit*> units;
     for (auto* e:nearby.mMembers) units.push_back(static_cast<Unit*>(e));
-    GameSort(units.begin(),units.end(),int(units.size()),[&](Unit* a,Unit* b) {
-        return DistanceSquared(a->GetPosition(),position)<DistanceSquared(b->GetPosition(),position);
-    });
+    GameSort(units.begin(),units.end(),int(units.size()),NeuralDefenseOrder{position});
     if (stopFirst) StopPlatoon(platoon,AllAssignedSquads);
     auto goal=units.front()->GetPosition();
     MovePlatoon(platoon,goal,true,false,AllAssignedSquads,true);

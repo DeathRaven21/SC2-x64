@@ -7,6 +7,7 @@ bool SelectPlatoonStart(CPlatoon&,gpg::Vector3& goal,bool allowFallback);
 
 class PlatoonHuntTask : public PlatoonTask {
 public:
+    PlatoonHuntTask()=default;
     explicit PlatoonHuntTask(PlatoonTask& parent);                             // 0x8db470
     int Execute() override { return Hunt(false); }                             // 0x8db860
 

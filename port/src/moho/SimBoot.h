@@ -15,6 +15,7 @@ struct LaunchInfoBase;
 struct LaunchInfoNew;
 class SimSession;
 class SimScriptHost;
+struct SimLogFiles;
 
 // Host resources are borrowed. A supplied sync log is already open and
 // remains owned by the caller. The optional loaders are used by headless
@@ -28,6 +29,7 @@ struct SimInit {
     bool (*script)(lua_State*,const char*)=nullptr;
     bool (*terrain)(STIMap&,lua_State*)=nullptr;
     SimScriptHost* scriptHost=nullptr;
+    const SimLogFiles* syncLog=nullptr;
 };
 
 std::string SIM_LogName(const std::string& directory,unsigned beat);           // 0x873930

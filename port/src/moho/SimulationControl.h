@@ -11,6 +11,7 @@
 namespace Moho {
 class Sim;
 class ISimResources;
+struct SimSyncLog;
 class CDecalBuffer;
 class SimArmy;
 class Unit;
@@ -58,6 +59,7 @@ struct SimControlState {
     BVIntSet mSelection;                                                      // Sim +0xb38
     int mStatsArmy=-1;                                                        // Sim +0xaf8
     std::weak_ptr<ISimResources> mFrameResources;                             // SimSession owns the collection
+    std::shared_ptr<SimSyncLog> mSyncLog;
     SimControlActions& Actions();
 };
 

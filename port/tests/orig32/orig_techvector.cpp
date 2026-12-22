@@ -25,6 +25,33 @@ struct Original {
             Check(result[1]&255);
             stats32::Take(item.name);
         }
+        U copies[2][3]{};
+        Call(0x88ae70,{0,P(source)},{P(copies)});
+        Call(0x88d3b0,{0,P(source)},{P(copies+1)});
+        for (auto& map:copies) {
+            Check(map[1]!=source[1] && map[2]==source[2]);
+            if (map[2]) {
+                U next=0;
+                Call(0x8721f0,{},{P(map),P(&next),Word(map[1])});
+            }
+        }
+        Check(copies[0][1]!=copies[1][1]);
+        Call(0x886800,{P(source),P(copies+2)},{P(copies)});
+        Check(copies[0][2]==source[2] && copies[1][2]==source[2]);
+        if (source[2]) {
+            U next=0;
+            Call(0x8721f0,{},{P(copies),P(&next),Word(copies[0][1])});
+        }
+        Check(Call(0x8867a0,{},{P(copies),P(copies+1),P(copies+1)})==P(copies+2));
+        for (auto& map:copies) {
+            if (seed) {
+                Show(map[2]);
+                armyresearch32::Walk(P(map),[](U key,U p) {
+                    DumpItem(key,reinterpret_cast<stats32::Text*>(p)->c_str(),Word(p+28));
+                });
+            }
+            Call(0x872760,{P(map)});
+        }
     }
     ~Original() {
         Call(0x872870,{0,0,0,0,P(&v)});

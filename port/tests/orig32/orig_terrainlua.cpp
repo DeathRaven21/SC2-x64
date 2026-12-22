@@ -13,5 +13,5 @@ static void Play(U sim,const Trial& d) {
 
 int main(int argc,char** argv) {
     return freshscript::Cases<terrainlua::Trial>(argc,argv,
-        {0x896490,0x896560,0x896680,0x10802b0,0x8968e0,0x896a00},terrainlua::Play);
+        {0x10800b0,0x896490,0x896560,0x896680,0x10802b0,0x8968e0,0x896a00},terrainlua::Play);
 }

@@ -68,7 +68,8 @@ void SimBoot::InitializeMap(LaunchInfoBase& launch,RRuleGameRulesImpl& rules,
         s.mConsole.mNames.push_back(player.mName);
         ctl.players.push_back({player.mIndex,int(player.mId)});               // +0x20 pause budget
     }
-    s.mLogFile=host.log;
+    if (host.syncLog && !host.log) SIM_OpenLog(s,*host.syncLog);
+    else s.mLogFile=host.log;
     mNavDesync=host.navDesync;
     SIM_Log(s,"********** beat %d **********\n",int(s.mBeat));
     mMap=std::move(launch.mMap);

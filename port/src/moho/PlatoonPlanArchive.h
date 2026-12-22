@@ -27,6 +27,7 @@ void Register(const char* name,const char* descriptor,
 
 void RegisterAir();
 void RegisterStructures();
+void RegisterSurface();
 void RegisterCommander();
 void RegisterScouts();
 void RegisterNeural();

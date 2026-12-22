@@ -20,6 +20,9 @@ struct Session {
         U owner[2]{},alias=0;
         if (read) Require(Call(0x8ec060,{P(owner),0,0,0,P(&a),P(&alias)})==P(&a) && alias==manager);
         else Require(Call(0x8ec0c0,{P(owner),manager},{P(&a)})==P(&a));
+        alias=0;
+        if (read) Require(Call(0x8eb810,{P(owner),P(&a),0,0,0,P(&alias)})==P(&a) && alias==manager);
+        else Require(Call(0x8ec0c0,{P(owner),manager},{P(&a)})==P(&a));
     }
 };
 struct Neural {

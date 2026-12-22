@@ -149,6 +149,12 @@ struct Original {
         if (!d.k) {
             Pointer(groupPtr,groups[1].p,platoon32archive::group);
             Pointer(armyPtr,P(armies[0]),platoon32archive::armyType);
+            for (U obj:{P(armies[0]),0u}) {
+                U out[2]{},direct[2]{};
+                Call(0x63cd30,{},{P(direct),obj});
+                Require(Call(0x886af0,{obj,0,0,0,P(out)})==P(out));
+                Require(out[0]==obj && out[0]==direct[0] && out[1]==direct[1]);
+            }
             Null(weakPlatoon);
         }
         for (auto& g:groups) Bind(a,read,g.p,platoon32archive::group);

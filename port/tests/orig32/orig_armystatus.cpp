@@ -45,6 +45,9 @@ static void Play(U sim,const Trial& d) {
         Verify(!Call(entry,{attached}));
         trace();
     }
+    flags[1]=0;flags[2]=1;flags[3]=0;
+    Call(0x87e800,{sim});
+    trace();
 }
 } // namespace armystatus
 

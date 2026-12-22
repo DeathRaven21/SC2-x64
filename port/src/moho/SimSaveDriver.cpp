@@ -25,10 +25,11 @@ std::int64_t SimSaveDriver::LastRelease() const {
 
 Sim& SimSaveDriver::AcquireSim() {
     Lock lock(mDriver.mCommandLock);
+    if (!mSim) throw std::logic_error("simulation unavailable");
     ++mAccess;
     mSynchronous=true;
     mChanged.wait(lock,[&] { return mPhase!=Stepping; });
-    return mSim;
+    return *mSim;
 }
 void SimSaveDriver::ReleaseSim() {
     Lock lock(mDriver.mCommandLock);
@@ -36,6 +37,9 @@ void SimSaveDriver::ReleaseSim() {
 }
 void SimSaveDriver::SetPhase(Phase phase) {
     Lock lock(mDriver.mCommandLock);
+    ChangePhase(phase);
+}
+void SimSaveDriver::ChangePhase(Phase phase) {
     mPhase=phase;
     mChanged.notify_all();
 }
@@ -54,6 +58,15 @@ bool SimSaveDriver::FramePending() const {
 }
 void SimSaveDriver::Request(ISimSaveRequest& request) {
     Lock lock(mDriver.mCommandLock);
+    QueueRequest(request);
+}
+void SimSaveDriver::Request(std::shared_ptr<ISimSaveRequest> request) {
+    if (!request) throw std::invalid_argument("null simulation save request");
+    Lock lock(mDriver.mCommandLock);
+    QueueRequest(*request);
+    mOwnedRequest=std::move(request);
+}
+void SimSaveDriver::QueueRequest(ISimSaveRequest& request) {
     if (mRequest) throw std::logic_error("simulation save already queued");
     mRequest=&request;
     mChanged.notify_all();
@@ -71,7 +84,7 @@ void SimSaveDriver::Write(Lock& lock) {
     try {
         // IsOpEnded aborts the record without throwing. The driver reports
         // a successful operation even when the archive remains untouched.
-        SIM_SaveGameRecord(request.Writer(),mSim);
+        SIM_SaveGameRecord(request.Writer(),*mSim);
         result.success=true;
     } catch (const std::exception& e) {                                       // 0x86c666
         result.error=e.what();
@@ -103,10 +116,12 @@ void SimSaveDriver::PollLocked(bool synchronous,const std::function<void(Lock&)>
     if (mCompleted) {
         auto result=mResult;                                                   // 0x86a320
         auto& request=*mRequest;
+        auto owner=std::move(mOwnedRequest);
         mRequest=nullptr;
         mCompleted=false;
         lock.unlock();
         request.Complete(result);
+        owner.reset();
         lock.lock();
     }
     bool local=synchronous || mAccess>0;
@@ -118,8 +133,7 @@ void SimSaveDriver::PollLocked(bool synchronous,const std::function<void(Lock&)>
         if (ReadyToSave()) Write(lock);
         else if (mPhase==Ready) {
             step(lock);
-            mPhase=Idle;
-            mChanged.notify_all();
+            ChangePhase(Idle);
         } else break;
     }
 }

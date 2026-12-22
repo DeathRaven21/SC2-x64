@@ -4,8 +4,14 @@
 namespace Moho {
 class AiSkirmishStrategicManager;
 class CPlatoon;
+class Unit;
 struct NeuralAirOrders;
 struct NeuralSurfaceOrders;
+
+struct NeuralDefenseOrder {
+    gpg::Vector3 position;
+    bool operator()(const Unit* a,const Unit* b) const;                       // 0x8e5dd0, 0x8ee340, 0x8f6c90
+};
 
 // A failed search leaves the caller's point untouched.
 bool NearestSafeBase(const AiSkirmishStrategicManager&,const gpg::Vector3&,

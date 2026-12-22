@@ -82,6 +82,10 @@ void Test() {
     U random[627]{};
     Random(random);Word(s+0x924)=P(random);
     Call(0x87de60,{},{s});
+    if (trial%3) {
+        auto value=static_cast<unsigned char>(trial);
+        Call(0x885d80,{P(&value),s});
+    }
     Show(reinterpret_cast<void*>(s+0x58),log);
 }
 } // namespace checksum

@@ -14,7 +14,7 @@ namespace Moho {
 struct SSTIArmyVariableData {
     SSTIArmyVariableData()=default;
     SSTIArmyVariableData(const SSTIArmyVariableData&);                          // 0x6203e0
-    SSTIArmyVariableData& operator=(const SSTIArmyVariableData&)=default;
+    SSTIArmyVariableData& operator=(const SSTIArmyVariableData&);              // 0x80ec20
 
     SEconTotals mEconomy;
     bool mUnknown54=false;

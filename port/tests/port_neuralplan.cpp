@@ -21,10 +21,13 @@ struct Neural {
 
     template<class A> static void Bind(A& a) {
         rootplan::Context::Bind(a,strategy.get());
-        auto* alias=strategy.get();
-        if constexpr (std::is_same_v<A,BinaryReadArchive>) alias=nullptr;
-        archive_fields::TransferUnowned(a,alias);
-        Require(alias==strategy.get());
+        // Direct pointer reader and the archive-in-ECX forwarding path.
+        for (int i=0;i<2;++i) {
+            auto* alias=strategy.get();
+            if constexpr (std::is_same_v<A,BinaryReadArchive>) alias=nullptr;
+            archive_fields::TransferUnowned(a,alias);
+            Require(alias==strategy.get());
+        }
     }
     template<class Plan,class Link>
     static void Verify(Plan& t,NeuralCase d,Slot slot,Link link) {

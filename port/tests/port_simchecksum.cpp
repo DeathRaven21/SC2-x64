@@ -69,6 +69,10 @@ void Test() {
         Require(sim.mLogFile!=nullptr);
     }
     SIM_UpdateChecksum(sim);
+    if (trial%3) {
+        auto value=static_cast<unsigned char>(trial);
+        sim.mSync.Update(&value,1);
+    }
     std::string log;
     if (auto* f=sim.mLogFile) {
         auto n=std::ftell(f);

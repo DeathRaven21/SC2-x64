@@ -31,6 +31,7 @@
 #include "SimArmyArchive.h"
 #include "SimBeat.h"
 #include "SimMapArchive.h"
+#include "SimLog.h"
 #include "SimOwnerArchive.h"
 #include "PhysConstantsReflect.h"
 #include "BuildOccupancy.h"
@@ -453,6 +454,7 @@ SimBoot::~SimBoot() {
         if (mSim.mCommandTasks==&mSession->tasks) mSim.mCommandTasks=nullptr;
         if (mSim.mCommandActions==&mSession->actions) mSim.mCommandActions=nullptr;
     }
+    SIM_CloseLog(mSim);
     if (mAttached) mSim.mRules->DetachState(mScript->Get());
     if (mSession) {
         if (mSim.mControl && mSim.mControl->mFrameResources.lock()==mSession->resources)

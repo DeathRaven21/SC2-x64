@@ -8,6 +8,7 @@
 #include "TimeBar.h"
 #include <chrono>
 #include <thread>
+#include <stdexcept>
 extern "C" {
 #include <lua.h>
 #include <lstate.h>
@@ -78,6 +79,7 @@ void CSimDriver::PollWhileWaiting(MohoAppHost& host) {
 
 Sim& SimSaveDriver::AcquireSim(MohoAppHost& host) {
     Lock lock(mDriver.mCommandLock);
+    if (!mSim) throw std::logic_error("simulation unavailable");
     ++mAccess;
     mSynchronous=true;
     while (mPhase==Stepping) {
@@ -85,7 +87,7 @@ Sim& SimSaveDriver::AcquireSim(MohoAppHost& host) {
         mDriver.PollWhileWaiting(host);
         lock.lock();
     }
-    return mSim;
+    return *mSim;
 }
 
 void SimSaveDriver::BindFrameEvent(void* event,FrameEventCallback callback) {
@@ -115,7 +117,7 @@ unsigned LuaAllocatedBytes(lua_State* state) {
 }
 void SimSaveDriver::CheckCollection(Lock& lock) {
     TimeBarScope scope("Sim - STW GC");
-    auto* L=mSim.mLua;
+    auto* L=mSim->mLua;
     if (!L) return;
     const auto bytes=LuaAllocatedBytes(L);
     if (L!=mCollectionState) {
@@ -153,8 +155,9 @@ void SimSaveDriver::Step(SimFramePublisher& publisher,const Delay& delay) {
     Step(lock,publisher,delay);
 }
 void SimSaveDriver::Step(Lock& lock,SimFramePublisher& publisher,const Delay& delay) {
-    if (mSim.mLua!=mCollectionState) {
-        mCollectionState=mSim.mLua;
+    if (!mSim) throw std::logic_error("simulation unavailable");
+    if (mSim->mLua!=mCollectionState) {
+        mCollectionState=mSim->mLua;
         mCollectionBase=mCollectionState ? LuaAllocatedBytes(mCollectionState):0;
     }
     const auto start=mClock();
@@ -193,6 +196,7 @@ void SimSaveDriver::PublishFrame(SimFramePublisher& publisher) {
     PublishFrame(lock,publisher);
 }
 void SimSaveDriver::PublishFrame(Lock& lock,SimFramePublisher& publisher) {
+    if (!mSim) throw std::logic_error("simulation unavailable");
     mInput.Capture(mDriver);
     lock.unlock();
 
@@ -204,7 +208,7 @@ void SimSaveDriver::PublishFrame(Lock& lock,SimFramePublisher& publisher) {
 
     lock.lock();
     SimChecksum sum{};
-    if (SIM_ReadChecksum(mSim,frame->mBeat,sum) && sum!=SimChecksum{})
+    if (SIM_ReadChecksum(*mSim,frame->mBeat,sum) && sum!=SimChecksum{})
         mDriver.mSink.CheckSync(sum,frame->mBeat);
 
     const bool paused=frame->mPausedBy!=-1 || frame->mStopped;
@@ -233,7 +237,7 @@ SimFrameQueue::Frame SimSaveDriver::TryTakeFrame() {
 SimFrameQueue::Frame SimSaveDriver::TakeFrame(MohoAppHost& host) {
     Lock lock(mDriver.mCommandLock);
     while (mFrames.Empty()) {
-        if (mPhase==Stopped) return {};
+        if (mPhase==Stopped || mPhase==Failed) return {};
         lock.unlock();
         mDriver.PollWhileWaiting(host);
         lock.lock();

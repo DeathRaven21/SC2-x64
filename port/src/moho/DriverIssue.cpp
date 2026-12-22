@@ -69,8 +69,7 @@ unsigned SimSaveDriver::Issue(Ticks now) {
         }
     }
     if (mPhase==Idle && !BeatBefore(clients.AvailableBeat(),mNextBeat)) {
-        mPhase=Ready;
-        mChanged.notify_all();
+        ChangePhase(Ready);
     }
     return wait;
 }

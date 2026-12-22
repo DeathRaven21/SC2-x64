@@ -41,15 +41,17 @@ bool LuaCollectionLimit(unsigned current,unsigned baseline,float multiplier);  /
 unsigned LuaAllocatedBytes(lua_State*);
 
 // The host owns one save and frame handoff object per simulation
-// driver and supplies the existing command mutex and wake event. A request
-// remains borrowed until its completion callback begins on the host thread.
+// driver and supplies the existing command mutex and wake event. The
+// borrowed request form stays valid until callback delivery or teardown.
 class SimSaveDriver {
 public:
-    enum Phase : unsigned { Idle=1, Ready=2, Stepping=3, Stopped=4 };
+    enum Phase : unsigned { Starting=0, Idle=1, Ready=2, Stepping=3, Stopped=4, Failed=5 };
     SimSaveDriver(CSimDriver& driver,Sim& sim,CSimDriver::Clock clock=gpg::time::GetTicks)
-        : mDriver(driver),mSim(sim),mClock(clock) {}
+        : mDriver(driver),mSim(&sim),mClock(clock) {}
 
     void Request(ISimSaveRequest&);                                             // 0x86c830
+    // The owning form also releases an abandoned request at driver shutdown.
+    void Request(std::shared_ptr<ISimSaveRequest>);
     void Hold();                                                                // 0x86a350
     void Release();                                                             // 0x86a3c0
     Sim& AcquireSim();                                                          // 0x86c700
@@ -83,9 +85,14 @@ public:
     void Poll(bool synchronous,const std::function<void()>& step);              // 0x86a120
     std::int64_t LastRelease() const;
 private:
+    friend class SimDriverRuntime;
+    SimSaveDriver(CSimDriver& driver,CSimDriver::Clock clock)
+        : mDriver(driver),mClock(clock),mHolds(1),mPhase(Starting) {}
     using Lock=std::unique_lock<gpg::TimedMutex>;
     unsigned Issue(std::int64_t now);
     void MarkRelease();
+    void ChangePhase(Phase);
+    void QueueRequest(ISimSaveRequest&);
     void DropHold();
     void PollLocked(bool synchronous,const std::function<void(Lock&)>& step);
     void Step(Lock&,SimFramePublisher&,const Delay&);
@@ -95,7 +102,7 @@ private:
     bool ReadyToSave() const;
     void Write(Lock&);                                                         // 0x86c600
     CSimDriver& mDriver;
-    Sim& mSim;
+    Sim* mSim=nullptr;
     CSimDriver::Clock mClock;
     int mHolds=0;                                                              // +0x3c
     std::int64_t mLastRelease=0;                                               // +0x50
@@ -119,5 +126,6 @@ private:
     unsigned mCollectionBase=0;
     lua_State* mCollectionState=nullptr;
     bool mStopIssue=false;                                                     // +0x58
+    std::shared_ptr<ISimSaveRequest> mOwnedRequest;
 };
 } // namespace Moho

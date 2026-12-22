@@ -38,6 +38,16 @@ plain.HeightOffset=nil
 assert(grass==GetTerrainType(1,1) and plain==GetTerrainType(7.25,5.875))
 q(7.25,5.875) q(1.75,3.625)
 q(w-1.5,h-1.875) q(w,h) q(w+1,h+1) q(nil,false)
+assert(select('#',FlattenMapRect('2.9',3.8,3.9,'4.25',7.8125))==0)
+q(2,3) q(5,7) q(5.25,7.25) q(6,7)
+FlattenMapRect(w-1,h-1,7,7,13.03)
+q(w-1,h-1) q(w,h)
+FlattenMapRect(3,3,-1,2,99)
+q(3,3)
+FlattenMapRect(4,4,0,0,'3.05')
+q(4,4)
+FlattenMapRect()
+q(0,0)
 )";
     }
 };

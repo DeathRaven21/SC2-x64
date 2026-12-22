@@ -100,6 +100,34 @@ SSTIArmyVariableData::SSTIArmyVariableData(const SSTIArmyVariableData& v)
     for (unsigned k=0;k<4;++k) mValues17C[k]=LoadX87(v.mValues17C[k]);
 }
 
+SSTIArmyVariableData& SSTIArmyVariableData::operator=(const SSTIArmyVariableData& v) {
+    // 0x80ec20 copies the economy block as words and assigns the later
+    // floats through x87, including when a frame reuses existing storage.
+    mEconomy=v.mEconomy;
+    mUnknown54=v.mUnknown54;
+    for (unsigned k=0;k<3;++k) mSets[k]=v.mSets[k];
+    mUnknownB8=v.mUnknownB8;
+    mSetC0=v.mSetC0;
+    mPlayerColor=v.mPlayerColor;
+    mPlayerColor2=v.mPlayerColor2;
+    mArmyColor=v.mArmyColor;
+    mPersonality=v.mPersonality;
+    mFaction=v.mFaction;
+    mUnknown10C=v.mUnknown10C;
+    mUnknown10D=v.mUnknown10D;
+    mUnknown10E=v.mUnknown10E;
+    mUnknown10F=v.mUnknown10F;
+    for (unsigned k=0;k<2;++k) mCategories[k]=v.mCategories[k];
+    mUnknown160=v.mUnknown160;
+    mPoint164={LoadX87(v.mPoint164.x),LoadX87(v.mPoint164.y)};
+    mUnknown16C=v.mUnknown16C;
+    mUnknown170=LoadX87(v.mUnknown170);
+    mPoint174={LoadX87(v.mPoint174.x),LoadX87(v.mPoint174.y)};
+    for (unsigned k=0;k<4;++k) mValues17C[k]=LoadX87(v.mValues17C[k]);
+    mAbilities=v.mAbilities;
+    return *this;
+}
+
 void ARMY_RegisterReflection() {
     ARMY_RegisterConstants();
     ARMY_RegisterAbilityInfo();

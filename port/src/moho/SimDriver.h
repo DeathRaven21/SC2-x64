@@ -22,6 +22,8 @@ public:
     IClientManager& Clients() const;                                           // 0x868f40
     void EjectOthers();                                                        // 0x869930
     void PollWhileWaiting(MohoAppHost&);                                       // 0x86e130
+    void Slot10() const {}                                                    // 0x869c10
+    float Slot2C() const { return 0.f; }                                      // 0x86a650
     void SetFocusArmy(int index);                                            // 0x868f60
     void SetCameras(const std::vector<draw::Camera>&);                        // 0x869070
     void SetInputFlag(bool);                                                   // 0x869000

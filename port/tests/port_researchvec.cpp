@@ -18,6 +18,16 @@ struct Native {
         copy=source;
         Check(copy.size()==source.size());
         if (!copy.empty()) Check(&*copy.begin()!=&*source.begin());
+        ResearchChanges copies[]{source,source};
+        for (auto& map:copies) {
+            Check(map.size()==source.size());
+            if (!map.empty()) map.erase(map.begin());
+        }
+        copies[1]=source;
+        if (seed) for (auto& map:copies) {
+            Show(U(map.size()));
+            for (auto& [key,info]:map) { Show(key);Show(info.mWord0);Show(info.mWord4); }
+        }
     }
     std::uintptr_t First(U i) const {
         return v[i].empty()?0:reinterpret_cast<std::uintptr_t>(&*v[i].begin());

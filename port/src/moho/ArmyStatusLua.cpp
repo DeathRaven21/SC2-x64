@@ -10,6 +10,13 @@
 #include "SimLuaContext.h"
 
 namespace Moho {
+void SubmitVictoryArmyStats(Sim& sim) {                                      // 0x87e800
+    auto& state=SIM_Control(sim);
+    sim.mArmyStatsSyncRequested=true;
+    state.mEliminatedStats=false;
+    state.mVictoryStats=true;
+}
+
 namespace {
 using ani_lua::Invoke;
 
@@ -50,10 +57,11 @@ int EndGame(lua_State* L) {                                                  // 
 // elimination leaves the victory bit intact, victory clears elimination.
 template<bool victory> int OutcomeStats(lua_State* L) {                       // 0x898580, 0x898630
     auto& sim=RequireLuaSimulation(L);
-    auto& state=SIM_Control(sim);
-    sim.mArmyStatsSyncRequested=true;
-    state.mEliminatedStats=!victory;
-    if (victory) state.mVictoryStats=true;
+    if constexpr (victory) SubmitVictoryArmyStats(sim);
+    else {
+        sim.mArmyStatsSyncRequested=true;
+        SIM_Control(sim).mEliminatedStats=true;
+    }
     return 0;
 }
 int XMLStats(lua_State* L) {                                                 // 0x8986e0

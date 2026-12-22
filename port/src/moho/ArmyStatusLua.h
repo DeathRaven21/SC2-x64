@@ -5,6 +5,7 @@
 
 namespace Moho {
 class Sim;
+void SubmitVictoryArmyStats(Sim&);                                           // 0x87e800
 
 class ArmyStatusLuaBindings {
 public:

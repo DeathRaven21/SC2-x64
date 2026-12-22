@@ -13,6 +13,7 @@
 #include "ResearchDB.h"
 #include "ResearchFrameVector.h"
 #include "SimArmy.h"
+#include "SimArmyFrameVector.h"
 #include "SimEconomy.h"
 #include "StatValues.h"
 #include <mutex>
@@ -22,8 +23,8 @@ namespace {
 void PublishArmies(Sim& sim,SimFrame& out,bool first) {
     const auto n=sim.mArmies.size();
     if (first) {                                                              // 0x87a8df
-        out.mNewArmies.resize(n);
-        out.mResearchDefinitions.resize(n);
+        ResizeArmyFrame(out.mNewArmies,n);
+        ResizeResearchDefinitions(out.mResearchDefinitions,n);
         for (std::size_t i=0;i<n;++i) {
             auto& army=*sim.mArmies[i];
             out.mNewArmies[i]=army.mConstant;
@@ -32,12 +33,14 @@ void PublishArmies(Sim& sim,SimFrame& out,bool first) {
                 defs.emplace(id,STIResearchInfo{tech.mName,tech.mFlags});
         }
     }
-    for (auto* army:sim.mArmies) {                                            // 0x80ebe0
+    ResizeArmyFrame(out.mUpdates.mArmies,n);                                 // 0x87aa33
+    for (std::size_t i=0;i<n;++i) {                                          // 0x80ebe0
+        auto* army=sim.mArmies[i];
         auto& data=army->mVariable;
         auto& economy=*army->GetEconomy();
         data.mEconomy=economy.mTotals;
         data.mUnknown54=economy.mSharing;
-        out.mUpdates.mArmies.emplace_back(data);
+        out.mUpdates.mArmies[i]=data;
     }
     ResizeResearchChanges(out.mResearchChanges,n);
     for (std::size_t i=0;i<n;++i)
@@ -233,6 +236,7 @@ SimFrame SimFramePublisher::Publish(bool force) {
     SIM_PublishChecksum(sim);
     sim.mBeatComplete=false;
     ++sim.mBeat;
+    SIM_RotateLog(sim);                                                        // 0x87b64c
     sim.mTickComplete=false;
     sim.mStopped=sim.mOthersEjected;                                           // 0x87b664
     mCounts=frame.mUpdates.Counts();

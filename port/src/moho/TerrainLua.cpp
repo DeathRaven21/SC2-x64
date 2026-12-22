@@ -1,4 +1,5 @@
 #include "TerrainLua.h"
+#include "TerrainEdit.h"
 #include "AniLuaInternal.h"
 #include "LuaTable.h"
 #include "STIMap.h"
@@ -13,6 +14,16 @@ const STIMap& Map(lua_State* L) {
     auto* map=RequireLuaSimulation(L).mMap;
     if (!map) throw LuaRuntimeError("Simulation has no map");
     return *map;
+}
+
+int Flatten(lua_State* L) {                                                  // 0x893450
+    auto& sim=RequireLuaSimulation(L);
+    int x=LuaArgument(L,1).ToInteger();
+    int z=LuaArgument(L,2).ToInteger();
+    int right=int(unsigned(x)+unsigned(LuaArgument(L,3).ToInteger()));
+    int bottom=int(unsigned(z)+unsigned(LuaArgument(L,4).ToInteger()));
+    FlattenMapRect(sim,{x,z,right,bottom},LuaArgument(L,5).ToNumber());
+    return 0;
 }
 
 int GetMapSize(lua_State* L) {                                                // 0x8964f0
@@ -64,6 +75,7 @@ int GetTerrainTypeOffset(lua_State* L) {                                      //
 }
 
 const LuaBinding globals[]={
+    {"FlattenMapRect","FlattenRect(x, z, sizex, sizez, elevation)",Invoke<Flatten>}, // 0x8933f0
     {"GetMapSize","sizeX, sizeZ = GetMapSize()",Invoke<GetMapSize>},
     {"GetTerrainHeight","type = GetTerrainHeight(x,z)",Invoke<GetHeight<false>>},  // 0x8965c0
     {"GetSurfaceHeight","type = GetSurfaceHeight(x,z)",Invoke<GetHeight<true>>},   // 0x8966e0

@@ -18,6 +18,11 @@ struct Original : sti32::EntitySetup {
         for (U f:{0x1080f40,0x1080f60,0x1080f80,0x1081120,0x107ffe0,0xb661b0}) Call(f);
         type=Call(0x880780);
         Check(type==Lookup(0x155d0d4));
+        for (U obj:{P(records),0u}) {
+            U out[2]{};
+            Check(Call(0x886b30,{obj,0,0,0,P(out)})==P(out));
+            Check(out[0]==obj && out[1]==type);
+        }
         ptr=Call(0x8826f0);
         Check(ptr==bptest::Describe(0x155d188,4));
         list=bptest::Describe(0x155d200,12);
@@ -71,7 +76,8 @@ struct Original : sti32::EntitySetup {
             }
             Check(Word(prev)==items[1] && Word(items[1]+4)==prev);
             U owner[2]{},value=P(records);
-            Check(Call(0x88a820,{P(owner),0,0,0,P(&a),P(&value)})==P(&a));
+            if (i%2) Check(Call(0x8865e0,{P(owner),P(&a),0,0,0,P(&value)})==P(&a));
+            else Check(Call(0x88a820,{P(owner),0,0,0,P(&a),P(&value)})==P(&a));
             Check(value==P(Item(records,i,7)));
         }
         Call(0x867770,{P(items)});

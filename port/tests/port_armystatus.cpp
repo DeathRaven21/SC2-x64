@@ -27,6 +27,10 @@ static void Play(Sim& sim,const Trial& d) {
         freshscript::Probe(sim.mLua,fn);
         trace();
     }
+    sim.mArmyStatsSyncRequested=false;
+    state.mEliminatedStats=true;state.mVictoryStats=false;
+    SubmitVictoryArmyStats(sim);
+    trace();
 }
 } // namespace armystatus
 

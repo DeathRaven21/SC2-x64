@@ -25,17 +25,22 @@ struct Original {
             }
             // Follow the record with aliases to every external root.
             // This exposes pointer indices even for empty task stages.
-            auto probe=[&](U fn,U obj) {
+            auto probe=[&](U fn,U obj,U wrapper=0) {
                 U ref[2]{},owner[2]{};
                 Call(fn,{},{P(ref),obj});
                 Check(ref[0]==obj && ref[1]);
+                if (wrapper) {
+                    U out[2]{};
+                    Check(Call(wrapper,{obj,0,0,0,P(out)})==P(out));
+                    Check(out[0]==ref[0] && out[1]==ref[1]);
+                }
                 Call(0xb66e90,{0,0,0,0,0,P(&a)},{P(ref),1,P(owner)});
             };
-            probe(0x63d110,p);
+            probe(0x63d110,p,0x88d7b0);
             probe(0x4e4490,world.Field(0x8dc));
-            probe(0x54e250,world.Field(0x8cc));
-            probe(0x5d4940,world.Field(0x8cc)+0x50);
-            probe(0x53dac0,world.Field(0x8d0));
+            probe(0x54e250,world.Field(0x8cc),0x88d7e0);
+            probe(0x5d4940,world.Field(0x8cc)+0x50,0x88d810);
+            probe(0x53dac0,world.Field(0x8d0),0x88d840);
             for (U offset:{0x958,0x96c,0x980,0x994}) probe(0x40a940,p+offset);
             U owner[2]{};
             Check(Call(0x885b20,{P(owner),0},{P(&a)})==P(&a));

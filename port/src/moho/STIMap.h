@@ -67,6 +67,7 @@ public:
     // Queued frames retain the session's samples. A borrowed terrain
     // view has no owning reference that can be passed to another thread.
     std::shared_ptr<const HeightMap> SharedHeights() const { return mOwned; }  // 0x8736f0
+    void FillHeights(gpg::Rect2i,float) const;
     void RefreshHeightRanges() const;                                         // 0x875232
     int Width() const;                                                          // 0x53b050
     int Height() const;                                                         // 0x53b060
@@ -99,8 +100,8 @@ public:
 private:
     bool TraceGeometry(const draw::Ray&,gpg::Vector3& hit) const;
     bool Contains(int x,int z) const;
-    std::shared_ptr<HeightMap> mOwned;
-    const HeightMap* mHeights;
+    mutable std::shared_ptr<HeightMap> mOwned;
+    mutable const HeightMap* mHeights;
     gpg::Rect2i mPlayable;                                                       // +0x08
     std::vector<LuaObject> mTypes;                                              // +0x18
     std::vector<std::uint8_t> mCells;                                           // +0x1428
