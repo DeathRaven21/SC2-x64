@@ -93,4 +93,13 @@ bool SceneEffects::Refract(const Camera& camera,float fraction,
     ++counts.refractions;
     return true;
 }
+
+bool SceneEffects::RefractInScene(const Camera& camera,float fraction,ID3DRenderTarget* source) {
+    if (!good || !view.enabled || !world.HasRefraction()) return good;
+    if (!source) return false;
+    ParticleServices scope(library,resources,counts,buffers);
+    view.Refract(renderer,world,camera,fraction,source);
+    ++counts.refractions;
+    return true;
+}
 } // namespace Moho::draw

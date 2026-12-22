@@ -73,6 +73,11 @@ struct QueueDriver : Original {
                 Point(reinterpret_cast<float*>(node+0x28));Show(Word(node+0x40));
                 Show((Word(node+0x4c)-Word(node+0x48))/4);
                 Show((Word(node+0x64)-Word(node+0x60))/4);
+                Show((Word(node+0x50)-Word(node+0x48))/4);
+                Show((Word(node+0x68)-Word(node+0x60))/4);
+                Show(Word(node+0x48)==Word(node+0x54));
+                Show(Word(node+0x60)==Word(node+0x6c));
+                Show(Word(node+0x20)!=0);
                 for (U it=Word(node+0x60);it!=Word(node+0x64);it+=4) {
                     U edge=Word(it);
                     if (Word(edge+8)!=node) std::abort();

@@ -148,21 +148,31 @@ bool SceneShadows::Draw(TerrainTargets& inputs) {
     inputs.shadowDepth=nullptr;
     if (!prepared) return false;
     if (!layout.Enabled() && !reset) return true;
-    stats.draws=0;
     gpg::gal::OutputContext previous;
     gpg::gal::Viewport viewport;
     renderer.GetOutput(previous);
     renderer.GetViewport(viewport);
     renderer.GetPipelineState()->ClearTextures();
     renderer.BeginScene();
-    renderer.SetOutput({color,depth,~0u,~0u});
-    Submission commands{*this,renderer,shaders};
-    bool ok=layout.Draw(commands,projection,order.empty());
+    bool ok=DrawInScene(inputs);
     renderer.EndScene();
     renderer.GetPipelineState()->ClearTextures();
     renderer.SetOutput(previous);
     renderer.SetViewport(viewport);
-    if (!ok) return false;
+    return ok;
+}
+
+// Called between the viewport's BeginScene and EndScene. The subsequent
+// depth pass rebinds its own viewport and targets.
+bool SceneShadows::DrawInScene(TerrainTargets& inputs) {
+    inputs.shadow=nullptr;
+    inputs.shadowDepth=nullptr;
+    if (!prepared) return false;
+    if (!layout.Enabled() && !reset) return true;
+    stats.draws=0;
+    renderer.SetOutput({color,depth,~0u,~0u});
+    Submission commands{*this,renderer,shaders};
+    if (!layout.Draw(commands,projection,order.empty())) return false;
     reset=false;
     if (!layout.Enabled()) return true;
     if (layout.depth.asTexture) inputs.shadowDepth=depth.get();

@@ -18,7 +18,7 @@ float Squared(Vector3 v) { return (v.z*v.z+v.y*v.y)+v.x*v.x; }
 
 // 0xa27360. Edge order determines the individual offsets at a branch.
 // A lone edge gets the same first offset as a multi-edge branch.
-Direction Accumulate(const std::vector<CommandEdge*>& edges,bool incoming,int limit) {
+Direction Accumulate(const gpg::fastvector<CommandEdge*>& edges,bool incoming,int limit) {
     Direction result;
     auto width=std::max(1.f,float(edges.size())-1);
     for (std::size_t i=0;i<edges.size();++i) {

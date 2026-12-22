@@ -20,6 +20,10 @@ public:
     bool Ready() const;
     bool Draw(TerrainRenderData&,TerrainMesh&,const CWldTerrainRes&,const Camera&,
               TerrainFrame,SkyDome&,TerrainTargets&,const shadow::MapLayout* shadows=nullptr);
+    bool DrawInScene(TerrainRenderData&,TerrainMesh&,const Camera&,unsigned w,unsigned h,
+                     SkyDome&,const TerrainTargets&,const shadow::MapLayout*,
+                     const std::shared_ptr<Target>& source,const std::shared_ptr<Target>& destination,
+                     const std::shared_ptr<gpg::gal::DepthStencilTarget>& z);
     int Quality() const { return quality.value; }
     bool Reflecting() const { return active; }
     const auto& Filtered() const { return filtered; }

@@ -54,6 +54,9 @@ struct Native final : ResourceFactoryHost {
             auto& actor=*actors[i];
             auto& m=actor.model;
             Check(m.body && m.manipulators.size()==1);
+            const auto& scale=m.body->axes;
+            auto expected=models[0]->Size()*std::max({scale.x,scale.y,scale.z})*.5f;
+            Check(actor.Bounds().radius==expected);
             Check(m.pose.mMesh==(m.Animated()?models[0]:nullptr));
             Check(m.palette.size()==(m.Animated()?actor.Resource()->MaxBones():1));
             for (auto& matrix:m.palette) {

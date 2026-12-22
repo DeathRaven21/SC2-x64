@@ -2,6 +2,7 @@
 #include "BloomPass.h"
 #include "TerrainView.h"
 
+namespace Moho { class WRenViewport; }
 namespace Moho::draw {
 
 // One post-processing chain per renderer and shader library. Read the map
@@ -10,7 +11,7 @@ namespace Moho::draw {
 // Composite after drawing the world and before refractive particles and UI.
 class ScenePostProcess {
     struct Resources;
-    struct Submission;
+    template<class T> struct Submission;
     std::unique_ptr<Resources> resources;
     post::Settings settings;
     post::Looks paths;
@@ -27,6 +28,7 @@ public:
     const post::Looks& Looks() const { return paths; }
     bool Composite(gpg::gal::Renderer&,ShaderPrograms&,ID3DDeviceResources&,
                    const TerrainView&,const Camera&,float focusDistance,bool fog);
+    bool CompositeHead(WRenViewport&,ShaderPrograms&,unsigned head,bool fog,bool depth) const;
     void Reset();
 };
 } // namespace Moho::draw

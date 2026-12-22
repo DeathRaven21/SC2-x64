@@ -55,6 +55,8 @@ public:
     bool Draw(const Camera&,bool underwater,float fraction);
     bool Refract(const Camera&,float fraction,const std::shared_ptr<gpg::gal::RenderTarget>& color,
                  const std::shared_ptr<gpg::gal::DepthStencilTarget>& depth);
+    bool RefractInScene(const Camera&,float fraction,ID3DRenderTarget*);
+    void DiscardRefraction() { world.ClearRefraction(); }
     bool HasRefraction() const { return world.HasRefraction(); }
     void SetEnabled(bool enabled) { view.enabled=enabled; }
     const SceneEffectCounts& Counts() const { return counts; }

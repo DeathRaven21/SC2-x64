@@ -8,6 +8,7 @@ struct UserModelBounds {
     float radius;
 };
 UserModelBounds SampleModelBounds(const UserMesh&);
+UserModelBounds SampleModelBounds(const UserMesh&,const RScmResource* primary);
 
 // The script camera also resolves names before there is a prepared model.
 int FindUserBone(UserEntity*,const char* name);                               // 0xaab9e0

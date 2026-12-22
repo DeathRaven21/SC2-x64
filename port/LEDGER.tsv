@@ -39099,6 +39099,8 @@
 9de5f0	ported	Destroy a mesh level and release material storage	test meshbind
 9de750	ported	Load mesh level sections, overrides and lighting textures	test meshbind
 9df330	ported	Clear level geometry, blueprint, materials and instance stream	test meshbind
+9df3a0	inline	Clamp an LOD's color material set and dispatch it	test meshsections
+9df3f0	ported	Dispatch the LOD's first material set with retained depth fog input	test meshsections
 9df4a0	inline	Mesh scalar deleting destructor	test meshcache
 9df4e0	ported	Mesh::Mesh initializes the resource watcher and loads the blueprint	test meshlods
 9df5c0	ported	Mesh::Mesh for an asset supplied without a blueprint	test meshbind
@@ -39393,6 +39395,8 @@
 9ecac0	ported	UnitStreams::Reset releases six dynamic buffer sets and preserves CPU staging	test unitstreams
 9ecc10	runtime	Release palette, staging storage and the six rotating stream sets	test unitstreams
 9ecde0	ported	Grow instance and animated UV buffers by the mesh allocation step	test unitstreams
+9ed2b0	ported	Issue color sections with layout changes and the animation flag UV slot	test meshsections
+9ed590	ported	Issue depth sections with mode filtering and per-material UV slots	test meshsections
 9ed870	ported	Rotate, pack and upload an animated or static instance group	test unitstreams
 9edf10	ported	draw::DrawUnitBatches	test unitbatches
 9ee120	ported	MeshBatch::Create selects the hardware instancing path from the active device	test meshbatch
@@ -39616,6 +39620,7 @@ a018e0	ported	Select the particle viewport from the camera or display dimensions
 a019a0	ported	Moho::draw::SceneHud::Submit full viewport, Maui brackets, scene list, diagnostics and final render hook	test scenehud
 a01ab0	ported	Convert depth-of-field and sharpening settings to view-relative shader constants	test bloompass
 a01b80	ported	Refresh WATER_QUALITY and recompile affected Water programs only when their define changes	test waterpass
+a01d30	adapted	Moho::draw::SceneHead::Submit and SceneWorld::Draw with SceneRenderer per-head display, camera, depth, range, water, postprocessing and debug pass dispatch	test scenehead
 a03860	adapted	Moho::draw::MiniMap::Draw fog layout, indicator viewport and active camera dispatch with explicit HUD inputs	test minimap
 a046a0	ported	Moho::draw::mini::DrawOutline	test minimap
 a04c70	ported	Moho::draw::ViewportList::Add unique by pointer then stable priority	test viewportlist
@@ -39660,11 +39665,31 @@ a06a30	adapted	Moho::draw::SelectionStyle::Load — imported RenderSelectParams 
 a07000	adapted	Moho::draw::EmitSelectionBrackets — typed visible entity and supplied render parameters instead of the lazy settings singleton	test brackets
 a07ef0	ported	Moho::draw::HighlightTexture	test selectionpass
 a07f90	adapted	Moho::draw::SelectionPass::Draw with explicit view and target, per-user weak sets and flash list	test selectionpass
+a086c0	ported	Moho::draw::IndicatorWires::Selection uses interpolated entity pose and camera pixel expansion	test indicatorwires
+a08910	ported	Moho::draw::IndicatorWires::Models visible cull volumes	test indicatorwires
+a08b00	ported	Moho::draw::IndicatorWires::Models interpolated wire spheres	test indicatorwires
+a08d20	inline	Moho::draw::IndicatorWires::CameraLayers	test indicatorwires
+a08d70	ported	Moho::draw::IndicatorWires::Spatial render tree bounds	test indicatorwires
+a09020	ported	Moho::draw::IndicatorWires::Spatial session tree bounds	test indicatorwires
+a092d0	inline	Moho::draw::IndicatorWires::SpatialLayers	test indicatorwires
 a09300	ported	Moho::draw::AddBlinkyBox	test blinky
 a09400	inline	Moho::ani_lua::Invoke<SelectionLuaBindings::Blink>	test blinky
 a09410	ported	Moho::draw::SelectionLuaBindings::SelectionLuaBindings	test blinky
 a09470	ported	Moho::draw::SelectionLuaBindings::Blink	test blinky
 a09600	runtime	UserSelection lookup in replacement set	test userselection
+a09810	inline	gpg::fastvector<void*>::begin	test indicatorwires
+a09820	inline	gpg::fastvector<void*>::end	test indicatorwires
+a09830	inline	gpg::fastvector_n<void*,20> viewport query construction	test indicatorwires
+a09850	runtime	gpg::fastvector<void*>::ResetStorage viewport query release	test indicatorwires
+a09880	inline	gpg::fastvector<gpg::AxisAlignedBox>::begin	test indicatorwires
+a09890	inline	gpg::fastvector<gpg::AxisAlignedBox>::end	test indicatorwires
+a098a0	inline	gpg::fastvector_n<gpg::AxisAlignedBox,20> spatial debug buffer construction	test indicatorwires
+a098c0	runtime	gpg::fastvector<gpg::AxisAlignedBox>::ResetStorage	test indicatorwires
+a098f0	dup	gpg::fastvector<gpg::AxisAlignedBox>::begin	test indicatorwires
+a09900	dup	gpg::fastvector<gpg::AxisAlignedBox>::end	test indicatorwires
+a099e0	inline	gpg::fastvector<gpg::AxisAlignedBox>::InitBuffer external 20 boxes	test indicatorwires
+a09a00	dup	gpg::fastvector<gpg::AxisAlignedBox>::ResetStorage	test indicatorwires
+a09a60	dup	gpg::fastvector<gpg::AxisAlignedBox>::ResetStorage	test indicatorwires
 a09bf0	ported	Select the hull vertex farthest from a reference line	test shadowfit
 a0a090	ported	Build the clockwise silhouette of eight projected frustum corners	test shadowfit
 a0a670	ported	Solve the projective transform from four shadow trapezoid corners	test shadowfit
@@ -39841,14 +39866,19 @@ a236e0	inline	UICommandDragger controller motion adapter	test worldedit
 a23740	adapted	UICommandDragger final sample, controller notification, Lua callback and release	test worldedit
 a23890	ported	Cancel command edit and restore displayed order position	test worldedit
 a238b0	adapted	UserWorldInput::BeginEdit and per-view command capture	test worldedit
+a23940	adapted	WaypointStyle defaults with zero for otherwise unset arrow offset	test commandstyles
 a239b0	inline	UserCommandTarget weak entity constructor in UICommandGraph::Retarget	test worldedit
 a23a70	inline	Lookup of the entity from predicted command target	test worldedit
 a23b20	adapted	Default state of editable waypoint including validity and current drag flags	test worldedit
 a23be0	inline	CommandWaypoint::Position normalizes accumulated coordinates by weight	test worldgraph
 a23c60	ported	Script OnCommandGraphShow with a boolean visibility flag	test worldgraph
 a23da7	runtime	OnCommandGraphShow protected cleanup continuation	test worldgraph
+a23f50	runtime	WaypointStyle releases arrow, node and line textures	test commandstyles
 a24120	adapted	Command graph hidden notification, node, edge and width cache teardown without render resources	test worldqueue
+a242e0	ported	ReadCommandStyles default and per-order Lua style resolution	test commandstyles
+a24640	runtime	WaypointStyle assignment retains texture ownership	test commandstyles
 a24730	adapted	UICommandGraph::ReadWaypointParams applies the script's optional overrides per graph	test worldgraph
+a24b80	adapted	Command style property overrides with cycle-safe parent traversal	test commandstyles
 a25990	adapted	UICommandGraph::ClearEdges clears topology and weighted origins but preserves edits and widths	test worldqueue
 a25ae0	ported	UICommandGraph::AddQueue gathers predicted commands, source centroids, transitions, loops and hover highlights	test worldqueue
 a25ee0	runtime	CommandWaypoint weak command and dynamic edge arrays teardown	test worldqueue
@@ -39870,6 +39900,7 @@ a29c90	adapted	UICommandGraph::Track with native weak ownership and map insertio
 a29df0	inline	UICommandGraph existing waypoint lookup	test worldedit
 a29e30	adapted	Directed waypoint edge table lookup or insertion	test worldqueue
 a2a140	adapted	Read command member set to choose travel speed without modifying the selection	test worldqueue
+a2a410	runtime	AppendLineEdge texture-group pointer append	test lineedges
 a2a590	runtime	Initialize the two command waypoint maps	test worldqueue
 a2a640	runtime	Find a command pointer in the waypoint map	test worldqueue
 a2a7c0	runtime	Initialize the directed command edge map	test worldqueue
@@ -39881,12 +39912,86 @@ a2ab30	runtime	Insert a measured line width in the count cache	test worldqueue
 a2aff0	runtime	StrategicClump::Matches live selection membership lookup	test worldclump
 a2b060	runtime	Grow the incoming or outgoing waypoint edge vector	test worldqueue
 a2b170	runtime	Assign an array of waypoint edge references	test worldqueue
+a2b240	runtime	command edge array reset after waypoint copy	test graphlist
+a2b370	runtime	fill command edge pointer slots	test lineedges
+a2b570	ported	CopyWaypoint including ghost, weak command, x87 fields and both inline arrays	test graphlist
+a2bfe0	runtime	erase width list element	test graphlist
 a2c540	runtime	UserSelection::find by entity address	test worldidle
+a2c5c0	runtime	initialize command edge array copy	test graphlist
+a2c680	runtime	erase command edge array range	test graphlist
+a2c6c0	runtime	grow command edge array	test graphlist
+a2c770	runtime	copy command edge pointers into fresh storage	test graphlist
+a2c7d0	runtime	texture line edge vector copy	test lineedges
+a2c879	runtime	texture line edge copy failure cleanup	test lineedges
+a2c8e0	runtime	release and clear line edge vector	test lineedges
+a2c910	runtime	InsertLineEdge, preserve x86 pointer growth	test lineedges
+a2ce00	runtime	erase waypoint list element	test graphlist
+a2d120	runtime	erase edge list element	test graphlist
+a2d1e0	runtime	edge GraphBuckets::assign	test graphbuckets
+a2dae0	runtime	line edge vector length error	test lineedges
+a2ddf0	runtime	waypoint GraphBuckets::assign	test graphbuckets
+a2de40	runtime	waypoint bucket vector length error	test graphbuckets
+a2e050	runtime	edge bucket vector length error	test graphbuckets
+a2e180	runtime	construct width list node	test graphlist
+a2e1c0	runtime	width list length guard	test graphlist
+a2e280	runtime	width GraphBuckets::assign	test graphbuckets
+a2e2d0	runtime	width bucket vector length error	test graphbuckets
+a2e5d0	runtime	construct waypoint list node	test graphlist
+a2e640	runtime	waypoint list allocation unwind	test graphlist
+a2e660	runtime	waypoint list length guard	test graphlist
+a2e7f0	runtime	construct edge list node	test graphlist
+a2e830	runtime	edge list length guard	test graphlist
+a2e8e0	runtime	edge GraphBuckets::Insert	test graphbuckets
+a2ea3e	runtime	edge bucket growth exception cleanup	test graphbuckets
+a2ec30	runtime	waypoint GraphBuckets::Insert	test graphbuckets
+a2ed8e	runtime	waypoint bucket growth exception cleanup	test graphbuckets
+a2ef30	runtime	width GraphBuckets::Insert	test graphbuckets
+a2f08e	runtime	width bucket growth exception cleanup	test graphbuckets
 a2f2e0	inline	EndUserCommandMode protected boolean call	test usermode
 a2f380	adapted	Lua invocation of CalculateWaypointLineWidth with numeric edge count	test worldqueue
 a2f7e0	ported	Test whether selected units intersect the predicted command members	test worldgraph
 a2f910	runtime	UserSelection snapshot range construction	test worldidle
+a2fb90	runtime	copy line edge pointers forward	test lineedges
+a2fbc0	runtime	assign repeated edge pointers	test lineedges
+a2fbe0	runtime	copy line edge pointer suffix backward	test lineedges
+a2fd00	runtime	allocate edge pointer storage	test lineedges
+a2fda0	runtime	allocate waypoint list nodes	test graphlist
+a2fe10	runtime	waypoint bucket storage allocation	test graphbuckets
+a2feb0	runtime	allocate edge list nodes	test graphlist
+a2ff30	runtime	edge bucket storage allocation	test graphbuckets
+a2ff90	runtime	allocate width list nodes	test graphlist
+a2fff0	runtime	width bucket storage allocation	test graphbuckets
+a30050	runtime	allocate line texture tree nodes	test graphlist
+a30100	runtime	edge bucket iterator copy wrapper	test graphbuckets
+a30130	runtime	edge fill bucket iterator range	test graphbuckets
+a30150	runtime	edge shift bucket iterator suffix	test graphbuckets
+a301c0	runtime	copy waypoint key and value into list storage	test graphlist
+a30210	runtime	waypoint bucket iterator copy wrapper	test graphbuckets
+a30240	runtime	waypoint fill bucket iterator range	test graphbuckets
+a30260	runtime	waypoint shift bucket iterator suffix	test graphbuckets
+a302d0	runtime	width bucket iterator copy wrapper	test graphbuckets
+a30300	runtime	width fill bucket iterator range	test graphbuckets
+a30320	runtime	width shift bucket iterator suffix	test graphbuckets
 a303f0	runtime	insert unique guard unit	test worldorders
+a30900	runtime	copy a four-byte range and return the supplied continuation	test lineedges
+a30a70	runtime	insert width list range	test graphlist
+a30ad3	runtime	roll back width list insertion	test graphlist
+a30b50	runtime	insert waypoint list range	test graphlist
+a30bb4	runtime	roll back waypoint list insertion	test graphlist
+a30c10	runtime	insert edge list range	test graphlist
+a30c74	runtime	roll back edge list insertion	test graphlist
+a30e50	runtime	edge initialize bucket iterator copies	test graphbuckets
+a30f00	runtime	waypoint initialize bucket iterator copies	test graphbuckets
+a30f30	runtime	width initialize bucket iterator copies	test graphbuckets
+a30fc0	runtime	shared MeshInstance control block setup	test graphlist
+a3102e	runtime	release raw mesh on owner construction failure	test graphlist
+a31080	runtime	construct pointer copies for a line group	test lineedges
+a31270	runtime	dispose owned MeshInstance	test graphlist
+a31280	runtime	plain mesh shared pointer has no custom deleter	test graphlist
+a31290	runtime	mesh shared pointer control block destruction	test graphlist
+a313f0	runtime	edge copy bucket iterators into fresh storage	test graphbuckets
+a31420	runtime	waypoint copy bucket iterators into fresh storage	test graphbuckets
+a31450	runtime	width copy bucket iterators into fresh storage	test graphbuckets
 a324a0	ported	UserCommandMode default constructor	test worldbuttons
 a33220	adapted	Moho::CameraTrackingConsole UI_TrackUnit using the active view and camera list	test cameracommands
 a33b40	ported	UI_MakeSelectionSet	test worldgroups

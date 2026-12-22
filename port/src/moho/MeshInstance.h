@@ -1,5 +1,6 @@
 #pragma once
 #include "MeshRenderer.h"
+#include "UserModelView.h"
 
 namespace Moho::draw {
 
@@ -16,6 +17,7 @@ public:
     void ResetStreams(bool release) override { mesh->ResetStreams(release); }
     const auto& Resource() const { return mesh; }
     float Order() const { return order; }
+    UserModelBounds Bounds() const;
 
     UserMesh model;
     SpatialTreeEntry entry;                                                   // 0x9e05e0

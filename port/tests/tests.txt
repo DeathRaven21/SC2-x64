@@ -1499,3 +1499,10 @@ buildtemplate 512
 commandcurve 1024
 viewportfocus 512
 commanddraw 1024
+scenehead 4096
+graphbuckets 512
+commandstyles 256
+lineedges 512
+indicatorwires 1024
+meshsections 2048
+graphlist 512

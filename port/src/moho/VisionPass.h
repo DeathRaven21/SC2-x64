@@ -25,6 +25,8 @@ public:
 
     bool ReadInfo(const gpg::Bdf&);                                          // 0xa850e0, 0xa854d0
 
+    gpg::Vector3 FogHeight() const { return fogHeight; }
+    gpg::Vector3 IntelHeight() const { return intelHeight; }
     float shrink=.5f;                                                        // ren_FogOfWarShrink
     std::optional<bool> fogOverride;                                         // fogOfWarOverride
 

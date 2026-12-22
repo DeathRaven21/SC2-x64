@@ -2,6 +2,8 @@
 #include "MeshRenderer.h"
 #include "Disk.h"
 #include "UnitBatches.h"
+#include "MeshSections.h"
+#include "MeshMaterialVector.h"
 #include "ShaderPrograms.h"
 #include "gpg/VertexFormat.h"
 
@@ -42,9 +44,9 @@ void UnitColors::Apply(ShaderPrograms& library) const {
 }
 
 bool UnitDraw::Matches(const UserMesh& model) const {
-    if (mesh!=model.resource || animateUV.size()!=model.sections.size()) return false;
+    if (mesh!=model.resource || sources.size()!=model.sections.size()) return false;
     for (size_t i=0;i<model.sections.size();++i)
-        if (parts[i].blueprint!=model.sections[i].material) return false;
+        if (sources[i]!=model.sections[i].material) return false;
     return true;
 }
 
@@ -73,28 +75,41 @@ bool UnitDraw::Prepare(Renderer& renderer,ShaderPrograms& shaders,ID3DDeviceReso
     const bool alternate=first && !first->empty() && model.sections.front().material!=&first->front();
     std::size_t count=model.sections.size();
     result.animateUV.resize(count);
-    result.parts.reserve(count*(alternate?2:1));
-    for (std::size_t i=0;i<count*(alternate?2:1);++i) {
-        std::size_t j=i%count;
-        const auto& section=model.sections[j];
-        auto* material=i<count?section.material:&(*first)[std::min(j,first->size()-1)];
-        if (!material) return false;
-        auto& part=result.parts.emplace_back();
-        part.geometry=section.geometry;
-        part.blueprint=material;
-        part.surface.Prepare(*material,resources,shaders);
-        part.surface.lighting=lighting.textures;
-        if (part.surface.animateUV) result.animateUV[j]=true;
-        if (i>=count) continue;
-        // Selecting a cached variant also discovers its constant registers.
-        // Resolve the color variant before the first view writes the map and
-        // team parameters, including any registers unused by the terrain.
-        auto& layout=part.surface.animateUV?scm.FormatWithStream2():scm.Format();
-        if (!layout) return false;
-        auto index=std::min(lights,2u);
-        auto& program=part.surface.passes[index].programs[weights];
-        program=part.surface.Compile(shaders,index,weights,lights,layout->Type());
-        if (program<0) return false;
+    result.sources.reserve(count);
+    result.materials.resize(alternate?2:1);
+    for (auto& set:result.materials) {
+        bool color=&set==&result.materials.back();
+        for (std::size_t i=0;i<count;++i) {
+            const auto& section=model.sections[i];
+            auto* source=color ? section.material : &(*first)[std::min(i,first->size()-1)];
+            if (!source) return false;
+            if (color) result.sources.push_back(source);
+            // Older models populate only their first material set.
+            if (color && alternate && scm.Header().version<=5) continue;
+            auto material=std::make_shared<MeshMaterial>();
+            material->Prepare(*source,resources,shaders);
+            material->lighting=lighting.textures;
+            material->firstIndex=section.geometry.firstIndex;
+            material->indexCount=3*section.geometry.triangles;
+            material->firstVertex=section.geometry.firstVertex;
+            material->vertexCount=section.geometry.vertices;
+            if (model.lod && scm.Header().version>5) material->setOrdinal=model.lod->mOrdinal;
+            InsertMeshMaterial(set,i,std::move(material));
+        }
+        SortMeshMaterials(set,int(set.size()));
+        for (std::size_t i=0;i<set.size();++i) {
+            auto& material=*set[i];
+            if (material.animateUV) result.animateUV[i]=true;
+            if (!color) continue;
+            // Resolve the color variant before the first view writes map and
+            // team constants, including registers unused by the terrain.
+            auto& layout=material.animateUV?scm.FormatWithStream2():scm.Format();
+            if (!layout) return false;
+            auto index=std::min(lights,2u);
+            auto& program=material.passes[index].programs[weights];
+            program=material.Compile(shaders,index,weights,lights,layout->Type());
+            if (program<0) return false;
+        }
     }
     if (!result.streams.Prepare(renderer,group,result.animateUV,animated,lights)) return false;
     *this=std::move(result);
@@ -103,7 +118,8 @@ bool UnitDraw::Prepare(Renderer& renderer,ShaderPrograms& shaders,ID3DDeviceReso
 
 bool UnitDraw::Ready() const {
     bool ready=true;
-    for (auto& part:parts) if (!part.surface.Ready()) ready=false;
+    for (auto& set:materials)
+        for (auto& material:set) if (!material->Ready()) ready=false;
     return ready;
 }
 
@@ -116,35 +132,50 @@ bool UnitDraw::DrawAll(Renderer& renderer,ShaderPrograms& shaders,const UnitInpu
     return DrawSections(renderer,shaders,inputs,-1,draws);
 }
 
-bool UnitDraw::DrawSections(Renderer& renderer,ShaderPrograms& shaders,const UnitInputs& inputs,
-                            int blendFilter,unsigned& draws) {
-    if (!mesh || !streams.count) return false;
-    renderer.SetIndexBuffer(mesh->IndicesBuffer());
-    unsigned type=0;
-    const auto count=animateUV.size();
-    const auto offset=inputs.depth?parts.size()-count:0;
-    for (size_t i=0;i<count;++i) {
-        auto& part=parts[offset+i];
-        auto& surface=part.surface;
-        if (!surface.Ready() || (blendFilter>=0 && surface.blend!=blendFilter) ||
-            (inputs.depth && (surface.blend || surface.mode<2))) continue;
-        auto& layout=surface.animateUV?mesh->FormatWithStream2():mesh->Format();
-        if (!layout) return false;
-        if (type!=layout->Type()) {
-            if (!renderer.SetLayout(layout)) return false;
-            type=layout->Type();
-        }
-        if (!ApplyUnit(renderer,shaders,surface,lightCount,skinning,type,inputs)) return false;
+namespace {
+struct SectionCommands {
+    gpg::gal::Renderer& renderer;
+    ShaderPrograms& shaders;
+    const UnitInputs& inputs;
+    RScmResource& mesh;
+    UnitStreams& streams;
+    int skinning;
+    unsigned lights;
+    unsigned& draws;
+
+    bool Begin(const MeshMaterialSet&) {
+        renderer.SetIndexBuffer(mesh.IndicesBuffer());
+        return streams.count!=0;
+    }
+    const auto& Layout(bool animatedUV) const {
+        return animatedUV ? mesh.FormatWithStream2() : mesh.Format();
+    }
+    bool SetLayout(const std::shared_ptr<gpg::gal::VertexFormat>& layout) {
+        return renderer.SetLayout(layout);
+    }
+    bool Apply(MeshMaterial& material,unsigned type) {
+        return ApplyUnit(renderer,shaders,material,inputs.depth?0:lights,skinning,type,inputs);
+    }
+    void Draw(const MeshMaterial& material,unsigned slot) {
         auto set=[&](const SkinMatrix* first,unsigned registers) {
             shaders.Constants().SetMatrices(ShaderConstants::Device(),reinterpret_cast<const float*>(first),
                                             registers);
             ++draws;
         };
-        auto& s=part.geometry;
-        DrawUnitBatches(renderer,set,mesh->VerticesBuffer(),streams.instances,streams.uv[i],
+        // A single animated section has no second slot to address.
+        if (slot>=streams.uv.size()) slot=0;
+        DrawUnitBatches(renderer,set,mesh.VerticesBuffer(),streams.instances,streams.uv[slot],
                         streams.palette.data(),streams.count,streams.perBatch,streams.bones,
-                        mesh->Header().indices,s.firstIndex,3*s.triangles,s.firstVertex,s.vertices);
+                        mesh.Header().indices,material.firstIndex,material.indexCount,
+                        material.firstVertex,material.vertexCount);
     }
-    return true;
+};
+} // namespace
+
+bool UnitDraw::DrawSections(Renderer& renderer,ShaderPrograms& shaders,const UnitInputs& inputs,
+                            int blendFilter,unsigned& draws) {
+    if (!mesh || !streams.count || streams.uv.empty()) return false;
+    SectionCommands commands{renderer,shaders,inputs,*mesh,streams,skinning,lightCount,draws};
+    return DrawMeshSections(materials,1,inputs.depth,blendFilter,commands);     // 0x9ed2b0, 0x9ed590
 }
 } // namespace Moho::draw

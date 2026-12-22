@@ -20,6 +20,8 @@ public:
     uint32_t Width() const { return width; }
     uint32_t Height() const { return height; }
     const Bounds* Place(const std::shared_ptr<CD3DBatchTexture>& texture);          // 0x44e6d0
+    void SetUI(bool value) { ui=value; }                                        // +0x39
+    bool IsUI() const { return ui; }
     void Clear();                                                                // 0x44e8c0
     std::shared_ptr<ID3DTextureSheet> GetSheet();                                 // 0x44ea10
 
@@ -35,7 +37,7 @@ private:
     uint32_t current = 0;
     using Key = std::shared_ptr<CD3DBatchTexture>;
     std::map<Key, Bounds, std::owner_less<Key>> positions;
-    bool dirty = false;
+    bool dirty = false, ui = false;
     std::vector<unsigned char> pixels;
 };
 

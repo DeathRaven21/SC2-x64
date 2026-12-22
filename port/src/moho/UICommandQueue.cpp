@@ -26,12 +26,12 @@ const CommandWaypoint* UICommandGraph::FindOrigin(UserCommand& cmd) const {
 void UICommandGraph::ClearEdges() {
     mEdges.clear();
     for (auto& [cmd,node]:mWaypoints) {
-        node.incoming.clear();
-        node.outgoing.clear();
+        node.incoming.ResetStorage();
+        node.outgoing.ResetStorage();
     }
     for (auto& [cmd,node]:mOrigins) {
-        node.incoming.clear();
-        node.outgoing.clear();
+        node.incoming.ResetStorage();
+        node.outgoing.ResetStorage();
         node.position={};
         node.weight=0;
     }
@@ -42,8 +42,9 @@ void UICommandGraph::Connect(CommandWaypoint& from,CommandWaypoint& to,bool high
     if (!edge.dest) {
         edge.source=&from;
         edge.dest=&to;
-        from.outgoing.push_back(&edge);
-        to.incoming.push_back(&edge);
+        auto* link=&edge;
+        from.outgoing.InsertRange(from.outgoing.end(),&link,&link+1);
+        to.incoming.InsertRange(to.incoming.end(),&link,&link+1);
     }
     ++edge.count;
     edge.highlighted=highlighted;

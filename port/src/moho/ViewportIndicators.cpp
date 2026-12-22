@@ -1,5 +1,6 @@
 #include "ViewportIndicators.h"
 #include "CameraImpl.h"
+#include "IndicatorWires.h"
 
 namespace Moho::draw {
 const Camera& ViewportIndicators::Projection() const { return camera->View(); }
@@ -31,14 +32,8 @@ void ViewportIndicators::Draw(IndicatorLayers& layers,std::uintptr_t context,flo
     Projection();
     layers.Economy(*camera,fraction);
 
-    auto* debugCamera=camera;
-    if (flags.selectionMeshes) layers.SelectionMeshes(*debugCamera,fraction);
-    if (flags.cullVolume) layers.CullVolume(*debugCamera);
-    if (flags.interpolatedSphere) layers.InterpolatedSphere(*debugCamera);
-    auto* session=frame;
-    debugCamera=camera;
-    if (flags.renderSpatialDB) layers.RenderSpatialDB(*debugCamera);
-    if (flags.sessionSpatialDB) layers.SessionSpatialDB(*session,*debugCamera);
+    IndicatorWires::CameraLayers(layers,camera,fraction,flags);
+    IndicatorWires::SpatialLayers(layers,camera,frame,flags);
     layers.Orders(context,fraction,elapsed);
 }
 } // namespace Moho::draw

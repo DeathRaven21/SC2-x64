@@ -27,6 +27,14 @@ std::unique_ptr<MeshInstance> MeshRenderer::Create(unsigned tick,unsigned primar
         primaryColor,0xffffffffu,scale,animated));
 }
 
+UserModelBounds MeshInstance::Bounds() const {
+    // A newly attached actor owns its model through the shared mesh before
+    // camera selection has populated the per-view geometry.
+    const auto& levels=mesh->Levels();
+    auto* source=levels.empty() ? nullptr : levels.front()->geometry.get();
+    return SampleModelBounds(model,source);
+}
+
 MeshInstance::MeshInstance(MeshRenderer& renderer,std::shared_ptr<Mesh> resource,unsigned tick,
                            unsigned primaryColor,unsigned secondaryColor,
                            const gpg::Vector3& scale,bool animated)

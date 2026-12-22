@@ -99,6 +99,18 @@ struct Native final : ResourceFactoryHost {
         Check(!level.blueprint && !level.primary && !level.last && level.owner==&resource);
         Check(level.geometry==model && level.cutoff==cutoff);
         Trace(level);
+        auto scaled=model->Bounds();
+        for (U i=0;i<3;++i) {
+            scaled.low[i]*=r.scale[i];
+            scaled.high[i]*=r.scale[i];
+        }
+        m.transform.position={1,2,3};
+        auto bounds=actor->Bounds();
+        auto expected=draw::TransformBox(scaled,m.transform);
+        Check(!std::memcmp(&bounds.box,&expected,sizeof expected));
+        Check(bounds.radius==model->Size()*std::max({r.scale[0],r.scale[1],r.scale[2]})*.5f);
+        level.Reset();
+        Check(actor->Bounds().radius==0 && SampleModelBounds(m).radius==0);
         actor.reset();
         Check(renderer.Empty());
     }

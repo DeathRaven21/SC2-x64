@@ -62,6 +62,10 @@ struct QueueDriver : Native {
                     Point(&node->source.x);
                     Point(&node->tangent.x);number(node->size);
                     Show(node->incoming.size());Show(node->outgoing.size());
+                    Show(node->incoming.capacity());Show(node->outgoing.capacity());
+                    Show(node->incoming.mStart==node->incoming.mOriginal);
+                    Show(node->outgoing.mStart==node->outgoing.mOriginal);
+                    Show(bool(node->ghost));
                     for (auto* edge:node->outgoing) {
                         if (edge->source!=node) std::abort();
                         Show(edge->dest->id);Show(edge->count);number(edge->width);

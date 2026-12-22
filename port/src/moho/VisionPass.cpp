@@ -1,4 +1,5 @@
 #include "VisionPass.h"
+#include "SceneHead.h"
 #include "VisionGeometry.h"
 #include "ShaderPrograms.h"
 #include "UserFrame.h"
@@ -103,9 +104,7 @@ bool VisionPass::ReadInfo(const gpg::Bdf& map) {
     // Upper limit, lower limit and fade width. The world converts these
     // intervals to a symmetric test in the depth shader at 0xa020ce.
     auto band=[&](unsigned offset) {
-        const float high=read(offset),low=read(offset+4),fade=read(offset+8);
-        const float middle=low+(high-low)*.5f;
-        return gpg::Vector3{middle,high-middle-fade,1.f/fade};
+        return SceneHead::HeightBand(read(offset),read(offset+4),read(offset+8));
     };
     fogHeight=band(0x1a8);
     intelHeight=band(0x1b4);

@@ -1,5 +1,6 @@
 #pragma once
 #include "UnitApply.h"
+#include "MeshMaterial.h"
 #include "UnitStreams.h"
 #include "gpg/Renderer.h"
 
@@ -21,14 +22,10 @@ struct UnitColors {
 // its six sets of dynamic streams across frames while the group stays visible.
 class UnitDraw {
     using Renderer=gpg::gal::Renderer;
-    struct Part {
-        ScmMaterial geometry;
-        const RMeshMaterialBlueprint* blueprint=nullptr;
-        UnitSurface surface;
-    };
     std::shared_ptr<RScmResource> mesh;
     UnitStreams streams;
-    std::vector<Part> parts;
+    MeshMaterialSets materials;
+    std::vector<const RMeshMaterialBlueprint*> sources;
     std::vector<bool> animateUV;
     int skinning=0;
     unsigned lightCount=0;

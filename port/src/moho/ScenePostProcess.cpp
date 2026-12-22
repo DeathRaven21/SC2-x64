@@ -1,4 +1,7 @@
 #include "ScenePostProcess.h"
+#include "D3DDevice.h"
+#include "RenderViewport.h"
+#include "SceneRender.h"
 #include "MapSection.h"
 #include "ResourceManager.h"
 #include "ShaderPrograms.h"
@@ -105,6 +108,14 @@ struct ScenePostProcess::Resources final : ResourceWatcher {
         texture=renderer.CreateRenderTarget({w,h,format});
         return bool(texture);
     }
+    void Quad() {
+        renderer.SetLayout(layout);
+        renderer.SetVertexBuffer(0,screen,1,0);
+        renderer.Draw({5,4,0});
+    }
+    void Output(const std::shared_ptr<gal::RenderTarget>& target) {
+        renderer.SetOutput({target,nullptr,~0u,~0u});
+    }
     bool Resize(unsigned w,unsigned h) {
         if (w<4 || h<4) return false;
         if (width==w && height==h) return true;
@@ -115,8 +126,9 @@ struct ScenePostProcess::Resources final : ResourceWatcher {
     }
 };
 
+template<class Owner>
 struct ScenePostProcess::Submission {
-    Resources& resources;
+    Owner& resources;
     const std::shared_ptr<gal::RenderTarget>& source;
     const std::shared_ptr<gal::RenderTarget>& depth;
     const std::shared_ptr<gal::RenderTarget>& output;
@@ -127,8 +139,8 @@ struct ScenePostProcess::Submission {
     void Clear() { resources.renderer.Clear(true,false,false,0,1,0); }
     void Viewport(unsigned w,unsigned h) { resources.renderer.SetViewport({0,0,w,h,0,1}); }
     void Target(post::Surface t) {
-        auto& image=t==post::Surface::Output?output:resources.Image(t);
-        resources.renderer.SetOutput({image,nullptr,~0u,~0u});
+        if (t==post::Surface::Output) resources.Output(output);
+        else resources.renderer.SetOutput({resources.Image(t),nullptr,~0u,~0u});
     }
     void Pair(S s,float x,float y) {
         auto& c=resources.library.Constants();
@@ -164,11 +176,7 @@ struct ScenePostProcess::Submission {
             if (sampler) resources.library.SetSampler(stage,input.sampler);
         }
     }
-    void Quad() {
-        resources.renderer.SetLayout(resources.layout);
-        resources.renderer.SetVertexBuffer(0,resources.screen,1,0);
-        resources.renderer.Draw({5,4,0});
-    }
+    void Quad() { resources.Quad(); }
 };
 
 bool ScenePostProcess::Composite(gal::Renderer& renderer,ShaderPrograms& library,
@@ -183,7 +191,7 @@ bool ScenePostProcess::Composite(gal::Renderer& renderer,ShaderPrograms& library
         resources=std::move(next);
     }
     if (!resources->Resize(view.width,view.height) || !resources->Configure(paths)) return false;
-    Submission host{*resources,view.refraction,view.linearDepth,view.color};
+    Submission<Resources> host{*resources,view.refraction,view.linearDepth,view.color};
     post::Pass pass{view.width,view.height,fog,depthOfField,colorCorrect,bloom,stars};
     gal::OutputContext previous;
     gal::Viewport viewport{};
@@ -201,6 +209,59 @@ bool ScenePostProcess::Composite(gal::Renderer& renderer,ShaderPrograms& library
     renderer.EndScene();
     renderer.SetOutput(previous);
     renderer.SetViewport(viewport);
+    return true;
+}
+
+// The display head already captured color and published its focus constants.
+// Share the bloom surfaces with reflections and return to this same head.
+bool ScenePostProcess::CompositeHead(WRenViewport& viewport,ShaderPrograms& library,
+                                     unsigned index,bool fog,bool depth) const {
+    auto& device=viewport.host.Device();
+    auto& bloom=viewport.bloom[index];
+    auto& color=viewport.targets.refraction[index];
+    auto& linear=viewport.targets.linearDepth[index];
+    if (!color || !linear || !bloom.quad.sheet) return false;
+    auto source=color->GetTarget();
+    auto target=device.HeadColor(index);
+    if (!source || !target) return false;
+    auto output=target->GetTarget();
+    if (!output) return false;
+    struct Head {
+        gal::Renderer& renderer;
+        ShaderPrograms& library;
+        CD3DDevice& device;
+        BloomRenderer& bloom;
+        post::Programs& programs;
+        std::array<std::shared_ptr<gal::Texture>,3> grading{};
+        bool Lookup(unsigned i,const std::string& name) {
+            auto& sheet=bloom.textures[i];
+            sheet=device.GetResources()->LoadTexture(name.c_str(),&bloom,true);
+            return bool(sheet);
+        }
+        auto& Image(post::Surface surface) {
+            return bloom.targets[unsigned(surface)-unsigned(post::Surface::Half)];
+        }
+        void Output(const std::shared_ptr<gal::RenderTarget>&) {
+            renderer.SetOutput(renderer.GetHeadOutput(bloom.head));
+        }
+        void Quad() { bloom.quad.Draw(device); }
+    } resources{viewport.host.Renderer(),library,device,bloom,bloom.programs};
+    auto& programs=bloom.programs;
+    if (!programs.Matches(paths)) {
+        bloom.ResourceWatcher::Reset();
+        bloom.textures={};
+        if (!programs.Configure(library,paths,resources)) return false;
+    }
+    for (unsigned i=0;i<bloom.textures.size();++i)
+        if (auto& texture=bloom.textures[i]) resources.grading[i]=texture->GetTexture();
+    auto size=viewport.host.HeadSize(index);
+    using S=SceneRenderSettings;
+    post::Pass pass{unsigned(size.width),unsigned(size.height),fog,
+                    S::depthOfField,S::colorCorrect,S::bloom,S::bloomStar};
+    auto current=settings;
+    current.focus.enabled=depth;
+    Submission<Head> host{resources,source,linear,output};
+    pass.Draw(host,current,bloom.palette);
     return true;
 }
 } // namespace Moho::draw

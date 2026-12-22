@@ -25,6 +25,7 @@ public:
                  const CWldTerrainRes&,const UserMeshOptions& options={});
     bool Ready() const;
     bool Draw(TerrainTargets&);                                             // 0xa0f040
+    bool DrawInScene(TerrainTargets&);
     const Statistics& Counts() const { return stats; }
     const shadow::MapLayout& Layout() const { return layout; }
     const shadow::Projection& Projection() const { return projection; }

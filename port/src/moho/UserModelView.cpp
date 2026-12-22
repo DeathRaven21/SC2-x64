@@ -4,9 +4,14 @@
 
 namespace Moho {
 UserModelBounds SampleModelBounds(const UserMesh& mesh) {
+    return SampleModelBounds(mesh,mesh.PrimaryModel().get());
+}
+
+UserModelBounds SampleModelBounds(const UserMesh& mesh,const RScmResource* primary) {
     if (mesh.body && mesh.body->motion && mesh.body->motion->Sampled())
         return {mesh.body->motion->Box(),mesh.body->motion->Radius()};
-    const auto& source=*mesh.PrimaryModel();
+    if (!primary) return {};
+    const auto& source=*primary;
     auto scaled=source.Bounds();
     auto scale=mesh.Scale();
     for (int i=0;i<3;++i) {

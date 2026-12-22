@@ -92,10 +92,13 @@ struct SceneWater::Submission {
     TerrainMesh& mesh;
     SkyDome& sky;
     TerrainTargets targets;
+    const std::shared_ptr<Target>& raw;
+    const std::shared_ptr<Target>& filtered;
+    const std::shared_ptr<gpg::gal::DepthStencilTarget>& depth;
     bool ok=true;
 
     void Projection(const gpg::Matrix4& m) { shaders.SetViewProjection(m); }
-    void Target() { renderer.SetOutput({water.raw,water.depth,~0u,~0u}); }
+    void Target() { renderer.SetOutput({raw,depth,~0u,~0u}); }
     void Viewport(unsigned w,unsigned h) { renderer.SetViewport({0,0,w,h,0,1}); }
     void Clear() { renderer.Clear(true,true,true,0,1.f,0); }
     void Clip(unsigned index,const gpg::Vector3* point,const gpg::Vector3* normal,
@@ -143,10 +146,10 @@ struct SceneWater::Submission {
     }
     void Filter() {
         if (!ok) return;
-        renderer.SetOutput({water.filtered,water.depth,~0u,~0u});
+        renderer.SetOutput({filtered,depth,~0u,~0u});
         shaders.SetProgram(water.program);
         for (auto slot:*water.source.stages) {
-            water.raw->Bind(slot);
+            raw->Bind(slot);
             shaders.SetSampler(slot,water.source.sampler);
         }
         renderer.UnsetIndexBuffer();
@@ -172,19 +175,30 @@ bool SceneWater::Draw(TerrainRenderData& gpu,TerrainMesh& mesh,const CWldTerrain
     gpg::gal::Viewport viewport;
     renderer.GetOutput(previous);
     renderer.GetViewport(viewport);
-    TerrainTargets targets;
-    targets.shadow=inputs.shadow;
-    targets.shadowDepth=inputs.shadowDepth;
-    Submission commands{*this,renderer,shaders,gpu,mesh,sky,targets};
-    static const std::array<gpg::Vector4,4> empty{};
-    commands.ClearTextures();
+    renderer.GetPipelineState()->ClearTextures();
     renderer.BeginScene();
-    bool ok=plane.Draw(commands,frame.width,frame.height,camera,shadows?shadows->offsets:empty);
+    bool ok=DrawInScene(gpu,mesh,camera,frame.width,frame.height,sky,inputs,shadows,raw,filtered,depth);
     renderer.EndScene();
-    commands.ClearTextures();
+    renderer.GetPipelineState()->ClearTextures();
     renderer.SetOutput(previous);
     renderer.SetViewport(viewport);
     if (ok) inputs.reflection=filtered.get();
     return ok;
+}
+
+// The display head lends its two half-resolution bloom surfaces for this
+// pass. The water draw consumes destination before bloom reuses it.
+bool SceneWater::DrawInScene(TerrainRenderData& gpu,TerrainMesh& mesh,const Camera& camera,
+                             unsigned w,unsigned h,SkyDome& sky,const TerrainTargets& inputs,
+                             const shadow::MapLayout* shadows,const std::shared_ptr<Target>& first,
+                             const std::shared_ptr<Target>& second,
+                             const std::shared_ptr<gpg::gal::DepthStencilTarget>& z) {
+    if (!prepared || !active || !first || !second || !z) return false;
+    TerrainTargets targets;
+    targets.shadow=inputs.shadow;
+    targets.shadowDepth=inputs.shadowDepth;
+    Submission commands{*this,renderer,shaders,gpu,mesh,sky,targets,first,second,z};
+    static const std::array<gpg::Vector4,4> empty{};
+    return plane.Draw(commands,w,h,camera,shadows?shadows->offsets:empty);
 }
 } // namespace Moho::draw

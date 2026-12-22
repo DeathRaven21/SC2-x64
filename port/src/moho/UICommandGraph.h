@@ -1,9 +1,10 @@
 #pragma once
 #include "UserWorldView.h"
+#include "gpg/fastvector.h"
 
 namespace Moho {
 class SpatialTree;
-namespace draw { struct Camera; struct Point2; }
+namespace draw { struct Camera; struct Point2; class MeshInstance; }
 
 struct CommandWaypointParams {
     int curveSegments=20;
@@ -21,10 +22,11 @@ struct CommandWaypoint {
     gpg::Vector3 position{};
     float weight=0;
     bool dragging=false,terminal=false,valid=true;
+    std::shared_ptr<draw::MeshInstance> ghost;
     gpg::Vector3 tangent{},source{};
     float size=0;
     unsigned arrival=0;
-    std::vector<CommandEdge*> incoming,outgoing;
+    gpg::fastvector_n<CommandEdge*,1> incoming,outgoing;
     bool Selected(UserOrderContext&) const;                                    // 0xa28030
     gpg::Vector3 Position() const { return position*(1.f/weight); }             // 0xa23be0
 };
