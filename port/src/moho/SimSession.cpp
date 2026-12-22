@@ -188,6 +188,7 @@ void SimBoot::ReadServices(gpg::ReadArchive& a) {
     ReadPhysConstants(a,s.mPhysConstants,&owner);
     archive_fields::Field(a,*const_cast<BuildOccupancy*>(s.mOccupancy));
     sim_archive::ReadResources(a,s.mResources,mSession->resources);
+    SIM_Control(s).mFrameResources=mSession->resources;
     ReadArmies(a);
     sim_archive::ReadOwned(a,s.mCommandManager,mSession->commands);
     sim_archive::ReadOwned(a,s.mResearchCommands,mSession->research);
@@ -349,6 +350,7 @@ void SimBoot::AllocateSession(const LaunchInfoNew& launch,const SimSessionOption
     }
     owner.resources=std::make_shared<CSimResources>();
     s.mResources=owner.resources.get();
+    control.mFrameResources=owner.resources;
     if (!restoring) {
         owner.construction=std::make_unique<AiConstructionUtility>(s);
         s.mConstruction=owner.construction.get();
@@ -452,6 +454,10 @@ SimBoot::~SimBoot() {
         if (mSim.mCommandActions==&mSession->actions) mSim.mCommandActions=nullptr;
     }
     if (mAttached) mSim.mRules->DetachState(mScript->Get());
-    if (mSession) release(mSim.mResources,mSession->resources);
+    if (mSession) {
+        if (mSim.mControl && mSim.mControl->mFrameResources.lock()==mSession->resources)
+            mSim.mControl->mFrameResources.reset();
+        release(mSim.mResources,mSession->resources);
+    }
 }
 } // namespace Moho

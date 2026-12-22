@@ -2,6 +2,9 @@
 #include "SimDriverInput.h"
 #include "SimLog.h"
 #include "LuaCallObserver.h"
+#include "LuaTransfer.h"
+#include "ArmyStats.h"
+#include "STIMap.h"
 #include "SimChecksum.h"
 #include "AiReconDB.h"
 #include "CommandDB.h"
@@ -68,6 +71,68 @@ void PublishEntities(Sim& sim,SimFrame& out,bool force) {
     SetStatValue(*item,int(count));
 }
 
+void PublishScript(Sim& sim,SimControlState& state,SimFrame& frame) {          // 0x87ad5c
+    auto* L=sim.mLua;
+    // During boot, standalone simulation callers can publish before the
+    // script has installed its Sync table. Score requests remain independent.
+    struct Restore {
+        lua_State* L;
+        int top;
+        ~Restore() { if (L) lua_settop(L,top); }
+    } restore{L,L ? lua_gettop(L):0};
+    if (L) {
+        lua_pushliteral(L,"Sync");
+        lua_rawget(L,LUA_GLOBALSINDEX);
+    }
+    bool ready=L && lua_istable(L,-1);
+    if (ready) {
+        int source=sim.mPausedBy;
+        if (source>=0 && unsigned(source)<state.players.size()) {
+            lua_pushnumber(L,float(source+1));
+            lua_setfield(L,-2,"PausedBy");
+            lua_pushnumber(L,float(state.players[source].pauses));
+            lua_setfield(L,-2,"TimeoutsRemaining");
+        } else {
+            lua_pushnil(L);
+            lua_setfield(L,-2,"PausedBy");
+            lua_pushnil(L);
+            lua_setfield(L,-2,"TimeoutsRemaining");
+        }
+    }
+    PublishArmyScores(sim,frame);                                              // 0x87adcb
+    frame.mEliminatedStats=state.mEliminatedStats;
+    frame.mVictoryStats=state.mVictoryStats;
+    if (!ready) return;
+    if (unsigned(state.mStatsArmy)<sim.mArmies.size()) {                       // 0x87aeda
+        auto* stats=sim.mArmies[state.mStatsArmy]->GetStats();
+        if (stats && PushStatTable(L,*stats->Root())) {
+            lua_pushnumber(L,float(sim.mTick));
+            lua_setfield(L,-2,"Tick");
+            lua_setfield(L,-2,"__ArmyStats");
+        }
+    }
+    auto& senders=sim.mConsole.mRequesters;
+    if (!senders.empty()) {                                                    // 0x87af96
+        lua_newtable(L);
+        for (std::size_t i=0;i<senders.size();++i) {
+            lua_pushnumber(L,float(int(senders[i]+1)));
+            lua_rawseti(L,-2,int(i+1));
+        }
+        lua_pushboolean(L,sim.mConsole.mCheatsEnabled);
+        lua_setfield(L,-2,"CheatsEnabled");
+        lua_setfield(L,-2,"Cheaters");
+        senders.clear();
+    }
+    // Serialize before the reset. Scripts may reuse or replace the old
+    // table and no references to the simulation VM cross into the view.
+    frame.mSync=LuaEncode(LuaObject(L,-1));                                   // 0x87b101
+    lua_settop(L,restore.top);
+    lua_getglobal(L,"ResetSyncTable");
+    // The original ignores the status from lua_pcall. On failure it
+    // continues the frame and leaves the error above the incoming stack.
+    if (LuaCallback(L,0,0,"ResetSyncTable")) ++restore.top;                    // 0x87b170
+}
+
 bool ActiveHumanAlly(Sim& sim,unsigned army) {
     if (army<sim.mArmies.size() && sim.mArmies[army]) {
         for (auto* ally:sim.mArmies[army]->GetAllies())
@@ -130,10 +195,6 @@ SimFrame SimFramePublisher::Publish(bool force) {
     frame.mFocusArmy=sim.mFocusArmy;
     frame.mTick=sim.mTick;
     frame.mTickComplete=sim.mTickComplete;
-    if (!sim.mArmies.empty()) {                                                // 0x87b1df
-        auto* recon=sim.mArmies.front()->GetRecon();
-        frame.mFogOfWar=recon && recon->FogOfWar();
-    }
     frame.mUpdates.mSounds.swap(sim.mSounds);
     frame.mWorldParticles=std::move(state.mWorldParticles);
     if (state.decals) state.decals->Exchange(frame.mAddedDecals,frame.mRemovedDecals);
@@ -155,11 +216,20 @@ SimFrame SimFramePublisher::Publish(bool force) {
     sim.mCommandManager->Update(force,frame.mUpdates);
     sim.mResearchCommands->Update(force,frame.mUpdates);
     frame.mSceneRequests.swap(sim.mSceneRequests);                            // 0x87ad05
-    PublishArmyScores(sim,frame);
-    frame.mEliminatedStats=state.mEliminatedStats;
-    frame.mVictoryStats=state.mVictoryStats;
+    PublishScript(sim,state,frame);
+    if (!state.discrepancies.empty()) frame.mDiscrepancies.swap(state.discrepancies); // 0x8871d0
     frame.mPausedBy=sim.mPausedBy;                                            // 0x87b1ae
     frame.mStopped=sim.mStopped;                                              // 0x87b1bc
+    if (!sim.mArmies.empty()) {                                                // 0x87b1df
+        auto* recon=sim.mArmies.front()->GetRecon();
+        frame.mFogOfWar=recon && recon->FogOfWar();
+    }
+    if (sim.mMap) frame.mHeights=sim.mMap->SharedHeights();
+    auto resources=state.mFrameResources.lock();
+    if (resources.get()==sim.mResources) frame.mResources=std::move(resources);
+    frame.mMessages.swap(sim.mConsole.mMessages);                             // 0x87b328
+    frame.mCurrentRequest=sim.mCurrentRequest;
+    frame.mPendingRequest=std::move(sim.mPendingRequest);
     SIM_PublishChecksum(sim);
     sim.mBeatComplete=false;
     ++sim.mBeat;

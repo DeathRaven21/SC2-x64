@@ -8,6 +8,7 @@ class UnitWeapon;
 
 class PlatoonAntiNukeTask final : public PlatoonTask {
 public:
+    PlatoonAntiNukeTask()=default;
     explicit PlatoonAntiNukeTask(PlatoonTask& parent);                          // 0x8d4550
     int Execute() override;                                                   // 0x8d4950
 

@@ -8,6 +8,7 @@
 
 namespace Moho {
 class Entity;
+class HeightMap;
 struct InputSnapshot;
 
 struct STIUnitCreation {                                                      // 0x68c0e0
@@ -49,6 +50,12 @@ struct SimFrame {
     std::vector<EntId> mKilledProps;                                          // +0x94
     ArmyScoreTable mArmyScores;                                               // +0x1f0
     int mPausedBy=-1;                                                         // +0x1ec
+    std::string mSync;                                                        // +0x10, Lua transfer bytes
+    std::vector<SimSyncDiscrepancy> mDiscrepancies;                            // +0x1dc
+    std::shared_ptr<const HeightMap> mHeights;                                 // +0x218
+    std::shared_ptr<ISimResources> mResources;                                 // +0x220
+    std::vector<std::string> mMessages;                                       // +0x228
+    std::shared_ptr<draw::DebugDraw> mCurrentRequest,mPendingRequest;          // +0x238,+0x240
 };
 
 // The publisher belongs to one simulation. Constant army data is sent once.

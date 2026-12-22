@@ -29832,16 +29832,22 @@
 86f7f0	runtime	Frame deque release blocks	test framequeue
 86fa30	runtime	Frame deque length error	test framequeue
 86fc10	runtime	Frame deque iterator dereference	test framequeue
+86fd70	runtime	SimWorkerHost::Launch joinable simulation and issue workers	test driverthread
 86fdf0	inline	CopyCameras assign initialized range	test driverinput
 86fe20	inline	CopyCameras construct new range	test driverinput
 86ff00	runtime	Frame deque release pointer range	test framequeue
 870040	runtime	Frame deque block map allocation	test framequeue
+870230	runtime	Boost worker callback ownership	test driverthread
 8704a0	inline	CopyCameras assign camera and frustum data	test driverinput
+870730	inline	Call captured driver member on the worker	test driverthread
 870780	inline	Camera uninitialized copy	test driverinput
 8707de	runtime	Camera copy unwind	test driverinput
 870950	inline	Camera copy construction adapter	test driverinput
+8709d0	runtime	Allocate worker callback and copy driver address	test driverthread
+870a40	runtime	Worker callback constructor allocation cleanup	test driverthread
 870ad0	dup	Camera copy construction adapter duplicate of 870950	test driverinput
 870b20	inline	CopyCameras copy construction	test driverinput
+870d20	runtime	Release worker callback handles and allocation	test driverthread
 870dd0	runtime	checked iterator parent equality	test frameownership
 870df0	inline	Camera frustum planes and equation assignment	test driverinput
 870e60	runtime	destroy vector of scene requests and owned names	test framevectors
@@ -29999,6 +30005,7 @@
 87a2c0	ported	Check control of every unit participating in the command	test orderflow
 87a370	ported	CSimConVarBase::Instance	test simconsole
 87a3c0	ported	SimFramePublisher::Publish input snapshot, retained focus and full refresh decision	test simframeinput
+87a62a	runtime	focus error continuation into SimFramePublisher script sync and frame transfer	test framescript
 87b6c0	runtime	shared_ptr assignment with aliased pointer and self guards	test frameownership
 87b750	ported	SIM_ReadChecksum read previously published beat	test framequeue
 87b7a0	ported	Set command source or use spectator sentinel	test orderflow
@@ -30042,8 +30049,11 @@
 87f1b0	inline	EndGame Lua stack adapter	test armystatus
 87f1d0	inline	EndGame simulation registration	test armystatus
 87f230	ported	EndGame Lua method	test armystatus
+87f710	inline	ResizeResearchDefinitions with an empty map	test techvector
+87f770	inline	ResizeResearchChanges with an empty map	test techvector
 87f7d0	runtime	shared_ptr reset on particle transfer	test frameownership
 87f860	inline	Moho::ReadMapAreas rectangle vector resize	test mapareas
+87f900	ported	AppendSyncDiscrepancy	test syncvector
 87f980	runtime	obtain or create the ArmyScore for a zero based army index	test armyscore
 87fe20	runtime	owned navigation path manager destruction	test siminit
 87fe60	runtime	owned navigation path manager reset	test siminit
@@ -30107,7 +30117,10 @@
 881410	runtime	Moho::Sim archive registration base	test simfields
 881440	ported	Moho::Sim archive field installation	test simfields
 881520	ported	Moho::SIM_SaveGameRecord operation-ended predicate	test simresume
+881770	ported	ResizeResearchDefinitions	test techvector
 881820	ported	ResizeResearchChanges	test researchvec
+881990	inline	sync discrepancy insertion position	test syncvector
+881a00	inline	sync discrepancy tail fill	test syncvector
 881a40	runtime	insert an army score with an iterator hint	test armyscore
 881e50	runtime	destroyed entity deque page and map release	test simbeat
 882170	runtime	ScreenText initial empty allocation	test neuraltext
@@ -30118,10 +30131,16 @@
 882570	ported	gpg::RListType<Moho::Shield*>::Save	test shieldlist
 882670	inline	Moho::SimArmy* type lookup	test aiglobal
 8826f0	ported	gpg::RPointerType<Moho::Shield>::Get	test shieldlist
+882fb0	ported	EraseResearchDefinitions	test techvector
+883010	ported	InsertResearchDefinitions	test techvector
+8831df	runtime	research definition vector reallocation cleanup	test techvector
+8832ba	runtime	research definition vector in-place insertion cleanup	test techvector
 8833a0	ported	EraseResearchChanges	test researchvec
 883400	ported	InsertResearchChanges	test researchvec
 8835cf	runtime	ResearchChanges vector reallocation cleanup	test researchvec
 8836aa	runtime	ResearchChanges vector insertion cleanup	test researchvec
+883760	ported	InsertSyncDiscrepancy	test syncvector
+8838f4	runtime	sync discrepancy insertion exception cleanup	test syncvector
 8839e0	runtime	insert an army index and score with duplicate detection	test armyscore
 883aa0	runtime	link and balance a new army score entry	test armyscore
 883c90	runtime	SimArmy* vector reserve on load	test aiglobal
@@ -30149,10 +30168,14 @@
 884ac0	ported	gpg::RPointerType<Moho::Shield>::GetCount	test shieldlist
 884ad0	ported	gpg::RPointerType<Moho::Shield>::SubscriptIndex	test shieldlist
 884b10	ported	gpg::RPointerType<Moho::Shield>::AssignPointer	test shieldlist
+884b80	inline	sync discrepancy value copy	test syncvector
 884bd0	runtime	Moho::SimArmy* type release	test aiglobal
 884c30	runtime	gpg::RPointerType<Moho::Shield> deleting destructor	test shieldlist
+884d60	inline	research definition vector tail fill	test techvector
 884db0	inline	ResearchChanges vector uninitialized fill wrapper	test researchvec
 884de0	runtime	construct an indexed army score node with an independent map	test armyscore
+884f20	runtime	STIResearchDefinitions copy construction	test techvector
+884f8f	runtime	STIResearchDefinitions copy failure cleanup	test techvector
 885010	runtime	retreat an ArmyScoreTable iterator	test armyscore
 885180	dup	gpg::RPointerType<Moho::Shield>::Init	test shieldlist
 8851e0	runtime	STIResearchDefinitions copy contents and repair extrema	test armyframe
@@ -30190,11 +30213,20 @@
 8864e0	inline	Moho::AiSkirmishGlobalUtility make reference	test aiglobal
 886520	inline	gpg::REF_MakeDynamic<Moho::AiConstructionUtility> placement wrapper	test constructionser
 886560	inline	gpg::REF_MakeDynamic<Moho::AiMarkerUtility> placement wrapper	test markerser
+8867d0	inline	research definition map relocation wrapper	test techvector
+886810	inline	research definition map backward shift wrapper	test techvector
 886870	inline	ResearchChanges vector relocation wrapper	test researchvec
 8868b0	inline	ResearchChanges vector backward shift wrapper	test researchvec
+8868e0	inline	sync discrepancy uninitialized copy wrapper	test syncvector
+886920	inline	sync discrepancy shift wrapper	test syncvector
 886c60	inline	gpg::RPointerType<Moho::Shield>::MakeRef forwarding wrapper	test shieldlist
 886c90	inline	gpg::RPointerType<Moho::Shield>::FromRef forwarding wrapper	test shieldlist
+886f50	runtime	SimFramePublisher swap pending camera shakes	test framescript
+886fc0	runtime	SimFramePublisher swap pending projectile camera requests	test framescript
 887030	runtime	SimFramePublisher::Publish swap pending unit upgrades	test vendorscene
+8870a0	runtime	SimFramePublisher swap newly attached lights	test framescript
+887110	runtime	SimFramePublisher swap removed light ids	test framescript
+8871d0	runtime	SimFramePublisher swap nonempty sync discrepancy queue	test framescript
 887290	runtime	SimArmy pointer vector swap	test simreserve
 887320	inline	gpg::RVectorType<SimArmy*> registration	test aiglobal
 887390	ported	gpg::RListType<Moho::Shield*>::RListType	test shieldlist
@@ -30210,6 +30242,10 @@
 8877b0	runtime	gpg::RScopedPointerType<Moho::AiMarkerUtility> deleting destructor	test simscoped
 8880d0	ported	CopyDynamicLights	test lightqueue
 888191	runtime	DynamicLight vector copy rollback	test lightqueue
+8885a0	runtime	sync discrepancy vector copy construction	test syncvector
+888635	runtime	sync discrepancy vector copy cleanup	test syncvector
+888650	runtime	sync discrepancy vector copy assignment	test syncvector
+888c60	runtime	sync discrepancy vector clear	test syncvector
 8890d0	inline	Moho::Sim read fields forwarding alternate	test simfields
 8890e0	inline	Moho::Sim write fields forwarding alternate	test simfields
 889110	inline	Moho::ReadMapAreas frame rectangle copy	test mapareas
@@ -30219,10 +30255,17 @@
 889550	inline	Moho::AiSkirmishGlobalUtility make reference	test aiglobal
 889700	ported	gpg::REF_MakeDynamic<Moho::AiConstructionUtility>	test constructionser
 8898b0	ported	gpg::REF_MakeDynamic<Moho::AiMarkerUtility>	test markerser
+889a60	inline	sync discrepancy uninitialized fill	test syncvector
+889c80	inline	assign research definition maps over an erased range	test techvector
+889ce0	inline	assign repeated research definition maps	test techvector
+889d30	inline	backward transfer of research definition tree headers	test techvector
 889dc0	inline	ResearchChanges vector assign surviving suffix	test researchvec
 889e20	inline	ResearchChanges vector fill by assignment	test researchvec
 889e70	inline	ResearchChanges vector shift backward by swap	test researchvec
+889f10	inline	sync discrepancy range fill	test syncvector
 88a0e0	inline	gpg::REF_MakeDynamic<Shield>	test shieldser
+88a3b0	inline	research definition map uninitialized fill	test techvector
+88a408	runtime	partial research definition map fill cleanup	test techvector
 88a440	inline	ResearchChanges vector uninitialized fill	test researchvec
 88a498	runtime	ResearchChanges partial fill cleanup	test researchvec
 88a4f0	inline	Moho::SimArmy* slot upcast	test aiglobal
@@ -30230,6 +30273,8 @@
 88a6a0	ported	gpg::RPointerType<Moho::Shield>::FromRef	test shieldlist
 88a820	ported	Moho::archive_fields::TransferUnowned<Moho::Shield> read	test shieldlist
 88a880	ported	Moho::archive_fields::TransferUnowned<Moho::Shield> write	test shieldlist
+88ac60	inline	sync discrepancy assignment prefix wrapper	test syncvector
+88ac90	inline	sync discrepancy assignment tail wrapper	test syncvector
 88af80	runtime	Moho::CSimResources shared ownership control block	test simsession
 88b010	ported	Moho::SimBoot::ReadFields	test simfields
 88b650	ported	Moho::WriteSimFields	test simfields
@@ -30239,9 +30284,13 @@
 88c890	ported	Moho::Merge changed entity runs	test simbeat
 88c950	runtime	uninitialized copy of launch command sources	test siminit
 88c99c	runtime	command source copy unwind	test siminit
+88cac0	inline	relocate research definition maps by tree header swap	test techvector
+88cb60	runtime	partial research definition map relocation cleanup	test techvector
 88cbd0	inline	ResearchChanges vector relocate by transferring tree headers	test researchvec
 88cc70	runtime	ResearchChanges partial relocation cleanup	test researchvec
+88cd00	runtime	sync discrepancy backward shift	test syncvector
 88ce00	inline	gpg::REF_UpcastStatic to Moho::Shield	test shieldlist
+88d190	runtime	sync discrepancy forward copy	test syncvector
 88d640	runtime	shared_ptr<CDebugCanvas> dispose	test armydebug
 88d660	runtime	shared_ptr<CDebugCanvas> get_deleter	test armydebug
 88d6e0	runtime	shared_ptr<CDebugCanvas> deleting destructor	test armydebug
@@ -30253,6 +30302,8 @@
 88e020	runtime	std::sort_heap for pending entity destruction	test simbeat
 88e060	runtime	std::sort short-range insertion for pending destruction entries	test simbeat
 88e600	inline	DynamicLight range construction with x87 conversions	test lightqueue
+88e730	runtime	sync discrepancy copy construction loop	test syncvector
+88e7a0	runtime	sync discrepancy relocation loop	test syncvector
 88e8a0	runtime	command source record copy	test siminit
 88e970	runtime	Moho::draw::DebugDraw destructor	test armydebug
 88ec90	inline	Moho::archive_fields::Field<Moho::BuildOccupancy> read	test occupancyser
@@ -30302,11 +30353,16 @@
 890b80	inline	gpg::REF_UpcastStatic to Moho::AiConstructionUtility	test constructionser
 890bc0	inline	gpg::REF_UpcastStatic to Moho::AiMarkerUtility	test markerser
 890ff0	ported	construct discrepancy with beat source local and remote	test simcontrols
+891ac0	runtime	research definition map vector length error	test techvector
+891b30	runtime	research definition map vector allocator	test techvector
 891c60	runtime	ResearchChanges vector length error	test researchvec
 891cd0	runtime	ResearchChanges vector allocator	test researchvec
 892050	runtime	allocate and initialize the empty ArmyScoreTable tree header	test armyscore
 892100	runtime	initialize an empty ArmyScoreTable	test armyscore
 892150	inline	SimFrame construction including first round default	test framequeue
+8929f0	runtime	sync discrepancy vector length error	test syncvector
+892a60	runtime	sync discrepancy storage allocation	test syncvector
+892ae0	runtime	sync discrepancy vector copy allocation	test syncvector
 892bb0	ported	terrain definition for truncated simulation coordinates	test terrainlua
 892c50	ported	terrain HeightOffset from Lua type table	test terrainlua
 892de0	inline	Sim IsXbox Lua entry	test uilanguage
@@ -32297,16 +32353,43 @@
 8d31f0	inline	Moho::PlatoonEngineerRepairUnfinishedTask reflected dynamic reference	test engineerplan
 8d33a0	ported	Moho::PlatoonEngineerRepairUnfinishedTask load	test engineerplan
 8d3420	ported	Moho::PlatoonEngineerRepairUnfinishedTask save	test engineerplan
+8d3550	inline	PlatoonMoveNearTask deleting destructor	test movenear
+8d3580	inline	PlatoonMoveNearTask type registration	test structureplan
+8d35e0	inline	PlatoonMoveNearTask type setup	test structureplan
+8d3620	inline	PlatoonMoveNearTask type name	test structureplan
+8d3630	inline	PlatoonMoveNearTask type release	test structureplan
+8d3700	inline	PlatoonMoveNearTask load adapter	test structureplan
+8d3710	inline	PlatoonMoveNearTask save adapter	test structureplan
+8d37d0	ported	PlatoonMoveNearTask issue scout order and poll distance	test movenear
+8d3ab0	ported	PlatoonMoveNearTask child factory and constructor	test movenear
 8d3bb0	ported	PlatoonBombardmentTask artillery constructor and weapon radius	test bombardment
 8d3c50	ported	PlatoonBombardmentTask artillery deleting destructor	test bombardment
+8d3c80	inline	PlatoonArtilleryTask type registration	test structureplan
+8d3ce0	inline	PlatoonArtilleryTask type setup	test structureplan
+8d3d20	inline	PlatoonArtilleryTask type name	test structureplan
+8d3d30	inline	PlatoonArtilleryTask type release	test structureplan
+8d3e00	inline	PlatoonArtilleryTask load adapter	test structureplan
+8d3e10	inline	PlatoonArtilleryTask save adapter	test structureplan
 8d3ed0	ported	PlatoonBombardmentTask::Execute artillery	test bombardment
 8d3ff0	ported	RootPlatoonTask artillery child factory	test bombardment
 8d4090	ported	PlatoonBombardmentTask tactical missile constructor and weapon radius	test bombardment
 8d4130	ported	PlatoonBombardmentTask tactical missile deleting destructor	test bombardment
+8d4160	inline	PlatoonTMLTask type registration	test structureplan
+8d41c0	inline	PlatoonTMLTask type setup	test structureplan
+8d4200	inline	PlatoonTMLTask type name	test structureplan
+8d4210	inline	PlatoonTMLTask type release	test structureplan
+8d42e0	inline	PlatoonTMLTask load adapter	test structureplan
+8d42f0	inline	PlatoonTMLTask save adapter	test structureplan
 8d43b0	ported	PlatoonBombardmentTask::Execute tactical missiles	test bombardment
 8d44d0	ported	RootPlatoonTask tactical missile child factory	test bombardment
 8d4550	ported	PlatoonAntiNukeTask constructor and attachment	test antisilo
 8d45e0	ported	PlatoonAntiNukeTask deleting destructor	test antisilo
+8d4620	inline	PlatoonAntiNukeTask type registration	test structureplan
+8d4680	inline	PlatoonAntiNukeTask type setup	test structureplan
+8d46c0	inline	PlatoonAntiNukeTask type name	test structureplan
+8d46d0	inline	PlatoonAntiNukeTask type release	test structureplan
+8d47a0	inline	PlatoonAntiNukeTask load adapter	test structureplan
+8d47b0	inline	PlatoonAntiNukeTask save adapter	test structureplan
 8d4850	ported	PlatoonAntiNukeTask launcher selection and slot-one weapon lookup	test antisilo
 8d4950	ported	PlatoonAntiNukeTask::Execute resource checks and order issuance	test antisilo
 8d4bb0	ported	RootPlatoonTask anti-nuke production child factory	test antisilo
@@ -32344,36 +32427,83 @@
 8d5f60	ported	PlatoonLandScoutTask root factory	test platoonscout
 8d5fe0	ported	PlatoonRogueNaniteTask construction	test naniteplan
 8d6070	ported	PlatoonRogueNaniteTask deleting destructor	test naniteplan
+8d60b0	inline	PlatoonRogueNaniteTask type registration	test structureplan
+8d6110	inline	PlatoonRogueNaniteTask type setup	test structureplan
+8d6150	inline	PlatoonRogueNaniteTask type name	test structureplan
+8d6160	inline	PlatoonRogueNaniteTask type release	test structureplan
+8d6230	inline	PlatoonRogueNaniteTask load adapter	test structureplan
+8d6240	inline	PlatoonRogueNaniteTask save adapter	test structureplan
 8d62f0	ported	PlatoonRogueNaniteTask rally and damage threshold	test naniteplan
 8d6490	ported	PlatoonRogueNaniteTask::Execute damaged-unit selection	test naniteplan
 8d66a0	ported	RootPlatoonTask RogueNanite factory	test naniteplan
 8d6720	ported	PlatoonMagnetTask construction	test structureact
 8d67b0	ported	PlatoonMagnetTask deleting destructor	test structureact
+8d67f0	inline	PlatoonMagnetTask type registration	test structureplan
+8d6850	inline	PlatoonMagnetTask type setup	test structureplan
+8d6890	inline	PlatoonMagnetTask type name	test structureplan
+8d68a0	inline	PlatoonMagnetTask type release	test structureplan
+8d6970	inline	PlatoonMagnetTask load adapter	test structureplan
+8d6980	inline	PlatoonMagnetTask save adapter	test structureplan
 8d6a20	ported	PlatoonMagnetTask first live platoon member	test structureact
 8d6b00	ported	PlatoonMagnetTask::Execute	test structureact
 8d6db0	ported	RootPlatoonTask UnitMagnet factory	test structureact
 8d6e30	ported	PlatoonAegisTask construction	test structureact
 8d6ec0	ported	PlatoonAegisTask deleting destructor	test structureact
+8d6f00	inline	PlatoonAegisTask type registration	test structureplan
+8d6f60	inline	PlatoonAegisTask type setup	test structureplan
+8d6fa0	inline	PlatoonAegisTask type name	test structureplan
+8d6fb0	inline	PlatoonAegisTask type release	test structureplan
+8d7080	inline	PlatoonAegisTask load adapter	test structureplan
+8d7090	inline	PlatoonAegisTask save adapter	test structureplan
 8d7130	ported	PlatoonAegisTask first live platoon member	test structureact
 8d7210	ported	PlatoonAegisTask::Execute	test structureact
 8d7380	ported	RootPlatoonTask Aegis factory	test structureact
 8d7400	ported	PlatoonMassFabTask construction	test structureact
 8d7490	ported	PlatoonMassFabTask deleting destructor	test structureact
+8d74d0	inline	PlatoonMassFabTask type registration	test structureplan
+8d7530	inline	PlatoonMassFabTask type setup	test structureplan
+8d7570	inline	PlatoonMassFabTask type name	test structureplan
+8d7580	inline	PlatoonMassFabTask type release	test structureplan
+8d7650	inline	PlatoonMassFabTask load adapter	test structureplan
+8d7660	inline	PlatoonMassFabTask save adapter	test structureplan
 8d7700	ported	PlatoonMassFabTask first live platoon member	test structureact
 8d77e0	ported	PlatoonMassFabTask::Execute	test structureact
 8d7a40	ported	RootPlatoonTask MassFab factory	test structureact
+8d7af0	inline	PlatoonMoveNearTask helper binding	test structureplan
+8d7b70	inline	PlatoonArtilleryTask helper binding	test structureplan
+8d7ba0	inline	PlatoonTMLTask default lifecycle slots	test structureplan
+8d7bf0	inline	PlatoonTMLTask helper binding	test structureplan
+8d7c70	inline	PlatoonAntiNukeTask helper binding	test structureplan
 8d7ca0	inline	Moho::PlatoonAirScoutTask default lifecycle slots	test scoutplan
 8d7cc0	inline	Moho::PlatoonAirScoutTask field helper alternate registration	test scoutplan
 8d7cf0	inline	Moho::PlatoonAirScoutTask field callback installer	test scoutplan
 8d7d20	inline	Moho::PlatoonLandScoutTask default lifecycle slots	test scoutplan
 8d7d40	inline	Moho::PlatoonLandScoutTask field helper alternate registration	test scoutplan
 8d7d70	inline	Moho::PlatoonLandScoutTask field callback installer	test scoutplan
+8d7df0	inline	PlatoonRogueNaniteTask helper binding	test structureplan
+8d7e70	inline	PlatoonMagnetTask helper binding	test structureplan
+8d7ef0	inline	PlatoonAegisTask helper binding	test structureplan
+8d7f70	inline	PlatoonMassFabTask helper binding	test structureplan
 8d8020	inline	Moho::PlatoonAirScoutTask default construction slots	test scoutplan
 8d8030	inline	Moho::PlatoonAirScoutTask default destruction slots	test scoutplan
 8d8040	inline	Moho::PlatoonLandScoutTask default construction slots	test scoutplan
 8d8050	inline	Moho::PlatoonLandScoutTask default destruction slots	test scoutplan
 8d8160	inline	Moho::PlatoonAirScoutTask reflected type lookup	test scoutplan
 8d8180	inline	Moho::PlatoonLandScoutTask reflected type lookup	test scoutplan
+8d8220	inline	PlatoonMoveNearTask new	test structureplan
+8d82b0	inline	PlatoonMoveNearTask delete	test structureplan
+8d82d0	inline	PlatoonMoveNearTask placement new	test structureplan
+8d8340	inline	PlatoonMoveNearTask in-place destructor	test structureplan
+8d8350	inline	PlatoonArtilleryTask new	test structureplan
+8d8420	inline	PlatoonArtilleryTask placement new	test structureplan
+8d84b0	inline	PlatoonArtilleryTask in-place destructor	test structureplan
+8d84c0	inline	PlatoonTMLTask new	test structureplan
+8d8590	inline	PlatoonTMLTask placement new	test structureplan
+8d8620	inline	PlatoonTMLTask in-place destructor	test structureplan
+8d8630	inline	PlatoonAntiNukeTask new	test structureplan
+8d86c0	inline	PlatoonAntiNukeTask delete	test structureplan
+8d86e0	inline	PlatoonAntiNukeTask placement new	test structureplan
+8d8750	inline	PlatoonAntiNukeTask in-place destructor	test structureplan
 8d8760	inline	Moho::PlatoonAirScoutTask reflected heap construction	test scoutplan
 8d8810	inline	Moho::PlatoonAirScoutTask reflected heap deletion	test scoutplan
 8d8830	inline	Moho::PlatoonAirScoutTask reflected placement construction	test scoutplan
@@ -32382,24 +32512,80 @@
 8d8990	inline	Moho::PlatoonLandScoutTask reflected heap deletion	test scoutplan
 8d89b0	inline	Moho::PlatoonLandScoutTask reflected placement construction	test scoutplan
 8d8a50	inline	Moho::PlatoonLandScoutTask reflected placement destruction	test scoutplan
+8d8a60	inline	PlatoonRogueNaniteTask new	test structureplan
+8d8af0	inline	PlatoonRogueNaniteTask delete	test structureplan
+8d8b10	inline	PlatoonRogueNaniteTask placement new	test structureplan
+8d8b80	inline	PlatoonRogueNaniteTask in-place destructor	test structureplan
+8d8b90	inline	PlatoonMagnetTask new	test structureplan
+8d8c20	inline	PlatoonMagnetTask delete	test structureplan
+8d8c40	inline	PlatoonMagnetTask placement new	test structureplan
+8d8cb0	inline	PlatoonMagnetTask in-place destructor	test structureplan
+8d8cc0	inline	PlatoonAegisTask new	test structureplan
+8d8d50	inline	PlatoonAegisTask delete	test structureplan
+8d8d70	inline	PlatoonAegisTask placement new	test structureplan
+8d8de0	inline	PlatoonAegisTask in-place destructor	test structureplan
+8d8df0	inline	PlatoonMassFabTask new	test structureplan
+8d8e80	inline	PlatoonMassFabTask delete	test structureplan
+8d8ea0	inline	PlatoonMassFabTask placement new	test structureplan
+8d8f10	inline	PlatoonMassFabTask in-place destructor	test structureplan
+8d8f20	inline	PlatoonMoveNearTask PlatoonTask base	test structureplan
+8d8fa0	inline	PlatoonArtilleryTask PlatoonTask base	test structureplan
+8d9020	inline	PlatoonTMLTask PlatoonTask base	test structureplan
+8d90a0	inline	PlatoonAntiNukeTask PlatoonTask base	test structureplan
 8d9120	inline	Moho::PlatoonAirScoutTask PlatoonTask base	test scoutplan
 8d9180	inline	Moho::PlatoonAirScoutTask load forwarding	test scoutplan
 8d9190	inline	Moho::PlatoonAirScoutTask save forwarding	test scoutplan
 8d91a0	inline	Moho::PlatoonLandScoutTask PlatoonTask base	test scoutplan
 8d9200	inline	Moho::PlatoonLandScoutTask load forwarding	test scoutplan
 8d9210	inline	Moho::PlatoonLandScoutTask save forwarding	test scoutplan
+8d9220	inline	PlatoonRogueNaniteTask PlatoonTask base	test structureplan
+8d92a0	inline	PlatoonMagnetTask PlatoonTask base	test structureplan
+8d9320	inline	PlatoonAegisTask PlatoonTask base	test structureplan
+8d93a0	inline	PlatoonMassFabTask PlatoonTask base	test structureplan
+8d9420	inline	PlatoonMoveNearTask placement reference	test structureplan
+8d9450	inline	PlatoonArtilleryTask placement reference	test structureplan
+8d9480	inline	PlatoonTMLTask placement reference	test structureplan
+8d94b0	inline	PlatoonAntiNukeTask placement reference	test structureplan
 8d94e0	inline	Moho::PlatoonAirScoutTask placement object reference	test scoutplan
 8d9510	inline	Moho::PlatoonLandScoutTask placement object reference	test scoutplan
+8d9540	inline	PlatoonRogueNaniteTask placement reference	test structureplan
+8d9570	inline	PlatoonMagnetTask placement reference	test structureplan
+8d95a0	inline	PlatoonAegisTask placement reference	test structureplan
+8d95d0	inline	PlatoonMassFabTask placement reference	test structureplan
 8d9680	inline	Moho::PlatoonAirScoutTask alternate load forwarding	test scoutplan
 8d9690	inline	Moho::PlatoonAirScoutTask alternate save forwarding	test scoutplan
 8d96a0	inline	Moho::PlatoonLandScoutTask alternate load forwarding	test scoutplan
 8d96b0	inline	Moho::PlatoonLandScoutTask alternate save forwarding	test scoutplan
+8d9740	inline	PlatoonMoveNearTask reflected allocation reference	test structureplan
+8d98f0	inline	PlatoonArtilleryTask reflected allocation reference	test structureplan
+8d9aa0	inline	PlatoonTMLTask reflected allocation reference	test structureplan
+8d9c50	inline	PlatoonAntiNukeTask reflected allocation reference	test structureplan
 8d9e00	inline	Moho::PlatoonAirScoutTask reflected dynamic reference	test scoutplan
 8d9fb0	inline	Moho::PlatoonLandScoutTask reflected dynamic reference	test scoutplan
+8da160	inline	PlatoonRogueNaniteTask reflected allocation reference	test structureplan
+8da310	inline	PlatoonMagnetTask reflected allocation reference	test structureplan
+8da4c0	inline	PlatoonAegisTask reflected allocation reference	test structureplan
+8da670	inline	PlatoonMassFabTask reflected allocation reference	test structureplan
+8da820	ported	PlatoonMoveNearTask read fields	test structureplan
+8da8e0	ported	PlatoonMoveNearTask write fields	test structureplan
+8da9b0	ported	PlatoonArtilleryTask read fields	test structureplan
+8daa40	ported	PlatoonArtilleryTask write fields	test structureplan
+8daae0	ported	PlatoonTMLTask read fields	test structureplan
+8dab70	ported	PlatoonTMLTask write fields	test structureplan
+8dac10	ported	PlatoonAntiNukeTask read fields	test structureplan
+8daca0	ported	PlatoonAntiNukeTask write fields	test structureplan
 8dad50	ported	Moho::PlatoonAirScoutTask load	test scoutplan
 8dadd0	ported	Moho::PlatoonAirScoutTask save	test scoutplan
 8dae60	ported	Moho::PlatoonLandScoutTask load	test scoutplan
 8daf20	ported	Moho::PlatoonLandScoutTask save	test scoutplan
+8daff0	ported	PlatoonRogueNaniteTask read fields	test structureplan
+8db080	ported	PlatoonRogueNaniteTask write fields	test structureplan
+8db120	ported	PlatoonMagnetTask read fields	test structureplan
+8db1a0	ported	PlatoonMagnetTask write fields	test structureplan
+8db230	ported	PlatoonAegisTask read fields	test structureplan
+8db2b0	ported	PlatoonAegisTask write fields	test structureplan
+8db340	ported	PlatoonMassFabTask read fields	test structureplan
+8db3c0	ported	PlatoonMassFabTask write fields	test structureplan
 8db470	ported	PlatoonHuntTask parent construction	test platoonhunt
 8db4d0	ported	PlatoonHuntTask deleting destructor	test platoonhunt
 8db740	ported	PlatoonHuntTask init attack squad priorities and weapon range	test platoonhunt
@@ -32419,9 +32605,25 @@
 8dd880	runtime	Hunt position range copy	test platoonhunt
 8dd8d0	ported	PlatoonIlluminatorTask construction	test structureact
 8dd960	ported	PlatoonIlluminatorTask deleting destructor	test structureact
+8dd9a0	inline	PlatoonIlluminatorTask type registration	test structureplan
+8dda00	inline	PlatoonIlluminatorTask type setup	test structureplan
+8dda40	inline	PlatoonIlluminatorTask type name	test structureplan
+8dda50	inline	PlatoonIlluminatorTask type release	test structureplan
+8ddb20	inline	PlatoonIlluminatorTask load adapter	test structureplan
+8ddb30	inline	PlatoonIlluminatorTask save adapter	test structureplan
 8ddbd0	ported	PlatoonIlluminatorTask first live platoon member	test structureact
 8ddcb0	ported	PlatoonIlluminatorTask::Execute	test structureact
 8dde50	ported	RootPlatoonTask Illuminator factory	test structureact
+8ddf00	inline	PlatoonIlluminatorTask helper binding	test structureplan
+8ddf70	inline	PlatoonIlluminatorTask new	test structureplan
+8de000	inline	PlatoonIlluminatorTask delete	test structureplan
+8de020	inline	PlatoonIlluminatorTask placement new	test structureplan
+8de090	inline	PlatoonIlluminatorTask in-place destructor	test structureplan
+8de0a0	inline	PlatoonIlluminatorTask PlatoonTask base	test structureplan
+8de120	inline	PlatoonIlluminatorTask placement reference	test structureplan
+8de170	inline	PlatoonIlluminatorTask reflected allocation reference	test structureplan
+8de320	ported	PlatoonIlluminatorTask read fields	test structureplan
+8de3a0	ported	PlatoonIlluminatorTask write fields	test structureplan
 8de430	ported	PlatoonLandAttackTask default construction	test landattack
 8de4b0	ported	PlatoonLandAttackTask parent construction	test landattack
 8de540	ported	PlatoonLandAttackTask target and route release	test landattack
@@ -43561,10 +43763,28 @@ eee0e0	ported	luaB_ipairs	test koreiter
 10822b0	inline	Moho::PlatoonEngineerReclaimTask field helper startup	test engineerplan
 1082320	inline	Moho::PlatoonEngineerRepairUnfinishedTask descriptor startup	test engineerplan
 1082340	inline	Moho::PlatoonEngineerRepairUnfinishedTask field helper startup	test engineerplan
+1082390	inline	PlatoonMoveNearTask register descriptor on startup	test structureplan
+10823b0	inline	PlatoonMoveNearTask register save helper on startup	test structureplan
+10823f0	inline	PlatoonArtilleryTask register descriptor on startup	test structureplan
+1082410	inline	PlatoonArtilleryTask register save helper on startup	test structureplan
+1082450	inline	PlatoonTMLTask register descriptor on startup	test structureplan
+1082470	inline	PlatoonTMLTask register save helper on startup	test structureplan
+10824b0	inline	PlatoonAntiNukeTask register descriptor on startup	test structureplan
+10824d0	inline	PlatoonAntiNukeTask register save helper on startup	test structureplan
 1082510	inline	Moho::PlatoonAirScoutTask descriptor startup	test scoutplan
 1082530	inline	Moho::PlatoonAirScoutTask field helper startup	test scoutplan
 1082570	inline	Moho::PlatoonLandScoutTask descriptor startup	test scoutplan
 1082590	inline	Moho::PlatoonLandScoutTask field helper startup	test scoutplan
+10825d0	inline	PlatoonRogueNaniteTask register descriptor on startup	test structureplan
+10825f0	inline	PlatoonRogueNaniteTask register save helper on startup	test structureplan
+1082630	inline	PlatoonMagnetTask register descriptor on startup	test structureplan
+1082650	inline	PlatoonMagnetTask register save helper on startup	test structureplan
+1082690	inline	PlatoonAegisTask register descriptor on startup	test structureplan
+10826b0	inline	PlatoonAegisTask register save helper on startup	test structureplan
+10826f0	inline	PlatoonMassFabTask register descriptor on startup	test structureplan
+1082710	inline	PlatoonMassFabTask register save helper on startup	test structureplan
+1082850	inline	PlatoonIlluminatorTask register descriptor on startup	test structureplan
+1082870	inline	PlatoonIlluminatorTask register save helper on startup	test structureplan
 1082af0	inline	Register AI_NeuralCutoffAir console alias	test simalias
 1082b20	ported	Register simulation variable AI_NeuralCutoffAir	test simconsole
 1082b70	inline	Register AI_NeuralRethinkTimeAir console alias	test simalias
@@ -45321,10 +45541,28 @@ eee0e0	ported	luaB_ipairs	test koreiter
 10b4690	runtime	Moho::PlatoonEngineerReclaimTask field helper shutdown	test engineerplan
 10b46e0	runtime	Moho::PlatoonEngineerRepairUnfinishedTask descriptor shutdown	test engineerplan
 10b4740	runtime	Moho::PlatoonEngineerRepairUnfinishedTask field helper shutdown	test engineerplan
+10b4790	inline	PlatoonMoveNearTask release descriptor on shutdown	test structureplan
+10b47f0	inline	PlatoonMoveNearTask release save helper on shutdown	test structureplan
+10b4820	inline	PlatoonArtilleryTask release descriptor on shutdown	test structureplan
+10b4880	inline	PlatoonArtilleryTask release save helper on shutdown	test structureplan
+10b48b0	inline	PlatoonTMLTask release descriptor on shutdown	test structureplan
+10b4910	inline	PlatoonTMLTask release save helper on shutdown	test structureplan
+10b4940	inline	PlatoonAntiNukeTask release descriptor on shutdown	test structureplan
+10b49a0	inline	PlatoonAntiNukeTask release save helper on shutdown	test structureplan
 10b49d0	runtime	Moho::PlatoonAirScoutTask descriptor shutdown	test scoutplan
 10b4a30	runtime	Moho::PlatoonAirScoutTask field helper shutdown	test scoutplan
 10b4a60	runtime	Moho::PlatoonLandScoutTask descriptor shutdown	test scoutplan
 10b4ac0	runtime	Moho::PlatoonLandScoutTask field helper shutdown	test scoutplan
+10b4af0	inline	PlatoonRogueNaniteTask release descriptor on shutdown	test structureplan
+10b4b50	inline	PlatoonRogueNaniteTask release save helper on shutdown	test structureplan
+10b4b80	inline	PlatoonMagnetTask release descriptor on shutdown	test structureplan
+10b4be0	inline	PlatoonMagnetTask release save helper on shutdown	test structureplan
+10b4c10	inline	PlatoonAegisTask release descriptor on shutdown	test structureplan
+10b4c70	inline	PlatoonAegisTask release save helper on shutdown	test structureplan
+10b4ca0	inline	PlatoonMassFabTask release descriptor on shutdown	test structureplan
+10b4d00	inline	PlatoonMassFabTask release save helper on shutdown	test structureplan
+10b4e90	inline	PlatoonIlluminatorTask release descriptor on shutdown	test structureplan
+10b4ef0	inline	PlatoonIlluminatorTask release save helper on shutdown	test structureplan
 10b52b0	inline	Unregister AI_NeuralCutoffAir console alias	test simalias
 10b5310	runtime	Unregister simulation variable AI_NeuralCutoffAir	test simconsole
 10b5320	inline	Unregister AI_NeuralRethinkTimeAir console alias	test simalias

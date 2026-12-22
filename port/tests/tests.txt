@@ -1338,3 +1338,9 @@ driverstep 512
 simscoped 256
 airplan 768
 driverissue 4096
+syncvector 512
+movenear 1024
+framescript 512
+techvector 512
+driverthread 1024
+structureplan 1728

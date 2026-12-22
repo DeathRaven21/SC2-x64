@@ -1,4 +1,5 @@
 #include "SimulationControl.h"
+#include "SimSyncVector.h"
 #include "LuaCallObserver.h"
 #include "CommandDecoder.h"
 #include "CommandControl.h"
@@ -108,7 +109,7 @@ void SimulationCommandSink::CheckSync(const SimChecksum& checksum,unsigned beat)
     auto& state=SIM_Control(mSim);
     auto& local=state.history[beat&127];
     if (local==checksum) return;
-    state.discrepancies.push_back({local,checksum,beat,sender});
+    AppendSyncDiscrepancy(state.discrepancies,{local,checksum,beat,sender});
     state.traceEnabled=false;
     state.trace.clear();
 }

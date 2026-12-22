@@ -10,6 +10,7 @@
 
 namespace Moho {
 class Sim;
+class ISimResources;
 class CDecalBuffer;
 class SimArmy;
 class Unit;
@@ -55,6 +56,8 @@ struct SimControlState {
     std::vector<gpg::Rect2i> mSavedRects;                                     // Sim +0xa58
     bool mInputFlag=false;                                                     // Sim +0xb2c
     BVIntSet mSelection;                                                      // Sim +0xb38
+    int mStatsArmy=-1;                                                        // Sim +0xaf8
+    std::weak_ptr<ISimResources> mFrameResources;                             // SimSession owns the collection
     SimControlActions& Actions();
 };
 

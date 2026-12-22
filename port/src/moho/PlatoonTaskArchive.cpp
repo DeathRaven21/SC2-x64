@@ -57,6 +57,7 @@ void PLATOON_RegisterTasks() {
         Construct,[](void* p){delete static_cast<RootPlatoonTask*>(p);});
     static SerSaveLoadHelper<RootPlatoonTask> control(Root<ReadArchive>,Root<WriteArchive>);
     plan_archive::RegisterAir();
+    plan_archive::RegisterStructures();
     plan_archive::RegisterCommander();
     plan_archive::RegisterScouts();
     plan_archive::RegisterNeural();

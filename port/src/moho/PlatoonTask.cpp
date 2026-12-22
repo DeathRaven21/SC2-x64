@@ -150,8 +150,10 @@ int RootPlatoonTask::Execute() {
             new PlatoonAntiNukeTask(*this);
             break;
         case ESKIRMISHPLATOONTASK_Artillery:
+            new PlatoonArtilleryTask(*this);
+            break;
         case ESKIRMISHPLATOONTASK_TML:
-            new PlatoonBombardmentTask(*this,mType==ESKIRMISHPLATOONTASK_TML);
+            new PlatoonTMLTask(*this);
             break;
         case ESKIRMISHPLATOONTASK_LandGuardExpansion:
             new PlatoonExpansionGuardTask(*this);

@@ -13,6 +13,7 @@ struct Descriptor {
     U lookup,bindNew,bindBoth;
     bool stackReader=false,versioned=false;
     U baseReader=0;
+    bool stackWriter=false;
 };
 struct DefaultBindings {
     static void Start() { rootplan32::Register(); }
@@ -124,6 +125,7 @@ template<class Plans,class Bindings=DefaultBindings> struct Original {
                 else Call(fn+16,{a,item});
             } else {
                 if (read) Call(fn,{a,item});
+                else if (desc.stackWriter) Call(fn+16,{item},{a});
                 else Call(fn+16,{item,0,0,0,0,a});
             }
         }
