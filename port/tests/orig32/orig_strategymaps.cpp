@@ -20,10 +20,17 @@ struct Original {
     }
     Original() {
         counts.Init(0x1564508,0x923fa0,0x9243c0);
-        flags.Init(0x15675e0,0x96bc50,0x93a7c0);
+        flags.type=Lookup(0x15675e0);
+        flags.next=0x93a7c0;
+        Call(0x96a5a0,{flags.Address()},{0});
+        Require(Call(0x967f10,{0,0,0,0,flags.Address()})==flags.Address());
     }
     ~Original() {
-        flags.Destroy();
+        Call(0x967f40,{flags.Address()});
+        Require(!flags.words[1] && !flags.words[2]);
+        Require(Call(0x967f10,{0,0,0,0,flags.Address()})==flags.Address());
+        Call(0x969250,{flags.Address()});
+        Require(!flags.words[1] && !flags.words[2]);
         counts.Destroy();
     }
     void Seed(U i) {
@@ -78,11 +85,28 @@ struct Original {
             for (U j=0;j<pos;++j,++expected) Call(0x9243c0,{0,0,P(&it)});
             U next=it,out=0;
             Call(0x9243c0,{0,0,P(&next)});
-            Require(Call(0x923cb0,{},{counts.Address(),P(&out),it})==P(&out));
+            // The base map and the int map have identical four-byte
+            // payloads in the original. Check both iterator erase paths.
+            auto erase=i%2 ? 0x923cb0u:0x96b600u;
+            Require(Call(erase,{},{counts.Address(),P(&out),it})==P(&out));
             Require(out==next);
             remaining.erase(expected);
         }
         counts.Check(remaining);
+        auto active=Sample{i}.Seed<Flags>(nullptr,true);
+        n=U(active.size());
+        for (U step=0;step<n && step<i%12;++step) {
+            U it=Word(flags.words[1]);
+            U pos=(i+step*7)%U(active.size());
+            auto expected=active.begin();
+            for (U j=0;j<pos;++j,++expected) Call(flags.next,{0,0,P(&it)});
+            U next=it,out=0;
+            Call(flags.next,{0,0,P(&next)});
+            Require(Call(0x96b960,{},{flags.Address(),P(&out),it})==P(&out));
+            Require(next==out);
+            active.erase(expected);
+        }
+        flags.Check(active);
     }
 };
 } // namespace strategymaps

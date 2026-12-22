@@ -79,6 +79,14 @@ struct Native {
         Field(a,x);
         if (i%3==2) RTYPE_Of<Eval>()->mSerLoad(&a,&y,1,nullptr);
         else Field(a,y);
+        for (Intel* p:{static_cast<Intel*>(nullptr),&x}) {
+            auto ref=REF_MakeDynamic(p);
+            Require(ref.mObj==p && ref.mType==RTYPE_Of<Intel>());
+        }
+        for (Eval* p:{static_cast<Eval*>(nullptr),&y}) {
+            auto ref=REF_MakeDynamic(p);
+            Require(ref.mObj==p && ref.mType==RTYPE_Of<Eval>());
+        }
         d.CheckIntel(x,45);
         d.Check(y,47);
     }

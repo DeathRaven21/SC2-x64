@@ -204,7 +204,8 @@ MauiControlLua& MauiControlLua::Get(lua_State* state) {
     if (auto* owner=Session(state)) return *owner;
     throw LuaRuntimeError("Control owner is no longer active");
 }
-MauiControlLua::MauiControlLua(lua_State* L) : mState(L) {
+MauiControlLua::MauiControlLua(lua_State* L,AppWindowServices* windows)
+    : mState(L),mWindowServices(windows) {
     if (Session(L)) throw LuaRuntimeError("Control owner is already active");
     CMauiControl::RegisterReflection();
     LuaInitGroups groups;

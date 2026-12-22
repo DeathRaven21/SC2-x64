@@ -36307,6 +36307,8 @@
 967bf0	runtime	AiSkirmishStrategicManager serializer unlink	test strategyser
 967c20	runtime	AiSkirmishStrategicManager serializer unlink	test strategyser
 967d70	runtime	Skirmish base map find	test skirmspend
+967f10	runtime	Initialize strategic flag map head and count	test strategymaps
+967f40	runtime	Destroy strategic flag map	test strategymaps
 967f70	inline	Skirmish flag map exact lookup	test aicondplan
 968070	inline	Scout intel vector append	test skirmboot
 968150	inline	vector<AttackTarget> copy ranked targets to strategic manager	test skirmtargets
@@ -36352,6 +36354,7 @@
 968f70	runtime	team alert copy storage release	test teamvector
 969100	runtime	vector<AiSkirmishDefensivePoint*> erase	test strategydefense
 9691c0	inline	Defense pointer vector fill	test skirmboot
+969250	dup	Destroy strategic flag map	test strategymaps
 969300	inline	Scout intel vector insert at end	test skirmboot
 9693e0	inline	Scout intel vector uninitialized fill	test skirmboot
 969470	inline	vector<AttackTarget> grow on append	test attackpath
@@ -36372,6 +36375,7 @@
 96a030	runtime	vector<AiSkirmishDefensivePoint*> reserve	test strategydefense
 96a1b0	inline	Defense pointer vector append with growth	test skirmboot
 96a480	inline	Strategic flag map clear	test skirmboot
+96a5a0	inline	Empty flag map allocator helper	test strategymaps
 96a5d0	runtime	vector<AiSkirmishIntelData> reserve	test strategypoints
 96a6f0	runtime	vector<AiSkirmishIntelData> resize	test strategypoints
 96a780	inline	Scout intel vector append with growth	test skirmboot
@@ -36388,7 +36392,9 @@
 96b4a0	inline	AiSkirmishDefensivePoint* subscript	test strategydefense
 96b4e0	inline	AiSkirmishDefensivePoint* assignment	test strategydefense
 96b590	runtime	AiSkirmishDefensivePoint* descriptor destruction	test strategydefense
+96b600	runtime	Erase one strategic base map node and return its successor	test strategymaps
 96b8f0	inline	Strategic base map sentinel construction	test skirmboot
+96b960	runtime	Erase one strategic flag map node and return its successor	test strategymaps
 96bc50	inline	Strategic flag map destroy subtree	test skirmboot
 96bcb0	inline	Strategic flag map sentinel construction	test skirmboot
 96bd00	runtime	vector<AiSkirmishIntelData> erase	test strategypoints
@@ -36402,6 +36408,7 @@
 96c090	inline	AiSkirmishQueryData read adapter	test strategydefense
 96c0c0	inline	AiSkirmishQueryData write adapter	test strategydefense
 96c0f0	inline	AiSkirmishDefensivePoint archive deletion	test strategydefense
+96c120	inline	REF_MakeDynamic for AiSkirmishDefensivePoint	test strategydefense
 96c2b0	inline	GameSort dispatch for AiSkirmishIntelData	test platoonscout
 96c330	inline	AiSkirmishStrategicManager CScriptObject base	test strategyser
 96c390	inline	AiSkirmishStrategicManager CTask base	test strategyser
@@ -36413,6 +36420,9 @@
 96c470	inline	vector<AttackTarget> assign existing records	test skirmtargets
 96c4a0	inline	vector<AttackTarget> uninitialized copy	test skirmtargets
 96c4d0	inline	REF_Make<AiSkirmishDefensivePoint*>	test strategydefense
+96c500	inline	REF_MakeDynamic for AiSkirmishIntelData	test strategypoints
+96c540	inline	REF_MakeDynamic for SkirmishPointEval	test strategypoints
+96c610	inline	Read an unowned defensive point pointer and return the archive	test strategydefense
 96c660	inline	AiSkirmishIntelData typed read	test strategypoints
 96c6a0	runtime	vector<AiSkirmishIntelData> swap	test strategypoints
 96c6b0	inline	AiSkirmishIntelData typed write	test strategypoints
@@ -36444,6 +36454,7 @@
 96da60	inline	AiSkirmishDefensivePoint read adapter	test strategydefense
 96da70	inline	AiSkirmishDefensivePoint write adapter	test strategydefense
 96daa0	inline	AiSkirmishTeamManager shared ownership block construction	test skirmboot
+96db0e	runtime	Team manager shared count constructor catch and rethrow	test skirmboot
 96db20	ported	AiSkirmishStrategicManager::SortThreats	test skirmalert
 96dc80	ported	AiSkirmishStrategicManager::SortExpansionMarkers weighted GameSort	test skirmclear
 96ddf0	ported	AiSkirmishStrategicManager::SortExpansionMarkers unweighted GameSort	test skirmclear
@@ -36461,11 +36472,13 @@
 96ed50	inline	AiSkirmishDefensivePoint borrowed pointer read	test strategydefense
 96edb0	inline	AiSkirmishDefensivePoint borrowed pointer write	test strategydefense
 96efe0	inline	AiSkirmishTeamManager last owner release	test skirmboot
+96f000	inline	Team manager shared count has no custom deleter	test skirmboot
 96f010	inline	AiSkirmishTeamManager shared ownership block deletion	test skirmboot
 96f040	ported	AiSkirmishDefensivePoint load	test strategydefense
 96f100	ported	AiSkirmishDefensivePoint save	test strategydefense
 96f1d0	ported	AiSkirmishIntelData load	test aiintel
 96f240	ported	AiSkirmishIntelData save	test aiintel
+96f2c0	runtime	Destroy team manager after shared count allocation failure	test skirmboot
 96f2e0	inline	GameSort nearest threat partition	test skirmalert
 96f740	inline	GameSort partition weighted expansion markers	test skirmclear
 96fa40	inline	GameSort build weighted expansion marker heap	test skirmclear
@@ -36751,10 +36764,126 @@
 97b4f0	runtime	team alert reserve relocation	test teamvector
 97b620	ported	CMauiControl::GetName	test mauicontrol
 97b650	ported	CMauiControl::SetName	test mauicontrol
+97b6b0	ported	MauiTexture::Width	test mauitexture
+97b6f0	ported	MauiTexture::Height	test mauitexture
+97b750	ported	CMauiBitmap::GetClass	test mauibitmap
+97b770	ported	CMauiBitmap::GetDerivedObjectRef	test mauibitmap
+97b7b0	ported	CMauiBitmap descriptor registration	test mauibitmap
+97b810	ported	CMauiBitmap descriptor initialization	test mauibitmap
+97b830	inline	CMauiBitmap descriptor name	test mauibitmap
+97b840	runtime	CMauiBitmap descriptor deletion	test mauibitmap
+97b8f0	ported	CMauiBitmap constructor with script bitmap dimensions	test mauibitmap
+97ba70	runtime	CMauiBitmap deleting destructor	test mauibitmap
+97ba90	runtime	Release attached Lua layout object	test mauibitmap
+97bad0	ported	CMauiBitmap::Dump	test mauibitmap
+97bbe0	runtime	CMauiBitmap::~CMauiBitmap	test mauibitmap
+97bd50	ported	CMauiBitmap::ShareTextures	test mauibitmap
+97be40	ported	CMauiBitmap::AddTexture batch	test mauibitmap
+97bfd0	runtime	MauiTexture releases both shared owners	test mauitexture
+97c070	ported	CMauiBitmap::AddTexture sheet	test mauibitmap
+97c1c0	ported	CMauiBitmap::ClearTextures	test mauibitmap
+97c310	ported	CMauiBitmap::HitTest with mask and optional batch alpha	test mauibitmap
+97c500	ported	CMauiBitmap::Advance with frame and completion callbacks	test mauibitmap
+97c5d0	ported	CMauiBitmap::OnFrame	test mauibitmap
+97c630	ported	CMauiBitmap::SetFramePattern	test mauibitmap
+97c730	ported	CMauiBitmap::SetForwardPattern	test mauibitmap
+97c800	ported	CMauiBitmap::SetBackwardPattern	test mauibitmap
+97c8d0	ported	CMauiBitmap::SetPingPongPattern	test mauibitmap
+97ca30	ported	CMauiBitmap::SetLoopPingPongPattern	test mauibitmap
+97cb90	ported	CMauiBitmap::Draw	test mauibitmap
+97cec0	inline	MauiTexture copies both shared owners	test mauitexture
+97cf00	ported	CMauiBitmap::OverrideTechnique	test mauibitmap
+97cf70	ported	Register GetTextureDimensions	test mauibitmaplua
+97cfd0	ported	GetTextureDimensions Lua callback	test mauibitmaplua
+97d190	inline	InternalCreateBitmap Lua trampoline	test mauibitmaplua
+97d1a0	ported	Register InternalCreateBitmap	test mauibitmaplua
+97d200	ported	InternalCreateBitmap Lua callback	test mauibitmaplua
+97d3c0	inline	CMauiBitmap.SetNewTexture Lua trampoline	test mauibitmaplua
+97d430	ported	CMauiBitmap.SetNewTexture Lua callback	test mauibitmaplua
+97da40	ported	CMauiBitmap.InternalSetSolidColor Lua callback	test mauibitmaplua
+97dc60	inline	CMauiBitmap.SetUV Lua trampoline	test mauibitmaplua
+97dc70	ported	Register CMauiBitmap.SetUV	test mauibitmaplua
+97dcd0	ported	CMauiBitmap.SetUV Lua callback	test mauibitmaplua
+97df10	inline	CMauiBitmap.UseAlphaHitTest Lua trampoline	test mauibitmaplua
+97df20	ported	Register CMauiBitmap.UseAlphaHitTest	test mauibitmaplua
+97df80	ported	CMauiBitmap.UseAlphaHitTest Lua callback	test mauibitmaplua
+97e080	inline	CMauiBitmap.SetTiled Lua trampoline	test mauibitmaplua
+97e090	ported	Register CMauiBitmap.SetTiled	test mauibitmaplua
+97e0f0	ported	CMauiBitmap.SetTiled Lua callback	test mauibitmaplua
+97e1f0	inline	CMauiBitmap.Loop Lua trampoline	test mauibitmaplua
+97e200	ported	Register CMauiBitmap.Loop	test mauibitmaplua
+97e260	ported	CMauiBitmap.Loop Lua callback	test mauibitmaplua
+97e360	inline	CMauiBitmap.Play Lua trampoline	test mauibitmaplua
+97e370	ported	Register CMauiBitmap.Play	test mauibitmaplua
+97e3d0	ported	CMauiBitmap.Play Lua callback	test mauibitmaplua
+97e4e0	inline	CMauiBitmap.Stop Lua trampoline	test mauibitmaplua
+97e4f0	ported	Register CMauiBitmap.Stop	test mauibitmaplua
+97e550	ported	CMauiBitmap.Stop Lua callback	test mauibitmaplua
+97e670	inline	CMauiBitmap.SetFrame Lua trampoline	test mauibitmaplua
+97e680	ported	Register CMauiBitmap.SetFrame	test mauibitmaplua
+97e6e0	ported	CMauiBitmap.SetFrame Lua callback	test mauibitmaplua
+97e830	inline	CMauiBitmap.GetFrame Lua trampoline	test mauibitmaplua
+97e840	ported	Register CMauiBitmap.GetFrame	test mauibitmaplua
+97e8a0	ported	CMauiBitmap.GetFrame Lua callback	test mauibitmaplua
+97e980	inline	CMauiBitmap.GetNumFrames Lua trampoline	test mauibitmaplua
+97e990	ported	Register CMauiBitmap.GetNumFrames	test mauibitmaplua
+97e9f0	ported	CMauiBitmap.GetNumFrames Lua callback	test mauibitmaplua
+97ead0	inline	CMauiBitmap.SetFrameRate Lua trampoline	test mauibitmaplua
+97eae0	ported	Register CMauiBitmap.SetFrameRate	test mauibitmaplua
+97eb40	ported	CMauiBitmap.SetFrameRate Lua callback	test mauibitmaplua
+97ec70	inline	CMauiBitmap.SetForwardPattern Lua trampoline	test mauibitmaplua
+97ec80	ported	Register CMauiBitmap.SetForwardPattern	test mauibitmaplua
+97ece0	ported	CMauiBitmap.SetForwardPattern Lua callback	test mauibitmaplua
+97edd0	inline	CMauiBitmap.SetBackwardPattern Lua trampoline	test mauibitmaplua
+97ede0	ported	Register CMauiBitmap.SetBackwardPattern	test mauibitmaplua
+97ee40	ported	CMauiBitmap.SetBackwardPattern Lua callback	test mauibitmaplua
+97ef30	inline	CMauiBitmap.SetPingPongPattern Lua trampoline	test mauibitmaplua
+97ef40	ported	Register CMauiBitmap.SetPingPongPattern	test mauibitmaplua
+97efa0	ported	CMauiBitmap.SetPingPongPattern Lua callback	test mauibitmaplua
+97f080	inline	CMauiBitmap.SetLoopPingPongPattern Lua trampoline	test mauibitmaplua
+97f090	ported	Register CMauiBitmap.SetLoopPingPongPattern	test mauibitmaplua
+97f0f0	ported	CMauiBitmap.SetLoopPingPongPattern Lua callback	test mauibitmaplua
+97f1d0	inline	CMauiBitmap.SetFramePattern Lua trampoline	test mauibitmaplua
+97f240	ported	CMauiBitmap.SetFramePattern Lua callback	test mauibitmaplua
+97f4c0	inline	CMauiBitmap.ShareTextures Lua trampoline	test mauibitmaplua
+97f4d0	ported	Register CMauiBitmap.ShareTextures	test mauibitmaplua
+97f530	ported	CMauiBitmap.ShareTextures Lua callback	test mauibitmaplua
+97f6a0	inline	CMauiBitmap.OverrideTechnique Lua trampoline	test mauibitmaplua
+97f6b0	ported	Register CMauiBitmap.OverrideTechnique	test mauibitmaplua
+97f710	ported	CMauiBitmap.OverrideTechnique Lua callback	test mauibitmaplua
+97f8d0	runtime	MauiTextures destructor	test mauitexture
+97f950	ported	AppendMauiTexture	test mauitexture
+97fa20	inline	CMauiBitmap Lua metatable factory	test mauibitmaplua
+97fa50	inline	CMauiControl Lua metatable factory	test mauibitmaplua
+97fad0	ported	InsertMauiTexture position wrapper	test mauitexture
+97fb40	ported	EraseMauiTextures	test mauitexture
+97fbf0	runtime	Release Maui texture range and allocation	test mauitexture
+97fc40	inline	Maui texture construction repeated into spare capacity	test mauitexture
+97fcc0	runtime	Release constructed Maui texture range	test mauitexture
+97fce0	ported	InsertMauiTexture growth and aliased element path	test mauitexture
+97fe9f	runtime	Roll back incomplete Maui texture growth	test mauitexture
+97ff73	runtime	Roll back incomplete in-place Maui texture insertion	test mauitexture
+980000	runtime	Maui texture count length error	test mauitexture
 980160	ported	MauiLazyVar create through lazyvar.Create	test mauilazy
 980340	ported	MauiLazyVar cached or callable numeric value	test mauilazy
 9804e0	ported	MauiLazyVar::Set through SetValue	test mauilazy
+9805e0	ported	Reflected CMauiControl base for derived widgets	test mauibitmap
 980680	ported	Require a live CMauiControl script object	test mauictrllua
+980780	ported	Require a live CMauiBitmap script object	test mauibitmaplua
+9808f0	inline	Copy Maui texture suffix into unused storage	test mauitexture
+980920	inline	Fill initialized Maui textures	test mauitexture
+980940	inline	Shift overlapping Maui textures backward	test mauitexture
+980970	runtime	Allocate checked Maui texture records	test mauitexture
+9809c0	inline	Initialize CMauiBitmap Lua metatable index	test mauibitmaplua
+980b20	inline	Construct repeated Maui texture records	test mauitexture
+980c20	inline	Assign both Maui texture owners and selector	test mauitexture
+980d80	ported	InsertMauiTextures range growth and gap handling	test mauitexture
+980f23	runtime	Roll back incomplete Maui texture range insertion	test mauitexture
+980fb0	inline	Reverse Maui texture range during in-place insertion	test mauitexture
+981000	inline	Construct inserted Maui texture range	test mauitexture
+981030	inline	Copy-construct old Maui texture elements	test mauitexture
+9810f0	inline	Exchange two Maui texture records	test mauitexture
+9811a0	inline	Copy-construct shared source texture records	test mauitexture
 982f60	ported	CMauiControl::SetAlpha	test mauicontrol
 982fc0	ported	CMauiControl::SetFadeAlpha	test mauicontrol
 983120	ported	Initialize pointer event including the off-screen coordinates	test mauidrag
@@ -37053,6 +37182,12 @@
 98f2d0	ported	Moho::CMauiEdit::SetFont	test mauiedit
 98f3d0	ported	Moho::CMauiEdit::OnFrame	test mauiedit
 98f4d0	ported	Moho::CMauiEdit::Draw text, shadows, highlight, background and caret	test mauieditdraw
+990110	ported	Moho::CMauiEdit::HandleEvent mouse and char dispatch	test mauieditinput
+990140	inline	Guarded CMauiEdit text notification adapter	test mauieditinput
+990170	inline	CMauiEdit OnEnterPressed interception	test mauieditinput
+990190	inline	CMauiEdit OnEscPressed interception	test mauieditinput
+9901b0	ported	CMauiEdit OnNonTextKeyPressed translated key and Maui event	test mauieditinput
+990260	inline	CMauiEdit OnCharPressed adapter	test mauieditinput
 990280	ported	Moho::CMauiEdit::DeleteSelection	test mauiedit
 9903d0	ported	Moho::CMauiEdit::GetSelectedText	test mauiedit
 990490	ported	Moho::CMauiEdit::Insert wide character	test mauiedit
@@ -37066,11 +37201,123 @@
 990f10	ported	Moho::CMauiEdit::SelectLeft	test mauiedit
 990f90	ported	Moho::CMauiEdit::SelectRight	test mauiedit
 990ff0	ported	Moho::CMauiEdit::SetCaretCycle	test mauiedit
+991020	ported	Moho::CMauiEdit::OnMove selection drag	test mauieditinput
+991130	ported	Moho::CMauiEdit::OnRelease anchor clearing	test mauieditinput
+991200	inline	Moho::CMauiEdit::OnCancel empty callback	test mauieditinput
 991210	ported	Moho::CMauiEdit::OnLoseKeyboardFocus	test mauiedit
+991230	ported	Moho::CMauiEdit::Button press and word selection	test mauieditinput
+9913e0	ported	Moho::CMauiEdit::Character navigation, clipboard and input callbacks	test mauieditinput
+991be0	inline	InternalCreateEdit Lua entry	test mauieditlua
+991bf0	inline	InternalCreateEdit Lua binder	test mauieditlua
+991c50	ported	Moho::InternalCreateEdit Lua method (CMauiEdit)	test mauieditlua
+991df0	inline	SetNewFont Lua entry	test mauieditlua
+991e00	inline	SetNewFont Lua binder	test mauieditlua
+991e60	ported	Moho::SetNewFont Lua method (CMauiEdit)	test mauieditlua
+991ff0	inline	SetNewForegroundColor Lua entry	test mauieditlua
+992000	inline	SetNewForegroundColor Lua binder	test mauieditlua
+992060	ported	Moho::SetNewForegroundColor Lua method (CMauiEdit)	test mauieditlua
+9921e0	inline	GetForegroundColor Lua entry	test mauieditlua
+9921f0	inline	GetForegroundColor Lua binder	test mauieditlua
+992250	ported	Moho::GetForegroundColor Lua method (CMauiEdit)	test mauieditlua
+992380	inline	SetNewBackgroundColor Lua entry	test mauieditlua
+992390	inline	SetNewBackgroundColor Lua binder	test mauieditlua
+9923f0	ported	Moho::SetNewBackgroundColor Lua method (CMauiEdit)	test mauieditlua
+992580	inline	GetBackgroundColor Lua entry	test mauieditlua
+992590	inline	GetBackgroundColor Lua binder	test mauieditlua
+9925f0	ported	Moho::GetBackgroundColor Lua method (CMauiEdit)	test mauieditlua
+992720	inline	ShowBackground Lua entry	test mauieditlua
+992730	inline	ShowBackground Lua binder	test mauieditlua
+992790	ported	Moho::ShowBackground Lua method (CMauiEdit)	test mauieditlua
+992890	inline	IsBackgroundVisible Lua entry	test mauieditlua
+9928a0	inline	IsBackgroundVisible Lua binder	test mauieditlua
+992900	ported	Moho::IsBackgroundVisible Lua method (CMauiEdit)	test mauieditlua
+9929d0	inline	ClearText Lua entry	test mauieditlua
+992a40	ported	Moho::ClearText Lua method (CMauiEdit)	test mauieditlua
+992b30	inline	SetText Lua entry	test mauieditlua
+992b40	inline	SetText Lua binder	test mauieditlua
+992ba0	ported	Moho::SetText Lua method (CMauiEdit)	test mauieditlua
+992cf0	inline	GetText Lua entry	test mauieditlua
+992d60	ported	Moho::GetText Lua method (CMauiEdit)	test mauieditlua
+992e60	inline	SetMaxChars Lua entry	test mauieditlua
+992e70	inline	SetMaxChars Lua binder	test mauieditlua
+992ed0	ported	Moho::SetMaxChars Lua method (CMauiEdit)	test mauieditlua
+993000	inline	GetMaxChars Lua entry	test mauieditlua
+993010	inline	GetMaxChars Lua binder	test mauieditlua
+993070	ported	Moho::GetMaxChars Lua method (CMauiEdit)	test mauieditlua
+993150	inline	SetCaretPosition Lua entry	test mauieditlua
+993160	inline	SetCaretPosition Lua binder	test mauieditlua
+9931c0	ported	Moho::SetCaretPosition Lua method (CMauiEdit)	test mauieditlua
+9932e0	inline	GetCaretPosition Lua entry	test mauieditlua
+9932f0	inline	GetCaretPosition Lua binder	test mauieditlua
+993350	ported	Moho::GetCaretPosition Lua method (CMauiEdit)	test mauieditlua
+993430	inline	ShowCaret Lua entry	test mauieditlua
+993440	inline	ShowCaret Lua binder	test mauieditlua
+9934a0	ported	Moho::ShowCaret Lua method (CMauiEdit)	test mauieditlua
+9935a0	inline	IsCaretVisible Lua entry	test mauieditlua
+9935b0	inline	IsCaretVisible Lua binder	test mauieditlua
+993610	ported	Moho::IsCaretVisible Lua method (CMauiEdit)	test mauieditlua
+9936e0	inline	SetNewCaretColor Lua entry	test mauieditlua
+9936f0	inline	SetNewCaretColor Lua binder	test mauieditlua
+993750	ported	Moho::SetNewCaretColor Lua method (CMauiEdit)	test mauieditlua
+9938e0	inline	GetCaretColor Lua entry	test mauieditlua
+9938f0	inline	GetCaretColor Lua binder	test mauieditlua
+993950	ported	Moho::GetCaretColor Lua method (CMauiEdit)	test mauieditlua
+993a80	inline	SetCaretCycle Lua entry	test mauieditlua
+993a90	inline	SetCaretCycle Lua binder	test mauieditlua
+993af0	ported	Moho::SetCaretCycle Lua method (CMauiEdit)	test mauieditlua
+993d70	inline	IsEnabled Lua entry	test mauieditlua
+993d80	inline	IsEnabled Lua binder	test mauieditlua
+993de0	ported	Moho::IsEnabled Lua method (CMauiEdit)	test mauieditlua
+993eb0	inline	EnableInput Lua entry	test mauieditlua
+993ec0	inline	EnableInput Lua binder	test mauieditlua
+993f20	ported	Moho::EnableInput Lua method (CMauiEdit)	test mauieditlua
+994010	inline	DisableInput Lua entry	test mauieditlua
+994020	inline	DisableInput Lua binder	test mauieditlua
+994080	ported	Moho::DisableInput Lua method (CMauiEdit)	test mauieditlua
+994170	inline	SetNewHighlightForegroundColor Lua entry	test mauieditlua
+994180	inline	SetNewHighlightForegroundColor Lua binder	test mauieditlua
+9941e0	ported	Moho::SetNewHighlightForegroundColor Lua method (CMauiEdit)	test mauieditlua
+994360	inline	GetHighlightForegroundColor Lua entry	test mauieditlua
+994370	inline	GetHighlightForegroundColor Lua binder	test mauieditlua
+9943d0	ported	Moho::GetHighlightForegroundColor Lua method (CMauiEdit)	test mauieditlua
+994500	inline	SetNewHighlightBackgroundColor Lua entry	test mauieditlua
+994510	inline	SetNewHighlightBackgroundColor Lua binder	test mauieditlua
+994570	ported	Moho::SetNewHighlightBackgroundColor Lua method (CMauiEdit)	test mauieditlua
+9946f0	inline	GetHighlightBackgroundColor Lua entry	test mauieditlua
+994700	inline	GetHighlightBackgroundColor Lua binder	test mauieditlua
+994760	ported	Moho::GetHighlightBackgroundColor Lua method (CMauiEdit)	test mauieditlua
+994890	inline	GetFontHeight Lua entry	test mauieditlua
+9948a0	inline	GetFontHeight Lua binder	test mauieditlua
+994900	ported	Moho::GetFontHeight Lua method (CMauiEdit)	test mauieditlua
+9949f0	inline	AcquireFocus Lua entry	test mauieditlua
+994a00	inline	AcquireFocus Lua binder	test mauieditlua
+994a60	ported	Moho::AcquireFocus Lua method (CMauiEdit)	test mauieditlua
+994b60	inline	AbandonFocus Lua entry	test mauieditlua
+994b70	inline	AbandonFocus Lua binder	test mauieditlua
+994bd0	ported	Moho::AbandonFocus Lua method (CMauiEdit)	test mauieditlua
+994cc0	inline	SetDropShadow Lua entry	test mauieditlua
+994cd0	inline	SetDropShadow Lua binder	test mauieditlua
+994d30	ported	Moho::SetDropShadow Lua method (CMauiEdit)	test mauieditlua
+994e30	inline	GetStringAdvance Lua entry	test mauieditlua
+994e40	inline	GetStringAdvance Lua binder	test mauieditlua
+994ea0	ported	Moho::GetStringAdvance Lua method (CMauiEdit)	test mauieditlua
 995000	inline	CMauiEdit class type lookup	test mauiedit
+995050	inline	CMauiEdit Lua metatable factory	test mauieditlua
 995080	inline	CMauiEdit CMauiControl base descriptor	test mauiedit
 9950e0	ported	Moho::CMauiEdit::TextChanged Lua callback	test mauiedit
+9952ee	runtime	CMauiEdit OnTextChanged exception return	test mauieditlua
+995340	inline	CMauiEdit Lua text key callback and result	test mauieditinput
+995524	runtime	CMauiEdit text key exception return and weak cleanup	test mauieditinput
+995570	inline	CMauiEdit non-text key Lua method call	test mauieditinput
+9957b4	runtime	CMauiEdit non-text key exception return	test mauieditinput
+9957d0	inline	CMauiEdit character intercept Lua invocation	test mauieditinput
+9959d6	runtime	CMauiEdit character intercept exception return	test mauieditinput
+9959f0	ported	Require live CMauiEdit for Lua	test mauieditlua
+995af0	inline	CMauiEdit Lua factory registration	test mauieditlua
+995b10	inline	CMauiEdit current and previous text push	test mauieditinput
+995c80	inline	CMauiEdit protected text callback result	test mauieditinput
 995dd0	inline	LuaTableInsert protected table, index and value call	test entityset
+995f20	inline	CMauiEdit protected character callback result	test mauieditinput
 996040	inline	CMauiEdit reflected reference cast	test mauiedit
 996090	runtime	CMauiEdit IMauiDragger deleting destructor thunk	test mauiedit
 9960c0	ported	EMauiEventType type registration	test mauievent
@@ -37101,6 +37348,46 @@
 997e10	ported	RTYPE_Of<EMauiJoystickAxis>	test mauievent
 997e30	ported	REF_MakeDynamic<EMauiEventType>	test mauievent
 997fd0	ported	RTYPE_Of<EMauiEventType>	test mauievent
+9a1020	runtime	joystick mapper base destructor	test joymapper
+9a1030	runtime	joystick mapper base deleting destructor	test joymapper
+9a1050	runtime	joystick binding tree destructor	test joymapper
+9a1080	ported	CJoyEventMapper constructor	test joymapper
+9a10d0	runtime	CJoyEventMapper deleting destructor	test joymapper
+9a1110	ported	CJoyEventMapper::Initialize	test joymapper
+9a11b0	ported	CJoyEventMapper::LoadNames	test joymapper
+9a1330	ported	CJoyEventMapper::LoadBindings	test joymapper
+9a1550	ported	CJoyEventMapper::Name	test joymapper
+9a1660	ported	CJoyEventMapper::Index	test joymapper
+9a1810	ported	JoystickEvent::Code	test joymapper
+9a18d0	ported	CJoyEventMapper::Dump	test joymapper
+9a1a40	ported	CJoyEventMapper::Load	test joymapper
+9a1be0	ported	CJoyEventMapper::Lookup	test joymapper
+9a1c20	ported	CJoyEventMapper::Reverse	test joymapper
+9a1c60	ported	JoystickEvent::CopyStick	test joymapper
+9a1cb0	ported	JoystickEvent::CopyTrigger	test joymapper
+9a1d00	ported	CJoyEventMapper::RemapState	test joymapper
+9a1e50	ported	CJoyEventMapper::Remap	test joymapper
+9a1fa0	ported	CJoyEventMapper::MapButton	test joymapper
+9a1ff0	ported	CJoyEventMapper::UnmapButton	test joymapper
+9a2050	inline	joystick binding map subscript	test joymapper
+9a2110	inline	joystick binding map find	test joymapper
+9a2220	runtime	joystick map hinted insert	test joymapper
+9a24d0	runtime	joystick map unique insert	test joymapper
+9a2590	runtime	joystick map range erase	test joymapper
+9a2680	runtime	joystick map insert rebalance	test joymapper
+9a2900	runtime	joystick map iterator advance	test joymapper
+9a2980	runtime	joystick map erase rebalance	test joymapper
+9a2c70	runtime	joystick map rotation	test joymapper
+9a2cc0	runtime	joystick map subtree minimum	test joymapper
+9a2cf0	runtime	joystick map rotation	test joymapper
+9a2d40	runtime	joystick map sentinel allocation	test joymapper
+9a2d80	runtime	joystick map node construction	test joymapper
+9a2df0	runtime	joystick map iterator retreat	test joymapper
+9a2e60	runtime	joystick map subtree destruction	test joymapper
+9a2ea0	runtime	joystick map subtree maximum	test joymapper
+9a2f90	runtime	joystick map node allocator	test joymapper
+9a3140	ported	JoystickEvent constructor	test joymapper
+9a3170	ported	JoystickEvent::Assign	test joymapper
 9a4d80	adapted	Reassign weak control focus link	test mauicontrol
 9a57c0	ported	MauiKeyInput::IsForeground matches frame or view handle across active windows	test mauikey
 9a5820	ported	MauiKeyInput::IsKeyDown honors keyboard focus and sign of the mapped key state	test mauikey
@@ -45519,6 +45806,30 @@ eee0e0	ported	luaB_ipairs	test koreiter
 1085910	inline	AiSkirmishTeamManager serializer startup	test strategyteam
 1085950	inline	vector<EnemyPick> startup	test strategyteam
 1085970	inline	vector<TeamDistressPointEval> startup	test strategyteam
+10859a0	inline	Register CMauiBitmap at startup	test mauibitmap
+10859c0	ported	Register moho.bitmap_methods	test mauibitmaplua
+10859e0	ported	Register CMauiControl base for moho.bitmap_methods	test mauibitmaplua
+1085a00	dup	GetTextureDimensions startup jump to 97cf70	test mauibitmaplua
+1085a10	dup	InternalCreateBitmap startup jump to 97d1a0	test mauibitmaplua
+1085a20	inline	CMauiBitmap.SetNewTexture startup jump to 97d3d0	test mauibitmaplua
+1085a30	inline	CMauiBitmap.InternalSetSolidColor startup jump to 97d9e0	test mauibitmaplua
+1085a40	dup	CMauiBitmap.SetUV startup jump to 97dc70	test mauibitmaplua
+1085a50	dup	CMauiBitmap.UseAlphaHitTest startup jump to 97df20	test mauibitmaplua
+1085a60	dup	CMauiBitmap.SetTiled startup jump to 97e090	test mauibitmaplua
+1085a70	dup	CMauiBitmap.Loop startup jump to 97e200	test mauibitmaplua
+1085a80	dup	CMauiBitmap.Play startup jump to 97e370	test mauibitmaplua
+1085a90	dup	CMauiBitmap.Stop startup jump to 97e4f0	test mauibitmaplua
+1085aa0	dup	CMauiBitmap.SetFrame startup jump to 97e680	test mauibitmaplua
+1085ab0	dup	CMauiBitmap.GetFrame startup jump to 97e840	test mauibitmaplua
+1085ac0	dup	CMauiBitmap.GetNumFrames startup jump to 97e990	test mauibitmaplua
+1085ad0	dup	CMauiBitmap.SetFrameRate startup jump to 97eae0	test mauibitmaplua
+1085ae0	dup	CMauiBitmap.SetForwardPattern startup jump to 97ec80	test mauibitmaplua
+1085af0	dup	CMauiBitmap.SetBackwardPattern startup jump to 97ede0	test mauibitmaplua
+1085b00	dup	CMauiBitmap.SetPingPongPattern startup jump to 97ef40	test mauibitmaplua
+1085b10	dup	CMauiBitmap.SetLoopPingPongPattern startup jump to 97f090	test mauibitmaplua
+1085b20	inline	CMauiBitmap.SetFramePattern startup jump to 97f1e0	test mauibitmaplua
+1085b30	dup	CMauiBitmap.ShareTextures startup jump to 97f4d0	test mauibitmaplua
+1085b40	dup	CMauiBitmap.OverrideTechnique startup jump to 97f6b0	test mauibitmaplua
 1085c40	inline	Initialize EMauiScrollAxis	test mauicontrol
 1085c60	inline	Initialize CMauiControl	test mauicontrol
 1085c80	ported	Register moho.control_methods	test mauictrllua
@@ -45576,10 +45887,47 @@ eee0e0	ported	luaB_ipairs	test koreiter
 1086050	dup	UI_ShowCursor startup thunk for 98cf90	test mauicursor
 1086060	dup	UI_HideCursor startup thunk for 98d030	test mauicursor
 1086130	inline	Moho::CMauiEdit::RegisterReflection	test mauiedit
+1086150	inline	moho.edit_methods class binder	test mauieditlua
+1086170	inline	moho.edit_methods base binder	test mauieditlua
+1086190	inline	Register InternalCreateEdit in Maui edit scripting	test mauieditlua
+10861a0	inline	Register SetNewFont in Maui edit scripting	test mauieditlua
+10861b0	inline	Register SetNewForegroundColor in Maui edit scripting	test mauieditlua
+10861c0	inline	Register GetForegroundColor in Maui edit scripting	test mauieditlua
+10861d0	inline	Register SetNewBackgroundColor in Maui edit scripting	test mauieditlua
+10861e0	inline	Register GetBackgroundColor in Maui edit scripting	test mauieditlua
+10861f0	inline	Register ShowBackground in Maui edit scripting	test mauieditlua
+1086200	inline	Register IsBackgroundVisible in Maui edit scripting	test mauieditlua
+1086210	inline	Register ClearText in Maui edit scripting	test mauieditlua
+1086220	inline	Register SetText in Maui edit scripting	test mauieditlua
+1086230	inline	Register GetText in Maui edit scripting	test mauieditlua
+1086240	inline	Register SetMaxChars in Maui edit scripting	test mauieditlua
+1086250	inline	Register GetMaxChars in Maui edit scripting	test mauieditlua
+1086260	inline	Register SetCaretPosition in Maui edit scripting	test mauieditlua
+1086270	inline	Register GetCaretPosition in Maui edit scripting	test mauieditlua
+1086280	inline	Register ShowCaret in Maui edit scripting	test mauieditlua
+1086290	inline	Register IsCaretVisible in Maui edit scripting	test mauieditlua
+10862a0	inline	Register SetNewCaretColor in Maui edit scripting	test mauieditlua
+10862b0	inline	Register GetCaretColor in Maui edit scripting	test mauieditlua
+10862c0	inline	Register SetCaretCycle in Maui edit scripting	test mauieditlua
+10862d0	inline	Register IsEnabled in Maui edit scripting	test mauieditlua
+10862e0	inline	Register EnableInput in Maui edit scripting	test mauieditlua
+10862f0	inline	Register DisableInput in Maui edit scripting	test mauieditlua
+1086300	inline	Register SetNewHighlightForegroundColor in Maui edit scripting	test mauieditlua
+1086310	inline	Register GetHighlightForegroundColor in Maui edit scripting	test mauieditlua
+1086320	inline	Register SetNewHighlightBackgroundColor in Maui edit scripting	test mauieditlua
+1086330	inline	Register GetHighlightBackgroundColor in Maui edit scripting	test mauieditlua
+1086340	inline	Register GetFontHeight in Maui edit scripting	test mauieditlua
+1086350	inline	Register AcquireFocus in Maui edit scripting	test mauieditlua
+1086360	inline	Register AbandonFocus in Maui edit scripting	test mauieditlua
+1086370	inline	Register SetDropShadow in Maui edit scripting	test mauieditlua
+1086380	inline	Register GetStringAdvance in Maui edit scripting	test mauieditlua
+1086390	inline	CMauiEdit shared factory index	test mauieditlua
 10863b0	inline	CMauiEdit unrestricted font draw limit	test mauieditdraw
 10863d0	runtime	EMauiEventType startup	test mauievent
 10863f0	runtime	EMauiJoystickAxis startup	test mauievent
 1086410	runtime	EMauiJoystickButton startup	test mauievent
+10869a0	runtime	joystick name array startup	test joymapper
+10869d0	runtime	joystick binding table startup	test joymapper
 1086bc0	inline	MAUI_RegisterKeyCode startup	test mauikey
 1086be0	inline	IsKeyDown global registration thunk	test mauikey
 1086bf0	inline	KeycodeMauiToMSW global registration thunk	test mauikey
@@ -47410,12 +47758,15 @@ eee0e0	ported	luaB_ipairs	test koreiter
 10b9210	runtime	vector<EnemyPick> name teardown	test strategyteam
 10b9240	runtime	vector<TeamDistressPointEval> type exit	test strategyteam
 10b92a0	runtime	vector<EnemyPick> type exit	test strategyteam
+10b9320	runtime	CMauiBitmap startup cleanup	test mauibitmap
 10b93e0	runtime	EMauiScrollAxis startup cleanup	test mauicontrol
 10b93f0	runtime	CMauiControl startup cleanup	test mauicontrol
 10b9570	runtime	CMauiEdit reflected type teardown	test mauiedit
 10b95d0	runtime	EMauiEventType shutdown	test mauievent
 10b95e0	runtime	EMauiJoystickAxis shutdown	test mauievent
 10b95f0	runtime	EMauiJoystickButton shutdown	test mauievent
+10b97e0	runtime	joystick name array destruction	test joymapper
+10b9800	runtime	joystick binding table destruction	test joymapper
 10b9980	runtime	EMauiKeyCode descriptor teardown	test mauikey
 10ba170	inline	Moho::draw::CameraCommands unregister cam_FPSFOV	test camera
 10bbb30	ported	ren_SelectionMeshes console deregistration	test indicatorvars

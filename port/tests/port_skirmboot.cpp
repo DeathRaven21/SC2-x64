@@ -203,6 +203,14 @@ int main(int argc,char** argv) {
                          !empty.mThreatTicks && empty.mDifficulty==2 && empty.mNeedRadar &&
                          !empty.mUnknownEC && !empty.mUseAlternateBehaviors);
     }
+    {
+        using Team=Moho::AiSkirmishTeamManager;
+        auto owner=std::make_shared<Team>();
+        std::weak_ptr<Team> observer=owner;
+        aibrain64::Check(!std::get_deleter<std::default_delete<Team>>(owner) && owner.use_count()==1);
+        owner.reset();
+        aibrain64::Check(observer.expired());
+    }
     Moho::AiSkirmishTeamManager team;
     aibrain64::Check(team.mLeader==~0u && team.mTarget==~0u && team.mArmies.empty() &&
                      team.mTargets.empty() && team.mAlerts.empty());

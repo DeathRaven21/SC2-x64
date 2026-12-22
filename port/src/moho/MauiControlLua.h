@@ -5,11 +5,13 @@
 
 namespace Moho {
 class LuaMetatableFactory;
+class AppWindowServices;
 // Each UI state keeps native controls alive through their OnDestroy
 // callbacks. Release the deferred controls when the frame is finished.
 class MauiControlLua {
 public:
-    explicit MauiControlLua(lua_State*);
+    explicit MauiControlLua(lua_State*,AppWindowServices* windows=nullptr);
+    AppWindowServices* WindowServices() const { return mWindowServices; }
     ~MauiControlLua();
     MauiControlLua(const MauiControlLua&)=delete;
     MauiControlLua& operator=(const MauiControlLua&)=delete;
@@ -25,6 +27,7 @@ public:
     void Collect();
 private:
     lua_State* mState;
+    AppWindowServices* mWindowServices; // borrowed for the lifetime of the UI state
     std::vector<std::unique_ptr<CMauiControl>> mObjects;
 };
 } // namespace Moho

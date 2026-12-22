@@ -115,6 +115,10 @@ struct Native {
         Check(first,d);
         Check(*second,{i+17});
         Defense* p[]{nullptr,&first,second.get()};
+        for (auto* item:p) {
+            auto ref=REF_MakeDynamic(item);
+            Require(ref.mObj==item && ref.mType==RTYPE_Of<Defense>());
+        }
         Require(link==p[d.Pick(4)]);
         auto* index=RTYPE_Of<Links>()->IsIndexed();
         Require(index->GetCount(&list)==int(d.Links()));

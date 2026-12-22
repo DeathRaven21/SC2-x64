@@ -92,7 +92,8 @@ struct Original {
             Word(info+16)=2;
             second=reinterpret_cast<Defense*>(Word(info));
             if (!(i&2)) a.Read(links,&list);
-            Call(i&1?0x96ed50:0x96d0e0,{P(owner),0,0,0,P(&a),P(&link)});
+            if (i%3==2) Require(Call(0x96c610,{P(owner),P(&a),0,0,0,P(&link)})==P(&a));
+            else Call(i&1?0x96ed50:0x96d0e0,{P(owner),0,0,0,P(&a),P(&link)});
             SlotData extra{};
             if (i%3==0) Call(0x924d30,{P(&a)},{P(&extra),P(owner)});
             else if (i%3==1) Call(0x925410,{0,0,0,0,P(&a)},{P(&extra),P(owner)});
@@ -107,6 +108,11 @@ struct Original {
         first->Check(d);
         second->Check({i+17});
         U p[]{0,P(first),P(second)};
+        for (auto item:p) {
+            U out[2]{};
+            Require(Call(0x96c120,{item,0,0,0,P(out)})==P(out));
+            Require(out[0]==item && out[1]==defense);
+        }
         Require(link==p[d.Pick(4)]);
         list.CheckSize(links,d.Links());
         for (U j=0;j<d.Links();++j) Require(list.At(links,ptr,j)==p[d.Pick(j)]);

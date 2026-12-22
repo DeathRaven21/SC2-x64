@@ -4,6 +4,7 @@
 #include "D3DFont.h"
 
 namespace Moho {
+class AppWindowServices;
 class CMauiEdit final : public CMauiControl, public IMauiDragger {
 public:
     CMauiEdit(const LuaObject& table,CMauiControl* parent);                    // 0x98ebc0
@@ -12,6 +13,11 @@ public:
     gpg::RType* GetClass() const override;
     gpg::RRef GetDerivedObjectRef() override;
 
+    bool HandleEvent(const MauiEvent&) override;                               // 0x990110
+    void OnMove(const MauiEvent&) override;                                    // 0x991020
+    void OnRelease(const MauiEvent&) override;                                 // 0x991130
+    void OnCancel() override {}                                                // 0x991200
+    using IMauiDragger::OnMove;
     void Draw(PrimitiveBatch&,unsigned) override;                              // 0x98f4d0
     void Dump() override;                                                       // 0x98ee50
     void AcquireFocus();                                                       // 0x98eee0
@@ -64,7 +70,13 @@ public:
     int mFirst=0,mVisible=0,mSelectionStart=0,mSelectionEnd=0,mAnchor=0;
     bool mChanging=false;                                                      // +0x1a4
     int mMaxChars=1024;
+    AppWindowServices* mWindows=nullptr;                                       // borrowed from UI host
 private:
+    int HitCharacter(const MauiEvent&) const;
+    void Button(const MauiEvent&);
+    void Character(const MauiEvent&);
+    bool Intercept(const char* method,const LuaObject&);
+    void CopySelection();
     void TextChanged(const std::string& previous);
 };
 } // namespace Moho

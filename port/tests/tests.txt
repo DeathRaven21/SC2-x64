@@ -1395,3 +1395,9 @@ mauidrag 512
 mauiedit 512
 mauieditdraw 512
 mauikey 4096
+mauieditinput 512
+mauitexture 512
+mauibitmap 512
+mauieditlua 512
+mauibitmaplua 512
+joymapper 1024

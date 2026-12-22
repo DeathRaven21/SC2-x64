@@ -114,6 +114,16 @@ struct Original {
         if (i%3==0) Call(0x96c6f0,{P(&a)},{P(&y),P(owner)});
         else if (i%3==1) Call(0x96d180,{0,0,0,0,P(&a)},{P(&y),P(owner)});
         else Call(0x970f80,{P(&a),P(&y)});
+        for (U p:{0u,P(&x)}) {
+            U ref[2]{};
+            Require(Call(0x96c500,{p,0,0,0,P(ref)})==P(ref));
+            Require(ref[0]==p && ref[1]==intel);
+        }
+        for (U p:{0u,P(&y)}) {
+            U ref[2]{};
+            Require(Call(0x96c540,{p,0,0,0,P(ref)})==P(ref));
+            Require(ref[0]==p && ref[1]==eval);
+        }
         d.CheckIntel(x,45);
         d.Check(y,47);
     }

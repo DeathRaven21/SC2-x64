@@ -1,4 +1,6 @@
 #include "MauiEdit.h"
+#include "MauiKeyCode.h"
+#include "AppWindow.h"
 #include "BatchCache.h"
 #include "PrimitiveBatch.h"
 #include "gpg/Str.h"
@@ -307,5 +309,158 @@ void CMauiEdit::DeleteChar(bool forward) {
         if (mCaret && mCaret==mFirst) ShowStarting(mFirst-1);
     }
     TextChanged(old);
+}
+bool CMauiEdit::HandleEvent(const MauiEvent& event) {
+    switch (event.type) {
+    case MET_ButtonPress:case MET_ButtonDClick:Button(event);break;
+    case MET_Char:Character(event);break;
+    default:break;
+    }
+    // The parent also sees the original event after the edit has processed it.
+    return false;
+}
+
+int CMauiEdit::HitCharacter(const MauiEvent& event) const {
+    const float x=event.x-mLeft.Get();
+    auto text=gpg::STR_Utf8SubString(mText.c_str(),mFirst,mVisible);
+    return mFont ? mFont->Fit(text.c_str(),x):0;
+}
+void CMauiEdit::OnMove(const MauiEvent& event) {
+    const int hit=mFirst+HitCharacter(event);
+    if (hit==mAnchor) {
+        ClearSelection();
+        return;
+    }
+    mSelectionStart=std::min(hit,mAnchor);
+    mSelectionEnd=std::max(hit,mAnchor);
+    SetCaretPosition(hit);
+}
+void CMauiEdit::OnRelease(const MauiEvent& event) {
+    if (mFirst+HitCharacter(event)==mAnchor) ClearSelection();
+}
+void CMauiEdit::Button(const MauiEvent& event) {                               // 0x991230
+    if (!(event.modifiers&8)) return;
+    AcquireFocus();
+    const int hit=HitCharacter(event);
+    if (event.type==MET_ButtonPress) {
+        MAUI_SetDragger(mRootFrame,this,&event);
+        mAnchor=mFirst+hit;
+        SetCaretPosition(mAnchor);
+        return;
+    }
+    auto visible=gpg::STR_Utf8SubString(mText.c_str(),mFirst,mVisible);
+    int first=gpg::STR_PrevWord(visible,hit);
+    // The original uses the string's byte search from a character index.
+    auto last=visible.find_first_of(gpg::kWordSeparators,first);
+    mSelectionStart=mFirst+first;
+    mSelectionEnd=mFirst+(last==std::string::npos ? gpg::STR_Utf8Len(visible.c_str()):int(last));
+    SetCaretPosition(mSelectionEnd);
+}
+
+bool CMauiEdit::Intercept(const char* method,const LuaObject& arg) {
+    std::vector<LuaObject> result;
+    if (!Call(method,result,arg) || result.empty() || !result.front().Push()) return false;
+    auto* L=arg.State();
+    bool stop=lua_toboolean(L,-1)!=0;
+    lua_pop(L,1);
+    return stop;
+}
+void CMauiEdit::CopySelection() {
+    if (!mWindows) return;
+    auto text=gpg::STR_Utf8ToWide(GetSelectedText().c_str());
+    mWindows->SetClipboardText(text.c_str());
+}
+void CMauiEdit::Character(const MauiEvent& event) {                            // 0x9913e0
+    auto* L=Table().State();
+    auto keyArgument=[L](int key) {
+        lua_pushnumber(L,float(key));
+        LuaObject result(L,-1);
+        lua_pop(L,1);
+        return result;
+    };
+    auto previous=[&] { return gpg::STR_PrevWord(mText,mCaret); };
+    auto next=[&] { return gpg::STR_NextWord(mText,mCaret); };
+    auto paste=[&] { Insert(mWindows ? mWindows->ClipboardText():std::string{}); };
+    const bool shift=(event.modifiers&1)!=0,ctrl=(event.modifiers&2)!=0;
+    const int key=event.keyCode;
+    switch (key) {
+    case MKEY_BACK:
+        if (event.modifiers&4) return;
+        if (ctrl) {
+            if (int n=mCaret-previous()) SelectLeft(n);
+        } else DeleteChar(false);
+        DeleteSelection(true);
+        break;
+    case MKEY_DELETE:
+        if (shift) CopySelection();
+        else if (ctrl) {
+            if (int n=next()-mCaret) SelectRight(n);
+        } else DeleteChar(true);
+        DeleteSelection(true);
+        break;
+    case MKEY_ESCAPE:
+        if (Intercept("OnEscPressed",TextArgument(L,mText))) return;
+        if (mText.empty()) AbandonKeyboardFocus();
+        else ClearText();
+        break;
+    case MKEY_RETURN:
+        if (!Intercept("OnEnterPressed",TextArgument(L,mText))) ClearText();
+        break;
+    case MKEY_END:
+        if (shift) {
+            if (int n=Length()-mCaret) SelectRight(n);
+        } else {
+            ClearSelection();
+            mCaret=Length();
+            ShowEnding(0);
+        }
+        break;
+    case MKEY_HOME:
+        if (shift) {
+            if (mCaret) SelectLeft(mCaret);
+        } else {
+            mCaret=0;
+            ClearSelection();
+            ShowStarting(0);
+        }
+        break;
+    case MKEY_LEFT:
+        if (shift) {
+            if (int n=ctrl ? mCaret-previous():1) SelectLeft(n);
+        } else {
+            if (ctrl) SetCaretPosition(previous());
+            else MoveLeft(1);
+            ClearSelection();
+        }
+        break;
+    case MKEY_RIGHT:
+        if (shift) {
+            if (int n=ctrl ? next()-mCaret:1) SelectRight(n);
+        } else {
+            if (ctrl) SetCaretPosition(next());
+            else MoveRight(1);
+            ClearSelection();
+        }
+        break;
+    case MKEY_INSERT:
+        if (shift) paste();
+        else if (ctrl) CopySelection();
+        break;
+    default:
+        if (ctrl) {
+            if (key==3) CopySelection();
+            else if (key==22) paste();
+            else if (key==24) {
+                CopySelection();
+                DeleteSelection(true);
+            }
+        } else if (key>MKEY_START) {
+            bool translated=false;
+            int code=KeycodeMauiToMSW(key,translated);
+            std::vector<LuaObject> unused;
+            Call("OnNonTextKeyPressed",unused,keyArgument(code),event.ToLua(L));
+        } else if (!Intercept("OnCharPressed",keyArgument(key))) Insert(wchar_t(key));
+        break;
+    }
 }
 } // namespace Moho

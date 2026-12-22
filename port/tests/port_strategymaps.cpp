@@ -53,6 +53,13 @@ struct Native {
             Require(counts.erase(it)==next);
         }
         bptest::Lexical(RTYPE_Of<Counts>(),&counts);
+        n=U(flags.size());
+        for (U step=0;step<n && step<i%12;++step) {
+            auto it=std::next(flags.begin(),(i+step*7)%U(flags.size()));
+            auto next=std::next(it);
+            Require(flags.erase(it)==next);
+        }
+        bptest::Lexical(RTYPE_Of<Flags>(),&flags);
     }
 };
 } // namespace strategymaps

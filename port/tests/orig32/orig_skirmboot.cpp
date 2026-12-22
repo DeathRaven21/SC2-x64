@@ -1,4 +1,5 @@
 #include "brain_life.h"
+#include "vector_unwind.h"
 #include "catalog_tree.h"
 #include "ai_marker.h"
 #include "skirm_resource.h"
@@ -228,6 +229,24 @@ int main(int argc,char** argv) {
                          !manager[41] && !manager[42] && manager[43]==2 && manager[45]==1 &&
                          !manager[58] && !manager[59] && !manager[62]);
         Call(0x9605f0,{},{P(manager)});
+    }
+    {
+        using aibrain32::Check;
+        using influence32::Word;
+        vector32::Cleanup(0x96daa0,{0x96db0e});
+        auto newTeam=[] {
+            auto p=Call(0xefe00e,{},{56});
+            Check(p && Call(0x976b40,{},{p})==p);
+            return p;
+        };
+        Call(0x96f2c0,{0});
+        Call(0x96f2c0,{newTeam()});
+        std::uint32_t owner=0,team=newTeam();
+        Check(Call(0x96daa0,{0,P(&owner)},{team})==P(&owner));
+        Check(Word(owner)==0x138c37c && Word(owner+4)==1 && Word(owner+8)==1 && Word(owner+12)==team);
+        Check(!Call(0x96f000,{0,owner},{0x156774c}));
+        Call(0x96efe0,{0,owner});
+        Call(0x96f010,{0,owner},{1});
     }
     std::uint32_t empty[14]{};
     aibrain32::Check(Call(0x976b40,{},{P(empty)})==P(empty));
