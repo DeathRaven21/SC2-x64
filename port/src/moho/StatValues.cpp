@@ -33,6 +33,15 @@ static float AsFloat(int bits) {
     std::memcpy(&value,&bits,sizeof value);
     return value;
 }
+void AddStatValue(StatItem& item,float delta) {
+    int current=item.mValue.load();
+    for (;;) {
+        float next=delta+AsFloat(current);
+        int bits;
+        std::memcpy(&bits,&next,sizeof bits);
+        if (item.mValue.compare_exchange_weak(current,bits)) return;
+    }
+}
 void SetStatValue(StatItem& item,int value) { item.mValue.store(value); } // 0x41a8f0
 void SetStatValue(StatItem& item,float value) { // 0x41a920, 0x41a960
     int bits;

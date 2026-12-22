@@ -1,4 +1,5 @@
 #include "ArmyDebugCommands.h"
+#include "ArmyStatsDump.h"
 #include "AiSkirmishBase.h"
 #include "AiSkirmishStrategicManager.h"
 #include "CAiBrain.h"
@@ -147,6 +148,17 @@ void SetVeterancyLevel(Sim& sim,const ConsoleArgs& args,SimCommandArgs context) 
         if (entity) CallEntityIntegerMethod(*entity,"SetVeterancy",std::atoi(args[1].c_str()));
 }
 
+void DumpStats(Sim& sim,const ConsoleArgs& args,SimCommandArgs) {          // 0x898270
+    if (args.size()<2) {
+        SIM_Message(sim,"usage: DebugDumpArmyStats armyIndex");
+        return;
+    }
+    auto index=unsigned(std::atoi(args[1].c_str()));
+    if (index<sim.mArmies.size())
+        if (auto* army=sim.mArmies[index])
+            if (auto* stats=army->GetStats()) DumpArmyStats(*stats);
+}
+
 void DumpNetData(Sim& sim,const ConsoleArgs&,SimCommandArgs) {               // 0x72b4a0
     const auto armies=sim.mArmies;
     for (auto* army:armies)
@@ -172,5 +184,6 @@ void SIM_RegisterArmyDebugCommands() {
     static CSimConFunc colors("SetArmyColor",false,SetArmyColor);            // 0x107dd20
     static CSimConFunc research("CompleteAllResearch",false,CompleteAllResearch); // 0x107de50
     static CSimConFunc flag("FlagUnitPlatoon",false,FlagUnitPlatoon);         // 0x107f170
+    static CSimConFunc dump("DebugDumpArmyStats",false,DumpStats);           // 0x1080440
 }
 } // namespace Moho

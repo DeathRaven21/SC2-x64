@@ -1,5 +1,6 @@
 #pragma once
 #include "platoon_cargo_fixture.h"
+#include "platoon_action_script.h"
 
 namespace ferryorder {
 using namespace porder;
@@ -31,15 +32,40 @@ struct Cells {
     }
 };
 
+inline U Beacon(Scenario s,U i) { return (s.n/4+i*3)%N; }
+inline std::string ScriptCall(int op,Scenario s) {
+    auto v=s.Goal();
+    auto goal="{"+std::to_string(v.x)+","+std::to_string(v.y)+","+std::to_string(v.z)+"}";
+    std::string cat=s.n/4%2 ? "all":"odd";
+    auto kind=platoonactions::ClassName(s.n/4%7);
+    auto last=kind.empty() ? "":","+kind;
+    switch (op) {
+    case 0: return "p0:FerryToLocation("+goal+")";
+    case 1: return "p0:UnloadUnitsAtLocation("+cat+","+goal+")";
+    case 2: return "p0:UnloadAllAtLocation("+goal+")";
+    case 3: return "p0:UseFerryBeacon("+cat+",u4)";
+    case 4: return "p0:LoadUnits("+cat+")";
+    case 5: return "p0:UseTeleporter(u4"+last+")";
+    default:return "p0:Teleport("+goal+last+")";
+    }
+}
+
 template<class Driver> int Cases(int count) {
     for (int n=0;n<count;++n) {
         Scenario s{n};
-        Driver driver(s);
-        auto p=s.Goal();
         Value(n);
-        driver.Issue(s.Action(),p);
-        Value(Bits(p.x));Value(Bits(p.y));Value(Bits(p.z));
-        driver.Report();
+        {
+            Driver driver(s);
+            auto p=s.Goal();
+            driver.Issue(s.Action(),p);
+            Value(Bits(p.x));Value(Bits(p.y));Value(Bits(p.z));
+            driver.Report();
+        }
+        for (int op=s.Action();op<=6;op+=4) {
+            Driver driver(s);
+            driver.IssueScript(op,s);
+            driver.Report();
+        }
         std::puts("");
     }
     return 0;

@@ -629,3 +629,4 @@ b4ddf0	Navigation debug flag getter after ret 4 at b4dded
 698670	Lua method registration reached by startup jump at 106fcc0
 6a18d0	Lua method registration reached by startup jump at 106fed0
 7760a0	JMP from 1078590 registers Entity.AttachOrnament after the tail jump of its stack adapter
+8b2cc0	After ret 4 at 8b2cbd. Duplicate expiry map destructor through 8b2cec, verified in decalcopy.

@@ -54,10 +54,11 @@ void SimBoot::ClearArmies() {
     }
     mArmies.clear();
     mSim.mArmies.clear();
-    if (mSkirmish) {
-        mSim.mSkirmish=nullptr;
-        mSkirmish.reset();
-    }
+}
+
+void SimBoot::ClearSkirmish() {
+    if (mSim.mSkirmish==mSkirmish.get()) mSim.mSkirmish=nullptr;
+    mSkirmish.reset();
 }
 
 void SimBoot::CreateArmies(const std::vector<ArmyLaunchInfo>& launch,
@@ -79,6 +80,7 @@ void SimBoot::CreateArmies(const std::vector<ArmyLaunchInfo>& launch,
         }
     } catch (...) {
         ClearArmies();
+        ClearSkirmish();
         throw;
     }
 }

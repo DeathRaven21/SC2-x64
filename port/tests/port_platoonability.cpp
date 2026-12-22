@@ -1,4 +1,5 @@
-#include "platoon_order_host.h"
+#include "platoon_action_lua.h"
+#include "../src/moho/PlatoonOrderLua.h"
 #include "platoon_ability_fixture.h"
 #include "../src/moho/AbilityBlueprint.h"
 #include "../src/moho/PlatoonAbility.h"
@@ -53,8 +54,21 @@ struct Driver : Native,IAiCommandILDispatch {
             for (int i=0;i<s.Members();++i) units[i].mUnitVariable.mAbilities[1].mActivated=s.Active(i);
             result=PlatoonToggleAbility(platoon,s.Id(),op==4);
         }
-        Value(result.size());Value(wakes);Value(db.mCommands.size());
-        auto* c=result.empty()?nullptr:result.front().Get();
+        Value(result.size());
+        Trace(result.empty()?nullptr:result.front().Get());
+        if (!result.empty()) Check(!result.front().Get());
+    }
+    void IssueScript(int op,Scenario s) {
+        platoonactions64::Script<PlatoonOrderLuaBindings> script(*this);
+        if (op>=3)
+            for (int i=0;i<s.Members();++i) units[i].mUnitVariable.mAbilities[1].mActivated=s.Active(i);
+        script.Run(ScriptCall(op,s));
+        CUnitCommand* c=nullptr;
+        for (auto& q:urgent) if (!q.mCommands.empty()) c=q.mCommands[0].Get();
+        Trace(c);
+    }
+    void Trace(CUnitCommand* c) {
+        Value(wakes);Value(db.mCommands.size());
         for (auto& q:urgent) {
             Value(q.mCommands.size());
             if (!q.mCommands.empty()) Check(q.mCommands[0].Get()==c);
@@ -71,7 +85,6 @@ struct Driver : Native,IAiCommandILDispatch {
             std::printf("%s ",lua_tostring(game.L,-1));
             lua_pop(game.L,2);
             delete c;
-            Check(!result.front().Get());
         }
         Check(!lua_gettop(game.L) && db.mCommands.empty());
     }
@@ -79,5 +92,6 @@ struct Driver : Native,IAiCommandILDispatch {
 } // namespace pability
 int main(int argc,char** argv) {
     SetErrorMode(0x8003);
+    platoonactions64::Script<Moho::PlatoonOrderLuaBindings>::Describe();
     return pability::Cases<pability::Driver>(argc>1?std::atoi(argv[1]):768);
 }

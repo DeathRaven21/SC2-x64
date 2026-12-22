@@ -73,6 +73,9 @@ struct Original : Script {
                 Check(Call(0x8b52e0,{P(owner),0,0,0,0,P(&a)},{P(&p)})==P(&a) && p);
                 U empty=p;
                 Check(Call(0x8b52e0,{P(owner),0,0,0,0,P(&a)},{P(&empty)})==P(&a) && !empty);
+            } else if (i%12==0) {
+                Check(Call(0x8b5280,{P(owner),p},{P(&a)})==P(&a));
+                Check(Call(0x8b52b0,{P(owner),P(&a)})==P(&a));
             } else {
                 U ref[2]{};
                 Call(0x8b5e70,{},{P(ref),p});

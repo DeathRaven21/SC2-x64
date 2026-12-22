@@ -17,6 +17,7 @@ function trace(list)
     result=table.getn(list)..'/'..inserts
     for i,item in ipairs(list) do
         result=result..':'..type(item)
+        if item.id then result=result..item.id end
         if seen[item] then result=result..seen[item] end
         seen[item]=i
     end

@@ -83,6 +83,14 @@ struct Native {
         gpg::fastvector_n<CEconomy*,2> w;
         for (auto* t:{&army[2].economy,&army[4].economy}) w.InsertRange(w.begin(),&t,&t+1);
         for (auto* t:w) Show(t->mArmyIndex);
+        auto* original=w.begin();
+        w.ResetStorage();
+        Check(w.empty() && w.capacity()==2 && w.begin()==original);
+        for (auto* t:{&army[1].economy,&army[2].economy,&army[3].economy}) w.InsertRange(w.begin(),&t,&t+1);
+        Check(w.begin()!=original && w.size()==3);
+        for (auto* t:w) Show(t->mArmyIndex);
+        w.ResetStorage();
+        Check(w.empty() && w.capacity()==2 && w.begin()==original);
     }
 };
 } // namespace armyecon

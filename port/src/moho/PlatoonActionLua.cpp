@@ -1,6 +1,8 @@
 #include "PlatoonActionLua.h"
 #include "AniLuaInternal.h"
+#include "CategoryLua.h"
 #include "LuaVectors.h"
+#include "PlatoonCargo.h"
 #include "PlatoonLuaInternal.h"
 #include "PlatoonTeleport.h"
 #include "Unit.h"
@@ -44,6 +46,31 @@ int AggressiveMoveToLocation(lua_State* L) {                                 // 
     return PushCommands(L,AggressiveMovePlatoon(*group,goal));
 }
 
+int FerryToLocation(lua_State* L) {                                          // 0x851aa0
+    auto* group=CPlatoon::Require(L,1);
+    auto goal=SCR_ReadVector3(LuaObject(L,2));
+    return PushCommands(L,FerryPlatoon(*group,goal));
+}
+
+int LoadUnits(lua_State* L) {                                                // 0x851d70
+    auto* group=CPlatoon::Require(L,1);
+    auto& category=AsEntityCategory(LuaObject(L,2));
+    return PushCommands(L,LoadPlatoonTransports(*group,category));
+}
+
+int UnloadUnitsAtLocation(lua_State* L) {                                    // 0x851ff0
+    auto* group=CPlatoon::Require(L,1);
+    auto& category=AsEntityCategory(LuaObject(L,2));
+    auto goal=SCR_ReadVector3(LuaObject(L,3));
+    return PushCommands(L,UnloadPlatoon(*group,category,goal));
+}
+
+int UnloadAllAtLocation(lua_State* L) {                                      // 0x852300
+    auto* group=CPlatoon::Require(L,1);
+    auto goal=SCR_ReadVector3(LuaObject(L,2));
+    return PushCommands(L,UnloadAllPlatoon(*group,goal));
+}
+
 int GuardTarget(lua_State* L) {                                              // 0x8525d0
     auto* group=CPlatoon::Require(L,1);
     auto* target=Unit::Require(L,2);
@@ -69,6 +96,10 @@ const LuaBinding methods[]={
     {"MoveToTarget","CPlatoon:MoveToTarget()",Invoke<MoveToTarget>},
     {"MoveToLocation","CPlatoon:MoveToLocation()",Invoke<MoveToLocation>},
     {"AggressiveMoveToLocation","CPlatoon:AggressiveMoveToLocation()",Invoke<AggressiveMoveToLocation>},
+    {"FerryToLocation","CPlatoon:FerryToLocation()",Invoke<FerryToLocation>},
+    {"LoadUnits","CPlatoon:LoadUnits()",Invoke<LoadUnits>},
+    {"UnloadUnitsAtLocation","CPlatoon:UnloadUnitsAtLocation()",Invoke<UnloadUnitsAtLocation>},
+    {"UnloadAllAtLocation","CPlatoon:UnloadAllAtLocation()",Invoke<UnloadAllAtLocation>},
     {"GuardTarget","CPlatoon:GuardTarget()",Invoke<GuardTarget>},
     {"Patrol","CPlatoon:Patrol()",Invoke<Patrol>},
     {"Destroy","CPlatoon:Destroy()",Invoke<Destroy>},

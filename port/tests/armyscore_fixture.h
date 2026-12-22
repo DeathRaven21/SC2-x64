@@ -16,6 +16,13 @@ function brain:CalculateScore()
     return points
 end
 )lua";
+        switch (i%17) {
+        case 1: teamOptions+="function brain:CalculateScore() return '41.5' end\n";break;
+        case 2: teamOptions+="function brain:CalculateScore() return nil end\n";break;
+        case 3: teamOptions+="function brain:CalculateScore() return end\n";break;
+        case 4: teamOptions+="function brain:CalculateScore() return -18.875,630 end\n";break;
+        case 5: teamOptions+="function brain:CalculateScore() return 'invalid' end\n";break;
+        }
     }
     U Tick(U stage) const { return n%13==0 ? ~U(stage):n*701+stage*137; }
     int Extra(U index) const {

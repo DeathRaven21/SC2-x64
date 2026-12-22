@@ -2,6 +2,18 @@
 #include "../armyscore_fixture.h"
 
 namespace armyscore {
+// Enter the original caught-script-error handler with its error slot only.
+// The comparison harness does not supply the retail C++ exception runtime.
+struct Error {
+    U* vt;
+    U releases=0;
+    static void __thiscall Release(Error* e) { ++e->releases; }
+};
+__attribute__((naked)) static U __cdecl Catch(U,U) {
+    __asm__ volatile("pushl %ebp\n\tmovl %esp,%ebp\n\tsubl $24,%esp\n\t"
+                     "movl 12(%ebp),%eax\n\tmovl %eax,-24(%ebp)\n\t"
+                     "call *8(%ebp)\n\tleave\n\tret");
+}
 template<class F> static void Walk(U node,U head,const F& visit) {
     if (node==head) return;
     Walk(Word(node),head,visit);
@@ -21,6 +33,9 @@ static void Print(U table) {
     });
 }
 static void Play(U sim,const Trial& t) {
+    U vt[]{0,P(reinterpret_cast<void*>(Error::Release))};
+    Error error{vt};
+    Verify(Catch(0x829da6,P(&error))==0x829d71 && error.releases==1);
     U armies=Word(sim+0x938),rules=Word(sim+0x8cc);
     for (U j=0;j<t.count;++j) {
         U stats=Word(Word(armies+4*j)+0x2b4);

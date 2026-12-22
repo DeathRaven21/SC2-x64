@@ -103,6 +103,12 @@ static void Test(const Start& d) {
     Require(cleared==2);
     Show(*reinterpret_cast<unsigned char*>(s+0x91c));Show(w.vm.Top());
     Name(blueprint32::Result(w.vm).c_str());
+    auto release=[&](U offset,U fn) {
+        Call(fn,{s+offset});
+        Word(s+offset)=0;
+    };
+    release(0x9d0,0x880160);
+    release(0x9d4,0x8801c0);
     for (U i=0;i<d.count;++i) {
         Call(0x80bff0,{0,w.list[i]},{1});
         w.list[i]=0;
@@ -112,16 +118,19 @@ static void Test(const Start& d) {
     Call(0x4034a0,{0,p+0x28});
     Call(0x4034a0,{0,P(w.map)+0x154c});
     for (U off:{0x8e4,0xb60}) if (Word(s+off)) Call(0xbbc8a0,{},{Word(s+off)});
-    Call(0x74e390,{0,Word(s+0x8c8)},{1});
-    U resources=Word(s+0x8d8);
-    Require(Word(resources+4)==1 && Word(resources+8)==1);
-    Call(bvser32::Slot(resources,1),{0,resources});
-    Call(bvser32::Slot(resources,2),{0,resources});
-    for (auto [off,fn]:{std::pair<U,U>{0x9d4,0x8bc220},{0x9d0,0x7eb9a0},{0x9cc,0x76cc90},
-                       {0x8f0,0x90b9f0},{0x8f4,0x913f20},{0x9ec,0x8b0cb0},{0x924,0},{0xab8,0}}) {
-        if (fn) Call(fn,{},{Word(s+off)});
+    release(0x9cc,0x880100);
+    Call(0xbbc8a0,{},{Word(s+0x924)});
+    for (auto [off,fn]:{std::pair<U,U>{0x8f0,0x90b9f0},{0x8f4,0x913f20}}) {
+        Call(fn,{},{Word(s+off)});
         Call(0xbbc8a0,{},{Word(s+off)});
     }
+    Call(0x74e390,{0,Word(s+0x8c8)},{1});
+    release(0x9ec,0x880220);
+    release(0xab8,0x880360);
+    U resources=Word(s+0x8d8);
+    Require(Word(resources+4)==1 && Word(resources+8)==1);
+    Call(0x880070,{s+0x8d4});
+    Require(!Word(s+0x8d4) && !Word(s+0x8d8));
     Require(!taskcounts32::Count(0x632a40) && !taskcounts32::Count(0x8497c0));
     std::putchar('\n');
 }

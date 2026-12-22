@@ -1,4 +1,5 @@
 #include "platoon_cargo_host.h"
+#include "platoon_action_lua.h"
 #include "../platoon_ferry_fixture.h"
 
 namespace ferryorder {
@@ -14,6 +15,7 @@ struct Driver : pcargo::Original {
     } region{cells.region},cost{cells.cost};
     U r=P(&region),c=P(&cost),grids[4]{P(&r),P(&r),P(&c),P(&c)};
     U path[5]{0,P(grids),P(grids+2),P(grids+2),P(grids+4)},manager=P(path);
+    U navigation[0x48/4]{};
     U children[N][2]{},childCount[N]{};
     static U __thiscall Lookup(void* self,const char* key) {
         auto& driver=*static_cast<Driver*>(current);
@@ -47,6 +49,28 @@ struct Driver : pcargo::Original {
         beacon.Reset();carrier.Reset();
         for (auto& unit:units) Word(unit.Obj()+0x77c)=0;
     }
+    void IssueScript(int op,Scenario s) {
+        platoonactions32::Script script(*this);
+        aibrain32::PutCategory(vm,rules,"all",{32,33,34,35,36});
+        aibrain32::PutCategory(vm,rules,"odd",{33,35});
+        U cmd[N][0x170/4]{},queue[N][8]{},refs[N][2]{};
+        for (U i=0;i<N;++i) {
+            U u=units[i].Obj();
+            Word(u+0x318)=(s.n+i)%4 ? 1u<<21:0;
+            Word(u+0x75c)=P(queue[i]);
+            queue[i][4]=P(refs[i]);
+            queue[i][5]=queue[i][4]+8;
+            refs[i][0]=P(cmd[i])+4;
+            cmd[i][0x160/4]=units[Beacon(s,i)].Obj()+4;
+        }
+        script.Run("p0:GetFerryBeacons()");
+        for (U i=0;i<N;++i) {
+            Word(units[i].Obj()+0x318)=0;
+            Word(units[i].Obj()+0x768)=P(navigation);
+            Word(units[i].Obj()+0x75c)=P(queues+i);
+        }
+        script.Run(ScriptCall(op,s));
+    }
     void Issue(int action,Point& point) {
         cmdlist32::Vector result{};
         U p=platoon.Obj(),out=P(&result);
@@ -63,7 +87,12 @@ struct Driver : pcargo::Original {
 int main(int argc,char** argv) {
     if (!LoadOriginal(OriginalPath(argc,argv))) return 2;
     script32::Runtime runtime;
-    porder::Prepare();
+    platoonactions32::Prepare({0x107ef80,0x107ef90,0x107efa0,0x107efb0,0x107efc0,0x107efd0,
+                               0x107efe0,0x107eff0,0x107f000,0x107f010,0x107f020,0x107f030,
+                               0x107f040,0x107f050,0x107f060,0x107f070,0x107f080,0x107f090,
+                               0x107f0a0,0x107f0b0,0x107f0c0,0x107f0d0,0x107f0e0,0x107f0f0,
+                               0x107f100,0x107f110,0x107f120,0x107f130});
+    HookJump(0xb7d2b0,reinterpret_cast<void*>(skirmres::Log));
     int result=ferryorder::Cases<ferryorder::Driver>(argc>1?std::atoi(argv[1]):1024);
     porder::Finish();
     return result;

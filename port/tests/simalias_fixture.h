@@ -100,6 +100,7 @@ static constexpr const char* names[]={
     "path_BackgroundBudget",
     "sim_ChecksumPeriod",
     "sim_SyncLogCount",
+    "DebugDumpArmyStats",
     "EnableQuickResearch",
     "AI_NeuralCutoffAir",
     "AI_NeuralRethinkTimeAir",

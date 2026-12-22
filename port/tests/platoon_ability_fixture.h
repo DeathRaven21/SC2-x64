@@ -1,5 +1,6 @@
 #pragma once
 #include "platoon_order_fixture.h"
+#include <string>
 
 namespace pability {
 using namespace porder;
@@ -21,6 +22,18 @@ struct Scenario {
     bool Toggle() const { return n%3==0; }
     Point Goal() const { return {float(n%13)+.25f,-7.f,float(n%11)+.5f}; }
 };
+inline std::string ScriptCall(int op,Scenario s) {
+    auto v=s.Goal();
+    auto goal="{"+std::to_string(v.x)+","+std::to_string(v.y)+","+std::to_string(v.z)+"}";
+    auto name="'"+std::string(s.Id())+"'";
+    switch (op) {
+    case 0: return "p0:UseAbility("+name+")";
+    case 1: return "p0:UseAbility("+name+",u4)";
+    case 2: return "p0:UseAbilityAtLocation("+name+","+goal+")";
+    case 3: return "p0:ToggleAbility("+name+",false)";
+    default:return "p0:ToggleAbility("+name+",true)";
+    }
+}
 template<class Driver> int Cases(int count) {
     for (int t=0;t<count;++t) {
         Scenario s{t/3};
@@ -33,6 +46,16 @@ template<class Driver> int Cases(int count) {
             for (int toggle:{3,4}) {
                 Driver d(s);
                 d.Issue(toggle,s);
+            }
+        }
+        {
+            Driver d(s);
+            d.IssueScript(t%3,s);
+        }
+        if (t%3==0) {
+            for (int toggle:{3,4}) {
+                Driver d(s);
+                d.IssueScript(toggle,s);
             }
         }
         std::puts("");

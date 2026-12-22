@@ -416,20 +416,42 @@ SimBoot::~SimBoot() {
         mSim.mTaskStage.DestroyThreads();
         mSim.mStage994.DestroyThreads();
     }
+    // Sim exposes borrowed views. Only invalidate the view belonging to
+    // this owner and clear it before the owned object's destructor runs.
+    auto release=[](auto& view,auto& owner) {
+        if (view==owner.get()) view=nullptr;
+        owner.reset();
+    };
     if (mSession) {
-        mSession->spawn.reset();
-        mSim.mSpawn=nullptr;
+        // Remove partial spawns and deferred spatial entries while the map
+        // and the entity ID pools are still available.
+        release(mSim.mSpawn,mSession->spawn);
         if (mSession->entities) mSession->entities->mDeferred.clear();
+    }
+    mTerrain.reset();
+    if (mSession) {
+        release(mSim.mCommandManager,mSession->commands);
+        release(mSim.mResearchCommands,mSession->research);
     }
     ClearArmies();
     if (mSession) {
-        if (mSim.mControl) mSim.mControl->decals=nullptr;
+        release(mSim.mEntities,mSession->entities);
+        release(mSim.mRandom,mSession->random);
+        release(mSim.mConstruction,mSession->construction);
+        release(mSim.mGraphs,mSession->graphs);
+    }
+    ClearSkirmish();
+    mSim.mConsole.mValues.clear();
+    if (mSession) {
+        release(mSim.mEffects,mSession->effects);
+        if (mSim.mControl && mSim.mControl->decals==mSession->decals.get())
+            mSim.mControl->decals=nullptr;
+        mSession->decals.reset();
         if (mSim.mBeatServices==mSession.get()) mSim.mBeatServices=nullptr;
         if (mSim.mCommandTasks==&mSession->tasks) mSim.mCommandTasks=nullptr;
         if (mSim.mCommandActions==&mSession->actions) mSim.mCommandActions=nullptr;
-        if (mSim.mEffects==mSession->effects.get()) mSim.mEffects=nullptr;
-        mSession.reset();
     }
     if (mAttached) mSim.mRules->DetachState(mScript->Get());
+    if (mSession) release(mSim.mResources,mSession->resources);
 }
 } // namespace Moho

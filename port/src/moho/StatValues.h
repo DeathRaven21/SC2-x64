@@ -16,6 +16,7 @@ enum EPulseMode {
 // The typed lookups assign a type only when they create the leaf.
 StatItem* GetFloatStat(Stats<StatItem>&, const char* path);
 StatItem* GetStringStat(Stats<StatItem>&, const char* path);
+void AddStatValue(StatItem&, float delta);                                   // 0x651930
 void SetStatValue(StatItem&, int value);
 void SetStatValue(StatItem&, float value);
 void SetStatValue(StatItem&, const std::string& value);

@@ -7,20 +7,24 @@ using namespace aibrain64;
 template<class Bindings>
 struct Script {
     porder::Native& d;
-    LuaInitGroups groups;
-    CScrLuaClassBinder cls{groups.sim,"moho.platoon_methods",PlatoonMethods(),"CPlatoon"};
-    Bindings bindings{groups};
-
-    explicit Script(porder::Native& owner) : d(owner) {
-        static bool first=true;
-        if (first) {
-            for (auto* f=groups.sim.First();f!=&cls;f=f->Next()) {
-                Check(f!=nullptr);
-                std::printf("%s [%s] [%s]\n",f->Name(),f->Category(),f->Help());
-            }
-            first=false;
+    struct Registry {
+        LuaInitGroups groups;
+        CScrLuaClassBinder cls{groups.sim,"moho.platoon_methods",PlatoonMethods(),"CPlatoon"};
+        Bindings bindings{groups};
+    };
+    static Registry& Methods() {
+        static Registry r;
+        return r;
+    }
+    static void Describe() {
+        auto& r=Methods();
+        for (auto* f=r.groups.sim.First();f!=&r.cls;f=f->Next()) {
+            Check(f!=nullptr);
+            std::printf("%s [%s] [%s]\n",f->Name(),f->Category(),f->Help());
         }
-        groups.sim.Apply(d.game.L);
+    }
+    explicit Script(porder::Native& owner) : d(owner) {
+        Methods().groups.sim.Apply(d.game.L);
         aibrain64::Run(d.game.vm,platoonactions::Init());
         Check(d.platoon.Attach(Global(d.game.L,"p0")));
         for (unsigned j=0;j<porder::N;++j)

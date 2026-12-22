@@ -1322,3 +1322,10 @@ armyxml 1024
 platoonactionlua 1024
 platoonsquadlua 4096
 driverinput 512
+platoonformationlua 4096
+armydump 512
+framequeue 512
+platoonprioritylua 4096
+decalcopy 1024
+simframeinput 4096
+driverframes 512

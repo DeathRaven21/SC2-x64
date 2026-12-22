@@ -48,7 +48,8 @@ struct Original : platoonlua32::World<> {
 int main(int argc,char** argv) {
     if (!LoadOriginal(OriginalPath(argc,argv))) return 2;
     script32::Runtime runtime;
-    platoonlua32::Prepare({0x107f040,0x107f0c0,0x107f0d0,0x107f0e0,0x107f0f0,
+    platoonlua32::Prepare({0x107f040,0x107f050,0x107f060,0x107f070,0x107f080,0x107f090,
+                            0x107f0a0,0x107f0b0,0x107f0c0,0x107f0d0,0x107f0e0,0x107f0f0,
                             0x107f100,0x107f110,0x107f120,0x107f130});
     for (unsigned f:{0x107cb20,0x107cb40,0x107cb80,0x107cc50,0x10709f0,0x107cc70,0x107cc90,0xb661b0}) Call(f);
     return platoonorders::Cases<platoonorders::Original>(argc,argv);

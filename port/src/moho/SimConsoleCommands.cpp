@@ -97,6 +97,7 @@ constexpr Alias aliases[]={
     {"path_BackgroundBudget","Maximum number of steps to run pathfinder in background"}, // 0x107fc50
     {"sim_ChecksumPeriod","How many beats between checksums."}, // 0x107fcd0
     {"sim_SyncLogCount","How many sync logs should we store on disk."}, // 0x107fd50
+    {"DebugDumpArmyStats","Dump current stats for army index."}, // 0x1080410
     {"EnableQuickResearch",""}, // 0x1081b50
     {"AI_NeuralCutoffAir","Value to cut and run"}, // 0x1082af0
     {"AI_NeuralRethinkTimeAir","Number of ticks to rethink"}, // 0x1082b70

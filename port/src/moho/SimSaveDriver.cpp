@@ -7,9 +7,11 @@ void SimSaveDriver::Hold() {
     Lock lock(mDriver.mCommandLock);
     ++mHolds;
 }
+void SimSaveDriver::MarkRelease() {
+    mLastRelease=std::int64_t(std::uint64_t(mClock())-std::uint64_t(mDriver.mEpoch));
+}
 void SimSaveDriver::DropHold() {
-    if (!--mHolds)
-        mLastRelease=std::int64_t(std::uint64_t(mClock())-std::uint64_t(mDriver.mEpoch));
+    if (!--mHolds) MarkRelease();
 }
 void SimSaveDriver::Release() {
     Lock lock(mDriver.mCommandLock);
@@ -48,7 +50,7 @@ void SimSaveDriver::SetFramePending(bool pending) {
 }
 bool SimSaveDriver::FramePending() const {
     Lock lock(mDriver.mCommandLock);
-    return mFramePending;
+    return mFramePending || !mFrames.Empty();
 }
 void SimSaveDriver::Request(ISimSaveRequest& request) {
     Lock lock(mDriver.mCommandLock);
@@ -104,7 +106,7 @@ void SimSaveDriver::Poll(bool synchronous,const std::function<void()>& step) {
         mSynchronous=local;
         mChanged.notify_all();
     }
-    while (mSynchronous && !mFramePending && !mWriting) {
+    while (mSynchronous && !mFramePending && mFrames.Empty() && !mWriting) {
         if (ReadyToSave()) Write(lock);
         else if (mPhase==Ready) {
             // The dispatch and frame builder are supplied by the host.

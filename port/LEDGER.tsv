@@ -28136,6 +28136,8 @@
 821520	inline	Army name lookup wrapper	test transferlua
 8215e0	ported	First army with matching name	test transferlua
 821770	ported	IArmy neutral membership for strategic targeting	test teamselect
+821820	runtime	snapshot blueprint statistic map for independent iteration during logging	test armydump
+821850	adapted	obtain owned directory selection from the Windows picker	test armydump
 821880	ported	ETriggerOperator registration	test ailuaenum
 8218e0	ported	ETriggerOperator Init	test ailuaenum
 821900	inline	ETriggerOperator name	test ailuaenum
@@ -28185,6 +28187,8 @@
 8229f0	inline	SCondition category destructor	test armytrigger
 822a20	ported	CArmyStats::RemoveTrigger	test armytrigger
 822a80	ported	CArmyStats::PollTriggers and STrigger::Satisfied	test armytrigger
+822d60	adapted	DumpArmyStats writes numbered text snapshots and logs the army report	test armydump
+823770	adapted	release folder picker state and selected string storage	test armydump
 823830	ported	CollectArmyScore emits 20 named statistics including Lua score and unsigned tick time	test armyscore
 8241b0	runtime	ArmyScore copy construction adapter	test armyscore
 8241c0	ported	CArmyStats::ToXML writes unit, summary and economy sections from live statistics	test armyxml
@@ -28298,10 +28302,12 @@
 828870	inline	CArmyStatItem reflected delete	test armystatarchive
 828890	inline	CArmyStatItem placement new	test armystatarchive
 828900	inline	CArmyStatItem placement destroy	test armystatarchive
+828940	unused	unreferenced offset +4 return	no direct calls or pointer references, 4a50e2 spans inc eax and mov [edx+18000],eax
 828970	runtime	clear the full blueprint pointer set or erase an interior range	test armyxml
 828a60	runtime	rotate a blueprint set node left	test armyxml
 828ac0	runtime	rotate a blueprint set node right	test armyxml
 828b10	runtime	allocate a blueprint set node with child and parent links	test armyxml
+828b50	unused	unreferenced empty ret 4	no direct calls or pointer references, e2241a spans push eax and mov eax,[edx+100]
 828ba0	runtime	advance an ordered blueprint pointer iterator	test armyxml
 828bf0	inline	CArmyStatItem pointer GetName	test armystatarchive
 828ce0	inline	CArmyStatItem pointer type registration	test armystatarchive
@@ -28339,6 +28345,7 @@
 829b70	inline	CArmyStatItem read fields adapter	test armystatarchive
 829b80	inline	CArmyStatItem write fields adapter	test armystatarchive
 829bb0	adapted	ui::PostGameReport::Points CalculateScore on bound Lua brain, truncate return to int, published score fallback for snapshot hosts	test postgame
+829da6	runtime	release the caught script error and continue at CalculateScore zero result cleanup	test armyscore
 829dc0	inline	CArmyStats register Stats<CArmyStatItem> base	test armystatarchive
 829e20	inline	CArmyStats save constructor arguments alias	test armystatarchive
 829e90	ported	CArmyStats archive deleter	test armystatarchive
@@ -29199,6 +29206,13 @@
 84d6d0	inline	GetPlatoonUnits Lua thunk	test skirmopen
 84d6e0	inline	GetPlatoonUnits Lua binder	test skirmopen
 84d740	ported	CPlatoon.GetPlatoonUnits Lua	test skirmopen
+84d990	inline	CPlatoon.CanConsiderFormingPlatoon Lua thunk	test platoonformationlua
+84d9a0	inline	CPlatoon.CanConsiderFormingPlatoon binder	test platoonformationlua
+84da00	ported	CPlatoon.CanConsiderFormingPlatoon Lua callback	test platoonformationlua
+84dc30	inline	CPlatoon.CanFormPlatoon Lua thunk and binder	test platoonformationlua
+84dca0	ported	CPlatoon.CanFormPlatoon Lua callback	test platoonformationlua
+84e8a0	inline	CPlatoon.FormPlatoon Lua thunk and binder	test platoonformationlua
+84e910	ported	CPlatoon.FormPlatoon Lua callback	test platoonformationlua
 84f510	inline	CPlatoon.IsAttacking Lua thunk	test platoonsquadlua
 84f520	inline	CPlatoon.IsAttacking binder	test platoonsquadlua
 84f580	ported	CPlatoon.IsAttacking Lua callback	test platoonsquadlua
@@ -29211,6 +29225,11 @@
 84f9c0	inline	CPlatoon.IsFerrying Lua thunk	test platoonsquadlua
 84f9d0	inline	CPlatoon.IsFerrying binder	test platoonsquadlua
 84fa30	ported	CPlatoon.IsFerrying Lua callback	test platoonsquadlua
+84fb50	inline	CPlatoon.SetPrioritizedTargetList Lua thunk	test platoonprioritylua
+84fb60	inline	CPlatoon.SetPrioritizedTargetList binder	test platoonprioritylua
+84fbc0	ported	CPlatoon.SetPrioritizedTargetList Lua callback	test platoonprioritylua
+84fde0	inline	CPlatoon.FindPrioritizedUnit Lua thunk and binder	test platoonprioritylua
+84fe50	ported	CPlatoon.FindPrioritizedUnit Lua callback	test platoonprioritylua
 850090	inline	CPlatoon.FindClosestUnit Lua adapter	test platoontargetlua
 8500a0	ported	CPlatoon.FindClosestUnit method registration	test platoontargetlua
 850100	ported	CPlatoon.FindClosestUnit Lua method	test platoontargetlua
@@ -29236,6 +29255,14 @@
 851430	ported	CPlatoon.MoveToLocation Lua method	test platoonactionlua
 851710	inline	CPlatoon.AggressiveMoveToLocation Lua adapter	test platoonactionlua
 851780	ported	CPlatoon.AggressiveMoveToLocation Lua method	test platoonactionlua
+851a30	inline	CPlatoon.FerryToLocation Lua adapter	test platoonferry
+851aa0	ported	CPlatoon.FerryToLocation Lua method	test platoonferry
+851d00	inline	CPlatoon.LoadUnits Lua adapter	test platoonferry
+851d70	ported	CPlatoon.LoadUnits Lua method	test platoonferry
+851f80	inline	CPlatoon.UnloadUnitsAtLocation Lua adapter	test platoonferry
+851ff0	ported	CPlatoon.UnloadUnitsAtLocation Lua method	test platoonferry
+852290	inline	CPlatoon.UnloadAllAtLocation Lua adapter	test platoonferry
+852300	ported	CPlatoon.UnloadAllAtLocation Lua method	test platoonferry
 852560	inline	CPlatoon.GuardTarget Lua adapter	test platoonactionlua
 852570	ported	CPlatoon.GuardTarget method registration	test platoonactionlua
 8525d0	ported	CPlatoon.GuardTarget Lua method	test platoonactionlua
@@ -29247,6 +29274,24 @@
 852c10	inline	CPlatoon.DisbandOnIdle Lua adapter	test platoonorderlua
 852c20	ported	CPlatoon.DisbandOnIdle method registration	test platoonorderlua
 852c80	ported	CPlatoon.DisbandOnIdle Lua method	test platoonorderlua
+852d40	inline	CPlatoon.GetFerryBeacons Lua adapter	test platoonferry
+852db0	ported	CPlatoon.GetFerryBeacons Lua method	test platoonferry
+852fc0	inline	CPlatoon.UseFerryBeacon Lua adapter	test platoonferry
+852fd0	ported	CPlatoon.UseFerryBeacon method registration	test platoonferry
+853030	ported	CPlatoon.UseFerryBeacon Lua method	test platoonferry
+8532c0	inline	CPlatoon.UseTeleporter Lua adapter	test platoonferry
+8532d0	ported	CPlatoon.UseTeleporter method registration	test platoonferry
+853330	ported	CPlatoon.UseTeleporter Lua method	test platoonferry
+8535e0	inline	CPlatoon.Teleport Lua adapter	test platoonferry
+853650	ported	CPlatoon.Teleport Lua method	test platoonferry
+853910	inline	CPlatoon.ToggleAbility Lua adapter	test platoonability
+853920	ported	CPlatoon.ToggleAbility method registration	test platoonability
+853980	ported	CPlatoon.ToggleAbility Lua method	test platoonability
+853c50	inline	CPlatoon.UseAbility Lua adapter	test platoonability
+853c60	ported	CPlatoon.UseAbility method registration	test platoonability
+853cc0	ported	CPlatoon.UseAbility Lua method	test platoonability
+854100	inline	CPlatoon.UseAbilityAtLocation Lua adapter	test platoonability
+854170	ported	CPlatoon.UseAbilityAtLocation Lua method	test platoonability
 854550	inline	CPlatoon.IsCommandsActive Lua adapter	test platoonorderlua
 854560	ported	CPlatoon.IsCommandsActive method registration	test platoonorderlua
 8545c0	ported	CPlatoon.IsCommandsActive Lua method	test platoonorderlua
@@ -29703,17 +29748,29 @@
 868d00	runtime	std::list<Entity*> pointer construction	test damagearea
 868d20	runtime	std::list<Entity*> node allocation	test damagearea
 868e40	inline	Moho::Sim::mShields access	test damagearea
+868e90	runtime	Original queue exception base constructor	test framequeue
+868eb0	runtime	Original queue exception what message	test framequeue
+868ec0	runtime	Original queue exception base deleting destructor	test framequeue
+868ee0	runtime	Original queue exception base destruction	test framequeue
+868ef0	runtime	Original null pointer exception constructor	test framequeue
+868f10	runtime	Original null pointer exception deleting destructor	test framequeue
+868f30	runtime	Original null pointer exception destruction	test framequeue
+868f40	inline	CSimDriver::Clients	test driverframes
+868f50	inline	SimSaveDriver::FrameEvent	test driverframes
 868f60	ported	CSimDriver::SetFocusArmy	test worldclick
 869000	ported	CSimDriver::SetInputFlag	test driverinput
 869070	ported	CSimDriver::SetCameras compare and wake	test driverinput
 869210	ported	Moho::CSimDriver::SetSelection	test userselection
+8696c0	inline	SimFrameQueue destructor wrapper	test framequeue
 8696d0	inline	InputSnapshot selection and camera vector destruction	test driverinput
+869930	ported	CSimDriver::EjectOthers and first pending wake	test driverframes
 86a120	ported	Moho::SimSaveDriver::Poll	test driversave
 86a320	inline	Moho::SimSaveResult copy constructor	test driversave
 86a350	ported	Moho::SimSaveDriver::Hold	test driversave
 86a3c0	ported	Moho::SimSaveDriver::Release	test driversave
 86a440	ported	Moho::SimSaveDriver::CheckAvailable	test driversave
 86a480	ported	Moho::SimSaveDriver::FramePending	test driversave
+86a4f0	ported	SimSaveDriver::TakeFrame wait, transfer and signal	test driverframes
 86a690	ported	Moho::CSimDriver::Pause	test driverorders
 86a760	ported	Moho::CSimDriver::Resume	test driverorders
 86a830	ported	Moho::CSimDriver::QuitGame	test driverorders
@@ -29740,6 +29797,7 @@
 86b9a0	ported	Moho::CSimDriver::ExecuteLua	test driverorders
 86ba70	ported	Moho::CSimDriver::SimCallback	test driverorders
 86bb50	ported	CSimDriver::DoSimCommand first pending timestamp, wake and beat	test simalias
+86c3c0	ported	SimSaveDriver::PublishFrame snapshot, checksum and pause transitions	test driverframes
 86c5d0	inline	InputSnapshot copy focus, cameras, flag and selection	test driverinput
 86c600	ported	Moho::SimSaveDriver::Write	test driversave
 86c666	runtime	Moho::SimSaveDriver::Write std::exception handler	test driversave
@@ -29748,12 +29806,38 @@
 86c700	ported	Moho::SimSaveDriver::AcquireSim	test driversave
 86c820	ported	Moho::SimSaveDriver::ReleaseSim	test driversave
 86c830	ported	Moho::SimSaveDriver::Request	test driversave
+86e130	ported	CSimDriver::PollWhileWaiting client, app dispatch, idle and alertable wait	test driverframes
 86e2e0	ported	CopyCameras assignment and capacity reuse	test driverinput
+86e660	inline	SimFrameQueue construction	test framequeue
+86e6a0	ported	SimFrameQueue::Push validate and transfer ownership	test framequeue
+86e720	ported	SimFrameQueue::Pop	test framequeue
+86e7b0	inline	Destroy queued frames before releasing storage	test framequeue
+86e800	inline	SimFrameQueue::Size	test framequeue
+86e810	inline	SimFrameQueue::Empty	test framequeue
+86e8b0	inline	Release a SimFrame owner	test framequeue
+86e8e0	inline	SimFrame owner take	test framequeue
+86e8f0	inline	Release a SimFrame temporary	test framequeue
+86ea00	inline	SimFrame destruction	test framequeue
+86f210	runtime	Frame deque release held pointers	test framequeue
+86f230	inline	SimFrameQueue non-null frame requirement	test framequeue
+86f270	runtime	Frame deque storage destructor	test framequeue
+86f2b0	inline	SimFrameQueue::Front	test framequeue
+86f310	runtime	Frame deque append pointer	test framequeue
+86f500	runtime	Original null pointer exception copy	test framequeue
+86f530	runtime	Original queue exception base copy	test framequeue
+86f670	runtime	Frame deque grow block map	test framequeue
+86f7f0	runtime	Frame deque release blocks	test framequeue
+86fa30	runtime	Frame deque length error	test framequeue
+86fc10	runtime	Frame deque iterator dereference	test framequeue
 86fdf0	inline	CopyCameras assign initialized range	test driverinput
 86fe20	inline	CopyCameras construct new range	test driverinput
+86ff00	runtime	Frame deque release pointer range	test framequeue
+870040	runtime	Frame deque block map allocation	test framequeue
 8704a0	inline	CopyCameras assign camera and frustum data	test driverinput
 870780	inline	Camera uninitialized copy	test driverinput
 8707de	runtime	Camera copy unwind	test driverinput
+870950	inline	Camera copy construction adapter	test driverinput
+870ad0	dup	Camera copy construction adapter duplicate of 870950	test driverinput
 870b20	inline	CopyCameras copy construction	test driverinput
 870df0	inline	Camera frustum planes and equation assignment	test driverinput
 870ff0	runtime	destroy ArmyScoreTable nodes and contained scores	test armyscore
@@ -29773,6 +29857,11 @@
 8724e0	inline	STIResearchDefinitions leftmost descendant	test armyframe
 872500	inline	STIResearchDefinitions successor	test armyframe
 872580	runtime	STIResearchDefinitions erase range	test armyframe
+872790	runtime	SimFrame research definition maps destruction	test framequeue
+872cf0	runtime	SimFrame unit updates destruction	test framequeue
+872d70	runtime	SimFrame entity updates destruction	test framequeue
+872f10	runtime	SimFrame army updates destruction	test framequeue
+873040	runtime	SimFrame new army data destruction	test framequeue
 873220	inline	CopyCameras camera count length check	test driverinput
 873290	runtime	Camera array storage allocation	test driverinput
 873300	runtime	Camera array capacity initialization	test driverinput
@@ -29830,6 +29919,7 @@
 878010	adapted	Moho::SimBoot::DestroySession	test simsession
 8780bf	ported	Moho::SimBoot destroy script error continuation	test simsession
 8780d1	inline	Moho::SimBoot destruction and queue clearing	test simsession
+878260	adapted	Moho::SimBoot ordered simulation teardown	test siminit
 878df0	ported	Moho::SIM_Log	test cmdops
 878e10	ported	Append simulation messages	test simconsole
 878e80	ported	SimBoot::CreateArmies	test simarmies
@@ -29848,6 +29938,8 @@
 87a270	ported	CanControl army and command source checks	test orderflow
 87a2c0	ported	Check control of every unit participating in the command	test orderflow
 87a370	ported	CSimConVarBase::Instance	test simconsole
+87a3c0	ported	SimFramePublisher::Publish input snapshot, retained focus and full refresh decision	test simframeinput
+87b750	ported	SIM_ReadChecksum read previously published beat	test framequeue
 87b7a0	ported	Set command source or use spectator sentinel	test orderflow
 87b7f0	ported	SimulationCommandSink::CommandSourceTerminated	test simcontrols
 87b970	ported	CheckSync against prior 128 beats and clear trace on mismatch	test simcontrols
@@ -29897,7 +29989,15 @@
 87ff00	runtime	owned navigation agent manager reset	test siminit
 87ff50	runtime	command source vector copy	test siminit
 87ffe6	runtime	failed command source vector construction cleanup	test siminit
+880000	inline	LaunchCommandSource vector begin	test siminit
+880070	dup	shared simulation resource owner reset (same body as 88fef0)	test simsession
+880100	runtime	simulation entity database owner destruction	test simsession
+880160	runtime	simulation command database owner destruction	test simsession
+8801c0	runtime	simulation research command database owner destruction	test simsession
+880220	runtime	simulation decal buffer owner destruction	test simsession
+880290	runtime	simulation console variable slots vector teardown	test simconsole
 8802e0	runtime	Grow simulation variable instance array	test simconsole
+880360	runtime	simulation physics constants owner destruction	test simsession
 8804a0	runtime	Moho::SessionAssets secondary SCM handle vector reserve	test simsession
 8806c0	runtime	ScreenText vector destructor	test neuraltext
 880780	inline	gpg::RTYPE_Of<Moho::Shield>	test shieldlist
@@ -29913,6 +30013,7 @@
 8809e0	ported	gpg::RListType<Moho::Shield*>::GetName	test shieldlist
 880a60	ported	gpg::RListType<Moho::Shield*>::Init	test shieldlist
 880a80	ported	gpg::RListType<Moho::Shield*>::GetLexical	test shieldlist
+880b20	runtime	owning simulation pointer destruction	test siminit
 880b80	ported	Moho::SimBoot protected void script call	test simsession
 881410	runtime	Moho::Sim archive registration base	test simfields
 881440	ported	Moho::Sim archive field installation	test simfields
@@ -29989,6 +30090,7 @@
 885bc0	ported	OnCreateArmyBrain callback with one-based index brain and two names	test simarmies
 885ca0	runtime	shared_ptr<CDebugCanvas> replacement	test armydebug
 885d10	runtime	WorldParticleList shared owner initialization	test effectstate
+885da0	inline	NoteFocusArmyChanged protected Lua call with current and previous army	test simframeinput
 885ee0	inline	Atomic tick statistic store	test simbeat
 886240	inline	Moho::WriteArchive simulation record	test simfields
 886490	inline	Moho::SimArmy* make reference	test aiglobal
@@ -30096,6 +30198,7 @@
 891cd0	runtime	ResearchChanges vector allocator	test researchvec
 892050	runtime	allocate and initialize the empty ArmyScoreTable tree header	test armyscore
 892100	runtime	initialize an empty ArmyScoreTable	test armyscore
+892150	inline	SimFrame construction including first round default	test framequeue
 892bb0	ported	terrain definition for truncated simulation coordinates	test terrainlua
 892c50	ported	terrain HeightOffset from Lua type table	test terrainlua
 892de0	inline	Sim IsXbox Lua entry	test uilanguage
@@ -30174,6 +30277,7 @@
 897b90	inline	TryCopyPose Lua stack adapter	test appearance
 897ba0	inline	TryCopyPose registration	test appearance
 897c00	adapted	TryCopyPose simulation callback	test appearance
+898270	ported	restricted DebugDumpArmyStats console handler and army index validation	test armydump
 8984f0	inline	SubmitEliminatedArmyStats Lua stack adapter	test armystatus
 898520	inline	SubmitEliminatedArmyStats simulation registration	test armystatus
 898580	ported	SubmitEliminatedArmyStats Lua method	test armystatus
@@ -30503,6 +30607,7 @@
 8a57f0	inline	economy request iterator increment	test econser
 8a5800	inline	economy request iterator dereference	test econser
 8a5810	inline	economy request iterator inequality	test econser
+8a5840	inline	gpg::fastvector<CEconomy*>::ResetStorage used by CEconomy::Update receiver cleanup	test armyecon
 8a58c0	inline	gpg::SerConstructHelper<CEconomy>	test econser
 8a58f0	inline	CEconomy install construct and delete callbacks	test econser
 8a5920	inline	gpg::SerSaveLoadHelper<CEconomy>	test econser
@@ -31076,11 +31181,13 @@
 8b2440	runtime	Moho::CDecalBuffer expiry bucket insert	test decal
 8b2500	runtime	Moho::CDecalBuffer expiry bucket erase by key	test decal
 8b2570	runtime	Moho::CDecalBuffer expiry bucket iterator increment	test decalbuffer
+8b25c0	unused	unreferenced nullable decal link to owner conversion	no direct or pointer references, ebc5d8 spans sbb eax,eax and and eax,8b
 8b25e0	dup	gpg::SerSaveLoadHelper<Moho::CDecalBuffer>::SerSaveLoadHelper	test decalbuffer
 8b2610	ported	gpg::SerSaveLoadHelper<Moho::CDecalBuffer>::Init	test decalbuffer
 8b2640	inline	Moho::BlueprintType<Moho::CDecalHandle>::Defaults	test decalhandle
 8b2660	dup	gpg::SerSaveLoadHelper<Moho::CDecalHandle>::SerSaveLoadHelper	test decalhandle
 8b2690	ported	gpg::SerSaveLoadHelper<Moho::CDecalHandle>::Init	test decalhandle
+8b26c0	runtime	destroy an expiry tick and its set of decal references	test decalcopy
 8b27c0	runtime	std::vector<Moho::SDecalInfo> grow and append	test decal
 8b2830	runtime	std::vector<Moho::SDecalInfo> uninitialized fill	test decal
 8b28c0	ported	Moho::CDecalHandle::InstanceCount	test decal
@@ -31089,14 +31196,18 @@
 8b2bc0	runtime	Moho::CDecalBuffer expiry map left rotation	test decal
 8b2c10	runtime	Moho::CDecalBuffer expiry map rightmost node	test decal
 8b2c30	runtime	Moho::CDecalBuffer expiry map leftmost node	test decal
+8b2c70	runtime	rotate expiry map node right	test decalcopy
+8b2cc0	dup	CDecalBuffer expiry map teardown equivalent to 8b1eb0	test decalcopy
 8b2d20	runtime	Moho::CDecalBuffer expiry map value destruction	test decalbuffer
 8b2d50	inline	Moho::CDecalBuffer archive constructor installation	test decalbuffer
 8b2d60	inline	Moho::CDecalBuffer archive destructor installation	test decalbuffer
 8b2d70	ported	gpg::RListType<Moho::SDecalInfo>::Load	test decalinfo
 8b2f70	ported	gpg::RListType<Moho::SDecalInfo>::Save	test decalinfo
+8b3040	unused	unreferenced empty return	no direct or pointer references, 9df7fa spans mov eax,[eax+30] and mov eax,[eax]
 8b3060	dup	Moho::CDecalBuffer expiry bucket construction	test decalbuffer
 8b3090	runtime	Moho::CDecalBuffer expiry bucket erase range	test decal
 8b3160	runtime	Moho::CDecalBuffer expiry bucket insert and rebalance	test decal
+8b3330	runtime	release a copied expiry bucket	test decalcopy
 8b34b0	inline	gpg::RTYPE_Of<Moho::SDecalInfo>	test decalinfo
 8b3500	runtime	std::vector<Moho::SDecalInfo> reallocation	test decal
 8b36bb	runtime	std::vector<Moho::SDecalInfo> insertion cleanup	test decal
@@ -31135,13 +31246,20 @@
 8b4930	runtime	Moho::CDecalBuffer expiry bucket predecessor	test decal
 8b49c0	runtime	Moho::CDecalBuffer expiry map predecessor	test decal
 8b4b80	runtime	Moho::CDecalBuffer expiry map erase tree	test decal
+8b4c40	runtime	copy the nodes of a decal expiration bucket	test decalcopy
+8b4cd0	runtime	release a partially copied expiration bucket on unwind	test decalcopy
 8b4d20	runtime	std::list<Moho::SDecalInfo> copy node	test decalinfo
+8b4d9a	runtime	release a list node on failed SDecalInfo construction	test decalinfo
 8b4db0	runtime	std::list<Moho::SDecalInfo> grow size	test decalinfo
+8b4ec0	runtime	construct a decal info copy in raw storage	test decalcopy
 8b4f90	ported	Moho::CDecalHandle::Factory materialization	test decal
 8b4fb0	ported	Moho::SDecalInfo archive read fields	test decalinfo
 8b50d0	ported	Moho::SDecalInfo archive write fields	test decalinfo
+8b5210	runtime	swap the three storage pointers of a decal update vector	test decalcopy
 8b5260	inline	Moho::CDecalBuffer archive load adapter	test decalbuffer
 8b5270	inline	Moho::CDecalBuffer archive save adapter	test decalbuffer
+8b5280	inline	WriteArchive owned pointer to CDecalHandle	test decalhandle
+8b52b0	inline	WriteArchive empty CDecalHandle pointer	test decalhandle
 8b52e0	ported	Moho::archive_fields::TransferOwned<Moho::CDecalHandle> read	test decalhandle
 8b5350	ported	Moho::BlueprintType<CDecalHandle>::Base<CScriptObject>	test decal
 8b53b0	inline	Moho::CDecalHandle archive load adapter	test decalhandle
@@ -31149,15 +31267,23 @@
 8b5430	dup	Moho::CDecalBuffer expiry map value destruction	test decalbuffer
 8b5460	inline	gpg::ReadArchive typed Moho::SDecalInfo	test decalinfo
 8b54a0	inline	gpg::WriteArchive typed Moho::SDecalInfo	test decalinfo
+8b54e0	runtime	copy an uninitialized range during decal vector insertion	test decalcopy
+8b5510	runtime	fill an existing range with an SDecalInfo	test decalcopy
+8b5540	runtime	copy overlapping SDecalInfo elements backwards	test decalcopy
 8b5580	inline	gpg::REF_MakeDynamic<Moho::CDecalBuffer> placement wrapper	test decalbuffer
 8b55c0	runtime	Moho::CDecalHandle dynamic placement reference	test decal
 8b5610	runtime	Moho::CDecalBuffer expiry bucket node allocator	test decal
 8b56d0	runtime	Moho::CDecalBuffer expiry map node allocator	test decal
+8b5750	dup	construct a decal info copy in raw storage as at 8b4ec0	test decalcopy
 8b57a0	runtime	std::list<Moho::SDecalInfo> allocate node	test decalinfo
+8b5950	dup	swap decal vector storage as at 8b5210	test decalcopy
 8b59a0	ported	gpg::RListType<Moho::SDecalInfo>::RListType	test decalinfo
+8b5a00	runtime	exchange container header and size	test decalcopy
 8b5a60	inline	gpg::ReadArchive Moho::SDecalInfo field	test decalinfo
 8b5a90	inline	gpg::WriteArchive Moho::SDecalInfo field	test decalinfo
 8b5ad0	runtime	gpg::RListType<Moho::SDecalInfo> deleting destructor	test decalinfo
+8b5b30	runtime	deep copy a vector of SDecalInfo	test decalcopy
+8b5bc6	runtime	release incomplete vector on copy failure	test decalcopy
 8b5e50	dup	Moho::CDecalBuffer archive load adapter	test decalbuffer
 8b5e60	dup	Moho::CDecalBuffer archive save adapter	test decalbuffer
 8b5e70	ported	gpg::REF_MakeDynamic<Moho::CDecalHandle>	test decal
@@ -31166,6 +31292,9 @@
 8b61b0	dup	Moho::CDecalHandle archive save adapter	test decalhandle
 8b6200	runtime	std::vector<Moho::SDecalInfo> uninitialized fill loop	test decal
 8b625a	runtime	std::vector<Moho::SDecalInfo> fill unwind	test decal
+8b63c0	runtime	assign a range of SDecalInfo elements forwards	test decalcopy
+8b63f0	runtime	construct a range of SDecalInfo during vector assignment	test decalcopy
+8b6420	inline	SDecalInfo::operator= copies geometry, texture strings, type, visibility and ordering	test decalcopy
 8b64d0	ported	gpg::RPointerType<Moho::CDecalHandle>::Get	test decalhandle
 8b6590	ported	gpg::RPointerType<Moho::CDecalHandle>::GetName	test decalhandle
 8b6680	ported	gpg::RPointerType<Moho::CDecalHandle>::RPointerType	test decalhandle
@@ -31189,6 +31318,8 @@
 8b6d10	ported	Moho::CDecalHandle archive write fields	test decalhandle
 8b6ec0	inline	gpg::RPointerType<Moho::CDecalHandle>::MakeRef placement wrapper	test decalhandle
 8b6ef0	inline	gpg::RPointerType<Moho::CDecalHandle>::FromRef wrapper	test decalhandle
+8b6f10	runtime	uninitialized copy of decal updates into a fresh vector	test decalcopy
+8b6f72	runtime	destroy partial range on failed decal vector construction	test decalcopy
 8b6fb0	runtime	std::vector<Moho::SDecalInfo> uninitialized copy loop	test decal
 8b700c	runtime	std::vector<Moho::SDecalInfo> copy unwind	test decal
 8b7050	ported	gpg::RPointerType<Moho::CDecalHandle>::FromRef	test decalhandle
@@ -42924,6 +43055,7 @@ eee0e0	ported	luaB_ipairs	test koreiter
 107df80	inline	STrigger serializer startup	test armystatarchive
 107dfc0	inline	CArmyStatItem type startup	test armystatarchive
 107dfe0	inline	CArmyStatItem serializer startup	test armystatarchive
+107e020	runtime	initialize the empty army statistics output directory	test armydump
 107e040	inline	CArmyStats type startup	test armystatarchive
 107e060	inline	CArmyStats constructor arguments helper startup	test armystatarchive
 107e090	inline	CArmyStats load constructor helper startup	test armystatarchive
@@ -42995,10 +43127,15 @@ eee0e0	ported	luaB_ipairs	test koreiter
 107ee70	inline	CPlatoon.GetSquadPosition sim registration	test platoonsquadlua
 107ee80	inline	CPlatoon.GetSquadUnits sim registration	test platoonsquadlua
 107ee90	inline	GetPlatoonUnits startup	test skirmopen
+107eea0	inline	CPlatoon.CanConsiderFormingPlatoon sim registration	test platoonformationlua
+107eeb0	inline	CPlatoon.CanFormPlatoon sim registration	test platoonformationlua
+107eec0	inline	CPlatoon.FormPlatoon sim registration	test platoonformationlua
 107eed0	inline	CPlatoon.IsAttacking sim registration	test platoonsquadlua
 107eee0	inline	CPlatoon.IsMoving sim registration	test platoonsquadlua
 107eef0	inline	CPlatoon.IsPatrolling sim registration	test platoonsquadlua
 107ef00	inline	CPlatoon.IsFerrying sim registration	test platoonsquadlua
+107ef10	inline	CPlatoon.SetPrioritizedTargetList sim registration	test platoonprioritylua
+107ef20	inline	CPlatoon.FindPrioritizedUnit sim registration	test platoonprioritylua
 107ef30	inline	CPlatoon.FindClosestUnit startup	test platoontargetlua
 107ef40	inline	CPlatoon.FindClosestUnitToBase startup	test platoontargetlua
 107ef50	inline	CPlatoon.FindFurthestUnit startup	test platoontargetlua
@@ -43009,10 +43146,21 @@ eee0e0	ported	luaB_ipairs	test koreiter
 107efa0	inline	CPlatoon.MoveToTarget startup	test platoonactionlua
 107efb0	inline	CPlatoon.MoveToLocation startup	test platoonactionlua
 107efc0	inline	CPlatoon.AggressiveMoveToLocation startup	test platoonactionlua
+107efd0	inline	CPlatoon.FerryToLocation startup	test platoonferry
+107efe0	inline	CPlatoon.LoadUnits startup	test platoonferry
+107eff0	inline	CPlatoon.UnloadUnitsAtLocation startup	test platoonferry
+107f000	inline	CPlatoon.UnloadAllAtLocation startup	test platoonferry
 107f010	inline	CPlatoon.GuardTarget startup	test platoonactionlua
 107f020	inline	CPlatoon.Patrol startup	test platoonactionlua
 107f030	inline	CPlatoon.Destroy startup	test platoonactionlua
 107f040	inline	CPlatoon.DisbandOnIdle startup	test platoonorderlua
+107f050	inline	CPlatoon.GetFerryBeacons startup	test platoonferry
+107f060	inline	CPlatoon.UseFerryBeacon startup	test platoonferry
+107f070	inline	CPlatoon.UseTeleporter startup	test platoonferry
+107f080	inline	CPlatoon.Teleport startup	test platoonferry
+107f090	inline	CPlatoon.ToggleAbility startup	test platoonability
+107f0a0	inline	CPlatoon.UseAbility startup	test platoonability
+107f0b0	inline	CPlatoon.UseAbilityAtLocation startup	test platoonability
 107f0c0	inline	CPlatoon.IsCommandsActive startup	test platoonorderlua
 107f0d0	inline	CPlatoon.SetPlatoonFormationOverride startup	test platoonorderlua
 107f0e0	inline	CPlatoon.GetPlatoonLifetimeStats startup	test platoonorderlua
@@ -43090,6 +43238,8 @@ eee0e0	ported	luaB_ipairs	test koreiter
 10802b0	inline	GetWaterHeight registration startup	test terrainlua
 1080360	inline	Sim AudioSetLanguage static init	test uilanguage
 1080370	inline	Sim HasLocalizedVO static init	test uilanguage
+1080410	ported	add DebugDumpArmyStats alias to the user console	test simalias
+1080440	ported	register DebugDumpArmyStats in simulation console	test armydump
 1080500	inline	SubmitEliminatedArmyStats registration startup	test armystatus
 1080510	inline	SubmitVictoryArmyStats registration startup	test armystatus
 1080520	inline	SubmitXMLArmyStats registration startup	test armystatus
@@ -44747,6 +44897,7 @@ eee0e0	ported	luaB_ipairs	test koreiter
 10b0030	inline	STrigger serializer shutdown	test armystatarchive
 10b0060	inline	CArmyStatItem type shutdown	test armystatarchive
 10b00c0	inline	CArmyStatItem serializer shutdown	test armystatarchive
+10b00f0	runtime	release cached army statistics output path	test armydump
 10b0120	inline	CArmyStats type shutdown	test armystatarchive
 10b0180	inline	CArmyStats constructor arguments helper shutdown	test armystatarchive
 10b01b0	inline	CArmyStats load constructor helper shutdown	test armystatarchive
@@ -44859,6 +45010,8 @@ eee0e0	ported	luaB_ipairs	test koreiter
 10b2020	runtime	Moho::SimArmy* shutdown	test aiglobal
 10b2170	runtime	gpg::RListType<Moho::Shield*> static teardown	test shieldlist
 10b21d0	runtime	gpg::RVectorType<SimArmy*> shutdown	test aiglobal
+10b2330	runtime	release DebugDumpArmyStats user console alias	test simalias
+10b2390	runtime	unregister DebugDumpArmyStats simulation command	test armydump
 10b2510	runtime	Moho::CIntel descriptor cleanup	test intelhandleser
 10b2570	runtime	CIntel serializer unlink	test intelhandleser
 10b25a0	runtime	intel statistics teardown	test intelhandleser

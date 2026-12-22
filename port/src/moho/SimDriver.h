@@ -6,6 +6,7 @@
 #include <functional>
 
 namespace Moho {
+struct MohoAppHost;
 class ISTIDriver {
 public:
     virtual unsigned DoSimCommand(const SimConsoleRequest&)=0;                  // +0xa4
@@ -18,6 +19,9 @@ public:
     using Clock=int64_t(*)();
     explicit CSimDriver(ICommandSink& sink,Clock clock=gpg::time::GetTicks)
         : mSink(sink),mClock(clock) {}
+    IClientManager& Clients() const;                                           // 0x868f40
+    void EjectOthers();                                                        // 0x869930
+    void PollWhileWaiting(MohoAppHost&);                                       // 0x86e130
     void SetFocusArmy(int index);                                            // 0x868f60
     void SetCameras(const std::vector<draw::Camera>&);                        // 0x869070
     void SetInputFlag(bool);                                                   // 0x869000

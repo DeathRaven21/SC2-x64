@@ -1,4 +1,4 @@
-#include "platoon_order_host.h"
+#include "platoon_action_lua.h"
 #include "../platoon_ability_fixture.h"
 
 namespace pability {
@@ -55,8 +55,22 @@ struct Driver : Original {
         call_orig(op==0?0x8482c0:op==1?0x848580:op==2?0x8488b0:0x847fd0,&regs,args,op?10:9);
         Check(regs.eax==P(&result));
         if (op==1) Call(0x664000,{P(target+1),0});
-        Value(result.Size());Value(wakes);Value(Word(db+12));
-        U c=result.Size()?result.At(0):0;
+        Value(result.Size());
+        Trace(result.Size()?result.At(0):0);
+        if (result.Size()) Check(!result.At(0));
+        Call(0x65a090,{0,0,0,0,P(&result)});
+    }
+    void IssueScript(int op,Scenario s) {
+        platoonactions32::Script script(*this);
+        if (op>=3)
+            for (int i=0;i<s.Members();++i) abilities[i][1][5]|=U(s.Active(i))<<8;
+        script.Run(ScriptCall(op,s));
+        U c=0;
+        for (auto& q:urgent) if (q.values.Size()) c=q.values.At(0);
+        Trace(c);
+    }
+    void Trace(U c) {
+        Value(wakes);Value(Word(db+12));
         for (auto& q:urgent) {
             Value(q.values.Size());
             if (q.values.Size()) Check(q.values.At(0)==c);
@@ -69,9 +83,7 @@ struct Driver : Original {
             blueprint32::Run(vm,"result=data.AbilityId");
             std::printf("%s ",blueprint32::Result(vm).c_str());
             Call(0x7f3070,{0,c},{1});
-            Check(!result.At(0));
         }
-        Call(0x65a090,{0,0,0,0,P(&result)});
         Check(!vm.Top() && !Word(db+12));
     }
 };
@@ -79,7 +91,9 @@ struct Driver : Original {
 int main(int argc,char** argv) {
     if (!LoadOriginal(OriginalPath(argc,argv))) return 2;
     script32::Runtime runtime;
-    porder::Prepare();
+    platoonactions32::Prepare({0x107f040,0x107f050,0x107f060,0x107f070,0x107f080,0x107f090,
+                               0x107f0a0,0x107f0b0,0x107f0c0,0x107f0d0,0x107f0e0,0x107f0f0,
+                               0x107f100,0x107f110,0x107f120,0x107f130});
     int result=pability::Cases<pability::Driver>(argc>1?std::atoi(argv[1]):768);
     porder::Finish();
     return result;

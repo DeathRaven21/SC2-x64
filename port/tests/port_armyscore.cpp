@@ -1,6 +1,7 @@
 #include "freshscript.h"
 #include "armyscore_fixture.h"
 #include "../src/moho/ArmyStats.h"
+#include "../src/moho/ArmyScore.h"
 #include "../src/moho/ClientManager.h"
 #include "../src/moho/UserFrame.h"
 
@@ -62,6 +63,14 @@ static void Play(Sim& sim,const Trial& t) {
         auto last=std::prev(copy.end());
         Verify(copy.erase(std::next(copy.begin()),last)==last && copy.size()==2);
         Show(U(copy.begin()->first));Show(U(last->first));
+    }
+    if (t.n%17==6) {
+        int top=lua_gettop(sim.mLua);
+        freshscript::Probe(sim.mLua,
+            "local brain=import('/lua/sim/aibrain.lua').AIBrain\n"
+            "function brain:CalculateScore() error('score test') end");
+        Verify(CalculateArmyScore(*sim.mArmies.front()->GetBrain())==0);
+        Verify(lua_gettop(sim.mLua)==top);
     }
 }
 } // namespace armyscore

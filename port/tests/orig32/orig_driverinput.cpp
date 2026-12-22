@@ -63,6 +63,17 @@ struct Original {
         Call(0x873340,{P(temp)});
         Call(0x86e2e0,{P(temp)},{P(published)+4});
         if (size) {
+            for (U copy:{0x870950,0x870ad0}) {
+                alignas(Camera) unsigned char storage[sizeof(Camera)]{};
+                Call(copy,{0,temp[1]},{P(storage)});
+                const auto& camera=*reinterpret_cast<const Camera*>(storage);
+                auto& source=*reinterpret_cast<const Camera*>(temp[1]);
+                Check(camera.local.planes.mStart!=source.local.planes.mStart);
+                Check(camera.world.planes.mStart!=source.world.planes.mStart);
+                Show(camera);
+                Call(0x873370,{0,0,0,0,0,P(storage)});
+                Call(copy,{0,temp[1]},{0});
+            }
             U row=Call(0x873590,{2},{temp[1]+0x9c});
             Check(row==temp[1]+0xbc && (Call(0x873540,{0,row,row})&255));
             Call(0x873370,{0,0,0,0,0,temp[1]});

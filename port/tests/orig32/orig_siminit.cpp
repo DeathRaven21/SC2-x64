@@ -59,8 +59,15 @@ static void __thiscall Attach(U,U wrapper) {
     Require(!attached && Word(wrapper+0x14)==instance+0x96c && order=="CS");
     attached=wrapper;
 }
+static bool released;
+static void __thiscall ReleaseSlot(U,U destroy) {
+    Require(destroy==1 && !released && attached);
+    for (U offset:{0x928,0x92c,0x930,0x9cc,0x9d0,0x9d4}) Require(!Word(instance+offset));
+    Require(Word(instance+0x8dc)==attached);
+    released=true;
+}
 static void __thiscall Detach(U,U wrapper) {
-    Require(attached==wrapper);
+    Require(attached==wrapper && released);
     attached=0;
 }
 static U __cdecl Load(const char* path,U environment) {
@@ -103,7 +110,9 @@ static void Test() {
     Word(0x1527ca0)=Word(P(&input));
 
     U bytes[0xb70/4]{},launch[0xb4/4]{},sources[6][9]{};
-    auto p=instance=P(bytes);
+    auto p=instance=(trial&1) ? Call(0xefe00e,{},{sizeof(bytes)}):P(bytes);
+    Require(p!=0);
+    std::memset(reinterpret_cast<void*>(p),0,sizeof(bytes));
     U map=Call(0xefe00e,{},{0x1578});
     Require(map && Call(0x626fb0,{0,0,0,0,data.h},{map,data.w})==map);
     stats32::Init(*reinterpret_cast<stats32::Text*>(map+0x154c),mapcosts::source);
@@ -130,9 +139,11 @@ static void Test() {
     for (unsigned j=0;j<4;++j) Show(Word(p+0x58+j*4));
     Call(0x4034a0,{0,P(launch)+0x6c});
     Require(Word(p+0x94c)-Word(p+0x948)==36*Players());
+    U first=0;
+    Require(Call(0x880000,{P(&first),p+0x944})==P(&first) && first==Word(p+0x948));
     for (U j=0;j<Players();++j) {
         Call(0x4034a0,{0,P(sources[j]+1)});
-        U player=Word(p+0x948)+36*j;
+        U player=first+36*j;
         Require(Name(j)==reinterpret_cast<stats32::Text*>(player+4)->c_str());
         Show(Word(player));Show(Word(player+32));
     }
@@ -150,8 +161,14 @@ static void Test() {
         Call(0x87fec0,{p+0x930});Word(p+0x930)=0;
         Call(0x87fe20,{p+0x92c});Word(p+0x92c)=0;
     }
-    Call(0x878260,{},{p});
-    Require(!attached);
+    U table=P(reinterpret_cast<void*>(ReleaseSlot)),probe=P(&table);
+    released=false;
+    Require(!Word(p+0x9fc));
+    Call(0x8802e0,{1,0,p+0x9f8});
+    Word(Word(p+0x9fc))=P(&probe);
+    if (trial&1) Call(0x880b20,{P(&p)});
+    else Call(0x878260,{},{p});
+    Require(released && !attached);
     rules.raw[0]=0x135e86c;
     Finish(trace);
 }

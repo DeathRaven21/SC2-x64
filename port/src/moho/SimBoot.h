@@ -48,7 +48,7 @@ struct ArmyLaunchInfo;
 class SimBoot {
 public:
     SimBoot();
-    ~SimBoot();
+    ~SimBoot();                                                              // 0x878260
     SimBoot(const SimBoot&)=delete;
     SimBoot& operator=(const SimBoot&)=delete;
     Sim& State() { return mSim; }
@@ -86,6 +86,7 @@ private:
     void ReadEntities(gpg::ReadArchive&,int version);
     void AllocateSession(const LaunchInfoNew&,const SimSessionOptions&,bool restoring);
     void ClearArmies();
+    void ClearSkirmish();
     std::unique_ptr<ScriptState> mScript;
     std::unique_ptr<STIMap> mMap;
     Sim mSim;

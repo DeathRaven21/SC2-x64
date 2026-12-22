@@ -49,6 +49,12 @@ struct Native {
         std::printf("%d/%u/%u/%u/%u ",int(sim.mFocusArmy),unsigned(control.mInputFlag),
                     U(cameras.size()),U(cameras.capacity()),U(control.mSelection.Count()));
         for (auto& camera:cameras) Show(camera);
+        if (!cameras.empty()) for (int i=0;i<2;++i) {
+            draw::Camera copy(cameras.front());
+            Check(copy.local.planes.mStart!=cameras.front().local.planes.mStart);
+            Check(copy.world.planes.mStart!=cameras.front().world.planes.mStart);
+            Show(copy);
+        }
     }
 };
 } // namespace driverinput

@@ -18,6 +18,20 @@ using BaseIO=gpg::BdfIO;
 
 namespace siminit {
 using namespace Moho;
+struct ShutdownProbe final : CSimConVarInstanceBase {
+    Sim& sim;
+    bool& released;
+    ShutdownProbe(Sim& owner,bool& done) : CSimConVarInstanceBase("ShutdownProbe"),sim(owner),released(done) {}
+    void Apply(const ConsoleArgs&) override { std::abort(); }
+    void* Value() override { std::abort(); }
+    gpg::RRef Ref() override { std::abort(); }
+    ~ShutdownProbe() override {
+        Require(!released && !sim.mOccupancy && !sim.mPathGrids && !sim.mGroupPlanner);
+        Require(!sim.mEntities && !sim.mCommandManager && !sim.mResearchCommands);
+        Require(SIM_FromLua(sim.mLua)==&sim);
+        released=true;
+    }
+};
 struct Files final : CVirtualFileSystem {
     void Reset(const DiskMappings&,const char*) override { std::abort(); }
     void AddSearchPath(const char*,const std::string&,bool,const char*) override { std::abort(); }
@@ -72,8 +86,10 @@ static void Test() {
     mapbdf::Reader input;
     auto* f=Trace()?std::fopen("siminit64.tmp","w+b"):nullptr;
     Require(!Trace() || f);
+    bool released=false;
     {
-        SimBoot boot;
+        auto owner=std::make_unique<SimBoot>();
+        auto& boot=*owner;
         boot.InitializeMap(launch,rules,{mapcosts::source,&groups,&input,f,NavigationTrace(),Load,TerrainTypes});
         auto& s=boot.State();
         Require(groups.core.Initialized() && groups.sim.Initialized());
@@ -91,13 +107,15 @@ static void Test() {
         for (unsigned j=0;j<4;++j) Show(s.mSync.mState[j]);
         launch.mCommandSources.clear();
         Require(control.players.size()==Players() && s.mConsole.mNames.size()==Players());
-        for (U j=0;j<Players();++j) {
+        auto player=control.players.cbegin();
+        for (U j=0;j<Players();++j,++player) {
             Require(s.mConsole.mNames[j]==Name(j));
-            Show(control.players[j].id);Show(control.players[j].pauses);
+            Show(player->id);Show(player->pauses);
         }
+        s.mConsole.mValues.emplace_back(std::make_unique<ShutdownProbe>(s,released));
         std::printf("%s ",SIM_LogName(trial&2 ? "logs/":"logs/long-folder/",trial*31337).c_str());
     }
-    Require(rules.AttachedStates().empty());
+    Require(released && rules.AttachedStates().empty());
     std::string text;
     if (f) {
         auto length=std::ftell(f);

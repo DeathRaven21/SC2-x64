@@ -92,6 +92,7 @@ public:
     void Advance(unsigned) override;                                          // 0x7f2190
     void StopRecording();                                                     // 0x7f2250
     void EjectOthers() override;                                              // 0x7f22e0
+    IClientManager& Clients() const { return mClients; }
 private:
     void SendOrder(uint8_t,const BVIntSet&,const SUnitCommand&,bool clear,bool immediate);
     IClientManager& mClients;

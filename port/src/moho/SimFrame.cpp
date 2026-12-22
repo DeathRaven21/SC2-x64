@@ -1,4 +1,7 @@
 #include "SimFrame.h"
+#include "SimDriverInput.h"
+#include "SimLog.h"
+#include "LuaCallObserver.h"
 #include "SimChecksum.h"
 #include "AiReconDB.h"
 #include "CommandDB.h"
@@ -64,7 +67,52 @@ void PublishEntities(Sim& sim,SimFrame& out,bool force) {
     SetStatMode(*item,STAT_PULSE_TICK);
     SetStatValue(*item,int(count));
 }
+
+bool ActiveHumanAlly(Sim& sim,unsigned army) {
+    if (army<sim.mArmies.size() && sim.mArmies[army]) {
+        for (auto* ally:sim.mArmies[army]->GetAllies())
+            if (ally && !ally->mVariable.mUnknown160 && ally->IsHuman()) return true;
+    }
+    return false;
+}
+
+void NoteFocusArmyChanged(lua_State* L,unsigned current,unsigned previous) {     // 0x885da0
+    if (!L) return;
+    auto index=[](unsigned i) { return i==~0u ? -1.f:float(int(i+1)); };
+    int top=lua_gettop(L);
+    lua_getglobal(L,"NoteFocusArmyChanged");
+    lua_pushnumber(L,index(current));
+    lua_pushnumber(L,index(previous));
+    LuaCallback(L,2,0,"NoteFocusArmyChanged");
+    // A failed script notification still proceeds with frame publication.
+    lua_settop(L,top);                                                        // 0x87a62a
+}
 } // namespace
+
+SimFrame SimFramePublisher::Publish(const InputSnapshot& input) {               // 0x87a3c0
+    auto& sim=mSim;
+    gpg::MD5Digest digest;
+    sim.mSync.Final(digest.data());
+    SIM_Log(sim,"Sync start:\n  %s\n",gpg::MD5Context::Hex(digest.data()).c_str());
+    unsigned previous=sim.mFocusArmy;
+    input.Apply(sim);
+    const unsigned current=sim.mFocusArmy;
+    // When entering observer mode, retain the last viewer while an
+    // allied human is still playing. Recheck it every observer frame.
+    bool retain=true;
+    if (int(sim.mPreviousFocusArmy)>=0 && current==~0u)
+        retain=ActiveHumanAlly(sim,sim.mPreviousFocusArmy);
+    bool changed=current!=previous;
+    if (changed) {
+        if (current!=~0u || !retain) sim.mPreviousFocusArmy=current;
+        NoteFocusArmyChanged(sim.mLua,current,previous);
+    }
+    if (!retain && sim.mPreviousFocusArmy!=~0u && sim.mFocusArmy==~0u) {
+        changed=true;
+        sim.mPreviousFocusArmy=~0u;
+    }
+    return Publish(changed);
+}
 
 SimFrame SimFramePublisher::Publish(bool force) {
     auto& sim=mSim;
@@ -110,6 +158,7 @@ SimFrame SimFramePublisher::Publish(bool force) {
     PublishArmyScores(sim,frame);
     frame.mEliminatedStats=state.mEliminatedStats;
     frame.mVictoryStats=state.mVictoryStats;
+    frame.mPausedBy=sim.mPausedBy;                                            // 0x87b1ae
     frame.mStopped=sim.mStopped;                                              // 0x87b1bc
     SIM_PublishChecksum(sim);
     sim.mBeatComplete=false;

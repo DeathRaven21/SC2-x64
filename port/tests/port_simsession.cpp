@@ -23,6 +23,20 @@ template<class F> void ExpectRejected(F call) {
     Require(false);
 }
 
+struct ShutdownProbe final : CSimConVarInstanceBase {
+    Sim& sim;
+    explicit ShutdownProbe(Sim& owner) : CSimConVarInstanceBase("ShutdownProbe"),sim(owner) {}
+    void Apply(const ConsoleArgs&) override { std::abort(); }
+    void* Value() override { std::abort(); }
+    gpg::RRef Ref() override { std::abort(); }
+    ~ShutdownProbe() override {
+        Require(!sim.mSpawn && !sim.mCommandManager && !sim.mResearchCommands);
+        Require(sim.mArmies.empty() && !sim.mEntities && !sim.mRandom);
+        Require(!sim.mConstruction && !sim.mGraphs && !sim.mSkirmish);
+        Require(sim.mEffects && sim.mControl->decals && sim.mResources && sim.mLua);
+    }
+};
+
 void Test(const Start& d) {
     World w(d);
     auto* L=w.vm.Get();
@@ -75,6 +89,7 @@ void Test(const Start& d) {
             auto& v=army->mVariable;
             for (auto& value:v.mEconomy.mValues) for (int j=0;j<3;++j) Show(Bits(value[j]));
         }
+        s.mConsole.mValues.emplace_back(std::make_unique<ShutdownProbe>(s));
         s.mBeatComplete=false;
         boot.DestroySession();
         boot.DestroySession();

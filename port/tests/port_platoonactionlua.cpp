@@ -27,5 +27,6 @@ struct Driver : porder::Native {
 } // namespace platoonactions
 
 int main(int argc,char** argv) {
+    platoonactions64::Script<Moho::PlatoonActionLuaBindings>::Describe();
     return platoonactions::Cases<platoonactions::Driver>(argc,argv);
 }

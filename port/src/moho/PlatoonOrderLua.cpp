@@ -4,6 +4,9 @@
 #include "CategoryLua.h"
 #include "LuaVectors.h"
 #include "Platoon.h"
+#include "PlatoonAbility.h"
+#include "PlatoonLuaInternal.h"
+#include "PlatoonTeleport.h"
 #include "Unit.h"
 #include "UnitBlueprint.h"
 #include <cstring>
@@ -11,10 +14,66 @@
 namespace Moho {
 namespace {
 using ani_lua::Invoke;
+using platoon_lua::OptionalSquad;
+using platoon_lua::PushCommands;
 
 int DisbandOnIdle(lua_State* L) {                                            // 0x852c80
     CPlatoon::Require(L,1)->mFlag12D=true;
     return 0;
+}
+
+int GetFerryBeacons(lua_State* L) {                                          // 0x852db0
+    auto beacons=CPlatoon::Require(L,1)->GetFerryBeacons();
+    lua_newtable(L);
+    for (auto* member:beacons.mMembers)
+        LuaTableInsert(L,static_cast<Unit*>(member)->GetLuaObject());
+    return 1;
+}
+
+int UseFerryBeacon(lua_State* L) {                                           // 0x853030
+    auto* group=CPlatoon::Require(L,1);
+    auto& cargo=AsEntityCategory(LuaObject(L,2));
+    auto* beacon=Unit::Require(L,3);
+    return PushCommands(L,UseFerryBeacon(*group,cargo,*beacon));
+}
+
+int UseTeleporter(lua_State* L) {                                            // 0x853330
+    auto* group=CPlatoon::Require(L,1);
+    auto* gate=Unit::Require(L,2);
+    return PushCommands(L,LoadPlatoon(*group,gate,OptionalSquad(L,3)));
+}
+
+int Teleport(lua_State* L) {                                                 // 0x853650
+    auto* group=CPlatoon::Require(L,1);
+    auto goal=SCR_ReadVector3(LuaObject(L,2));
+    return PushCommands(L,TeleportPlatoon(*group,goal,OptionalSquad(L,3)));
+}
+
+std::string AbilityName(lua_State* L) {
+    auto* id=LuaArgument(L,2).ToString();
+    if (!id) throw LuaRuntimeError("Expected an ability name");
+    return id;
+}
+
+int ToggleAbility(lua_State* L) {                                            // 0x853980
+    auto* group=CPlatoon::Require(L,1);
+    auto id=AbilityName(L);
+    return PushCommands(L,PlatoonToggleAbility(*group,id,LuaArgument(L,3).ToBoolean()));
+}
+
+int UseAbility(lua_State* L) {                                               // 0x853cc0
+    auto* group=CPlatoon::Require(L,1);
+    auto id=AbilityName(L);
+    auto* target=lua_gettop(L)>2 ? Entity::Require(L,3):nullptr;
+    if (target) return PushCommands(L,PlatoonAbility(*group,id,SCommandTarget(target)));
+    return PushCommands(L,PlatoonAbility(*group,id));
+}
+
+int UseAbilityAtLocation(lua_State* L) {                                     // 0x854170
+    auto* group=CPlatoon::Require(L,1);
+    auto id=AbilityName(L);
+    SCommandTarget target(SCR_ReadVector3(LuaObject(L,3)));
+    return PushCommands(L,PlatoonAbility(*group,id,target));
 }
 
 int IsCommandsActive(lua_State* L) {                                         // 0x8545c0
@@ -109,6 +168,13 @@ int PlatoonCategoryCount(lua_State* L) { return Measure(L,false,false); }     //
 
 const LuaBinding methods[]={
     {"DisbandOnIdle","CPlatoon:DisbandOnIdle()",Invoke<DisbandOnIdle>},
+    {"GetFerryBeacons","CPlatoon:GetFerryBeacons()",Invoke<GetFerryBeacons>},
+    {"UseFerryBeacon","CPlatoon:UseFerryBeacon()",Invoke<UseFerryBeacon>},
+    {"UseTeleporter","CPlatoon:UseTeleporter()",Invoke<UseTeleporter>},
+    {"Teleport","CPlatoon:Teleport()",Invoke<Teleport>},
+    {"ToggleAbility","CPlatoon:ToggleAbility(abilityName, boolean(true = on, false = off)))",Invoke<ToggleAbility>},
+    {"UseAbility","CPlatoon:UseAbility(abilityName, target(optional))",Invoke<UseAbility>},
+    {"UseAbilityAtLocation","CPlatoon:UseAbilityAtLocation(abilityName, targetLocation)",Invoke<UseAbilityAtLocation>},
     {"IsCommandsActive","CPlatoon:IsCommandsActive()",Invoke<IsCommandsActive>},
     {"SetPlatoonFormationOverride","CPlatoon:SetPlatoonFormationOverride()",Invoke<SetPlatoonFormationOverride>},
     {"GetPlatoonLifetimeStats","CPlatoon:GetPlatoonLifetimeStats()",Invoke<GetPlatoonLifetimeStats>},
@@ -121,6 +187,7 @@ const LuaBinding methods[]={
 } // namespace
 
 PlatoonOrderLuaBindings::PlatoonOrderLuaBindings(LuaInitGroups& groups) {
+    AI_LUA_RegisterEnums();
     CUnitCommand::RegisterReflection();
     for (auto& fn:methods)
         mForms.emplace_back(std::make_unique<CScrLuaBinder>(groups.sim,fn,"CPlatoon",&PlatoonMethods()));

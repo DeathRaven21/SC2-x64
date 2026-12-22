@@ -123,6 +123,13 @@ void SIM_PublishChecksum(Sim& sim) {                                           /
                 gpg::MD5Context::Hex(digest.data()).c_str());
 }
 
+bool SIM_ReadChecksum(const Sim& sim,unsigned beat,SimChecksum& out) {
+    const auto age=sim.mBeat-beat;
+    if (!age || age>128) return false;
+    out=sim.mControl ? sim.mControl->history[beat&127]:SimChecksum{};
+    return true;
+}
+
 void SIM_UpdateChecksum(Sim& sim) {
     SIM_Log(sim,"Sim::UpdateChecksum Start:");
     LogDigest(sim);

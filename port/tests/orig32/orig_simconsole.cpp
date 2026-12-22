@@ -105,7 +105,9 @@ struct Original {
         for (U i:{1,10}) Call(0x4034a0,{0,P(players+i)});
         for (U p=Field(0x9fc);p!=Field(0xa00);p+=4)
             if (U v=W(p)) Call(Slot(v,0),{0,v},{1});
-        for (U offset:{0x90c,0x9fc,0xaac}) if (Field(offset)) Call(0xbbc8a0,{},{Field(offset)});
+        Call(0x880290,{0,0,0,0,Get()+0x9f8});
+        Check(!Field(0x9fc) && !Field(0xa00) && !Field(0xa04));
+        for (U offset:{0x90c,0xaac}) if (Field(offset)) Call(0xbbc8a0,{},{Field(offset)});
     }
     static void Init() {
         const U ctors[]{0xb5e520,0xb5d550,0xb5e800,0xb5dbb0,0xb5ea60};

@@ -1,10 +1,18 @@
 #include "platoon_cargo_host.h"
+#include "platoon_action_lua.h"
+#include "../src/moho/PlatoonActionLua.h"
+#include "../src/moho/PlatoonOrderLua.h"
 #include "platoon_ferry_fixture.h"
 #include "../src/moho/CommandPath.h"
 #include "../src/moho/EntityAttach.h"
 
 namespace ferryorder {
 using namespace Moho;
+struct Bindings {
+    PlatoonActionLuaBindings action;
+    PlatoonOrderLuaBindings order;
+    explicit Bindings(LuaInitGroups& groups) : action(groups),order(groups) {}
+};
 struct Rules : pcargo::CargoRules {
     EntityCategory beacon,carrier;
     const EntityCategory& LookupCategory(const char* name) const override {
@@ -44,6 +52,23 @@ struct Driver : pcargo::Native {
         }
         sim.mRules=&rules;
     }
+    void IssueScript(int op,Scenario s) {
+        platoonactions64::Script<Bindings> script(*this);
+        aibrain64::PutCategory(game.L,lookup,"all",{32,33,34,35,36});
+        aibrain64::PutCategory(game.L,lookup,"odd",{33,35});
+        CUnitCommand commands[N];
+        for (U i=0;i<N;++i) {
+            units[i].mUnitVariable.mUnknown20=(s.n+i)%4 ? 1u<<21:0;
+            queues[i].mCommands.emplace_back(commands+i);
+            commands[i].mUnit.Set(&units[Beacon(s,i)]);
+        }
+        script.Run("p0:GetFerryBeacons()");
+        for (U i=0;i<N;++i) {
+            units[i].mUnitVariable.mUnknown20=0;
+            queues[i].mCommands.clear();
+        }
+        script.Run(ScriptCall(op,s));
+    }
     void Issue(int action,Point& point) {
         auto goal=pcargo::Vec(point);
         switch (action) {
@@ -58,5 +83,7 @@ struct Driver : pcargo::Native {
 } // namespace ferryorder
 int main(int argc,char** argv) {
     SetErrorMode(0x8003);
+    platoonactions64::Script<ferryorder::Bindings>::Describe();
+    pcargo::Trace trace;
     return ferryorder::Cases<ferryorder::Driver>(argc>1?std::atoi(argv[1]):1024);
 }

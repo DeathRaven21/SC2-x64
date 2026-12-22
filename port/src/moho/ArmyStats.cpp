@@ -13,15 +13,7 @@ float FloatValue(int bits) {
 }
 } // namespace
 
-void CArmyStatItem::Add(float delta) {
-    int current=mValue.load();
-    for (;;) {
-        float next=delta+FloatValue(current);
-        int bits;
-        std::memcpy(&bits,&next,sizeof bits);
-        if (mValue.compare_exchange_weak(current,bits)) return;
-    }
-}
+void CArmyStatItem::Add(float delta) { AddStatValue(*this,delta); }
 
 float CArmyStatItem::GetBlueprintStat(const EntityCategory& category) const {
     float total=0;

@@ -8,6 +8,7 @@
 
 namespace Moho {
 class Entity;
+struct InputSnapshot;
 
 struct STIUnitCreation {                                                      // 0x68c0e0
     SSTIEntityConstantData mEntity;
@@ -40,13 +41,14 @@ struct SimFrame {
     bool mArmyStatsSyncRequested=false,mEliminatedStats=false,mVictoryStats=false;
     bool mStopped=false;                                                       // +0x1ff
     int mRequestState=0;
-    unsigned mRequestSource=0xff,mRounds=0,mRequestTarget=0xff;
+    unsigned mRequestSource=0xff,mRounds=1,mRequestTarget=0xff;
     bool mBetsEnabled=false;
     std::vector<gpg::Rect2i> mRects;                                           // +0x1cc
     std::vector<std::pair<EntId,EntId>> mUnitUpgrades;                         // +0x18c
     std::vector<STISceneRequest> mSceneRequests;                              // +0x248
     std::vector<EntId> mKilledProps;                                          // +0x94
     ArmyScoreTable mArmyScores;                                               // +0x1f0
+    int mPausedBy=-1;                                                         // +0x1ec
 };
 
 // The publisher belongs to one simulation. Constant army data is sent once.
@@ -54,6 +56,7 @@ struct SimFrame {
 class SimFramePublisher {
 public:
     explicit SimFramePublisher(Sim& sim) : mSim(sim) {}
+    SimFrame Publish(const InputSnapshot&);                                     // 0x87a3c0
     SimFrame Publish(bool force=false);
 private:
     Sim& mSim;

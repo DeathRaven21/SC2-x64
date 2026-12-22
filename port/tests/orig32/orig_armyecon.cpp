@@ -101,6 +101,14 @@ struct Original {
         for (U i=0;i<2;++i) Call(0x8a5b50,{P(w)},{w[0],P(targets+i),P(targets+i+1)});
         Check(w[1]==P(w+6));
         Show(Word(w[4]+4));Show(Word(w[5]+4));
+        Call(0x8a5840,{0,0,0,0,P(w)});
+        Check(w[0]==w[1] && w[0]==P(w+4) && w[2]==P(w+6));
+        for (U target:{P(army[1].econ),P(army[2].econ),P(army[3].econ)})
+            Call(0x8a5b50,{P(w)},{w[0],P(&target),P(&target+1)});
+        Check(w[0]!=P(w+4) && w[1]-w[0]==12);
+        for (U p=w[0];p!=w[1];p+=4) Show(Word(Word(p)+4));
+        Call(0x8a5840,{0,0,0,0,P(w)});
+        Check(w[0]==w[1] && w[0]==P(w+4) && w[2]==P(w+6));
     }
     ~Original() {
         for (U i=0;i<count;++i) Call(0x401eb0,{P(req+i)});

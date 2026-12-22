@@ -28,7 +28,8 @@ struct Driver : porder::Original {
 int main(int argc,char** argv) {
     if (!LoadOriginal(OriginalPath(argc,argv))) return 2;
     script32::Runtime runtime;
-    platoonactions32::Prepare({0x107ef80,0x107ef90,0x107efa0,0x107efb0,0x107efc0,0x107f010,0x107f020,0x107f030});
+    platoonactions32::Prepare({0x107ef80,0x107ef90,0x107efa0,0x107efb0,0x107efc0,0x107efd0,
+                               0x107efe0,0x107eff0,0x107f000,0x107f010,0x107f020,0x107f030});
     int result=platoonactions::Cases<platoonactions::Driver>(argc,argv);
     porder::Finish();
     return result;
