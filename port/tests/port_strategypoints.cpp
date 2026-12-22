@@ -30,14 +30,15 @@ struct Native {
         bptest::Describe<Targets>();
     }
     static void Finish() {}
+    long payloadSize=0;
     void Write(FILE* file,U i) {
         Sample d{i};
         Scouts v(5);
         Targets w(6);
         RTYPE_Of<Scouts>()->IsIndexed()->SetCount(&v,d.IntelCount());
         RTYPE_Of<Targets>()->IsIndexed()->SetCount(&w,d.Count());
-        for (U j=0;j<d.IntelCount();++j) d.FillIntel(At(v,j),j);
-        for (U j=0;j<d.Count();++j) d.Fill(At(w,j),j);
+        for (U j=0;j<d.IntelCount();++j) d.FillIntel(At(v,j),j,true);
+        for (U j=0;j<d.Count();++j) d.Fill(At(w,j),j,true);
         bptest::Lexical(RTYPE_Of<Scouts>(),&v);
         bptest::Lexical(RTYPE_Of<Targets>(),&w);
         BinaryWriteArchive a(std::shared_ptr<FILE>(std::shared_ptr<FILE>{},file));
@@ -51,9 +52,11 @@ struct Native {
         if (i%3==2) RTYPE_Of<Eval>()->mSerSave(&a,&y,1,nullptr);
         else Field(a,y);
         Require(!a.mResets);
+        payloadSize=std::ftell(file);
     }
     void Read(FILE* file,U i) {
         Sample d{i};
+        d.RestorePayload(file,payloadSize);
         Scouts v(3);
         Targets w(2);
         BinaryReadArchive a(std::shared_ptr<FILE>(std::shared_ptr<FILE>{},file));
@@ -71,9 +74,9 @@ struct Native {
         for (U j=0;j<d.IntelCount();++j) {
             auto& p=At(v,j);
             Require(p.GetDerivedObjectRef().mObj==&p && p.GetClass()==RTYPE_Of<Intel>());
-            d.CheckIntel(p,j);
+            d.CheckIntel(p,j,true);
         }
-        for (U j=0;j<d.Count();++j) d.Check(At(w,j),j);
+        for (U j=0;j<d.Count();++j) d.Check(At(w,j),j,true);
         Intel x{};
         Eval y{};
         Field(a,x);

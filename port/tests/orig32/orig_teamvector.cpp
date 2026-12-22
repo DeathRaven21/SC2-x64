@@ -60,7 +60,9 @@ template<bool Alert> struct Original {
         }
     }
     ~Original() {
-        Call(Alert?0x968f70:0x9785c0,{0,0,0,0,P(v)});
+        // Both release the team's +0x28 vector, including its unwind path.
+        auto release=Alert ? (Size()%2 ? 0x968f70:0x967c70):0x9785c0;
+        Call(release,{0,0,0,0,P(v)});
         Check(!v[1] && !v[2] && !v[3]);
     }
     static void Limits() {

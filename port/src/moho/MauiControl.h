@@ -52,6 +52,10 @@ public:
     virtual void ScrollSetTop(EMauiScrollAxis,float);                          // 0x984b30
     virtual void Dump();                                                      // 0x983840
     virtual void CapturePointer(bool) {}
+    virtual void Pause(bool);                                                 // 0x9840d0
+
+    void RebuildDrawOrder();                                                  // 0x983e70
+    void DrawControls(PrimitiveBatch&,unsigned);                              // 0x983fc0
 
     std::string GetName() const { return mName; }                              // 0x97b620
     void SetName(std::string name) { mName=std::move(name); }                  // 0x97b650

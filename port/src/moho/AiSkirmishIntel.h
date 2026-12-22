@@ -1,6 +1,7 @@
 #pragma once
 #include "gpg/Geometry.h"
 #include "gpg/RType.h"
+#include "gpg/VectorSlot.h"
 
 namespace Moho {
 class CAiBrain;
@@ -17,3 +18,7 @@ struct AiSkirmishIntelData {
 };
 void SKIRMISH_RegisterIntel();
 } // namespace Moho
+
+namespace gpg {
+template<> inline constexpr std::size_t VectorSlotBytes<Moho::AiSkirmishIntelData> = 28; // 0x96a750
+} // namespace gpg

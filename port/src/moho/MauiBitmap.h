@@ -49,8 +49,9 @@ public:
     std::vector<int> mPattern;                                                // +0x190
     std::string mTechnique;                                                   // +0x1a0
     bool mOverride=false;                                                     // +0x1bc
-private:
+protected:
     const MauiTexture* Current() const;
+private:
     void SetDimensions();
     void AppendFrame(int);
 };

@@ -1,9 +1,9 @@
 #include "AiDefenseArchive.h"
 #include "AiStrategyMaps.h"
+#include "AiStrategyVector.h"
 #include "ArchiveFields.h"
 #include "BlueprintType.h"
 #include "MathReflect.h"
-#include "gpg/RVectorType.h"
 
 namespace Moho {
 namespace {

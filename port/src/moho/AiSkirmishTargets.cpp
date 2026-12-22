@@ -1,4 +1,4 @@
-#include "AiSkirmishStrategicManager.h"
+#include "AiStrategyVector.h"
 #include "GameSort.h"
 
 namespace Moho {
@@ -15,6 +15,6 @@ void AiSkirmishStrategicManager::RankTargets(std::vector<AttackTarget>& options,
         float right=b.priority*10.f-(b.threat+b.distance);
         return left>right;
     });
-    mAttackTargets=options;
+    strategy_vector::Assign(mAttackTargets,options);
 }
 } // namespace Moho

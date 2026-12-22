@@ -4,7 +4,7 @@
 #include "AiMarker.h"
 #include "AiReconDB.h"
 #include "AiSkirmishGlobalUtility.h"
-#include "AiSkirmishStrategicManager.h"
+#include "AiStrategyVector.h"
 #include "AiSkirmishStrategicTask.h"
 #include "GameRules.h"
 #include "InfluenceMap.h"
@@ -48,7 +48,7 @@ AiSkirmishStrategicManager::AiSkirmishStrategicManager(                       //
 void AiSkirmishStrategicManager::LoadMarkers(const AiMarkerUtility& graphs,const STIMap& terrain) {
     for (const auto& marker:graphs.Markers(MARKERTYPE_DefensivePoint)) {   // 0x966570
         mOwnedPoints.push_back(std::make_unique<AiSkirmishDefensivePoint>(marker.mPosition));
-        mDefensivePoints.push_back(mOwnedPoints.back().get());
+        strategy_vector::Append(mDefensivePoints,mOwnedPoints.back().get());
     }
     auto markers=graphs.Markers(MARKERTYPE_BaseMarker);
     for (auto type:{MARKERTYPE_ExpansionArea,MARKERTYPE_MassMarker,MARKERTYPE_ExpansionMarker,
@@ -57,7 +57,9 @@ void AiSkirmishStrategicManager::LoadMarkers(const AiMarkerUtility& graphs,const
     for (const auto& marker:markers) {
         const auto& p=marker.mPosition;
         // 0x95fec0 pushes the first two floats, retaining the third as Z.
-        mScoutPoints.emplace_back().mPosition={p.x,terrain.SurfaceHeight(p.x,p.y),p.z};
+        AiSkirmishIntelData point;
+        point.mPosition={p.x,terrain.SurfaceHeight(p.x,p.y),p.z};
+        strategy_vector::Append(mScoutPoints,point);
     }
 }
 

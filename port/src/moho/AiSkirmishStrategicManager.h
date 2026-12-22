@@ -92,3 +92,7 @@ private:
     void SelectTeam(SimArmy&,Sim&);
 };
 } // namespace Moho
+
+namespace gpg {
+template<> inline constexpr std::size_t VectorSlotBytes<Moho::AiSkirmishStrategicManager::AttackTarget> = 24; // 0x96ac80
+} // namespace gpg

@@ -152,10 +152,14 @@ const LuaBinding methods[]{
 };
 } // namespace
 
+LuaMetatableFactory& MAUI_BitmapFactory() {
+    static LuaMetatableFactory factory;                                        // 0x1577e0c
+    return factory;
+}
 void MAUI_RegisterBitmapMethods(lua_State* L,BatchTextureCache* cache) {
     if (!cache) cache=&BatchTextureCache::Get();
     CMauiBitmap::RegisterReflection();
-    static LuaMetatableFactory factory;
+    auto& factory=MAUI_BitmapFactory();
     LuaInitGroups groups;
     CScrLuaClassBinder table(groups.user,"moho.bitmap_methods",factory,"CMauiBitmap");
     CScrLuaBaseClassSpec parent(groups.user,factory,MauiControlLua::Factory(),

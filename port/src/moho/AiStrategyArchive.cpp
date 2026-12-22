@@ -1,7 +1,7 @@
 #include "AiStrategyArchive.h"
 #include "AiBaseArchive.h"
 #include "AiEventArchive.h"
-#include "AiSkirmishStrategicManager.h"
+#include "AiStrategyVector.h"
 #include "AiStrategyPoints.h"
 #include "AiTeamArchive.h"
 #include "ArchiveFields.h"
@@ -56,7 +56,7 @@ void Bases(WriteArchive& a,Manager& manager) {
 void Defenses(ReadArchive& a,Manager& manager) {
     unsigned count=0;
     a.ReadUInt(&count);
-    for (unsigned i=0;i<count;++i) manager.mDefensivePoints.push_back(Take(a,manager.mOwnedPoints));
+    for (unsigned i=0;i<count;++i) strategy_vector::Append(manager.mDefensivePoints,Take(a,manager.mOwnedPoints));
 }
 void Defenses(WriteArchive& a,Manager& manager) {
     a.WriteUInt(unsigned(manager.mDefensivePoints.size()));

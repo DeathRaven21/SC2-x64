@@ -46,12 +46,20 @@ static void Setup() {
     shapes::InitShapes();
     HookJump(0x43ad00,reinterpret_cast<void*>(&Bind));
     for (U fn:{0xb5ec70u,0xb5edb0u,0x1066240u,0x10662a0u,0x10662b0u}) Call(fn);
+    U index=Word(0x18ca4c4);
+    Call(0x1086070);
+    Check(Word(0x1577e28)==index+1 && Word(0x1577e24)==0x138e044);
+    Check(Slot(0x1577e24,0)==0x98d0f0);
     Call(0x98d280);
     Call(0x1085f40);
     Call(0x1085f60);
     for (U fn=0x1085f80;fn<=0x1086060;fn+=16) Call(fn);
     Call(0xa4d9a0);Call(0xa4dbd0);
     Check(Call(0x98b3f0)==0x18eab50 && Call(0x98d0b0)==0x18eab50);
+    U temp[0x78/4]{};
+    Call(0xb5cb00,{0,P(temp)});
+    temp[0]=Word(0x18eab50);
+    Check(Call(0x98b500,{0,P(temp)},{0})==P(temp));
     for (U i=1;i<=3;++i) { sheets[i][0]=P(sheetSlots);sheets[i][1]=i; }
     sheetSlots[1]=P(reinterpret_cast<void*>(&Size));
     slots[2]=P(reinterpret_cast<void*>(&Config));
@@ -101,6 +109,13 @@ struct Original {
         Check(Call(0x98d2a0,{},{P(ref)})==c);
         Check(ref[0]==c && ref[1]==0x18eab50 && Word(ref[1]+8)==0x6c);
         Check(!std::strcmp(reinterpret_cast<char*>(Call(Slot(ref[1],3),{0,ref[1]})),"CMauiCursor"));
+        U previous=Word(c+4),copy[2]{},source[2]{c+4,previous},empty[2]{};
+        Word(c+4)=P(source);
+        Call(0x98d0d0,{P(copy),P(source)});
+        Check(copy[0]==c+4 && copy[1]==P(source) && Word(c+4)==P(copy));
+        Word(c+4)=previous;
+        Call(0x98d0d0,{P(copy),P(empty)});
+        Check(!copy[0] && !copy[1]);
         Word(c+0x60)=floats::Bits(13.25f);
         Word(c+0x64)=floats::Bits(-5.5f);
     }

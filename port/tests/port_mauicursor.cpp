@@ -2,6 +2,7 @@
 #include "mauicursor_fixture.h"
 #include "../src/moho/D3DResources.h"
 #include "../src/moho/MauiCursorLua.h"
+#include "../src/moho/ScopedWeakPtr.h"
 #include "../src/moho/ScriptState.h"
 
 namespace pointers {
@@ -48,6 +49,14 @@ struct Native {
         auto ref=c->GetDerivedObjectRef();
         Check(ref.mObj==c && ref.mType==c->GetClass());
         Check(ref.mType->mSize==sizeof(*c) && std::string(ref.mType->GetName())=="CMauiCursor");
+        auto* previous=c->mWeakHead;
+        {
+            ScopedWeakPtr<CScriptObject> source(c),copy(source);
+            Check(copy.Get()==c && c->mWeakHead==&copy && copy.mNext==&source);
+            ScopedWeakPtr<CScriptObject> empty,none(empty);
+            Check(!none.Get() && !none.mNext);
+        }
+        Check(c->mWeakHead==previous);
         c->mOffset={13.25f,-5.5f};
     }
     void Direct() {

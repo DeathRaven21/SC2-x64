@@ -1401,3 +1401,12 @@ mauibitmap 512
 mauieditlua 512
 mauibitmaplua 512
 joymapper 1024
+strategyvec 512
+mauitext 512
+mauiborder 1024
+mauifloattext 512
+mauibackdrop 512
+mauidraworder 4096
+joystick 1024
+mauijoystick 1024
+joyvars 1024

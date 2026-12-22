@@ -52,6 +52,7 @@ struct Original {
         Call(0x10b8cf0);
         Call(0x10b8c90);
     }
+    long payloadSize=0;
     void Write(FILE* file,U i) {
         Sample d{i};
         List<Intel> v;
@@ -60,8 +61,8 @@ struct Original {
         w.Resize(evals,6);
         v.Resize(intels,d.IntelCount());
         w.Resize(evals,d.Count());
-        for (U j=0;j<d.IntelCount();++j) d.FillIntel(v.At(intels,intel,j),j);
-        for (U j=0;j<d.Count();++j) d.Fill(w.At(evals,eval,j),j);
+        for (U j=0;j<d.IntelCount();++j) d.FillIntel(v.At(intels,intel,j),j,true);
+        for (U j=0;j<d.Count();++j) d.Fill(w.At(evals,eval,j),j,true);
         bptest::Lexical(intels,v.Addr());
         bptest::Lexical(evals,w.Addr());
         Writer a(file);
@@ -80,9 +81,11 @@ struct Original {
         if (i%3==0) Call(0x96c740,writer,{P(&y),P(owner)});
         else if (i%3==1) Call(0x96d1b0,{},{P(&a),P(&y),P(owner)});
         else Call(0x970ff0,writer,{P(&y)});
+        payloadSize=std::ftell(file);
     }
     void Read(FILE* file,U i) {
         Sample d{i};
+        d.RestorePayload(file,payloadSize);
         List<Intel> v;
         List<Eval> w;
         v.Resize(intels,3);
@@ -103,9 +106,9 @@ struct Original {
         for (U j=0;j<d.IntelCount();++j) {
             auto& value=v.At(intels,intel,j);
             bptest::CheckObject(P(&value),intel);
-            d.CheckIntel(value,j);
+            d.CheckIntel(value,j,true);
         }
-        for (U j=0;j<d.Count();++j) d.Check(w.At(evals,eval,j),j);
+        for (U j=0;j<d.Count();++j) d.Check(w.At(evals,eval,j),j,true);
         Intel x{};
         Eval y{};
         Call(0x95f2b0,{P(&x)});

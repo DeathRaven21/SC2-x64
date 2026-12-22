@@ -1,4 +1,4 @@
-#include "AiSkirmishStrategicManager.h"
+#include "AiStrategyVector.h"
 #include "AiMarker.h"
 #include "BoundsTree.h"
 #include "CAiBrain.h"
@@ -93,7 +93,7 @@ void AiSkirmishStrategicManager::AttackRoute(CPlatoon& platoon,std::vector<Vec>&
             bool adjusted=AdjustPathCell(sim,type,cell,254,20);
             if (!connected && !adjusted) continue;
             float distance=air?0.f:float(DistanceXZ(alert.position,origin));
-            options.push_back({alert.position,alert.priority,distance,alert.magnitude});
+            strategy_vector::Append(options,{alert.position,alert.priority,distance,alert.magnitude});
         }
     }
     for (const auto& marker:markers) {
@@ -132,7 +132,7 @@ void AiSkirmishStrategicManager::AttackRoute(CPlatoon& platoon,std::vector<Vec>&
         if (priority<=0.f) continue;
         if (ignoreDistance) distance=0.f;
         else if (distance<75.f && threat>0.f) priority=1000.f;
-        options.push_back({point,priority,distance,threat});
+        strategy_vector::Append(options,{point,priority,distance,threat});
     }
 
     path.clear();

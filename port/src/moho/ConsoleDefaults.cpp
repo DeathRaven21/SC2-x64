@@ -6,6 +6,7 @@
 #include "D3DDeviceConsole.h"
 #include "D3DTextureConsole.h"
 #include "ConsoleVariables.h"
+#include "Joystick.h"
 #include "ClientConsole.h"
 #include "SimDriverConsole.h"
 #include "SelectionConsole.h"
@@ -38,6 +39,14 @@ auto& GetDefaults() {
         Console registry;
         ConsoleCommands commands{registry};
         TestConsoleVariables variables{registry};
+        TConVar<bool> joystickInput{registry,"joy_useJoystickInput",
+            "Use Joystick Input (true/false)",Joystick::Get().useJoystickInput};   // 0x1086a10
+        TConVar<bool> joystickIdle{registry,"dbg_disableJoystickIdleBeats",
+            "Disable joystick idle events for debugging purposes? (true/false)",Joystick::Get().idleSuppressed};
+        TConVar<float> joystickDoubleClick{registry,"joy_doubleclickwindow",
+            "Joystick Double Click Detection Window",Joystick::Get().doubleClickMs};
+        TConVar<float> joystickHold{registry,"joy_heldbuttonwindow",
+            "Joystick Held Button Detection Window",Joystick::Get().holdMs};
         ClientConsole clients{registry};
         SimDriverConsole driver{registry};
         SimConsoleCommands simCommands{registry};

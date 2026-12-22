@@ -1,8 +1,7 @@
 #include "AiStrategyPoints.h"
-#include "AiSkirmishStrategicManager.h"
+#include "AiStrategyVector.h"
 #include "ArchiveFields.h"
 #include "BlueprintType.h"
-#include "gpg/RVectorType.h"
 
 namespace Moho {
 namespace {
