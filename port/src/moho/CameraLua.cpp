@@ -4,6 +4,11 @@
 #include "AniLuaInternal.h"
 #include "LuaBinder.h"
 #include "LuaVectors.h"
+#include "HeightMap.h"
+#include "STIMap.h"
+#include <algorithm>
+#include <cmath>
+#include <cstdint>
 
 namespace Moho {
 CameraImpl& RequireCamera(lua_State* L,int index) {
@@ -27,6 +32,57 @@ int GetCamera(lua_State* L) {                                                  /
     auto* camera=name?Cameras(L).Find(name):nullptr;
     if (!camera || !camera->Table().PushArgument(L).State()) lua_pushnil(L);
     return 1;
+}
+
+float CellCenter(float v) {
+    // The game rounds to an integer then sign-extends its low 16 bits.
+    const float n=std::nearbyint(v-.5f);
+    const int i=n>=-0x1p31f && n<0x1p31f ? int(n) : 0;
+    return float(std::int16_t(i))+.5f;
+}
+int MoveToRegion(lua_State* L) {                                              // 0x9c1810
+    auto& c=RequireCamera(L);
+    const auto r=SCR_ReadRect(LuaObject(L,2));
+    if (!c.tracking.terrain) return 0;
+    const auto heights=c.tracking.terrain->Heights().View();
+    auto corner=[&](float x,float z) {
+        x=CellCenter(x);
+        z=CellCenter(z);
+        return gpg::Vector3{x,float(heights.Sample(x,z)),z};
+    };
+    c.FocusBounds({corner(r.x0,r.y0),corner(r.x1,r.y1)},Number(L,3));
+    return 0;
+}
+int Reset(lua_State* L) {                                                     // 0x9c21c0
+    auto& c=RequireCamera(L);
+    if (c.tracking.terrain) c.ResetWorld(*c.tracking.terrain);
+    return 0;
+}
+
+float NearZoom(const CameraImpl& c) {
+    return c.controller?c.settings.controllerNearZoom:c.settings.nearZoom;
+}
+int RevertToDefault(lua_State* L) {                                           // 0x9c4b10
+    auto& c=RequireCamera(L);
+    auto& list=Cameras(L);
+    const float seconds=Number(L,2),zoom=Number(L,3);
+    const char* module=LuaArgument(L,4).ToString();
+    const char* table=LuaArgument(L,5).ToString();
+    if (!module || !table) throw LuaRuntimeError("Expected camera defaults module and table");
+    const auto heading=c.Yaw(),tilt=c.Pitch();
+    list.Defaults().Load(L,c,module,table,&list);
+    c.SetAngles(heading,tilt);
+
+    // Pitch uses the old zoom, before the new requested range is clamped.
+    const float low=NearZoom(c),high=c.MaxDistance();
+    const float current=seconds==0?c.TargetDistance():c.Distance();
+    const float lo=float(std::log(double(low))),hi=float(std::log(double(high)));
+    const float d=float(std::log(double(current)));
+    const float t=(std::max(lo,std::min(hi,d))-lo)/(hi-lo);
+    const float pitch=(t*(c.settings.farPitch-c.settings.nearPitch)+c.settings.nearPitch)*radians;
+    const float range=std::max(low,std::min(high,zoom));
+    c.MoveTo(c.goal,c.targetYaw,pitch,range,c.tracking.targetFov,seconds);
+    return 0;
 }
 
 int Move(lua_State* L,bool timed) {
@@ -95,7 +151,7 @@ int GetMinZoom(lua_State* L) {                                                //
     // The original reads shared defaults even when called without self.
     auto* c=World(L);
     if (!c) return Result(L,CameraSettings{}.nearZoom);
-    return Result(L,c->controller?c->settings.controllerNearZoom:c->settings.nearZoom);
+    return Result(L,NearZoom(*c));
 }
 int Spin(lua_State* L) {                                                      // 0x9c4150
     auto& c=RequireCamera(L);
@@ -158,8 +214,10 @@ int CameraSetMinNearClipNIS(lua_State* L) {                                   //
 
 const LuaBinding lookup{"GetCamera","GetCamera(name)",Invoke<GetCamera>};
 const LuaBinding methods[]{
+    {"MoveToRegion","Camera:MoveTo(region[,seconds])",Invoke<MoveToRegion>},
     {"SnapTo","Camera:SnapTo(position, orientationHPR, zoom, [fov])",Invoke<SnapTo>},
     {"MoveTo","Camera:MoveTo(position, orientationHPR, zoom, seconds, [fov])",Invoke<MoveTo>},
+    {"Reset","Camera:Reset()",Invoke<Reset>},
     {"HoldRotation","Camera:HoldRotation()",Invoke<HoldRotation>},
     {"RevertRotation","Camera:RevertRotation()",Invoke<RevertRotation>},
     {"SetZoom","Camera:SetZoom(zoom,seconds)",Invoke<SetZoom>},
@@ -180,6 +238,7 @@ const LuaBinding methods[]{
     {"EnableEaseInOut","Camera:EnableEaseInOut()",Invoke<EnableEaseInOut>},
     {"DisableEaseInOut","Camera:DisableEaseInOut()",Invoke<DisableEaseInOut>},
     {"JoyStickDead","Camera:JoyStickDead(bool)",Invoke<JoyStickDead>},
+    {"RevertToDefault","Camera:UpdateDefaults",Invoke<RevertToDefault>},
     {"UseAbsoluteCoords","Camera:UseAbsoluteCoords( bool )",Invoke<UseAbsoluteCoords>},
     {"UseAbsoluteFOV","Camera:UseAbsoluteFOV( bool )",Invoke<UseAbsoluteFOV>},
     {"SetAbsoluteFOV","Camera:SetAbsoluteFOV( FOV_in_degrees )",Invoke<SetAbsoluteFOV>},

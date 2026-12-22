@@ -23,7 +23,7 @@ CameraImpl& CameraList::Create(const char* name,const STIMap& map,lua_State* sta
                                GameTimeSource::Sample sample) {
     auto camera=std::make_unique<CameraImpl>(map.Width(),map.Height());        // 0x9bb9a0
     camera->tracking.name=name;
-    camera->settings=defaults.settings;
+    defaults.Apply(*camera);
     camera->SetExpanded(true);
     camera->strength=1;
     camera->InstallClocks(std::move(sample));

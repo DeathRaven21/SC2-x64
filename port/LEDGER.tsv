@@ -37614,6 +37614,127 @@
 99ad30	runtime	boost::bad_weak_ptr default construction	test frameweak
 99ad40	runtime	boost::bad_weak_ptr destruction	test frameweak
 99ad50	runtime	CMauiFrame live weak reference acquisition	test mauiframe
+99ade0	inline	CMauiGroup::GetClass	test mauigroup
+99ae00	ported	CMauiGroup::GetDerivedObjectRef	test mauigroup
+99ae20	ported	CMauiGroup reflection registration	test mauigroup
+99ae80	ported	CMauiGroup reflection size and initialization	test mauigroup
+99aea0	inline	CMauiGroup reflected name	test mauigroup
+99aeb0	runtime	CMauiGroup reflected type deleting destructor	test mauigroup
+99af10	runtime	CMauiGroup reflected type destructor	test mauigroup
+99af50	runtime	CMauiGroup empty runtime hook	test mauigroup
+99af60	ported	CMauiGroup::CMauiGroup	test mauigroup
+99afb0	runtime	CMauiGroup deleting destructor	test mauigroup
+99afd0	runtime	CMauiGroup::~CMauiGroup delegates to control	test mauigroup
+99afe0	inline	CMauiGroup::Draw empty	test mauigroup
+99aff0	inline	InternalCreateGroup Lua entry	test mauigroup
+99b000	inline	InternalCreateGroup Lua binding	test mauigroup
+99b060	ported	InternalCreateGroup control creation	test mauigroup
+99b220	runtime	CMauiGroup empty runtime hook	test mauigroup
+99b230	dup	CMauiGroup static type lookup	test mauigroup
+99b250	inline	CMauiGroup script metatable creation	test mauigroup
+99b280	ported	CMauiGroup reflection control base	test mauigroup
+99b2e0	inline	CMauiGroup script factory	test mauigroup
+99b320	inline	CMauiHistogram::GetClass	test mauihistogram
+99b340	ported	CMauiHistogram::GetDerivedObjectRef	test mauihistogram
+99b360	inline	CMauiHistogram::SetXIncrement	test mauihistogram
+99b370	inline	CMauiHistogram::SetYIncrement	test mauihistogram
+99b380	ported	CMauiHistogram reflection registration	test mauihistogram
+99b3e0	ported	CMauiHistogram reflection size and initialization	test mauihistogram
+99b400	inline	CMauiHistogram reflected name	test mauihistogram
+99b410	runtime	CMauiHistogram reflected type deleting destructor	test mauihistogram
+99b470	runtime	CMauiHistogram reflected type destructor	test mauihistogram
+99b4b0	runtime	CMauiHistogram empty hook	test mauihistogram
+99b4c0	adapted	CMauiHistogram control constructor with defined defaults for unwritten increments	test mauihistogram
+99b540	runtime	CMauiHistogram deleting destructor	test mauihistogram
+99b560	ported	CMauiHistogram cleanup via series vector and control destructors	test mauihistogram
+99b5c0	ported	CMauiHistogram::AddSeries	test mauihistogram
+99b5e0	inline	CMauiHistogram::ClearSeries	test mauihistogram
+99b610	runtime	CMauiHistogram empty hook	test mauihistogram
+99b620	inline	CMauiHistogram::Draw empty	test mauihistogram
+99b630	ported	CMauiHistogram::Dump	test mauihistogram
+99b650	inline	InternalCreateHistogram Lua entry	test mauihistogram
+99b660	inline	InternalCreateHistogram binder	test mauihistogram
+99b6c0	ported	InternalCreateHistogram child creation	test mauihistogram
+99b860	inline	SetXIncrement Lua entry	test mauihistogram
+99b870	inline	SetXIncrement binder	test mauihistogram
+99b8d0	ported	SetXIncrement numeric coercion	test mauihistogram
+99ba00	inline	SetYIncrement Lua entry	test mauihistogram
+99ba10	inline	SetYIncrement binder	test mauihistogram
+99ba70	ported	SetYIncrement numeric coercion	test mauihistogram
+99bba0	inline	SetData Lua entry and binder	test mauihistogram
+99bc10	ported	CMauiHistogram Lua SetData temporary rows and self return	test mauihistogram
+99c010	runtime	Histogram series default sample vector construction	test mauihistogram
+99c020	runtime	Histogram series sample vector cleanup	test mauihistogram
+99c050	runtime	Histogram empty vector hook	test mauihistogram
+99c060	runtime	Histogram series vector initialization	test mauihistogram
+99c070	runtime	Histogram series vector destruction	test mauihistogram
+99c0b0	ported	CMauiHistogram series append	test mauihistogram
+99c140	dup	Histogram series clear	test mauihistogram
+99c160	inline	CMauiHistogram static type lookup	test mauihistogram
+99c180	inline	CMauiHistogram metatable creation	test mauihistogram
+99c1b0	runtime	Histogram series allocator hook	test mauihistogram
+99c1c0	inline	Histogram series vector capacity	test mauihistogram
+99c1e0	inline	Histogram series vector begin	test mauihistogram
+99c1f0	inline	Histogram series vector end	test mauihistogram
+99c200	inline	Histogram series vector size	test mauihistogram
+99c220	ported	CMauiHistogram::InsertSeries	test mauihistogram
+99c280	ported	CMauiHistogram::EraseSeries	test mauihistogram
+99c320	runtime	Histogram series vector storage release	test mauihistogram
+99c360	runtime	Histogram series uninitialized fill dispatch	test mauihistogram
+99c390	runtime	Histogram series empty allocator hook	test mauihistogram
+99c3a0	runtime	Histogram series empty allocator hook	test mauihistogram
+99c3b0	inline	Histogram series iterator construction	test mauihistogram
+99c3c0	inline	Histogram series maximum size	test mauihistogram
+99c3d0	runtime	Histogram series range destruction dispatch	test mauihistogram
+99c3f0	ported	Histogram series insertion and 20-byte slot growth	test mauihistogram
+99c5a3	runtime	Histogram reallocation exception cleanup	test mauihistogram
+99c67e	runtime	Histogram tail copy exception cleanup	test mauihistogram
+99c700	runtime	Histogram vector length error	test mauihistogram
+99c770	runtime	Histogram empty allocator copy	test mauihistogram
+99c780	runtime	Histogram empty allocator destructor	test mauihistogram
+99c790	runtime	Histogram vector deallocation	test mauihistogram
+99c7a0	runtime	Histogram allocator dispatch	test mauihistogram
+99c7c0	inline	Histogram iterator slot assignment	test mauihistogram
+99c7d0	inline	Histogram iterator offset	test mauihistogram
+99c7f0	inline	Histogram series iterator difference	test mauihistogram
+99c810	inline	Histogram series iterator inequality	test mauihistogram
+99c820	ported	MauiHistogramSeries copy constructor and x87 float load	test mauihistogram
+99c840	dup	Histogram series maximum size	test mauihistogram
+99c850	inline	Histogram series iterator advance	test mauihistogram
+99c860	dup	Histogram iterator slot assignment	test mauihistogram
+99c870	inline	Histogram series iterator equality	test mauihistogram
+99c880	dup	Histogram series iterator advance	test mauihistogram
+99c890	ported	CMauiHistogram reflection control base	test mauihistogram
+99c8f0	ported	CMauiHistogram checked script control cast	test mauihistogram
+99c9f0	runtime	Histogram series copy algorithm dispatch	test mauihistogram
+99ca20	runtime	Histogram series uninitialized fill dispatch	test mauihistogram
+99ca60	runtime	Histogram series uninitialized copy dispatch	test mauihistogram
+99ca90	runtime	Histogram series fill dispatch	test mauihistogram
+99caa0	runtime	Histogram series backward copy dispatch	test mauihistogram
+99cad0	runtime	Histogram series allocation size check	test mauihistogram
+99cb20	inline	CMauiHistogram script factory	test mauihistogram
+99cb80	runtime	Histogram empty allocator hook	test mauihistogram
+99cb90	runtime	Histogram iterator tag	test mauihistogram
+99cba0	runtime	Histogram series forward row assignment	test mauihistogram
+99cbe0	runtime	Histogram series uninitialized fill	test mauihistogram
+99cc42	runtime	Histogram series fill exception cleanup	test mauihistogram
+99cc80	runtime	Histogram series destruction loop	test mauihistogram
+99ccc0	runtime	Histogram series uninitialized copy dispatch	test mauihistogram
+99ccf0	runtime	Histogram series assignment fill	test mauihistogram
+99cd20	runtime	Histogram iterator tag	test mauihistogram
+99cd30	runtime	Histogram backward assignment dispatch	test mauihistogram
+99cd60	ported	MauiHistogramSeries copy assignment preserving float bits	test mauihistogram
+99cd80	runtime	Histogram series placement construction dispatch	test mauihistogram
+99cd90	runtime	Histogram series destruction	test mauihistogram
+99cdc0	inline	Histogram series iterator dereference	test mauihistogram
+99cdd0	runtime	Histogram series uninitialized copy dispatch	test mauihistogram
+99ce00	runtime	Histogram series backward assignment loop	test mauihistogram
+99ce40	runtime	Histogram series placement construction	test mauihistogram
+99ce90	dup	Histogram series destruction	test mauihistogram
+99cec0	dup	Histogram series destruction	test mauihistogram
+99cef0	runtime	Histogram series uninitialized copy dispatch	test mauihistogram
+99cf10	runtime	Histogram series uninitialized copy loop	test mauihistogram
+99cf72	runtime	Histogram series copy exception cleanup	test mauihistogram
 9a1020	runtime	joystick mapper base destructor	test joymapper
 9a1030	runtime	joystick mapper base deleting destructor	test joymapper
 9a1050	runtime	joystick binding tree destructor	test joymapper
@@ -38259,6 +38380,9 @@
 9b9dc0	ported	CameraImpl::ScreenRay	test camerainput
 9b9e10	ported	CameraImpl::ScreenToWorld	test cameracoords
 9ba0a0	inline	CameraImpl::Project wrapper	test camerainput
+9ba0c0	inline	CameraImpl::SetZoomScale	test camscroll
+9ba0d0	inline	CameraImpl::MarkDestroyed	test camscroll
+9ba0e0	inline	CameraImpl::IsDestroyed	test camscroll
 9ba0f0	ported	CameraImpl::SetAbsoluteCoords	test cameracoords
 9ba4b0	ported	Moho::CameraImpl::StopTracking	test camerafocus
 9ba520	ported	Moho::CameraImpl::SetOrbitRates	test camerafocus
@@ -38280,8 +38404,11 @@
 9ba9f0	ported	CameraImpl::Reset	test camerainput
 9baa20	ported	CameraImpl::SetAccMode	test cameracoords
 9baab0	ported	CameraImpl::IsNISMode	test camnis
+9bac10	ported	CameraImpl::Scroll	test camscroll
 9bb0f0	inline	Moho::CameraShakeState::Enable	test camerashake
 9bb100	ported	Moho::CameraShakeState::Start with strength override	test camerashake
+9bb180	inline	CameraImpl::MouseMode	test camscroll
+9bb190	inline	CameraImpl::SetMouseMode	test camscroll
 9bb1a0	adapted	Moho::FollowProjectile binding the displayed launcher to a visible projectile	test cameraevents
 9bb250	ported	Moho::CameraImpl::TrackedEntity	test camerafocus
 9bb280	ported	CameraImpl::WorldWidth	test camerainput
@@ -38328,8 +38455,12 @@
 9be6c0	ported	Moho::CameraImpl::ClampFocus playable extents and edge adjustment	test cameraframe
 9bea40	ported	Moho::CameraImpl::AlignFocus along the view axis	test cameraframe
 9beb30	ported	Moho::CameraImpl::UpdateFov at current zoom	test cameraframe
+9bec00	ported	CameraImpl::Advance normal and controller zoom	test cameraframe
 9bf350	adapted	Moho::CameraImpl::AdvanceTransition with frame time or supplied clock	test cameramotion
+9c06a0	ported	CameraImpl::CenterCursor	test camcursor
+9c0830	ported	CameraImpl::SnapLine	test camcursor
 9c0c80	ported	WorldCursor::operator=	test worldevents
+9c0d00	ported	CameraImpl::AdvanceReticle	test cameraframe
 9c0ff0	adapted	CameraList::Shutdown	test cameracreate
 9c1090	ported	CameraList::Create	test cameracreate
 9c1150	adapted	Moho::CameraList::Remove from borrowed local cameras	test cameracommands
@@ -38349,10 +38480,15 @@
 9c16c0	inline	GetCamera Lua closure wrapper	test camref
 9c16d0	ported	RegisterCameraLookup	test camref
 9c1730	ported	Lua GetCamera	test camref
+9c17a0	inline	Camera:MoveToRegion Lua adapter and registration	test camregion
+9c1810	ported	Camera:MoveToRegion cell center terrain sampling	test camregion
 9c1b00	inline	Camera:SnapTo Lua binding and adapter	test cammethod
 9c1b70	ported	Camera:SnapTo script method	test cammethod
 9c1e10	inline	Camera:MoveTo Lua binding and adapter	test cammethod
 9c1e80	ported	Camera:MoveTo script method	test cammethod
+9c2150	inline	Camera:Reset Lua adapter	test camregion
+9c2160	inline	Camera:Reset registration	test camregion
+9c21c0	ported	Camera:Reset world view	test camregion
 9c2560	runtime	UserSelection destructor	test worldselect
 9c2c00	inline	Camera:HoldRotation Lua adapter	test cammethod
 9c2c10	inline	Camera:HoldRotation Lua registration	test cammethod
@@ -38412,6 +38548,9 @@
 9c4960	inline	Camera:JoyStickDead Lua adapter	test cammethod
 9c4970	inline	Camera:JoyStickDead Lua registration	test cammethod
 9c49d0	ported	Camera:JoyStickDead script method	test cammethod
+9c4aa0	inline	Camera:RevertToDefault Lua adapter	test camregion
+9c4ab0	inline	Camera:RevertToDefault registration	test camregion
+9c4b10	ported	Camera:RevertToDefault imported settings and logarithmic pitch	test camregion
 9c4f80	inline	Camera:UseAbsoluteCoords Lua adapter	test cammethod
 9c4f90	inline	Camera:UseAbsoluteCoords Lua registration	test cammethod
 9c4ff0	ported	Camera:UseAbsoluteCoords script method	test cammethod
@@ -38577,16 +38716,84 @@
 9d52c0	ported	Scale light radius by fade time and fractional tick age	test scenelight
 9d5370	ported	Moho::DynamicLightPool::DynamicLightPool	test lightpool
 9d5410	runtime	Moho::DynamicLightPool container destruction	test lightpool
+9d54a0	ported	DynamicLightStorage::Allocate places borrowed data in the assigned slot	test lightstorage
 9d54d0	ported	Moho::DynamicLightPool::Release	test lightpool
 9d5540	ported	Moho::DynamicLightPool::Active	test lightpool
+9d56a0	runtime	Release the model light candidate array	test unitlightorder
 9d56f0	runtime	Append a light and its distance and alignment	test unitqueue
+9d57b0	runtime	Destroy the free ID map and sentinel	test lightstorage
+9d5810	runtime	Destroy the free ID list and sentinel	test lightstorage
+9d58a0	runtime	Find an inactive ID in the ordered index	test lightstorage
+9d5930	inline	Append a blank slot with zero links	test lightstorage
+9d59c0	runtime	Destroy the light slot vector	test lightstorage
+9d5b50	runtime	Construct repeated terrain light pointers	test unitlightorder
+9d5bc0	runtime	Return the relocated iterator for an inserted light candidate	test unitlightorder
+9d5ca0	runtime	Initialize repeated candidates in unused storage	test unitlightorder
+9d5e00	runtime	Construct the circular free list sentinel	test lightstorage
+9d5e40	runtime	Trivial one-argument list cleanup	test lightstorage
+9d5e50	runtime	Return or create a free ID index entry	test lightstorage
 9d5f90	ported	Moho::DynamicLightPool slot allocation	test lightpool
+9d6080	runtime	Insert one slot and return its relocated iterator	test lightstorage
+9d6220	runtime	Insert a terrain light pointer with x86 capacity growth	test unitlightorder
+9d6400	runtime	Insert a three-word distance and alignment candidate	test unitlightorder
+9d6587	runtime	Unwind a failed candidate insertion and rethrow	test unitlightorder
+9d6670	runtime	Throw on candidate array overflow	test unitlightorder
+9d6800	inline	Copy one word of iterator state	test lightstorage
+9d6850	runtime	Insert a free ID before the given iterator	test lightstorage
+9d6880	runtime	Clear the free ID list	test lightstorage
+9d6970	runtime	Insert into the free ID index with a hint	test lightstorage
+9d6a90	runtime	Remove and rebalance a free ID map entry	test lightstorage
+9d6d50	runtime	Erase a free ID map range	test lightstorage
+9d6e10	runtime	Find a free ID before allocation	test lightstorage
+9d6fb0	runtime	Grow the light slot array in 12-byte x86 units	test lightstorage
+9d7137	runtime	Unwind a failed slot insertion and rethrow	test lightstorage
+9d7240	runtime	Throw on light slot vector overflow	test lightstorage
+9d7370	runtime	Throw on light pointer array overflow	test unitlightorder
+9d74b0	runtime	Erase one free list entry and return the next	test lightstorage
+9d74f0	runtime	Construct a linked ID node	test lightstorage
+9d7530	ported	DynamicLightStorage::CheckFreeCount checks list growth	test lightstorage
+9d7630	runtime	Insert into the free ID index with duplicate detection	test lightstorage
+9d7720	runtime	Check the map limit and link a free ID index entry	test lightstorage
+9d78e0	runtime	Rotate a free ID index subtree left	test lightstorage
+9d7930	runtime	Find the greatest key in the free ID subtree	test lightstorage
+9d7950	runtime	Find the least key in the free ID subtree	test lightstorage
+9d7990	runtime	Rotate a free ID index subtree right	test lightstorage
+9d79e0	runtime	Allocate the free ID index sentinel	test lightstorage
+9d7a60	runtime	Construct a repeated range of blank light slots	test lightstorage
+9d7ba0	runtime	Destroy a free ID index subtree	test lightstorage
+9d7be0	runtime	Construct a free ID tree node	test lightstorage
+9d7c50	runtime	Step to the preceding free ID index entry	test lightstorage
+9d7cb0	runtime	Step to the next free ID index entry	test lightstorage
+9d7e20	runtime	Copy terrain light pointers to uninitialized slots	test unitlightorder
+9d7e50	runtime	Fill repeated light pointers	test unitlightorder
+9d7e70	runtime	Shift existing light pointers backwards	test unitlightorder
+9d7eb0	runtime	Construct a copied range of candidates	test unitlightorder
+9d7ee0	runtime	Assign repeated candidates to existing storage	test unitlightorder
+9d7f10	runtime	Shift candidate records backwards	test unitlightorder
+9d7f40	runtime	Allocate a three-word candidate array	test unitlightorder
+9d7fa0	runtime	Allocate a free list node	test lightstorage
+9d8030	runtime	Copy a range of light slots into new storage	test lightstorage
+9d8060	runtime	Assign a repeated light slot range	test lightstorage
+9d8090	runtime	Shift overlapping light slots backwards	test lightstorage
+9d80c0	runtime	Allocate a light slot array	test lightstorage
+9d8120	runtime	Allocate a terrain light pointer array	test unitlightorder
+9d81e0	runtime	Allocate free ID tree nodes	test lightstorage
 9d8270	runtime	Sort candidates by distance, radius and light direction	test unitqueue
+9d8410	runtime	Construct a range of inserted candidates	test unitlightorder
+9d8660	runtime	Construct copies of an inserted light slot	test lightstorage
 9d86f0	runtime	Partition model light candidates	test unitqueue
+9d8c80	runtime	Forward a nontrivial model light range to heap construction	test unitlightorder
 9d8f20	runtime	Select the light ordering pivot	test unitqueue
+9d9040	runtime	Build the candidate heap from the last internal node	test unitlightorder
+9d90b0	runtime	Drain the model light candidate heap	test unitlightorder
 9d9130	runtime	Insert into the ordered light range	test unitqueue
 9d9360	runtime	Order three candidate lights for the pivot	test unitqueue
+9d9550	runtime	Sift a model light candidate down to the child hole	test unitlightorder
+9d9730	runtime	Copy candidate records into new storage	test unitlightorder
+9d9760	runtime	Construct a light slot range from source iterators	test lightstorage
+9d9790	runtime	Move a saved candidate up through the heap	test unitlightorder
 9d98d0	runtime	Shift candidate lights backward by one	test unitqueue
+9d9930	runtime	Pop the best heap root to the end and restore heap order	test unitlightorder
 9d9a20	ported	Compare render keys by sort order, animation, level, lights, texture set, colors and water mask	test unitqueue
 9d9e20	ported	UnitSurface::UnitSurface	test unitmaterial
 9da820	ported	UnitSurface::Load	test unitmaterial
@@ -44070,6 +44277,7 @@ ecbfb0	ported	Moho::LuaTableInsert indexed form	test entityset
 ecc1f0	inline	Lua reply field truth value	test worldscript
 ecc260	inline	LuaObject integer conversion of network dimensions	test netdata
 ecc2d0	inline	convert Lua value to integer	test gamelibs
+ecc480	inline	LuaObject length via LuaLength	test mauihistogram
 ecc4b0	inline	LuaObject numeric type check for army argument	test transferlua
 ecc4f0	inline	LuaObject string type check for army argument	test transferlua
 eccaf0	inline	remove AuthorizedUnits from the script reply table	test worldscript
@@ -47007,6 +47215,19 @@ eee0e0	ported	luaB_ipairs	test koreiter
 1086610	inline	CMauiFrame script factory index	test mauiframe
 1086630	inline	CMauiFrame starting depth negative infinity	test mauiframe
 1086650	inline	CMauiFrame positive infinity source	test mauiframe
+1086670	inline	Register CMauiGroup reflection	test mauigroup
+1086690	inline	Register moho.group_methods	test mauigroup
+10866b0	inline	Register group control inheritance	test mauigroup
+10866d0	inline	Register InternalCreateGroup	test mauigroup
+10866e0	inline	Register CMauiGroup script factory	test mauigroup
+1086700	inline	Register CMauiHistogram reflection	test mauihistogram
+1086720	inline	Register moho.histogram_methods	test mauihistogram
+1086740	inline	Register histogram control inheritance	test mauihistogram
+1086760	inline	Register InternalCreateHistogram	test mauihistogram
+1086770	inline	Register SetXIncrement	test mauihistogram
+1086780	inline	Register SetYIncrement	test mauihistogram
+1086790	inline	Register histogram SetData	test mauihistogram
+10867a0	inline	Register CMauiHistogram metatable factory	test mauihistogram
 10869a0	runtime	joystick name array startup	test joymapper
 10869d0	runtime	joystick binding table startup	test joymapper
 1086a10	ported	register joy_useJoystickInput	test joyvars
@@ -47124,12 +47345,50 @@ eee0e0	ported	luaB_ipairs	test koreiter
 10874b0	inline	Register DisableMouse	test mauiinputlua
 10874c0	inline	Register HashString	test mauiinputlua
 10874d0	inline	Register GetBuildVersion	test mauiinputlua
+10874e0	ported	Register cam_NearZoom	test camera
+1087520	ported	Register cam_FarZoom	test camera
+1087560	ported	Register cam_NearFOV	test camera
+10875a0	ported	Register cam_FarFOV	test camera
+10875e0	ported	Register cam_NearPitch	test camera
+1087620	ported	Register cam_FarPitch	test camera
+1087660	ported	Register cam_ZoomAmount	test camera
+10876a0	ported	Register cam_ZoomSpeedSmall	test camera
+10876e0	ported	Register cam_ZoomSpeedLarge	test camera
+1087720	ported	Register cam_TrackProjectileTimeout	test camera
+1087760	ported	Register cam_SpinSpeed	test camera
+10877a0	ported	Register cam_PanSpeed	test camera
+10877e0	ported	Register cam_KeyPanSpeed	test camera
+1087820	ported	Register cam_JoyPanSpeed	test camera
+1087860	ported	Register cam_ShakeMult	test camera
+10878a0	ported	Register cam_EntityBoxExpand	test camera
+10878e0	ported	Register cam_MinSpinPitch	test camera
+1087920	ported	Register cam_MaxZoomMult	test camera
+1087960	ported	Register cam_ZoomSlowDown	test camera
+10879a0	ported	Register cam_SpinWithPitch	test camera
+10879e0	ported	Register cam_ZoomToCursor	test camera
 1087a20	inline	Moho::draw::CameraCommands register cam_FPSFOV	test camera
+1087a60	ported	Register cam_FPSMode	test camera
+1087aa0	ported	Register cam_FixedDistToCollisionMesh	test camera
+1087ae0	ported	Register joy_cameraNearZoom	test camera
+1087b20	ported	Register joy_cameraZoomSpeed	test camera
+1087b60	ported	Register joy_cameraNearPanRate	test camera
+1087ba0	ported	Register joy_cameraMidPanRate	test camera
+1087be0	ported	Register joy_cameraFarPanRate	test camera
+1087c20	ported	Register joy_reticleDetatchDistance	test camera
+1087c60	ported	Register joy_doClampAdjust	test camera
+1087ca0	ported	Register joy_SnapLine	test camera
+1087ce0	ported	Register joy_ShowCameraStats	test camera
+1087d20	ported	Register joy_PanAccelerateMultiplier	test camera
+1087d60	ported	Register dbg_ShowCameraFocusPos	test camera
+1087da0	ported	Register dbg_ShowCameraTargetPos	test camera
+1087de0	ported	Register cam_MinNearClip	test camera
 1087e20	ported	cam_MinNearClipNIS console registration	test camera
 1087e60	inline	CameraImpl type startup	test camref
 1087e80	inline	GetCamera binding startup	test camref
+1087e90	inline	Camera:MoveToRegion startup	test camregion
 1087ea0	inline	Camera:SnapTo startup	test cammethod
 1087eb0	inline	Camera:MoveTo startup	test cammethod
+1087ec0	inline	Camera:Reset startup	test camregion
 1087f00	inline	Camera:HoldRotation startup	test cammethod
 1087f10	inline	Camera:RevertRotation startup	test cammethod
 1087f20	inline	Camera:SetZoom startup	test cammethod
@@ -47150,6 +47409,7 @@ eee0e0	ported	luaB_ipairs	test koreiter
 1088010	inline	Camera:EnableEaseInOut startup	test cammethod
 1088020	inline	Camera:DisableEaseInOut startup	test cammethod
 1088030	inline	Camera:JoyStickDead startup	test cammethod
+1088040	inline	Camera:RevertToDefault startup	test camregion
 1088050	inline	Camera:UseAbsoluteCoords startup	test cammethod
 1088060	inline	Camera:UseAbsoluteFOV startup	test cammethod
 1088070	inline	Camera:SetAbsoluteFOV startup	test cammethod
@@ -48997,6 +49257,8 @@ eee0e0	ported	luaB_ipairs	test koreiter
 10b95f0	runtime	EMauiJoystickButton shutdown	test mauievent
 10b9600	runtime	CMauiFloatText reflected type teardown	test mauifloattext
 10b9660	runtime	CMauiFrame reflected type teardown	test mauiframe
+10b96c0	runtime	CMauiGroup type cleanup	test mauigroup
+10b9720	runtime	CMauiHistogram reflection cleanup	test mauihistogram
 10b97e0	runtime	joystick name array destruction	test joymapper
 10b9800	runtime	joystick binding table destruction	test joymapper
 10b9840	runtime	joystick input variable unregister	test joyvars
@@ -49018,7 +49280,43 @@ eee0e0	ported	luaB_ipairs	test koreiter
 10b9d10	runtime	ui_AutoAppendMode cleanup	test mauivars
 10b9d40	runtime	Maui hovered control weak unlink at shutdown	test framemouse
 10b9d70	runtime	Maui capture vector process cleanup	test mauicapture
+10b9d80	inline	Unregister cam_NearZoom	test camera
+10b9db0	inline	Unregister cam_FarZoom	test camera
+10b9de0	inline	Unregister cam_NearFOV	test camera
+10b9e10	inline	Unregister cam_FarFOV	test camera
+10b9e40	inline	Unregister cam_NearPitch	test camera
+10b9e70	inline	Unregister cam_FarPitch	test camera
+10b9ea0	inline	Unregister cam_ZoomAmount	test camera
+10b9ed0	inline	Unregister cam_ZoomSpeedSmall	test camera
+10b9f00	inline	Unregister cam_ZoomSpeedLarge	test camera
+10b9f30	inline	Unregister cam_TrackProjectileTimeout	test camera
+10b9f60	inline	Unregister cam_SpinSpeed	test camera
+10b9f90	inline	Unregister cam_PanSpeed	test camera
+10b9fc0	inline	Unregister cam_KeyPanSpeed	test camera
+10b9ff0	inline	Unregister cam_JoyPanSpeed	test camera
+10ba020	inline	Unregister cam_ShakeMult	test camera
+10ba050	inline	Unregister cam_EntityBoxExpand	test camera
+10ba080	inline	Unregister cam_MinSpinPitch	test camera
+10ba0b0	inline	Unregister cam_MaxZoomMult	test camera
+10ba0e0	inline	Unregister cam_ZoomSlowDown	test camera
+10ba110	inline	Unregister cam_SpinWithPitch	test camera
+10ba140	inline	Unregister cam_ZoomToCursor	test camera
 10ba170	inline	Moho::draw::CameraCommands unregister cam_FPSFOV	test camera
+10ba1a0	inline	Unregister cam_FPSMode	test camera
+10ba1d0	inline	Unregister cam_FixedDistToCollisionMesh	test camera
+10ba200	inline	Unregister joy_cameraNearZoom	test camera
+10ba230	inline	Unregister joy_cameraZoomSpeed	test camera
+10ba260	inline	Unregister joy_cameraNearPanRate	test camera
+10ba290	inline	Unregister joy_cameraMidPanRate	test camera
+10ba2c0	inline	Unregister joy_cameraFarPanRate	test camera
+10ba2f0	inline	Unregister joy_reticleDetatchDistance	test camera
+10ba320	inline	Unregister joy_doClampAdjust	test camera
+10ba350	inline	Unregister joy_SnapLine	test camera
+10ba380	inline	Unregister joy_ShowCameraStats	test camera
+10ba3b0	inline	Unregister joy_PanAccelerateMultiplier	test camera
+10ba3e0	inline	Unregister dbg_ShowCameraFocusPos	test camera
+10ba410	inline	Unregister dbg_ShowCameraTargetPos	test camera
+10ba440	inline	Unregister cam_MinNearClip	test camera
 10ba470	runtime	cam_MinNearClipNIS command lifetime	test camera
 10ba4b0	runtime	CameraImpl type teardown	test camref
 10ba780	dup	Ground material shutdown jump to 9cf150	test groundmaterials

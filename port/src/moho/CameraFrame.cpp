@@ -1,5 +1,6 @@
 #include "CameraImpl.h"
 #include "CameraLua.h"
+#include "IndicatorConsole.h"
 #include "LuaUtility.h"
 #include "Orientation.h"
 #include "STIMap.h"
@@ -81,11 +82,25 @@ void CameraImpl::Advance(const STIMap& map,float fraction,float elapsed) {
     if (!lockFocus) {
         const double current=std::log(double(distance))*1.4426950216293335f;
         const double gap=std::log(double(targetDistance))*1.4426950216293335f-current;
-        const float rate=float((std::fabs(gap)*settings.zoomRate+settings.minimumRate)*elapsed);
+        const double speed=controller && !pad.mouseMode
+            ? (double(pad.zoomScale)*settings.zoomRate*std::fabs(gap)+settings.minimumRate)*controls.joyZoomSpeed
+            : std::fabs(gap)*settings.zoomRate+settings.minimumRate;
+        const float rate=float(speed*elapsed);
         const float step=std::copysign(std::min(float(std::fabs(gap)),rate),float(gap));
         const float old=distance;
-        distance=float(gpg::ExpX87((current+step)*.6931471824645996f));
-        distance=std::max(settings.nearZoom,std::min(MaxDistance(),distance));
+        if (!controller || !controls.zoomSlowDown)
+            distance=float(gpg::ExpX87((current+step)*.6931471824645996f));
+        else if (pad.mouseMode)
+            distance=float(gpg::ExpX87((step+float(current))*.6931471824645996f));
+        else if (joyStickDead) {
+            pad.blend=1;
+            targetDistance=old;
+        } else {
+            pad.blend=old<pad.threshold ? pad.initialBlend : std::min(1.f,pad.blend+.01f);
+            distance=(targetDistance-old)*pad.blend+old;
+        }
+        distance=std::max(controller?settings.controllerNearZoom:settings.nearZoom,
+                          std::min(MaxDistance(),distance));
         // The cursor is projected through the previous frame before moving the eye.
         if (settings.zoomToCursor && (mode==0 || mode==4) && old>distance) {
             auto ray=mCamera.ScreenRay(pointer);
@@ -93,9 +108,10 @@ void CameraImpl::Advance(const STIMap& map,float fraction,float elapsed) {
             auto hit=map.TraceSurface(ray);
             if (HasCoordinates(hit)) goal=hit+(goal-hit)*(std::max(0.f,std::min(old,distance))/old);
         }
-        ClampFocus();
+        if (controller || !draw::defaultIndicators.freeCamera) ClampFocus();
     }
     focus=goal;
+    if (controller) AdvanceReticle();
     UpdateFov();
     if (mode==3) {
         UpdateHeading(fraction);
@@ -118,15 +134,43 @@ void CameraImpl::Advance(const STIMap& map,float fraction,float elapsed) {
     AlignFocus(map);
 }
 
+void CameraImpl::AdvanceReticle() {
+    if (reticleDrift && distance<25 && pitch>=(settings.nearPitch-5)*radians) {
+        const auto target=mCamera.Project(goal);
+        const auto delta=goal-pad.previousGoal;
+        pad.previousGoal=goal;
+        if (!pad.scrolled) focus=pad.previousFocus;
+        else {
+            const float dx=pointer.x-target.x,dy=pointer.y-target.y;
+            if (dy*dy+dx*dx>pad.driftRadiusSquared) {
+                focus=focus+delta;
+                pad.previousFocus=focus;
+            }
+            pad.scrolled=false;
+        }
+        pad.follow=.1f;
+        return;
+    }
+    focus=focus+(goal-focus)*pad.follow;
+    const auto d=focus-goal;
+    if (d.z*d.z+d.y*d.y+d.x*d.x<=.05f) pad.follow=1;
+    pad.previousFocus=focus;
+    pad.previousGoal=goal;
+}
+
 bool CameraImpl::IsNISMode() const {
     auto* state=Table().State();
     return state && LuaImportedPredicate(state,"/lua/ui/game/gamemain.lua","IsNISMode");
 }
 
 void CameraImpl::RefreshView(std::optional<bool> cinematic,SharedRandom* random) {
+    if (controls.fpsMode) {
+        mCamera.SetFPS(aspect);
+        return;
+    }
     eyeRange=float(distance/std::tan(double(fov)*.5)*.5);
     const bool nis=cinematic ? *cinematic : IsNISMode();
-    const float front=-std::max(eyeRange*.01f,nis?CameraMinNearClipNIS:.5f);
+    const float front=-std::max(eyeRange*.01f,nis?CameraMinNearClipNIS:controls.minNearClip);
     const float back=-(eyeRange+12000.f);
     const auto q=draw::Multiply(draw::Orientation(yaw,pitch),{0,0,1,0});
     const gpg::Vector3 axis{(q.x*q.z+q.y*q.w)*2,(q.y*q.z-q.x*q.w)*2,

@@ -107,7 +107,7 @@ auto& GetDefaults() {
         ConsoleStats statistics{registry,EngineStats::Get()};
         D3DDeviceCommands d3d{registry};
         D3DTextureCommands textures{registry};
-        draw::CameraCommands camera{registry};
+        draw::CameraCommands camera{registry,cameras};
         AnimCommands animation{registry};
         LogCommands logs{registry};
         NavigationDebugCommands navigation{registry};

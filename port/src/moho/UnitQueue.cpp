@@ -1,7 +1,8 @@
 #include "UnitQueue.h"
 #include "UserModelView.h"
 #include "GameSort.h"
-#include "TerrainDraw.h"
+#include "UnitLightCandidate.h"
+#include "DynamicLightStorage.h"
 #include <cmath>
 
 namespace Moho::draw {
@@ -17,18 +18,10 @@ bool UnitQueue::Key::operator<(const Key& rhs) const {
     return water<rhs.water;
 }
 
-namespace {
-struct Candidate {
-    const TerrainLight* light;
-    float score;
-    bool operator<(const Candidate& other) const { return score<other.score; }
-};
-} // namespace
-
 unsigned TerrainLights::ForUnit(const Box3f& box,float radius,UserMesh& mesh) const { // 0x9d4e00
     BoundsTree::Results hits;
     tree.Query(box,hits,true);
-    std::vector<Candidate> candidates;
+    std::vector<UnitLightCandidate> candidates;
     for (auto* p:hits) {
         auto& light=*static_cast<const TerrainLight*>(p);
         if (!light.affectsTerrain || std::fabs(light.radius)<1.e-6f) continue;
@@ -37,8 +30,7 @@ unsigned TerrainLights::ForUnit(const Box3f& box,float radius,UserMesh& mesh) co
         if (!(static_cast<long double>(radius)+light.radius>length)) continue;
         float distance=float(length);
         float dot=distance<1.e-6f?1.f:light.direction.DotReverse(delta*(1.f/distance));
-        float score=distance/light.radius-light.radius*.1f+(dot+1.f)*.5f;
-        candidates.push_back({&light,score});
+        InsertLightRecord<12>(candidates,candidates.size(),UnitLightCandidate{&light,distance,dot});
     }
     GameSort(candidates.begin(),candidates.end(),int(candidates.size()));        // 0x9d8270
     mesh.lights={};

@@ -70,7 +70,7 @@ void CameraImpl::AdvanceTarget(float fraction,float elapsed) {
         mode=0;
         if (rotated) resetting=true;
     }
-    if (controller && tracking.setCursor && !_stricmp(tracking.name.c_str(),"WorldCamera"))
+    if (controller && !pad.mouseMode && tracking.setCursor && !_stricmp(tracking.name.c_str(),"WorldCamera"))
         tracking.setCursor(goal);
 }
 

@@ -1,7 +1,6 @@
 #pragma once
 #include <mutex>
-#include <deque>
-#include <vector>
+#include "DynamicLightStorage.h"
 
 namespace Moho {
 namespace draw { class SceneLights; }
@@ -21,10 +20,7 @@ public:
     void Clear();
 private:
     friend class draw::SceneLights;
-    struct Slot { bool active=false; unsigned prev=0,next=0; };
-    std::vector<Slot> mSlots;
-    std::deque<unsigned> mFree;
+    DynamicLightStorage mData;
     mutable std::recursive_mutex mMutex;
-    void ReleaseLocked(unsigned id);
 };
 } // namespace Moho

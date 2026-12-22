@@ -72,8 +72,7 @@ unsigned SceneLights::Create(gpg::Vector3 position,gpg::Vector3 direction,float 
 
 SceneLights::Entry* SceneLights::ActiveEntry(unsigned id) {
     if (!ids.Active(id)) return nullptr;
-    auto it=entries.find(id);
-    return it==entries.end()?nullptr:&it->second;
+    return static_cast<Entry*>(ids.mData.slots[id].data);
 }
 
 void SceneLights::SetAttachment(unsigned id,EntId entity,int bone) {
@@ -115,6 +114,7 @@ void SceneLights::Set(const DynamicLight& input,int tick) {
     if (!ids.Active(input.id)) return;
     auto [it,fresh]=entries.try_emplace(input.id);
     auto& item=it->second;
+    ids.mData.slots[input.id].data=&item;
     if (fresh) item.created=tick;
     auto& light=item.light;
     light.position=LoadVector(input.position);

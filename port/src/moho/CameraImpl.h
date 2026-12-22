@@ -1,6 +1,7 @@
 #pragma once
 #include "Camera.h"
 #include "CameraClock.h"
+#include "CameraInput.h"
 #include <memory>
 #include <optional>
 #include "CameraShake.h"
@@ -83,7 +84,10 @@ public:
     gpg::AxisAlignedBox TargetBounds() const;                                  // 0x9bb400
     draw::Camera& View() { return mCamera; }                                   // 0x9b9bd0
     const draw::Camera& View() const { return mCamera; }
+    draw::Camera& OtherView() { return mOther; }
     const draw::Camera& OtherView() const { return mOther; }
+    void CenterCursor();                                                       // 0x9c06a0
+    gpg::Vector3 SnapLine(gpg::Vector3,const draw::Camera&) const;            // 0x9c0830
     void SetViewport(draw::Point2 origin,draw::Point2 size);                    // 0x9b9c50
     void GetViewport(draw::Point2& origin,draw::Point2& size) const;           // 0x9b9ce0
     draw::Point2 Project(gpg::Vector3) const;                                  // 0x9b9d10, 0x9ba0a0
@@ -134,7 +138,7 @@ public:
     void Advance(const STIMap&,float fraction,float elapsed);
     void AdvanceTarget(float fraction,float elapsed);                         // 0x9be3c0
     void AdvanceTransition(float fraction);                                   // 0x9bf350
-    void AdvanceMouse(const STIMap&,float elapsed);                            // 0x9bec00, normal mouse
+    void AdvanceMouse(const STIMap&,float elapsed);                            // 0x9bec00
     bool IsNISMode() const;                                                    // 0x9baab0
     void RefreshView(std::optional<bool> cinematic={},SharedRandom* random=nullptr); // 0x9bfb70
     const gpg::Vector3& Focus() const { return focus; }                       // 0x9ba550
@@ -169,6 +173,7 @@ private:
     void FaceSubject(draw::Rotation);
     void UpdateHeading(float fraction);
     float ZoomFraction() const;
+    void AdvanceReticle();                                                     // 0x9c0d00
     gpg::Vector3 focus{};
     float fov=0,eyeRange=0;
     int mapWidth,mapHeight;
@@ -186,5 +191,15 @@ public:
 private:
     friend class CameraList;
     CameraList* owner=nullptr;
+public:
+    CameraControls controls;
+    CameraInput input;
+    CameraPad pad;
+    void Scroll(draw::Point2 delta,bool keyboard);                             // 0x9bac10
+    void SetZoomScale(float scale) { pad.zoomScale=scale; }                   // 0x9ba0c0
+    void MarkDestroyed() { destroyed=true; }                                   // 0x9ba0d0
+    bool IsDestroyed() const { return destroyed; }                             // 0x9ba0e0
+    bool MouseMode() const { return pad.mouseMode; }                           // 0x9bb180
+    void SetMouseMode(bool enabled) { pad.mouseMode=enabled; }                 // 0x9bb190
 };
 } // namespace Moho

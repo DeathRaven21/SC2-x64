@@ -12,6 +12,20 @@ struct Trial {
     Vector3 goal;
     float x,y;
     bool defeated,rotate,reset,cursor,wet,cinematic,lockFocus,lockFov,spinPitch;
+    int sample=-1;
+    bool Controller() const { return sample>=0 && sample%9!=0; }
+    bool Slow() const { return sample>=0 && (sample&1); }
+    bool MouseMode() const { return sample>=0 && (sample&2); }
+    bool Free() const { return sample>=0 && (sample&4); }
+    bool Dead() const { return sample>=0 && sample%11==0; }
+    bool Drift() const { return sample>=0 && (sample&8); }
+    bool Scrolled() const { return sample>=0 && (sample&16); }
+    float Near() const { return sample%3==2?36.f:12.f; }
+    float Rate() const { return .25f*float(sample%13); }
+    float Scale() const { return .125f*float(sample%23); }
+    float Threshold() const { return sample%7?300.f:42.f; }
+    Vector3 PreviousFocus() const { return {48,4,40}; }
+    Vector3 PreviousGoal() const { return {35,5,67}; }
 };
 
 template<class Heights,class Test>
@@ -47,6 +61,14 @@ int Run(int argc,char** argv,Test check) {
         t.spinPitch=i%11!=3;
         t.lockFocus=i%13==1;
         t.lockFov=i%17==6;
+        check(t,terrain);
+        t.sample=i;
+        if (t.Drift()) {
+            const float boundaries[]{12,18,24.999f,25,25.001f};
+            t.range=boundaries[i%5];
+            t.target=16;
+            t.pitch=i%7==4?35*.01745329238474369f:(i%4?1.2f:.1f);
+        }
         check(t,terrain);
         std::putchar('\n');
     }

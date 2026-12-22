@@ -1438,3 +1438,10 @@ camnis 4096
 mousepick 2048
 luafmtfloat 32768
 framemouse 2048
+lightstorage 512
+mauigroup 512
+camscroll 4096
+mauihistogram 1024
+unitlightorder 512
+camregion 4096
+camcursor 16384

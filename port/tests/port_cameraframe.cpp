@@ -1,4 +1,5 @@
 #include "../src/moho/CameraImpl.h"
+#include "../src/moho/IndicatorConsole.h"
 #include "../src/moho/HeightMap.h"
 #include "../src/moho/STIMap.h"
 #include "cameraframe_fixture.h"
@@ -33,6 +34,31 @@ void Check(const Trial& t,const HeightMap& terrain) {
     c.distance=t.range;
     c.SetTargetDistance(t.target);
     c.goal=t.goal;
+    if (t.sample>=0) {
+        draw::defaultIndicators.freeCamera=t.Free();
+        c.controller=t.Controller();
+        c.controls.zoomSlowDown=t.Slow();
+        c.controls.joyZoomSpeed=t.Rate();
+        c.SetMouseMode(t.MouseMode());
+        c.SetZoomScale(t.Scale());
+        c.settings.controllerNearZoom=t.Near();
+        c.joyStickDead=t.Dead();
+        c.reticleDrift=t.Drift();
+        c.pad.scrolled=t.Scrolled();
+        c.pad.previousFocus=t.PreviousFocus();
+        c.pad.previousGoal=t.PreviousGoal();
+        c.pad.threshold=t.Threshold();
+        c.pad.blend=.375f;
+        for (int frame=0;frame<3;++frame) {
+            c.AdvanceMouse(map,t.dt);
+            Print(c.Distance());Print(c.TargetDistance());Print(c.Fov());Print(c.Pitch());Print(c.Yaw());
+            Print(c.goal);Print(c.Focus());
+            Print(c.pad.previousFocus);Print(c.pad.previousGoal);Print(c.pad.blend);
+            Print(c.pad.follow);Print(unsigned(c.pad.scrolled));
+        }
+        draw::defaultIndicators.freeCamera=false;
+        return;
+    }
     for (int frame=0;frame<3;++frame) {
         c.AdvanceMouse(map,t.dt);
         c.RefreshView(t.cinematic);

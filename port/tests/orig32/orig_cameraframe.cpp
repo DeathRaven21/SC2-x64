@@ -50,6 +50,36 @@ void Check(const Trial& t,terrain32::Map& terrain) {
     Word(c+0xb70)=Bits(t.range);
     Word(c+0xb74)=Bits(t.target);
     std::memcpy(raw+0xbb4/4,&t.goal,sizeof(t.goal));
+    if (t.sample>=0) {
+        flag(0x18cad41,t.Free());
+        flag(0x18ca540,t.Controller());
+        flag(0x18ca546,t.Slow());
+        Word(0x1526a24)=Bits(t.Rate());
+        Call(0x9bb190,{0,c},{U(t.MouseMode())});
+        Call(0x9ba0c0,{0,c},{Bits(t.Scale())});
+        Word(0x1526a20)=Bits(t.Near());
+        flag(c+0xb8c,t.Dead());
+        flag(c+0xc01,t.Drift());
+        flag(c+0xc00,t.Scrolled());
+        auto focus=t.PreviousFocus(),goal=t.PreviousGoal();
+        std::memcpy(raw+0xbd8/4,&focus,sizeof focus);
+        std::memcpy(raw+0xbe4/4,&goal,sizeof goal);
+        Word(c+0xbfc)=Bits(1.f);
+        Word(c+0xc04)=Bits(62500.f);
+        Word(c+0x10d8)=Bits(.375f);
+        Word(c+0x10dc)=Bits(t.Threshold());
+        Word(c+0x10e0)=Bits(.1f);
+        for (int frame=0;frame<3;++frame) {
+            Call(0x9bec00,{},{c,Bits(.25f),Bits(t.dt)});
+            for (U offset:{0xb70,0xb74,0xb58,0xb60,0xb68}) Print(Word(c+offset));
+            for (U offset:{0xbb4,0xb94,0xbd8,0xbe4}) Print(*reinterpret_cast<Vector3*>(c+offset));
+            Print(Word(c+0x10d8));Print(Word(c+0xbfc));Print(Word(c+0xc00)&255);
+        }
+        flag(0x18cad41,false);flag(0x18ca540,false);flag(0x18ca546,false);
+        Word(0x1526a20)=Bits(36.f);Word(0x1526a24)=Bits(1.f);
+        eye.~Camera();secondary.~Camera();Word(0x18ca63c)=0;
+        return;
+    }
     for (int frame=0;frame<3;++frame) {
         Call(0x9bec00,{},{c,Bits(.25f),Bits(t.dt)});
         Call(0x9bfb70,{},{c});
@@ -85,7 +115,7 @@ int main(int argc,char** argv) {
     SetImport(0x10c5a78,reinterpret_cast<void*>(inverse));
     camera32::Camera::defaultLOD=1;
     camera32::Camera::fpsFov=75;
-    for (unsigned f:{0x10671e0,0x10647a0,0x106c0c0,0x106c0a0,0x1098040,0x1098090,0x1098220,0x1088210,0x10881f0}) Call(f);
+    for (unsigned f:{0x10671e0,0x10647a0,0x106c0c0,0x106c0a0,0x1098040,0x1098090,0x10980f0,0x1098220,0x1088210,0x10881f0}) Call(f);
     HookJump(0x9baab0,reinterpret_cast<void*>(&camframe::NIS));
     bvser32::Word(0x18ca540)=0;
     bvser32::Word(0x18ca54c)=0;

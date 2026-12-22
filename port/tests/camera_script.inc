@@ -1,4 +1,52 @@
 using floats::Print;
+static constexpr const char* commandNames[]{
+    "cam_DefaultLOD","cam_NearZoom","cam_FarZoom",
+    "cam_NearFOV","cam_FarFOV","cam_NearPitch",
+    "cam_FarPitch","cam_ZoomAmount","cam_ZoomSpeedSmall",
+    "cam_ZoomSpeedLarge","cam_TrackProjectileTimeout","cam_SpinSpeed",
+    "cam_PanSpeed","cam_KeyPanSpeed","cam_JoyPanSpeed",
+    "cam_ShakeMult","cam_EntityBoxExpand","cam_MinSpinPitch",
+    "cam_MaxZoomMult","cam_ZoomSlowDown","cam_SpinWithPitch",
+    "cam_ZoomToCursor","cam_FPSFOV","cam_FPSMode",
+    "cam_FixedDistToCollisionMesh","joy_cameraNearZoom","joy_cameraZoomSpeed",
+    "joy_cameraNearPanRate","joy_cameraMidPanRate","joy_cameraFarPanRate",
+    "joy_reticleDetatchDistance","joy_doClampAdjust","joy_SnapLine",
+    "joy_ShowCameraStats","joy_PanAccelerateMultiplier","dbg_ShowCameraFocusPos",
+    "dbg_ShowCameraTargetPos","cam_MinNearClip","cam_MinNearClipNIS",
+};
+static void Controls() {
+    ShowControls();
+    for (auto command:{
+        "cam_NearZoom 3.125","cam_FarZoom 4.125","cam_NearFOV 5.125",
+        "cam_FarFOV 6.125","cam_NearPitch 7.125","cam_FarPitch 8.125",
+        "cam_ZoomAmount 9.125","cam_ZoomSpeedSmall 10.125","cam_ZoomSpeedLarge 11.125",
+        "cam_TrackProjectileTimeout 12.125","cam_SpinSpeed 13.125","cam_PanSpeed 14.125",
+        "cam_KeyPanSpeed 15.125","cam_JoyPanSpeed 16.125","cam_ShakeMult 17.125",
+        "cam_EntityBoxExpand 18.125","cam_MinSpinPitch 19.125","cam_MaxZoomMult 20.125",
+        "cam_ZoomSlowDown on","cam_SpinWithPitch on","cam_ZoomToCursor on",
+        "cam_FPSMode on","cam_FixedDistToCollisionMesh on","joy_cameraNearZoom 27.125",
+        "joy_cameraZoomSpeed 28.125","joy_cameraNearPanRate 29.125","joy_cameraMidPanRate 30.125",
+        "joy_cameraFarPanRate 31.125","joy_reticleDetatchDistance 32.125","joy_doClampAdjust on",
+        "joy_SnapLine on","joy_ShowCameraStats on","joy_PanAccelerateMultiplier 36.125",
+        "dbg_ShowCameraFocusPos on","dbg_ShowCameraTargetPos on","cam_MinNearClip 39.125",
+    }) Execute(command);
+    ShowControls();
+    for (auto command:{
+        "cam_NearZoom *= 0.5","cam_FarZoom *= 0.5","cam_NearFOV *= 0.5",
+        "cam_FarFOV *= 0.5","cam_NearPitch *= 0.5","cam_FarPitch *= 0.5",
+        "cam_ZoomAmount *= 0.5","cam_ZoomSpeedSmall *= 0.5","cam_ZoomSpeedLarge *= 0.5",
+        "cam_TrackProjectileTimeout *= 0.5","cam_SpinSpeed *= 0.5","cam_PanSpeed *= 0.5",
+        "cam_KeyPanSpeed *= 0.5","cam_JoyPanSpeed *= 0.5","cam_ShakeMult *= 0.5",
+        "cam_EntityBoxExpand *= 0.5","cam_MinSpinPitch *= 0.5","cam_MaxZoomMult *= 0.5",
+        "cam_ZoomSlowDown tog","cam_SpinWithPitch tog","cam_ZoomToCursor tog",
+        "cam_FPSMode tog","cam_FixedDistToCollisionMesh tog","joy_cameraNearZoom *= 0.5",
+        "joy_cameraZoomSpeed *= 0.5","joy_cameraNearPanRate *= 0.5","joy_cameraMidPanRate *= 0.5",
+        "joy_cameraFarPanRate *= 0.5","joy_reticleDetatchDistance *= 0.5","joy_doClampAdjust tog",
+        "joy_SnapLine tog","joy_ShowCameraStats tog","joy_PanAccelerateMultiplier *= 0.5",
+        "dbg_ShowCameraFocusPos tog","dbg_ShowCameraTargetPos tog","cam_MinNearClip *= 0.5",
+    }) Execute(command);
+    ShowControls();
+}
 static void State(const Camera& c,bool full=false) {
     Print(c.pose);
     Print(c.matrices.projection);
@@ -25,6 +73,7 @@ static int Exercise(int count) {
     Print(Camera::fpsFov);
     std::puts("");
     State(Camera{},true);
+    Controls();
     Print(Clip());
     Execute("cam_MinNearClipNIS 3.125");
     Print(Clip());

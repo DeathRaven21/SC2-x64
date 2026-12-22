@@ -1,4 +1,5 @@
 #include "TerrainDraw.h"
+#include "DynamicLightStorage.h"
 #include "ShaderPrograms.h"
 #include "gpg/Renderer.h"
 #include <cmath>
@@ -35,7 +36,7 @@ void TerrainLights::Query(const gpg::AxisAlignedBox& box,std::vector<const Terra
     for (auto* obj:objects) {
         auto& light=*static_cast<const TerrainLight*>(obj);
         if (!light.affectsTerrain || std::fabs(light.radius)<1.e-6f) continue;
-        out.push_back(&light);
+        InsertLightRecord<4>(out,out.size(),&light);                          // 0x9d6220
     }
 }
 

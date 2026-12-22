@@ -29,6 +29,14 @@ void CameraImpl::ResetWorld(const STIMap& map) {                               /
     focus=goal;
     AlignFocus(map);
     distance=targetDistance;
+    joyStickDead=reticleDrift=false;
+    pad.previousFocus=focus;
+    pad.previousGoal=goal;
+    pad.scrolled=pad.mouseMode=false;
+    pad.driftRadiusSquared=62500;
+    pad.blend=1;
+    pad.threshold=300;
+    pad.initialBlend=.1f;
 }
 
 void ConfigureWorldCamera(CameraImpl& camera,const STIMap& map,draw::Point2 origin,

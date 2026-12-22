@@ -7,6 +7,14 @@ extern "C" {
 
 namespace Moho {
 
+void CameraDefaults::Apply(CameraImpl& camera) const {
+    camera.settings=settings;
+    camera.settings.clampFactor=joyDetach;
+    camera.controls=*this;
+    camera.shake.scale=shakeScale;
+    camera.tracking.entityBoxExpand=entityBoxExpand;
+}
+
 bool CameraDefaults::Load(lua_State* L,CameraImpl& camera,const char* module,const char* table,
                           const CameraList* views) {
     const auto root=LuaImport(L,module);
@@ -56,19 +64,12 @@ bool CameraDefaults::Load(lua_State* L,CameraImpl& camera,const char* module,con
     read("JoyCameraNearPanRate",joyNearPan,true);
     read("JoyCameraMidPanRate",joyMidPan,true);
     read("JoyCameraFarPanRate",joyFarPan,true);
-    read("JoyReticleDetatchDistance",joyDetach,true);
+    if (read("JoyReticleDetatchDistance",joyDetach,true)) settings.clampFactor=joyDetach;
     read("JoyPanAccelerateMultiplier",joyAcceleration);
     read("JoyCameraNearZoom",settings.controllerNearZoom);
-    auto apply=[&](CameraImpl& view) {
-        const auto clamp=view.settings.adjustClamp;
-        const auto factor=view.settings.clampFactor;
-        view.settings=settings;
-        view.settings.adjustClamp=clamp;
-        view.settings.clampFactor=factor;
-    };
     if (views)
-        for (auto* view:views->Cameras()) apply(*view);
-    apply(camera);
+        for (auto* view:views->Cameras()) Apply(*view);
+    Apply(camera);
     return true;
 }
 
