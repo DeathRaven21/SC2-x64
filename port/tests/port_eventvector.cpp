@@ -1,14 +1,16 @@
 #include "../src/moho/AiEventVector.h"
 #include "../src/moho/AiSkirmishEvent.h"
 #include "../src/moho/Platoon.h"
+#include "../src/moho/AiSkirmishItem.h"
 #include "eventvector_fixture.h"
 #include <type_traits>
 
 namespace eventvector {
 using namespace Moho;
 template<Link L> struct Native {
-    using T=std::conditional_t<L==Link::Platoon,CPlatoon,
-        std::conditional_t<L==Link::Response,AiSkirmishResponse,AiSkirmishEvent>>;
+    using T=std::conditional_t<L==Link::Item,AiSkirmishItem,
+        std::conditional_t<L==Link::Platoon,CPlatoon,
+        std::conditional_t<L==Link::Response,AiSkirmishResponse,AiSkirmishEvent>>>;
     inline static T targets[7]{};
     std::vector<T*> v;
     Native(U n,U seed) {

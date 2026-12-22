@@ -1,4 +1,5 @@
 #include "orig32.h"
+#include <cstring>
 #include "../skirmtargets_fixture.h"
 
 namespace attack {
@@ -41,7 +42,14 @@ struct Original {
         Vector temp;
         temp.first=P(options.data());
         temp.last=temp.end=temp.first+24*options.size();
+        auto heap=options;
         Call(0x96df50,{},{temp.first,temp.last,U(q.Budget()),0});
+        if (!q.Budget() && heap.size()>32) {
+            U first=P(heap.data()),end=first+24*heap.size();
+            Call(0x9735a0,{},{first,end,0});
+            for (U last=end;last>first;last-=24) Call(0x9752f0,{},{first,last,0});
+            if (std::memcmp(heap.data(),options.data(),24*heap.size())) std::abort();
+        }
         Call(0x968150,{P(&state)},{P(&temp)});
         temp.first=0;
         for (auto& row:options) {

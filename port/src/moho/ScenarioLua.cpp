@@ -4,6 +4,9 @@
 #include "ArmyImpl.h"
 #include "CAiBrain.h"
 #include "LuaVectors.h"
+#include "GameRules.h"
+#include "ResourceId.h"
+#include "UnitBlueprint.h"
 #include "RotationMath.h"
 #include "Sim.h"
 #include "SimConsole.h"
@@ -192,6 +195,14 @@ int SetPlayableRect(lua_State* L) {                                           //
     return 0;
 }
 
+int GetUnitBlueprintByName(lua_State* L) {                                   // 0x8972f0
+    auto* rules=RequireLuaSimulation(L).mRules;
+    auto* id=LuaArgument(L,1).ToString();
+    auto* bp=rules && id ? rules->FindUnit(RResId(id)):nullptr;
+    if (!bp || !bp->GetLuaObject(L).PushArgument(L).IsPresent()) lua_pushnil(L);
+    return 1;
+}
+
 int GetFocusArmy(lua_State* L) {                                              // 0x897410
     auto index=RequireLuaSimulation(L).mFocusArmy;
     lua_pushnumber(L,index==~0u ? -1.f : float(int(index+1)));
@@ -228,6 +239,7 @@ const LuaBinding globals[]={
     // The original entry at 0x8963b0 reuses the preceding method's name as its help.
     {"SetSkirmishResearchNotRequired","SetSkirmishAmphibiousMap",Invoke<SetSkirmishResearchNotRequired>},
     {"SetPlayableRect","SetPlayableRect( minX, minZ, maxX, maxZ )",Invoke<SetPlayableRect>},
+    {"GetUnitBlueprintByName","blueprint = GetUnitBlueprintByName(bpName)",Invoke<GetUnitBlueprintByName>},
     {"GetFocusArmy","GetFocusArmy()",Invoke<GetFocusArmy>},
 };
 } // namespace

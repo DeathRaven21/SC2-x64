@@ -2,10 +2,29 @@
 #include "LuaDiagnostic.h"
 #include "SerializedEnum.h"
 #include "Sim.h"
+#include "SimVectorCount.h"
+#include "../gpg/FloatMath.h"
 #include "gpg/Sort.h"
 #include <stdexcept>
+#include <utility>
 
 namespace Moho {
+namespace {
+// The original marker copies load and store all three coordinates with x87.
+gpg::Vector3 CopyPosition(const gpg::Vector3& p) {
+    return {gpg::LoadX87(p.x),gpg::LoadX87(p.y),gpg::LoadX87(p.z)};
+}
+} // namespace
+
+AiMarker::AiMarker(const gpg::Vector3& p,std::string name)
+    : mPosition(p),mName(std::move(name)) {}
+AiMarker::AiMarker(const AiMarker& other) : AiMarker(CopyPosition(other.mPosition),other.mName) {}
+AiMarker& AiMarker::operator=(const AiMarker& other) {
+    mPosition=CopyPosition(other.mPosition);
+    mName=other.mName;
+    return *this;
+}
+
 void MARKER_RegisterReflection() {
     static constexpr gpg::REnumValue entries[]={
         {MARKERTYPE_BaseMarker,"MARKERTYPE_BaseMarker"},
@@ -34,9 +53,19 @@ EMarkerType AiMarkerUtility::Parse(const char* key) const {
     LuaSetEnum(mSim->mLua,gpg::REF_MakeDynamic(&type),key);
     return type;
 }
+namespace {
+void ReserveMarker(AiMarkerUtility::List& list) {                             // 0x9157b0
+    if (list.size()==list.capacity())
+        list.reserve(SimVectorAppendCapacity<gpg::VectorSlotBytes<AiMarker>>(list.size()));
+}
+} // namespace
+
 void AiMarkerUtility::Add(EMarkerType kind,const gpg::Vector3& position,const char* name) {
     auto it=mMarkers.find(kind);
-    if (it!=mMarkers.end()) it->second.push_back({position,name});
+    if (it==mMarkers.end()) return;
+    AiMarker marker{position,name};
+    ReserveMarker(it->second);
+    it->second.push_back(marker);
 }
 void AiMarkerUtility::Add(const char* key,const gpg::Vector3& position,const char* name) {
     Add(Parse(key),position,name);
@@ -48,7 +77,12 @@ AiMarkerUtility::List AiMarkerUtility::Markers(EMarkerType kind) const {
 }
 void AiMarkerUtility::Append(EMarkerType kind,List& out) const {
     auto it=mMarkers.find(kind);
-    if (it!=mMarkers.end()) out.insert(out.end(),it->second.begin(),it->second.end());
+    if (it==mMarkers.end()) return;
+    const auto n=it->second.size();
+    for (std::size_t i=0;i<n;++i) {
+        ReserveMarker(out);
+        out.push_back(it->second[i]);
+    }
 }
 
 namespace {
@@ -78,7 +112,10 @@ AiMarkerUtility::List AiMarkerUtility::Within(EMarkerType kind,const gpg::Vector
     ByDistance(values,point);
     List result;
     for (auto& entry:values)
-        if (DistanceSquared(entry,point)<radius*radius) result.push_back(entry);
+        if (DistanceSquared(entry,point)<radius*radius) {
+            ReserveMarker(result);
+            result.push_back(entry);
+        }
     return result;
 }
 } // namespace Moho

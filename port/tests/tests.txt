@@ -1370,3 +1370,11 @@ gridvector 512
 blueprintvec 512
 constructionvec 512
 constructionops 1024
+simrect 512
+markertrees 512
+conditionvec 512
+hudability 768
+markervec 512
+markerheap 512
+scoutorder 1600
+hudcaps 1024

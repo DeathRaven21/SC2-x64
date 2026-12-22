@@ -2,6 +2,7 @@
 #include "gpg/Archive.h"
 #include "gpg/RSharedPointerType.h"
 #include "gpg/Str.h"
+#include "gpg/VectorSlot.h"
 #include <map>
 #include <optional>
 #include <stdexcept>
@@ -9,6 +10,8 @@
 #include <utility>
 
 namespace gpg {
+
+template<> inline constexpr std::size_t VectorSlotBytes<std::map<std::string,std::string>> = 12; // 0x90e390
 
 template<class T> inline constexpr bool IsSharedVectorElement=false;
 template<class T> inline constexpr bool IsSharedVectorElement<std::shared_ptr<T>> = true;
@@ -45,13 +48,9 @@ template<class T> struct RVectorType final : RType,RIndexed {
         } else return REF_Make(&v[index]);
     }
     int GetCount(void* p) const override { return int(static_cast<Vector*>(p)->size()); }
-    // Preserve the original four-byte blueprint pointer slots and
-    // twelve-byte construction maps (0x90ecb0, 0x90e390).
     static unsigned CheckCount(unsigned n) {
-        if constexpr (std::is_pointer_v<T>) {
-            if (n>0x3fffffffu) throw std::length_error("vector<T> too long");
-        } else if constexpr (std::is_same_v<T,std::map<std::string,std::string>>) {
-            if (n>0x15555555u) throw std::length_error("vector<T> too long");
+        if constexpr (VectorSlotBytes<T>!=0) {
+            if (n>0xffffffffu/VectorSlotBytes<T>) throw std::length_error("vector<T> too long");
         }
         return n;
     }

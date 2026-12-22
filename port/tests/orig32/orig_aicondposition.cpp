@@ -157,7 +157,12 @@ struct Original : skirmgrid::Original {
         ShowOrder(t);
         if (t.count()>32) {
             auto p=t.origin();
+            U heap[maxPoints]{};
+            std::memcpy(heap,list,4*t.count());
+            Call(0x973d60,{},{P(heap),P(heap+t.count()),P(&p)});
+            Call(0x973db0,{},{P(heap),P(heap+t.count()),P(&p)});
             Call(0x96e210,{},{P(list),P(list+t.count()),0,P(&p)});
+            if (std::memcmp(list,heap,4*t.count())) std::abort();
             ShowOrder(t);
         }
         for (U i=0;i<t.count();++i) Call(0x713cf0,{0,0,0,0,list[i]+0x20});

@@ -70,6 +70,23 @@ int AddAgentForce(lua_State* L) {                                            // 
     return 0;
 }
 
+template<bool falloff>
+int AddAgentForceAt(lua_State* L) {                                          // 0x897570, 0x8977b0
+    auto& sim=RequireLuaSimulation(L);
+    float x=LuaArgument(L,1).ToNumber();
+    float z=LuaArgument(L,2).ToNumber();
+    float radius=Parameter(LuaArgument(L,3));
+    float force=Parameter(LuaArgument(L,4));
+    if (auto* planner=dynamic_cast<NavigationPlanner*>(sim.mGroupPlanner))
+        planner->PushAway({x,z},radius,force,~0u,falloff);
+    return 0;
+}
+
+const LuaBinding globals[]={
+    {"AddAgentFalloffForce","AddAgentFalloffForce( xPos, zPos, radius, force )",Invoke<AddAgentForceAt<true>>},
+    {"AddAgentConstantForce","AddAgentConstantForce( xPos, zPos, radius, force )",Invoke<AddAgentForceAt<false>>},
+};
+
 const LuaBinding methods[]={
     {"AddLocalImpulse","AddLocalImpulse(self, Ix, Iy, Iz, Px, Py, Pz)",Invoke<AddImpulse<true>>},
     {"AddWorldImpulse","AddWorldImpulse(self, Ix, Iy, Iz, Px, Py, Pz)",Invoke<AddImpulse<false>>},
@@ -83,5 +100,7 @@ EntityForceBindings::EntityForceBindings(LuaInitGroups& groups,Sim* sim) {
     SIM_RegisterEnums();
     for (auto& m:methods)
         mForms.emplace_back(std::make_unique<CScrLuaBinder>(groups.sim,m,"Entity",&EntityMethods(),sim));
+    for (auto& fn:globals)
+        mForms.emplace_back(std::make_unique<CScrLuaBinder>(groups.sim,fn,"<global>",nullptr,sim));
 }
 } // namespace Moho

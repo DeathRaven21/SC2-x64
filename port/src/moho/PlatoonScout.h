@@ -1,10 +1,13 @@
 #pragma once
 #include "PlatoonTask.h"
 #include "gpg/Geometry.h"
+#include <vector>
 
 namespace Moho {
 class Unit;
 class AiSkirmishStrategicManager;
+struct AiSkirmishIntelData;
+void SortScoutPoints(std::vector<AiSkirmishIntelData>&,const gpg::Vector3&,int budget); // 0x96e0b0
 gpg::Vector3 SelectScoutPoint(AiSkirmishStrategicManager&,CPlatoon&);           // 0x965ab0
 
 class PlatoonAirScoutTask final : public PlatoonTask {

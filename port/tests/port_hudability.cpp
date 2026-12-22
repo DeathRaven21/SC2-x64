@@ -1,0 +1,67 @@
+#include "hudability_fixture.h"
+#include "../src/moho/AbilityBlueprint.h"
+#include "../src/moho/ArmyVariableData.h"
+#include "../src/moho/ClientManager.h"
+#include "../src/moho/HudAbilityOrder.h"
+#include "../src/moho/GameRules.h"
+#include "../src/moho/ScriptState.h"
+#include "../src/moho/UserOrder.h"
+extern "C" {
+#include <lua.h>
+}
+
+namespace hudability {
+using namespace Moho;
+struct Native {
+    struct Rules : RRuleGameRules {
+        int NextBlueprintOrdinal() override { return 1; }
+        LuaObject GetBlueprint(lua_State*,int) override { std::abort(); }
+        bool ResolveName(std::string&) override { std::abort(); }
+    } rules;
+    ScriptState uiState;
+    struct Manager : CClientManagerImpl {
+        Manager() : CClientManagerImpl(0,0,false) {}
+        void Broadcast(const CMessage& m) override { Wire(m.Data(),m.Size()); }
+    } manager;
+    CMarshaller send{manager};
+    CSimDriver driver{send};
+    UserCommandDB db;
+    UserUnit units[2];
+    SimConsoleContext view;
+    UserOrderContext orders{driver,db,view};
+    SSTIArmyVariableData army;
+    gpg::Rect2i area{0,0,256,256};
+    explicit Native(Trial t) : db(t.Source()) {
+        view.lua=uiState.Get();
+        view.army=0;
+        driver.mBeat=t.i+1;
+        driver.mPendingSince=1;
+        orders.playable=&area;
+        orders.armies.push_back(&army);
+        if (uiState.Run(script,"@fixture")) std::abort();
+        for (U i=0;i<t.Selection();++i) {
+            units[i].mId={12+i};
+            view.selected.try_emplace(12+i,&units[i]);
+        }
+        orders.onIssued=[](const auto& members,const auto&,bool) {
+            Show(0xc01);
+            for (auto* member:members) Show(member->mId.value);
+        };
+    }
+    void Test(Trial t) {
+        RAbilityBlueprint bp(t.Id(),&rules);
+        bp.mCommandType=EAbilityCommandType(t.Type());
+        if (!t.Button() || t.Primary()) ui::ActivateAbility(orders,bp);
+        if (lua_gettop(view.lua)) std::abort();
+        lua_getglobal(view.lua,"result");
+        auto* text=lua_tostring(view.lua,-1);
+        if (!text) std::abort();
+        std::puts(text);
+        lua_pop(view.lua,1);
+    }
+};
+} // namespace hudability
+
+int main(int argc,char** argv) {
+    return hudability::RunTrials<hudability::Native>(argc,argv);
+}

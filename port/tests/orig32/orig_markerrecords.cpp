@@ -2,6 +2,15 @@
 
 namespace markerrecords {
 struct Original : Records {
+    Original() {
+        Check(Call(0x917da0)==0xffffffffu/40 && Call(0x917910)==0xffffffffu/4);
+        marker32::Mark item{};
+        for (U p:{P(&item),0u}) {
+            U ref[2]{};
+            Check(Call(0x919830,{p,0,0,0,P(ref)})==P(ref));
+            Check(ref[0]==p && ref[1]==marker);
+        }
+    }
     void Transfer(U a,bool read,U m,U i) {
         auto field=[&](U p,U load,U save,U readField,U saveField) {
             U owner[2]{};

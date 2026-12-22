@@ -58,9 +58,10 @@ public:
     bool HasWater() const { return mWater; }
     const auto& WaterParameters() const { return mLevels; }
     const gpg::Rect2i& PlayableArea() const { return mPlayable; }
-    bool SetPlayableArea(gpg::Rect2i area);                                     // 0x627700
+    bool SetPlayableArea(gpg::Rect2i area) const;                               // 0x627700
     std::uint8_t TerrainType(int x,int z) const;                                // 0x6277a0
-    void SetTerrainType(int x,int z,std::uint8_t type);                         // 0x6277d0
+    void SetTerrainType(int x,int z,std::uint8_t type) const;                   // 0x6277d0
+    void SetTerrainTypeRect(gpg::Rect2i,std::uint8_t type) const;               // 0x89b040
     bool IsBlocking(int x,int z) const;                                         // 0x627800
     STIMap(const HeightMap&&)=delete;
     const HeightMap& Heights() const { return *mHeights; }
@@ -102,9 +103,9 @@ private:
     bool Contains(int x,int z) const;
     mutable std::shared_ptr<HeightMap> mOwned;
     mutable const HeightMap* mHeights;
-    gpg::Rect2i mPlayable;                                                       // +0x08
+    mutable gpg::Rect2i mPlayable;                                               // +0x08
     std::vector<LuaObject> mTypes;                                              // +0x18
-    std::vector<std::uint8_t> mCells;                                           // +0x1428
+    mutable std::vector<std::uint8_t> mCells;                                   // +0x1428
     std::array<bool,256> mBlocking{};                                           // +0x1434
     bool mWater=false;                                                         // +0x1534
     float mWaterElevation=0;                                                   // +0x1538

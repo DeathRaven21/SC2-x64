@@ -22,6 +22,7 @@ template<class F> void Sorted(U head,F visit) { Traverse(head,Word(head+4),visit
 struct Original {
     U sim[0xb70/4]{},map[0x1578/4]{},vm[4]{},vt=P(vm),disk[24]{};
     Reader input;
+    bool allocateNext=false;
     Original() {
         vm[3]=P(reinterpret_cast<void*>(Resolve));
         disk[0x58/4]=P(&vt);
@@ -33,8 +34,12 @@ struct Original {
     }
     ~Original() { Call(0x4034a0,{0,P(map)+0x154c}); }
     void Sample(Digest& out) {
-        U g[10]{};
-        Require(Call(0x9135e0,{0,P(sim)},{P(g)})==P(g));
+        bool allocated=allocateNext;
+        allocateNext=!allocateNext;
+        U local[10]{};
+        U* g=allocated ? reinterpret_cast<U*>(Call(0x914560,{},{P(sim)})) : local;
+        Require(g!=nullptr);
+        if (!allocated) Require(Call(0x9135e0,{0,P(sim)},{P(g)})==P(g));
         Require(g[0]==0x1388190 && g[1]==P(sim) && g[4]==11);
         out.Word(g[9]);
         for (U k=0;k<11;++k) {
@@ -66,6 +71,7 @@ struct Original {
             });
         });
         Call(0x913f20,{},{P(g)});
+        if (allocated) Call(0xbbc8a0,{},{P(g)});
     }
 };
 } // namespace mapmarkers

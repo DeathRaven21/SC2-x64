@@ -12,11 +12,12 @@ static void __cdecl Capture(const console32::Args* args) {
 struct Original {
     script32::State vm;
     alignas(8) U data[0xb70/4]{},sim=P(data),names[3][9]{};
+    U sizes[3]{0,49,33},map[6]{P(sizes),0,0,0,48,32};
     unit32::Unit unit;
     console32::Command capture;
     Original() {
         console32::MakeCommand(capture,"Probe89","",P(reinterpret_cast<void*>(Capture)));
-        Call(0x1080110);
+        for (U f:{0x1080110,0x10803d0,0x10804b0}) Call(f);
         console32::TempText name("SimLua");
         U cmd=Call(0x861f70,{},{P(&name)});
         Check(cmd==0x18e5130 && Word(cmd+12)==0x893780 && !(Word(cmd+8)&255));
@@ -28,6 +29,7 @@ struct Original {
             Call(Word(Word(p)),{0,p},{P(vm.wrapper)});
         }
         Word(sim)=0x1381b24;
+        Word(sim+0x8d0)=P(map);
         Word(sim+0x8dc)=P(vm.wrapper);
         Word(Word(vm.Get())+0x22c)=sim;
         Word(sim+0x948)=P(names);
@@ -47,7 +49,7 @@ struct Original {
         Word(Word(vm.Get())+0x22c)=0;
         for (auto& name:names) Call(0x4034a0,{0,P(name+1)});
         for (U off:{0x90c,0x9fc,0xaac}) if (Word(sim+off)) Call(0xbbc8a0,{},{Word(sim+off)});
-        Call(0x10b22b0);
+        for (U f:{0x10b2400,0x10b2320,0x10b22b0}) Call(f);
         console32::Destroy(capture);
     }
     void Run(Trial x) {
@@ -72,6 +74,8 @@ struct Original {
         Call(0x426690,{},{vm.Get(),1});
         U members[]{unit.Entity()},selected[]{0,0,P(members),P(members+x.Selected())};
         Call(0x861fa0,{},{sim,P(x.Command()),0,0,P(selected)});
+        Call(0x861fa0,{},{sim,P(x.Debug()),0,0,P(selected)});
+        floats::Print(*reinterpret_cast<U(*)[4]>(map+2));
         blueprint32::Run(vm,finish);
         std::printf("%s ",blueprint32::Result(vm).c_str());
         for (U p=Word(sim+0x90c);p<Word(sim+0x910);p+=4) Show(Word(p));
@@ -95,6 +99,7 @@ int main(int argc,char** argv) {
     aibrain32::Setup();
     unit32::RegisterUnits(false);
     console32::PrepareOutput();
+    HookJump(0xeff37c,reinterpret_cast<void*>(std::atoi));
     Call(0x417a30);
     Call(0x420030);
     int status=simchunk::Cases<simchunk::Original>(argc,argv);

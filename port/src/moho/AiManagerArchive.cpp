@@ -1,4 +1,5 @@
 #include "AiManagerArchive.h"
+#include "AiEventVector.h"
 #include "AiItemLinks.h"
 #include "AiSkirmishBaseState.h"
 #include "ArchiveFields.h"
@@ -31,7 +32,7 @@ void Items(ReadArchive& a,Manager& m) {                                      // 
                 info->mState=kTrackOwned;
             }
         }
-        m.mItems.push_back(item);
+        AppendEventLink(m.mItems,item);
     }
 }
 

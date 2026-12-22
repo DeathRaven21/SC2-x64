@@ -78,6 +78,6 @@ int main(int argc,char** argv) {
     aibrain32::Setup();
     unit32::RegisterUnits(false);
     for (unsigned f:{0x106f210,0x1067a50,0x1067a70,0xb661b0,0x10783e0,0x1070280,
-                     0x77b6a0,0x77b950,0x77bd70,0x77bfb0}) Call(f);
+                     0x77b6a0,0x77b950,0x77bd70,0x77bfb0,0x1080340,0x1080350}) Call(f);
     return entityforce::Run<entityforce::Original>(argc,argv);
 }

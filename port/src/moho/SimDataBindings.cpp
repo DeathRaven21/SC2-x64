@@ -79,6 +79,7 @@
 #include "ResourceManager.h"
 #include "ScenarioLua.h"
 #include "SimCoreLua.h"
+#include "SimSpatialLua.h"
 #include "TerrainLua.h"
 #include "UnitEconomyLua.h"
 #include "UnitAnimationLua.h"
@@ -251,6 +252,7 @@ void RegisterSimDataBindings(lua_State* L,SimScriptHost* host) {
     PlatoonActionLuaBindings platoonActions(groups);
     PlatoonOrderLuaBindings platoonOrders(groups);
     SimCoreLuaBindings simulation(groups);
+    SimSpatialLuaBindings spatial(groups);
     ScenarioLuaBindings scenario(groups);
     SimOrderLuaBindings orders(groups);
     TerrainLuaBindings terrain(groups);

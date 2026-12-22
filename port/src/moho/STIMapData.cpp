@@ -33,7 +33,7 @@ STIMap::STIMap(const STIMap& other)
     std::copy_n(src.Data(),std::size_t(src.Width())*src.Height(),mOwned->Data());
 }
 
-bool STIMap::SetPlayableArea(gpg::Rect2i area) {
+bool STIMap::SetPlayableArea(gpg::Rect2i area) const {
     area.x0=std::clamp(area.x0,0,Width());
     area.y0=std::clamp(area.y0,0,Height());
     area.x1=std::clamp(area.x1,0,Width());
@@ -51,8 +51,21 @@ std::uint8_t STIMap::TerrainType(int x,int z) const {
     return Contains(x,z) ? mCells[std::size_t(z)*Width()+x] : 1;
 }
 
-void STIMap::SetTerrainType(int x,int z,std::uint8_t type) {
+void STIMap::SetTerrainType(int x,int z,std::uint8_t type) const {
     if (Contains(x,z)) mCells[std::size_t(z)*Width()+x]=type;
+}
+
+void STIMap::SetTerrainTypeRect(gpg::Rect2i r,std::uint8_t type) const {
+    const auto width=Width();
+    r.x0=std::max(r.x0,0);
+    r.y0=std::max(r.y0,0);
+    r.x1=std::min(r.x1,width);
+    r.y1=std::min(r.y1,Height());
+    if (r.x0>=r.x1) return;
+    for (int z=r.y0;z<r.y1;++z) {
+        auto row=mCells.begin()+std::size_t(z)*width;
+        std::fill(row+r.x0,row+r.x1,type);
+    }
 }
 
 bool STIMap::IsBlocking(int x,int z) const {

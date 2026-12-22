@@ -12,6 +12,13 @@ inline void Check(bool ok,int line=__builtin_LINE()) {
 }
 inline constexpr const char* init=R"(
 unit={code='u'}
+function SyncPlayableRect(r)
+    result=result..'R'..r.x0..','..r.y0..','..r.x1..','..r.y1
+end
+function DebugMoveCamera(a,b,c,d)
+    result=result..'C'..tostring(a)..','..tostring(b)..','..tostring(c)..','..tostring(d)
+    if d==8 then error('fixture') end
+end
 function save()
     local u=SelectedUnit()
     result=result..(u and u.code or '-')
@@ -50,6 +57,18 @@ struct Trial {
             "SimLua SimConExecute('Probe89') save()",
         };
         return tests[(i/4)%10];
+    }
+    const char* Debug() const {
+        static const char* tests[]={
+            "DebugSetPlayableRect","DebugSetPlayableRect 1 2 3",
+            "DebugSetPlayableRect 4 7 4 15","DebugSetPlayableRect 4 6 3 2",
+            "DebugSetPlayableRect 3 4 30 27","DebugSetPlayableRect -5 4 65 73",
+            "DebugSetPlayableRect 3.75 7.5 30.9 24.1 extra","DebugMoveCamera",
+            "DebugMoveCamera 1 2 3","DebugMoveCamera 1 2.75 -3 4",
+            "DebugMoveCamera 5 6 7 8","DebugMoveCamera 10 11 12 13 extra",
+            "DebugSetPlayableRect 8 10 20 24; DebugMoveCamera 8 10 20 24",
+        };
+        return tests[(i/2)%13];
     }
 };
 template<class Driver> int Cases(int argc,char** argv) {

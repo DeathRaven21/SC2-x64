@@ -33,6 +33,7 @@ struct Original {
         for (U f:{0x967af0,0x96c410}) {
             U p=New(f);
             CheckType(p);
+            Hints(p);
             Drop(p);
         }
     }
@@ -48,6 +49,26 @@ struct Original {
         U result=Call(0x972590,{0,P(&text)},{p+0x54});
         stats32::Take(text);
         return Word(result);
+    }
+    static void Hints(U p) {
+        U nodes[10]{Word(p+0x58)},size=0;
+        for (auto h:inserts) {
+            struct Entry { stats32::Text key; U base; } value{};
+            stats32::Init(value.key,"");
+            squad32::Text(P(&value.key),h.Name());
+            U result=0;
+            Require(Call(0x9727d0,{p+0x54,0,0,0,P(&result)},{nodes[h.before],P(&value)})==P(&result));
+            stats32::Take(value.key);
+            Require(result && result!=nodes[0] && P(&Base(p,h.Name()))==result+0x28);
+            if (nodes[h.key]) Require(nodes[h.key]==result);
+            else { nodes[h.key]=result; ++size; }
+            Require(Word(p+0x5c)==size);
+            U current=nodes[0];
+            for (U j=9;j>0;--j) if (nodes[j]) {
+                Call(0x9248b0,{0,0,P(&current)});
+                Require(current==nodes[j]);
+            }
+        }
     }
     static U& At(U p,U offset) { return Word(p+offset); }
     static Point& Position(U p) { return *reinterpret_cast<Point*>(p); }
@@ -218,7 +239,8 @@ struct Original {
             if (e) triggers::Destroy(e);
             Intel scout{};
             d.Points().FillIntel(scout,21);
-            Call(0x974750,{p+0x74,P(owner),0,0,0,P(&a)});
+            if (i&1) Require(Call(0x975c60,{p+0x74,P(owner)},{P(&a)})==P(&a));
+            else Call(0x974750,{p+0x74,P(owner),0,0,0,P(&a)});
             Call(0x96d140,{},{P(&a),P(&scout),P(owner)});
             if (i&1) {
                 Regs w{};
@@ -296,6 +318,13 @@ struct Original {
         U thread=At(p,0x40),event=At(p,0x60),eventThread=event?Word(event+12):0;
         Drop(p);
         Require(!Word(thread+16) && (!eventThread || !Word(eventThread+16)));
+        U temporary[2]{};
+        U ptr=alias[0],control=alias[1];
+        Call(0x975d00,{P(alias),P(temporary)});
+        Require(!alias[0] && !alias[1] && Call(0x975cf0,{P(temporary)})==ptr && temporary[1]==control);
+        Call(0x975d00,{P(temporary),P(temporary)});
+        Call(0x975d00,{P(temporary),P(alias)});
+        Require(Call(0x975cf0,{P(alias)})==ptr && alias[1]==control);
         if (alias[0]) Require(Word(alias[0]+16)==i+12);
         Call(0x975c90,{P(alias)});
     }

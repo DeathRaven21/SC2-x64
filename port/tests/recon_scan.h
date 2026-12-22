@@ -26,6 +26,10 @@ struct Step {
         return layer==6;
     }
 };
+inline const char* Flush(bool partial) {
+    return partial ? "assert(select('#',FlushIntelInRect('12.9',19.75,12.1,19))==0)":
+                     "FlushIntelInRect(-50,-50,50,50)";
+}
 template<class Driver> int Run(int n) {
     for (U i=0;i<U(n);++i) {
         Case c{i};

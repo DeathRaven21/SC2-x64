@@ -85,6 +85,21 @@ struct Original : bases32::World {
                 if (!budget) Call(0x96fde0,{},{first,last,map});
                 Call(budget ? 0x96fe40:0x96fe20,{},{first,last,map});
             }
+            if (!budget) {
+                auto heap=v;
+                U begin=P(heap.data()),finish=begin+12*heap.size();
+                if (weighted) {
+                    Call(0x972e90,{},{begin,finish,map,P(strategy)});
+                    for (U it=finish;it>begin;it-=12) Call(0x974d60,{},{begin,it,map,P(strategy)});
+                } else {
+                    Call(0x9731c0,{},{begin,finish,map});
+                    for (U it=finish;it>begin;it-=12) {
+                        bool direct=it>begin+12 && ((it-begin)/12)%2;
+                        Call(direct?0x975ff0:0x974f80,{},{begin,it,map});
+                    }
+                }
+                Check(!std::memcmp(heap.data(),copy.data(),12*v.size()));
+            }
             U start=P(v.data()),end=start+12*v.size();
             if (weighted) Call(0x96dc80,{},{start,end,U(budget),map,P(strategy)});
             else Call(0x96ddf0,{},{start,end,U(budget),map});

@@ -88,11 +88,15 @@ int Scout(CPlatoon& platoon,gpg::Vector3& goal,bool air) {
 }
 } // namespace
 
+void SortScoutPoints(std::vector<AiSkirmishIntelData>& points,const gpg::Vector3& origin,int budget) {
+    GameSort(points.begin(),points.end(),budget,EarlierObservation{origin});
+}
+
 gpg::Vector3 SelectScoutPoint(AiSkirmishStrategicManager& manager,CPlatoon& platoon) {
     auto& points=manager.mScoutPoints;
     if (points.empty() || !manager.NeedScouting(20)) return {};
     platoon.MovementLayer();
-    GameSort(points.begin(),points.end(),int(points.size()),EarlierObservation{PlatoonPosition(platoon)});
+    SortScoutPoints(points,PlatoonPosition(platoon),int(points.size()));
     return points.front().mPosition;
 }
 

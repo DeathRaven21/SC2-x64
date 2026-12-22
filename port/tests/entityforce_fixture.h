@@ -29,6 +29,22 @@ actor,blip=setmetatable({},mt),setmetatable({},mt)
 local function none(...) assert(select('#',...)==0) end
 function step(i,t)
     local a,b,c=(i%31-15)*.325,(i%17-8)*.75,(i%49-12)*.117
+    if t>2 then
+        local fn=t==3 and AddAgentFalloffForce or AddAgentConstantForce
+        local r=(i%7)*.75+.125
+        local mode=i%10
+        if mode==0 then none(fn())
+        elseif mode==1 then none(fn(40,40))
+        elseif mode==2 then none(fn(40,40,nil,nil))
+        elseif mode==3 then none(fn(40,40,r,nil))
+        elseif mode==4 then none(fn(40,40,r))
+        elseif mode==5 then none(fn('40.5','39.75',r,'-3.5','Ally'))
+        elseif mode==6 then none(fn(nil,nil,80,a))
+        elseif mode==7 then none(fn(39.25,40.625,-r,c))
+        elseif mode==8 then none(fn(40.5,40,.5,b))
+        else none(fn(40+a,40+c,r,b)) end
+        return
+    end
     local e=t==1 and actor or blip
     if t==1 then
         none(e:AddLocalImpulse(a,b,c,.625,-3,2))
@@ -57,7 +73,7 @@ template<class Driver> int Run(int argc,char** argv) {
     U n=argc>1 ? U(std::atoi(argv[1])):256;
     for (U i=0;i<n;++i) {
         d.Prepare(Case(i));
-        for (U t:{1,2}) d.Step("step("+std::to_string(i)+","+std::to_string(t)+")");
+        for (U t:{1,2,3,4}) d.Step("step("+std::to_string(i)+","+std::to_string(t)+")");
         std::putchar('\n');
     }
     return 0;

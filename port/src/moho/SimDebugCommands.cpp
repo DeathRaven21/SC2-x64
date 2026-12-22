@@ -9,6 +9,8 @@
 #include "SimArmy.h"
 #include "SimConsole.h"
 #include "SimEconomy.h"
+#include "STIMap.h"
+#include "gpg/Str.h"
 #include "gpg/Log.h"
 #include <cmath>
 #include <cstdint>
@@ -136,6 +138,36 @@ void SimLua(Sim& sim,const ConsoleArgs& args,SimCommandArgs context) {        //
     lua_setglobal(L,"__selected_unit");
 }
 
+void DebugSetPlayableRect(Sim& sim,const ConsoleArgs& args,SimCommandArgs) { // 0x8980a0
+    if (args.size()<5) {
+        SIM_Message(sim,"usage: DebugSetPlayableRect x0 y0 x1 y1");
+        return;
+    }
+    auto* x0=args[1].c_str();
+    auto* y0=args[2].c_str();
+    auto* x1=args[3].c_str();
+    auto* y1=args[4].c_str();
+    if (!sim.mMap || !sim.mMap->SetPlayableArea(
+            {std::atoi(x0),std::atoi(y0),std::atoi(x1),std::atoi(y1)})) {
+        SIM_Message(sim,"Attempted to set an invalid playable rect.");
+        return;
+    }
+    // The simulation clips the integer rectangle. The script receives
+    // the original tokens, including any fractional parts.
+    auto text=gpg::STR_Printf("SyncPlayableRect({ x0=%s, x1=%s, y0=%s, y1=%s })",x0,x1,y0,y1);
+    if (sim.mLua) TryLuaChunk(sim.mLua,text.c_str());
+}
+
+void DebugMoveCamera(Sim& sim,const ConsoleArgs& args,SimCommandArgs) {      // 0x898310
+    if (args.size()<5) {
+        SIM_Message(sim,"usage: DebugMoveCamera x0 y0 x1 y1");
+        return;
+    }
+    auto text=gpg::STR_Printf("DebugMoveCamera(%s,%s,%s,%s)",
+        args[1].c_str(),args[2].c_str(),args[3].c_str(),args[4].c_str());
+    if (sim.mLua) TryLuaChunk(sim.mLua,text.c_str());
+}
+
 thread_local LogCommands::Handler diagnostic;
 template<bool debug>
 void SimCrash(Sim& sim,const ConsoleArgs& args,SimCommandArgs) {             // 0x862860, 0x87efc0
@@ -166,5 +198,7 @@ void SIM_RegisterDebugCommands() {
     static CSimConFunc method("ScenarioMethod",true,ScenarioMethod);          // 0x107fe80
     static CSimConFunc debug("sim_DebugCrash",false,SimCrash<true>);        // 0x107ff00, 0x87efc0
     static CSimConFunc chunk("SimLua",false,SimLua);                        // 0x1080110
+    static CSimConFunc rect("DebugSetPlayableRect",false,DebugSetPlayableRect); // 0x10803d0
+    static CSimConFunc move("DebugMoveCamera",false,DebugMoveCamera);         // 0x10804b0
 }
 } // namespace Moho

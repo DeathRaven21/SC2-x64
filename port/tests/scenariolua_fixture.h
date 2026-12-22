@@ -19,6 +19,14 @@ struct Trial : Plan {
         if (i%3) teamOptions+="setup0.Human=nil setup0.AIPersonality='AverageJoe'\n";
         probe="local k='"+std::string(aimarker::Labels[kind])+"' local n="+std::to_string(i)+R"lua(
 elapsed=GetGameTimeSeconds()
+__blueprints=__blueprints or {}
+if math.mod(n,2)==0 then __blueprints[0]={BlueprintId='cached'} end
+local maker=GetUnitBlueprintByName('FaCtOrY')
+local tank=GetUnitBlueprintByName('tank')
+assert(maker and tank and maker==GetUnitBlueprintByName('factory'))
+assert(select('#',GetUnitBlueprintByName('missing'))==1)
+assert(GetUnitBlueprintByName('unknown')==nil and GetUnitBlueprintByName(42)==nil)
+result=result..'/'..maker.BlueprintId..'/'..tank.BlueprintId
 local t=ListArmies()
 local focus=GetFocusArmy()
 assert(focus==(math.mod(n,5)==0 and -1 or math.mod(math.floor(n/5),table.getn(t))+1))

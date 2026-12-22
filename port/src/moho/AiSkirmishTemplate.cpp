@@ -1,4 +1,6 @@
 #include "AiSkirmishItem.h"
+#include "AiEventVector.h"
+#include "AiConditionVector.h"
 #include "AiSkirmishBase.h"
 #include "AiSkirmishBaseState.h"
 #include "AiSkirmishStrategicManager.h"
@@ -28,7 +30,7 @@ AiSkirmishItem::AiSkirmishItem(CAiBrain& brain,const char* base,const RAiSkirmis
                     throw std::logic_error("missing skirmish condition services");
                 ids.push_back(task->Register(mBaseName.c_str(),rule,bp,*brain.mSim->mConstruction));
             }
-            mConditions.push_back(std::move(ids));
+            InsertConditionGroups(mConditions,mConditions.size(),1,ids);
         }
         ConditionsMet(nullptr);
     };
@@ -39,7 +41,7 @@ AiSkirmishItem::AiSkirmishItem(CAiBrain& brain,const char* base,const RAiSkirmis
 }
 
 void AiSkirmishManager::Append(AiSkirmishItem& item) {
-    mItems.push_back(&item);
+    AppendEventLink(mItems,&item);
     if (!mUnknown2e) item.ConditionsMet(nullptr);
     mSort=true;
 }

@@ -2,6 +2,7 @@
 #include "../src/moho/CommandUnits.h"
 #include "../src/moho/ScenarioLua.h"
 #include "../src/moho/SimConsole.h"
+#include "../src/moho/STIMap.h"
 #include "../src/moho/ThreadDispatch.h"
 #include "../src/moho/Unit.h"
 #include "gpg/Time.h"
@@ -16,6 +17,7 @@ struct Native {
     ScriptState vm;
     Sim sim;
     Unit unit;
+    STIMap map{48,32};
     LuaInitGroups groups;
     ScenarioLuaBindings bindings{groups,&sim};
     CConFunc capture{Console::Get(),"Probe89","",Capture};
@@ -23,6 +25,7 @@ struct Native {
         SIM_RegisterVariables();
         auto* cmd=CSimConCommand::Find("SimLua");
         Check(cmd && !cmd->mUnrestricted && !cmd->AsVariable());
+        sim.mMap=&map;
         auto* L=sim.mLua=vm.Get();
         for (auto* f=groups.sim.First();f;f=f->Next())
             for (auto* name:forms) if (!std::strcmp(name,f->Name()))
@@ -56,6 +59,8 @@ struct Native {
         CommandUnits selected;
         if (x.Selected()) selected.Insert(&unit);
         SIM_ExecuteCommand(sim,x.Command(),{nullptr,nullptr,&selected});
+        SIM_ExecuteCommand(sim,x.Debug());
+        floats::Print(map.PlayableArea());
         aibrain64::Run(vm,finish);
         std::printf("%s ",aibrain64::Result(vm).c_str());
         for (auto id:c.mRequesters) Show(id);

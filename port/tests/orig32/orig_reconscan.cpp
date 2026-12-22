@@ -4,6 +4,7 @@
 
 namespace scans {
 using bvser32::Word;
+static U flushForm;
 static void __cdecl Debug(const char* format,...) {
     if (std::strncmp(format,"BlipMap:",8)) return;
     va_list args;
@@ -18,6 +19,7 @@ struct OriginalScan : Events {
     unit32::Unit extra[7];
     U none[12]{},linksToSource[7]{},size=0;
     explicit OriginalScan(Case c) : Events(c) {
+        Call(Word(Word(flushForm)),{0,flushForm},{P(vm.wrapper)});
         Step s{c.i,0};
         spawn32::SetText(a+12,"ARMY_1");
         spawn32::SetText(a+0x28,"observer");
@@ -78,8 +80,14 @@ struct OriginalScan : Events {
         std::swap(armies[0],armies[1]);
     }
     void Erase(bool partial) {
-        int exact[]{12,19,12,19},all[]{-50,-50,50,50};
-        Call(0x67d240,{0,r},{P(partial ? exact:all)});
+        U context=Word(vm.Get())+0x22c;
+        U old=Word(context),first=Word(sim+0x938),last=Word(sim+0x93c);
+        Word(context)=sim;
+        Word(sim+0x938)=P(armies);Word(sim+0x93c)=P(armies+2);
+        Check(Word(Word(r)+0x54)==0x67d240);
+        Check(!vm.Run(Flush(partial)));
+        Word(context)=old;
+        Word(sim+0x938)=first;Word(sim+0x93c)=last;
     }
     void ShowList() {
         U first=Word(r+20),last=Word(r+24);
@@ -117,6 +125,8 @@ int main(int argc,char** argv) {
     if (!command || command->value!=0x1527610 || bvser32::Word(command->value)!=~0u) return 3;
     std::printf("%s %s\n",command->name,command->help);
     reconevents::Prepare();
+    Call(0x1080310);
+    scans::flushForm=bvser32::Word(0x152933c);
     HookJump(0xb7d2b0,reinterpret_cast<void*>(scans::Debug));
     int rc=scans::Run<scans::OriginalScan>(argc>1?std::atoi(argv[1]):256);
     weaponvm::Finish();

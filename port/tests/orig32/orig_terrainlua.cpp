@@ -8,10 +8,11 @@ static void Play(U sim,const Trial& d) {
     cells[5*Word(map+0x142c)+7]=0;
     cells[5*Word(map+0x142c)+8]=221;
     Run(d.probe);
+    d.Describe(cells);
 }
 } // namespace terrainlua
 
 int main(int argc,char** argv) {
     return freshscript::Cases<terrainlua::Trial>(argc,argv,
-        {0x10800b0,0x896490,0x896560,0x896680,0x10802b0,0x8968e0,0x896a00},terrainlua::Play);
+        {0x10800b0,0x1080280,0x1080290,0x10802a0,0x10802b0,0x10802c0,0x10802d0,0x10802e0,0x10802f0},terrainlua::Play);
 }

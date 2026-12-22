@@ -2,6 +2,7 @@
 #include "TerrainEdit.h"
 #include "AniLuaInternal.h"
 #include "LuaTable.h"
+#include "LuaVectors.h"
 #include "STIMap.h"
 #include "Sim.h"
 #include "SimLuaContext.h"
@@ -74,6 +75,35 @@ int GetTerrainTypeOffset(lua_State* L) {                                      //
     return 1;
 }
 
+std::uint8_t TypeCode(lua_State* L,int arg) {
+    if (!lua_istable(L,arg)) throw LuaRuntimeError("Expected a terrain type table");
+    lua_pushliteral(L,"TypeCode");
+    lua_rawget(L,arg);
+    auto code=std::uint8_t(LuaArgument(L,-1).ToInteger());
+    lua_pop(L,1);
+    return code;
+}
+
+int CellIndex(float value) {
+    // 0x896c68 converts via a signed 64-bit x87 temporary and uses its low 32 bits.
+    return value>=-0x1p63f && value<0x1p63f ? int(std::uint32_t(std::int64_t(value))) : 0;
+}
+
+int SetTerrainType(lua_State* L) {                                           // 0x896c00
+    auto& map=Map(L);
+    int x=CellIndex(LuaArgument(L,1).ToNumber());
+    int z=CellIndex(LuaArgument(L,2).ToNumber());
+    map.SetTerrainType(x,z,TypeCode(L,3));
+    return 0;
+}
+
+int SetTerrainTypeRect(lua_State* L) {                                       // 0x896dc0
+    auto& map=Map(L);
+    auto rect=SCR_ReadRectInt(LuaObject(L,1));
+    map.SetTerrainTypeRect(rect,TypeCode(L,2));
+    return 0;
+}
+
 const LuaBinding globals[]={
     {"FlattenMapRect","FlattenRect(x, z, sizex, sizez, elevation)",Invoke<Flatten>}, // 0x8933f0
     {"GetMapSize","sizeX, sizeZ = GetMapSize()",Invoke<GetMapSize>},
@@ -82,6 +112,8 @@ const LuaBinding globals[]={
     {"GetWaterHeight","type = GetWaterHeight()",Invoke<WaterHeight>},
     {"GetTerrainTypeOffset","type = GetTerrainTypeOffset(x,z)",Invoke<GetTerrainTypeOffset>},
     {"GetTerrainType","type = GetTerrainType(x,z)",Invoke<GetTerrainType>},
+    {"SetTerrainType","SetTerrainType(x,z,type)",Invoke<SetTerrainType>},
+    {"SetTerrainTypeRect","SetTerrainType(rect,type)",Invoke<SetTerrainTypeRect>},
 };
 } // namespace
 

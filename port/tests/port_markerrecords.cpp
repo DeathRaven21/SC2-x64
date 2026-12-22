@@ -1,7 +1,22 @@
 #include "markerrecords_native.h"
+#include "../src/moho/SimVectorCount.h"
 
 namespace markerrecords {
 struct Native : Records {
+    Native() {
+        AiMarker item{};
+        for (auto* p:{&item,static_cast<AiMarker*>(nullptr)}) {
+            auto ref=REF_MakeDynamic(p);
+            Check(ref.mObj==p && ref.mType==marker);
+        }
+        List values(1);
+        values[0].mName="preserve the old marker";
+        try { indexed->SetCount(&values,0xffffffffu/40+1);Check(false); }
+        catch (const std::length_error&) {}
+        Check(values.size()==1 && values[0].mName=="preserve the old marker");
+        try { SimVectorAppendCapacity<4>(0xffffffffu/4);Check(false); }
+        catch (const std::length_error&) {}
+    }
     template<class A> void Fields(A& a,Categories& m) {
         using archive_fields::Field;
         Field(a,m);

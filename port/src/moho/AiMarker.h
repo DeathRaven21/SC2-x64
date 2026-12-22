@@ -1,5 +1,6 @@
 #pragma once
 #include "gpg/Geometry.h"
+#include "gpg/VectorSlot.h"
 #include <map>
 #include <memory>
 #include <string>
@@ -20,6 +21,10 @@ enum EMarkerType : int {
 };
 
 struct AiMarker {
+    AiMarker()=default;
+    AiMarker(const gpg::Vector3&,std::string);
+    AiMarker(const AiMarker&);                                               // 0x91ba30
+    AiMarker& operator=(const AiMarker&);                                     // 0x91ab90
     gpg::Vector3 mPosition{};
     std::string mName;
 };
@@ -94,3 +99,7 @@ using ScenarioGraphs=AiMarkerUtility;
 
 void MARKER_RegisterReflection();
 } // namespace Moho
+
+namespace gpg {
+template<> inline constexpr std::size_t VectorSlotBytes<Moho::AiMarker> = 40; // 0x918150
+} // namespace gpg

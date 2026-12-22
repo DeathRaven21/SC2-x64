@@ -49,7 +49,8 @@ struct Original {
         }
         if (read) {
             U bp=0;
-            Call(0x94d140,{P(owner),0,0,0,P(&a),P(&bp)});
+            if (d.i&2) Require(Call(0x94cda0,{P(owner),P(&a),0,0,0,P(&bp)})==P(&a));
+            else Require(Call(0x94d140,{P(owner),0,0,0,P(&a),P(&bp)})==P(&a));
             Require(bp==Word(p+0x48));
             List<Row> copy;
             copy.Resize(groups,2);
@@ -57,6 +58,11 @@ struct Original {
             if (d.i&1) Call(0x94cdb0,{P(&a)},{copy.Addr(),P(owner)});
             else Call(0x94d040,{0,0,0,0,P(&a)},{copy.Addr(),P(owner)});
             CheckGroups(copy,d);
+            for (U j=0;j<d.Count();++j) {
+                U slot=copy.words[1]+j*16,ref[2]{};
+                Require(Call(0x94b4a0,{slot,0,0,0,P(ref)})==P(ref));
+                Require(ref[0]==slot && ref[1]==row);
+            }
             copy.Resize(groups,0);
         } else {
             if (d.i%3==0) Call(0x94cdf0,{p+0x48,P(owner)},{P(&a)});

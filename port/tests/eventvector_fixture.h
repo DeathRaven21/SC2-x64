@@ -8,7 +8,7 @@ using U=std::uint32_t;
 inline void Check(bool ok,int line=__builtin_LINE()) {
     if (!ok) { std::fprintf(stderr,"eventvector line %d\n",line);std::abort(); }
 }
-enum class Link { Event,Response,Platoon };
+enum class Link { Event,Response,Platoon,Item };
 inline void Show(U v) { std::printf("%u ",v); }
 template<class Driver> void Trial(U i) {
     Driver d(4,i),one(1,i+10),empty(0,i);
@@ -47,11 +47,13 @@ template<template<Link> class Driver> int Cases(int argc,char** argv) {
         Trial<Driver<Link::Event>>(i);
         Trial<Driver<Link::Response>>(i*3+7);
         Trial<Driver<Link::Platoon>>(i*5+1);
+        Trial<Driver<Link::Item>>(i*7+2);
         std::putchar('\n');
     }
     Driver<Link::Event>::Limits();
     Driver<Link::Response>::Limits();
     Driver<Link::Platoon>::Limits();
+    Driver<Link::Item>::Limits();
     return 0;
 }
 } // namespace eventvector

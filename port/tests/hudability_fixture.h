@@ -1,0 +1,42 @@
+#pragma once
+#include "userorders_fixture.h"
+#include <string>
+
+namespace hudability {
+using namespace userorders;
+
+constexpr const char* script=R"lua(
+result='-'
+local function start(mode,data)
+    result=mode..'/'..data.name..'/'..data.AbilityId
+end
+function import(path)
+    assert(path=='/lua/ui/game/commandmode.lua')
+    return {StartCommandMode=start}
+end
+)lua";
+
+struct Trial {
+    U i;
+    U Type() const { return i%4; }
+    U Selection() const { return i/4%3; }
+    U Source() const { return i/9%17; }
+    bool Button() const { return (i&16)!=0; }
+    bool Primary() const { return !(i&32); }
+    std::string Id() const {
+        constexpr const char* names[]={"acu_hunker","overcharge","radaroverdrivexp","point_defense_hunker",
+                                       "escapepod","teleport","","charge"};
+        return names[(i/7)%8];
+    }
+};
+
+template<class Runner> int RunTrials(int argc,char** argv) {
+    U n=argc>1?std::atoi(argv[1]):512;
+    for (U i=0;i<n;++i) {
+        Trial t{i};
+        Runner session(t);
+        session.Test(t);
+    }
+    return 0;
+}
+} // namespace hudability

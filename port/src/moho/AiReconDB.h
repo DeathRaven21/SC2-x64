@@ -52,6 +52,7 @@ public:
     virtual unsigned Visibility(gpg::Rect2i,float elevation,unsigned requested) const=0; // +0x0c
     virtual void SetFogOfWar(bool)=0;                                         // +0x40
     virtual bool FogOfWar() const=0;                                          // +0x44
+    virtual void ClearArea(gpg::Rect2i)=0;                                   // +0x54
 };
 
 class CAiReconDBImpl : public IAiReconDB {
@@ -66,7 +67,7 @@ public:
     inline static int sDebugArmy=-1;                                         // 0x1527610
     void Tick(unsigned ticks);                                                // 0x67d9d0
     void ClearAll();                                                         // 0x67cfe0
-    void ClearArea(gpg::Rect2i);                                              // 0x67d240
+    void ClearArea(gpg::Rect2i) override;                                     // 0x67d240
     void RefreshIntel();                                                      // 0x67e460
     unsigned VisibilityFor(Entity*,gpg::Vector3,unsigned) const;              // 0x67e840
     unsigned VisibilityFor(Entity*,gpg::Rect2i,float,unsigned) const;          // 0x67e8f0

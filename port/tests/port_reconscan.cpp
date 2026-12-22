@@ -3,6 +3,7 @@
 #include "../src/moho/SimConsole.h"
 #include "../src/moho/Console.h"
 #include "../src/moho/EntityIntel.h"
+#include "../src/moho/SimSpatialLua.h"
 #include "gpg/Log.h"
 
 namespace scans {
@@ -13,9 +14,12 @@ struct Target : gpg::LogTarget {
     }
 };
 struct NativeScan : Events {
+    LuaInitGroups groups;
+    SimSpatialLuaBindings forms{groups,&sim};
     CIntel intel;
     std::vector<std::unique_ptr<Unit>> extra;
     explicit NativeScan(Case c) : Events(c) {
+        groups.sim.Apply(vm.Get());
         const Step s{c.i,0};
         auto& viewer=armies[0];
         recon[1]=CAiReconDBImpl(armies[1],false);
@@ -67,7 +71,7 @@ struct NativeScan : Events {
         std::swap(sim.mArmies[0],sim.mArmies[1]);
     }
     void Erase(bool partial) {
-        recon[0].ClearArea(partial ? gpg::Rect2i{12,19,12,19}:gpg::Rect2i{-50,-50,50,50});
+        Check(!vm.Run(Flush(partial),"@flush"));
     }
     void ShowList() {
         auto& view=recon[0];

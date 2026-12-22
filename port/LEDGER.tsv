@@ -30658,6 +30658,12 @@
 894a30	inline	GetGameTick Lua global registration	test simchunk
 894a90	dup	GetGameTick direct entry	test simchunk
 894b40	ported	GetSystemTimeSecondsOnlyForProfileUse elapsed timer	test simchunk
+894ba0	inline	GetEntitiesInRect Lua adapter	test simrect
+894c10	ported	GetEntitiesInRect 0xf00 broad-phase selection	test simrect
+894f70	inline	GetUnitsInRect Lua adapter	test simrect
+894fe0	ported	GetUnitsInRect 0x100 broad-phase selection with unit cast	test simrect
+8953b0	inline	GetReclaimablesInRect Lua adapter	test simrect
+895420	ported	GetReclaimablesInRect 0x300 broad-phase selection	test simrect
 895780	inline	ChangeUnitArmy Lua stack adapter and registration	test transferlua
 8957f0	ported	ChangeUnitArmy simulation Lua global	test transferlua
 895ab0	inline	Warp stack adapter	test entitystate
@@ -30695,12 +30701,28 @@
 8969f0	inline	GetTerrainType Lua stack adapter	test terrainlua
 896a00	inline	GetTerrainType registration	test terrainlua
 896a60	ported	GetTerrainType simulation callback	test terrainlua
+896b90	inline	SetTerrainType Lua adapter	test terrainlua
+896ba0	inline	SetTerrainType registration	test terrainlua
+896c00	ported	SetTerrainType raw TypeCode and single-cell write	test terrainlua
+896d50	inline	SetTerrainTypeRect Lua adapter	test terrainlua
+896dc0	ported	SetTerrainTypeRect integer rectangle and raw TypeCode	test terrainlua
 896f20	inline	SetPlayableRect Lua stack adapter	test scenariolua
 896f30	inline	SetPlayableRect simulation registration	test scenariolua
 896f90	ported	SetPlayableRect simulation callback	test scenariolua
+8970b0	inline	FlushIntelInRect Lua adapter	test reconscan
+8970c0	inline	FlushIntelInRect registration	test reconscan
+897120	ported	FlushIntelInRect dispatches ClearArea on every army recon database	test reconscan
+897280	inline	GetUnitBlueprintByName Lua adapter	test scenariolua
+8972f0	ported	GetUnitBlueprintByName simulation lookup and cached Lua table	test scenariolua
 897410	inline	GetFocusArmy Lua stack adapter	test scenariolua
 897460	inline	GetFocusArmy simulation registration	test scenariolua
 8974c0	ported	GetFocusArmy simulation callback	test scenariolua
+897500	inline	AddAgentFalloffForce global Lua adapter	test entityforce
+897510	inline	AddAgentFalloffForce global registration	test entityforce
+897570	ported	AddAgentFalloffForce global XZ origin and all-army mask	test entityforce
+897740	inline	AddAgentConstantForce global Lua adapter	test entityforce
+897750	inline	AddAgentConstantForce global registration	test entityforce
+8977b0	ported	AddAgentConstantForce global XZ origin and all-army mask	test entityforce
 897980	inline	Sim AudioSetLanguage Lua entry	test uilanguage
 897990	ported	Sim AudioSetLanguage registration	test uilanguage
 8979f0	ported	Sim AudioSetLanguage no results	test uilanguage
@@ -30713,7 +30735,9 @@
 897b90	inline	TryCopyPose Lua stack adapter	test appearance
 897ba0	inline	TryCopyPose registration	test appearance
 897c00	adapted	TryCopyPose simulation callback	test appearance
+8980a0	ported	DebugSetPlayableRect clipped map update and SyncPlayableRect notification	test simchunk
 898270	ported	restricted DebugDumpArmyStats console handler and army index validation	test armydump
+898310	ported	DebugMoveCamera script command	test simchunk
 8984f0	inline	SubmitEliminatedArmyStats Lua stack adapter	test armystatus
 898520	inline	SubmitEliminatedArmyStats simulation registration	test armystatus
 898580	ported	SubmitEliminatedArmyStats Lua method	test armystatus
@@ -30741,6 +30765,7 @@
 8998a0	inline	IsProjectile Lua stack adapter	test entityidentity
 8998b0	inline	IsProjectile simulation registration	test entityidentity
 899910	ported	IsProjectile Lua method	test entityidentity
+89b040	ported	STIMap::SetTerrainTypeRect clipped half-open cell fill	test terrainlua
 89d970	inline	Moho::CIntel::Flag initialization	test intelhandle
 89d980	ported	Moho::CIntelPosHandle constructor	test intelhandle
 89d9d0	ported	Moho::CIntelPosHandle destructor	test intelhandle
@@ -33921,6 +33946,7 @@
 914350	ported	AiMarkerUtility::Within	test aimarker
 914490	ported	AiMarkerUtility::Markers	test aimarker
 914510	ported	AiMarkerUtility::Append	test aimarker
+914560	ported	Moho::AiMarkerUtility::Load allocating map marker factory	test mapmarkers
 9145c0	ported	Moho::BlueprintType<Moho::AiMarkerUtility>::BlueprintType	test markerser
 914620	ported	Moho::BlueprintType<Moho::AiMarkerUtility>::Init	test markerser
 914660	ported	Moho::BlueprintType<Moho::AiMarkerUtility>::GetName	test markerser
@@ -33952,6 +33978,7 @@
 914fc0	ported	gpg::SerSaveLoadHelper<Moho::SGraphTree>::Init	test grapharchive
 914ff0	dup	gpg::SerSaveLoadHelper<Moho::SGraphManager>::SerSaveLoadHelper	test grapharchive
 915020	ported	gpg::SerSaveLoadHelper<Moho::SGraphManager>::Init	test grapharchive
+915060	runtime	Release STreeNode pointer worklist storage	test markervec
 915130	dup	gpg::SerSaveLoadHelper<Moho::AiMarker>::SerSaveLoadHelper	test markerrecords
 915160	ported	gpg::SerSaveLoadHelper<Moho::AiMarker>::Init	test markerrecords
 915190	ported	gpg::RVectorType<Moho::AiMarker>::GetName	test markerrecords
@@ -33965,6 +33992,7 @@
 915440	ported	gpg::RMapType<int,std::vector<Moho::AiMarker>>::Init	test markerrecords
 915460	ported	gpg::RMapType<int,std::vector<Moho::AiMarker>>::GetLexical	test markerrecords
 915500	inline	AiMarker vector copy	test aimarker
+915596	runtime	Clean up a failed AiMarker list copy	test markervec
 9155b0	inline	AiMarker vector destruction	test aimarker
 9155f0	inline	AiMarker vector assignment	test aimarker
 915760	inline	AiMarker vector begin	test aimarker
@@ -33982,36 +34010,74 @@
 9158d0	dup	gpg::SerSaveLoadHelper<Moho::AiMarkerUtility>::SerSaveLoadHelper	test markerser
 915900	ported	gpg::SerSaveLoadHelper<Moho::AiMarkerUtility>::Init	test markerser
 915930	runtime	SGraphTree ordered map pair destruction	test mapmarkers
+9159a0	runtime	Release the list in a marker category temporary	test markertrees
+915af0	runtime	Insert a graph pair with an iterator hint	test markertrees
 915c50	runtime	SGraphManager ordered tree subtree erase	test mapmarkers
 915d20	dup	Moho::AiMarkerUtility::mMarkers init	test markerrecords
+915d60	runtime	Insert a marker category pair with an iterator hint	test markertrees
 915f10	ported	gpg::RMapType<std::string,Moho::STreeNode>::Load	test grapharchive
 916200	ported	gpg::RMapType<std::string,Moho::STreeNode>::Save	test grapharchive
 9162d0	ported	gpg::RMapType<std::string,Moho::SGraphTree>::Load	test grapharchive
 916520	ported	gpg::RMapType<std::string,Moho::SGraphTree>::Save	test grapharchive
+9165f0	runtime	Copy a graph key and SGraphTree into a pair	test markertrees
+916760	runtime	Fill uninitialized STreeNode pointer slots	test markervec
 916800	ported	gpg::RVectorType<Moho::AiMarker>::Load	test markerrecords
 9169b0	ported	gpg::RVectorType<Moho::AiMarker>::Save	test markerrecords
 916a70	ported	gpg::RMapType<int,std::vector<Moho::AiMarker>>::Load	test markerrecords
 916c20	ported	gpg::RMapType<int,std::vector<Moho::AiMarker>>::Save	test markerrecords
 916d60	inline	AiMarker vector insert one	test aimarker
 916df0	inline	AiMarker vector allocate copy range	test aimarker
+916e40	runtime	Destroy a range of AiMarker values	test markervec
+916e60	runtime	Destroy AiMarker list storage and clear bounds	test markervec
+916ea0	runtime	Fill uninitialized AiMarker slots	test markervec
+916f00	runtime	Release raw vector allocation	test markervec
 916fa0	inline	Moho::AiMarkerUtility archive constructor installation	test markerser
 916fb0	inline	Moho::AiMarkerUtility archive destructor installation	test markerser
 916fc0	inline	gpg::RTYPE_Of<Moho::AiMarker>	test markerrecords
 916fe0	inline	gpg::RTYPE_Of<std::vector<Moho::AiMarker>>	test markerrecords
+917050	runtime	Unique graph map insertion fallback	test markertrees
 917150	runtime	SGraphManager ordered tree range erase	test mapmarkers
+917240	runtime	Attach and rebalance a graph map node	test markertrees
+9174c0	runtime	Unique marker category insertion fallback	test markertrees
 917580	inline	AiMarkerUtility category tree destruction	test aimarker
+9176a0	runtime	Attach and rebalance a marker category node	test markertrees
 917920	runtime	STreeNode pointer worklist growth	test markerpath
+917ae0	ported	Enforce x86 STreeNode pointer worklist size limit	test markervec
 917bf0	inline	AiMarker vector reserve	test skirmdeposits
+917ced	runtime	Release failed AiMarker reserve storage	test markervec
 917d10	runtime	std::vector<Moho::AiMarker>::resize	test markerrecords
+917dc0	runtime	Erase AiMarker range and return insertion position	test markervec
 917e10	inline	AiMarker vector insert with growth	test aimarker
+917fdc	runtime	Unwind partially populated AiMarker growth buffer	test markervec
+9180be	runtime	Destroy relocated tail on failed AiMarker insertion	test markervec
+918150	ported	Enforce x86 AiMarker count on growth and indexed archive access	test markerrecords
 9182b0	ported	Moho::BlueprintType<Moho::AiMarkerUtility>::New	test markerser
 918330	ported	Moho::BlueprintType<Moho::AiMarkerUtility>::Delete	test markerser
 918350	ported	Moho::BlueprintType<Moho::AiMarkerUtility>::Construct	test markerser
 9183b0	ported	Moho::BlueprintType<Moho::AiMarkerUtility>::Destroy	test markerser
+9183c0	ported	Moho::AiMarker copy constructor for aliased insertions	test markervec
+918430	runtime	Erase one graph and return its successor	test markertrees
+918700	runtime	Rotate graph map left	test markertrees
+918750	runtime	Rotate graph map right	test markertrees
 9187a0	runtime	SGraphManager map sentinel	test mapmarkers
+9187e0	runtime	Allocate and construct a graph map node	test markertrees
+91885b	runtime	Release failed graph node allocation before rethrow	test markertrees
+9188c0	runtime	Erase one marker category and return its successor	test markertrees
+918bb0	runtime	Destroy a marker category subtree	test markertrees
+918c30	runtime	Rotate marker category map left	test markertrees
+918c90	runtime	Rotate marker category map right	test markertrees
 918ce0	inline	AiMarkerUtility category map head allocation	test aimarker
+918d20	runtime	Allocate and construct a marker category map node	test markertrees
+918da3	runtime	Release failed marker node allocation before rethrow	test markertrees
+918df0	runtime	Graph iterator predecessor	test markertrees
 918e50	runtime	Moho::SGraphManager::mTrees iterator increment	test grapharchive
+918f00	runtime	Marker category iterator predecessor	test markertrees
 918f60	runtime	Moho::AiMarkerUtility::mMarkers iterator increment	test markerrecords
+918fe0	runtime	Rightmost graph node	test markertrees
+919000	runtime	Leftmost graph node	test markertrees
+919060	runtime	Rightmost marker category node	test markertrees
+919080	runtime	Leftmost marker category node	test markertrees
+9191b0	runtime	Copy a graph key and SGraphTree pair into a node	test markertrees
 919280	ported	Moho::STreeNode read fields	test grapharchive
 919320	ported	Moho::STreeNode write fields	test grapharchive
 9193c0	ported	Moho::SGraphTree read fields	test grapharchive
@@ -34021,20 +34087,32 @@
 919560	ported	Moho::AiMarker archive Load	test markerrecords
 9195b0	ported	Moho::AiMarker archive Save	test markerrecords
 919610	ported	EMarkerType dynamic reference	test aimarker
+919830	inline	gpg::REF_MakeDynamic<Moho::AiMarker> return adapter	test markerrecords
+9198a0	inline	AiMarker vector range assignment adapter	test markervec
+9198d0	inline	AiMarker uninitialized copy on assignment	test markervec
 919900	inline	gpg::ReadArchive::Read Moho::STreeNode	test grapharchive
 919940	inline	gpg::WriteArchive::Write Moho::STreeNode	test grapharchive
 919980	inline	gpg::ReadArchive::Read Moho::SGraphTree	test grapharchive
 9199c0	inline	gpg::WriteArchive::Write Moho::SGraphTree	test grapharchive
 919a30	inline	gpg::ReadArchive typed Moho::AiMarker	test markerrecords
+919a70	runtime	Swap marker vector storage	test markervec
 919ac0	inline	gpg::WriteArchive typed Moho::AiMarker	test markerrecords
 919b00	inline	gpg::ReadArchive typed std::vector<Moho::AiMarker>	test markerrecords
 919b40	inline	gpg::WriteArchive typed std::vector<Moho::AiMarker>	test markerrecords
+919bf0	runtime	Copy STreeNode pointer range into uninitialized storage	test markervec
+919c20	runtime	Fill existing STreeNode pointer range	test markervec
+919c40	runtime	Move STreeNode pointers backward	test markervec
+919c70	runtime	Allocate STreeNode pointer storage	test markervec
+919cf0	inline	Copy AiMarker tail into uninitialized storage	test markervec
+919d30	inline	Shift the AiMarker range backward on insertion	test markervec
 919d60	inline	AiMarker vector allocate storage	test aimarker
 919df0	runtime	SGraphManager map allocator	test mapmarkers
+919e60	runtime	Allocate storage for marker category map nodes	test markertrees
 91a0a0	ported	gpg::RMapType<std::string,Moho::STreeNode>::RMapType	test grapharchive
 91a100	ported	gpg::RMapType<std::string,Moho::SGraphTree>::RMapType	test grapharchive
 91a170	ported	gpg::RVectorType<Moho::AiMarker>::RVectorType	test markerrecords
 91a1e0	ported	gpg::RMapType<int,std::vector<Moho::AiMarker>>::RMapType	test markerrecords
+91a240	dup	Swap vector storage	test markervec
 91a290	inline	AiMarker iterator difference	test aimarker
 91a2b0	inline	EMarkerType type lookup	test aimarker
 91a2d0	inline	Moho::archive_fields::Field<Moho::STreeNode> read	test grapharchive
@@ -34061,6 +34139,9 @@
 91ab90	inline	AiMarker range assignment on erase	test skirmdeposits
 91ac30	inline	AiMarker vector range destruction	test aimarker
 91ac70	inline	AiMarker range placement copy	test aimarker
+91acbb	runtime	Destroy partially completed AiMarker placement fill	test markervec
+91adf0	ported	Assign repeated AiMarker values with x87 coordinate copies	test markervec
+91aed0	runtime	Destroy AiMarker name and reset inline string state	test markervec
 91af00	inline	Moho::archive_fields::Field<std::map<std::string,Moho::STreeNode>> read	test grapharchive
 91af30	inline	Moho::archive_fields::Field<std::map<std::string,Moho::STreeNode>> write	test grapharchive
 91af70	inline	Moho::archive_fields::Field<std::map<std::string,Moho::SGraphTree>> read	test grapharchive
@@ -34072,10 +34153,18 @@
 91b6a0	ported	Moho::AiMarkerUtility archive read fields	test markerser
 91b740	ported	Moho::AiMarkerUtility archive write fields	test markerser
 91b800	inline	AiMarker vector range copy	test aimarker
+91b850	runtime	Unwind AiMarker uninitialized range copy	test markervec
+91b890	runtime	Copy AiMarker values to uninitialized storage	test markervec
+91b8db	runtime	Unwind AiMarker uninitialized copy on assignment	test markervec
+91b9e0	ported	Assign overlapping AiMarker range backward	test markervec
 91ba30	inline	AiMarker placement copy	test aimarker
 91bc00	runtime	STreeNode worklist median selection	test markerpath
+91bcf0	runtime	Build heap for STreeNode estimated costs	test markerheap
+91bd40	runtime	Sort STreeNode estimated cost heap	test markerheap
 91bda0	runtime	STreeNode insertion sort	test markerpath
 91be30	inline	AiMarker pivot selection	test aimarker
+91bf30	runtime	Build heap for marker horizontal distances	test markerheap
+91bfd0	runtime	Sort marker distance heap	test markerheap
 91c030	inline	AiMarker distance insertion sort	test aimarker
 91c270	inline	gpg::ReadArchive typed std::map<int,std::vector<Moho::AiMarker>>	test markerrecords
 91c2b0	inline	gpg::ReadArchive::Read Moho::SGraphManager	test grapharchive
@@ -34087,10 +34176,17 @@
 91c4a0	inline	Moho::archive_fields::Field<Moho::SGraphManager> write	test grapharchive
 91c4e0	inline	gpg::RTYPE_Of<std::map<int,std::vector<Moho::AiMarker>>>	test markerrecords
 91c500	runtime	STreeNode median of three	test markerpath
+91c580	runtime	Adjust STreeNode cost heap	test markerheap
 91c680	inline	AiMarker median of three	test aimarker
 91c7c0	inline	AiMarker swap	test aimarker
+91c8b0	runtime	Adjust AiMarker distance heap	test markerheap
+91cb30	dup	Copy AiMarker values to newly reserved storage	test markervec
+91cb80	dup	Unwind AiMarker reserve copy	test markervec
 91cc50	runtime	STreeNode insertion move	test markerpath
+91cc90	runtime	Sift AiMarker distance upward	test markerheap
+91cdd0	runtime	Pop top of AiMarker distance heap	test markerheap
 91ce50	inline	AiMarker backward range move	test aimarker
+91cee0	runtime	Replace the marker heap root and restore ordering	test markerheap
 91d080	inline	gpg::RTYPE_Of<AiSkirmishBase>	test unitailinks
 91d0a0	ported	Moho::AiSkirmishBase::GetClass	test unitailinks
 91d0c0	ported	Moho::AiSkirmishBase::GetDerivedObjectRef	test unitailinks
@@ -34212,6 +34308,7 @@
 9243c0	inline	std::map<string,int> iterator increment	test skirmcount
 924430	inline	std::map<string,int> value construction	test skirmcount
 9244e0	runtime	Skirmish base map iterator increment	test skirmspend
+9248b0	runtime	strategic base name map iterator decrement	test strategyser
 924b20	inline	SkirmishBaseMethods get Lua prototype	test skirmbases
 924b40	ported	Moho::AiSkirmishBase register CScriptObject base	test unitailinks
 924ba0	inline	AiSkirmishBase load adapter	test baseser
@@ -35287,6 +35384,7 @@
 9498e0	inline	AiSkirmishFormItem serializer registration	test itemroles
 949910	runtime	AiSkirmishFormItem serializer unlink	test itemroles
 949940	runtime	AiSkirmishFormItem serializer unlink	test itemroles
+949980	runtime	skirmish condition group storage release	test conditionvec
 949a40	inline	AiSkirmishEngineerItem descriptor lookup	test itemroles
 949a60	inline	AiSkirmishFactoryItem descriptor lookup	test itemroles
 949a80	inline	AiSkirmishFormItem descriptor lookup	test itemroles
@@ -35315,6 +35413,9 @@
 94a000	inline	AiSkirmishFormItem lifetime callbacks	test itemroles
 94a020	inline	AiSkirmishFormItem serializer registration	test itemroles
 94a050	inline	AiSkirmishFormItem serializer installation	test itemroles
+94a180	runtime	skirmish condition group vector allocation	test conditionvec
+94a1d0	runtime	skirmish condition group copy storage release	test conditionvec
+94a210	runtime	skirmish condition group surplus fill	test conditionvec
 94a270	inline	vector<unsigned> load	test strategyteam
 94a370	inline	vector<unsigned> save	test strategyteam
 94a3b0	inline	Skirmish condition group vector archive load	test strategyitem
@@ -35327,10 +35428,13 @@
 94a6e0	inline	AiSkirmishFormItem destructor callbacks	test itemroles
 94a6f0	inline	RTYPE_Of<vector<unsigned>>	test strategyteam
 94a710	runtime	Skirmish condition group vector reserve	test strategyitem
+94a7f1	runtime	skirmish condition group reserve rollback	test conditionvec
 94a820	runtime	Skirmish condition group vector resize	test strategyitem
+94a8c0	runtime	skirmish condition group range teardown	test conditionvec
 94a8e0	inline	AiSkirmishItem grow condition group vector	test skirmtemplate
 94aa56	runtime	condition group vector allocation unwind and insertion continuation	test skirmtemplate
 94ab0d	runtime	condition group vector tail restore and cleanup	test skirmtemplate
+94aba0	runtime	skirmish condition group length error	test conditionvec
 94ac70	ported	Moho::AiSkirmishItem reflected new	test unitailinks
 94acf0	ported	Moho::AiSkirmishItem reflected delete	test unitailinks
 94ad10	ported	Moho::AiSkirmishItem placement construction	test unitailinks
@@ -35348,6 +35452,7 @@
 94b070	inline	AiSkirmishFormItem placement	test itemroles
 94b0d0	inline	AiSkirmishFormItem destruction	test itemroles
 94b1c0	runtime	Skirmish condition group vector erase	test strategyitem
+94b200	inline	skirmish condition group count limit	test conditionvec
 94b270	inline	AiSkirmishItem load adapter	test strategyitem
 94b280	inline	AiSkirmishItem save adapter	test strategyitem
 94b290	inline	AiSkirmishEngineerItem base type registration	test itemroles
@@ -35359,20 +35464,30 @@
 94b3f0	inline	AiSkirmishFormItem base type registration	test itemroles
 94b450	inline	AiSkirmishFormItem load adapter	test itemroles
 94b490	inline	AiSkirmishFormItem save adapter	test itemroles
+94b4a0	inline	skirmish condition row reflected reference	test strategyitem
 94b4f0	inline	vector<unsigned> typed read	test strategyteam
+94b530	runtime	skirmish condition group storage swap	test conditionvec
 94b580	inline	vector<unsigned> typed write	test strategyteam
+94b610	runtime	skirmish condition group insertion tail relocation	test conditionvec
+94b640	runtime	skirmish condition group repeated assignment	test conditionvec
+94b670	runtime	skirmish condition group backward swap	test conditionvec
 94b6a0	runtime	condition group vector allocate	test skirmtemplate
 94b6f0	inline	Moho::AiSkirmishItem placement reference	test unitailinks
 94b720	inline	AiSkirmishEngineerItem reference wrapper	test itemroles
 94b750	inline	AiSkirmishFactoryItem reference wrapper	test itemroles
 94b780	inline	AiSkirmishFormItem reference wrapper	test itemroles
 94b7b0	runtime	Skirmish condition group vector range assignment	test strategyitem
+94b860	dup	skirmish condition group storage swap as at 94b530	test conditionvec
 94b8b0	inline	vector<unsigned> registration	test strategyteam
 94b920	inline	Skirmish condition group vector registration	test strategyitem
 94b990	inline	vector<unsigned> typed read	test strategyteam
 94b9c0	inline	vector<unsigned> typed write	test strategyteam
 94ba00	runtime	vector<unsigned> descriptor destruction	test strategyteam
 94ba60	runtime	Skirmish condition group vector descriptor teardown	test strategyitem
+94bac0	runtime	skirmish condition group vector copy constructor	test conditionvec
+94bb41	runtime	skirmish condition group copy rollback	test conditionvec
+94bb60	runtime	skirmish condition group vector assignment	test conditionvec
+94bc90	runtime	skirmish condition group vector clear	test conditionvec
 94bcd0	inline	AiSkirmishItem load adapter	test strategyitem
 94bce0	inline	AiSkirmishItem save adapter	test strategyitem
 94bcf0	inline	AiSkirmishEngineerItem load adapter	test itemroles
@@ -35382,12 +35497,16 @@
 94bd90	inline	AiSkirmishFormItem load adapter	test itemroles
 94bdd0	inline	AiSkirmishFormItem save adapter	test itemroles
 94bde0	inline	Skirmish condition group element reference	test strategyitem
+94bf80	runtime	empty iterator tag	test conditionvec
 94bf90	inline	condition group vector fill	test skirmtemplate
 94bfe8	runtime	condition group vector fill unwind	test skirmtemplate
 94c050	inline	condition group vector destroy range	test skirmtemplate
 94c130	inline	AiSkirmishEngineerItem dynamic reference	test itemroles
 94c2e0	inline	AiSkirmishFactoryItem dynamic reference	test itemroles
 94c490	inline	AiSkirmishFormItem dynamic reference	test itemroles
+94c6c0	runtime	skirmish condition group assignment tail copy	test conditionvec
+94c6f0	runtime	skirmish condition row placement copy	test conditionvec
+94c740	runtime	skirmish condition row release	test conditionvec
 94c770	ported	AiSkirmishItem archive load	test strategyitem
 94c850	ported	AiSkirmishItem archive save	test strategyitem
 94c950	ported	AiSkirmishEngineerItem load base item	test itemroles
@@ -35397,11 +35516,18 @@
 94ca70	ported	AiSkirmishFormItem load base item	test itemroles
 94cab0	ported	AiSkirmishFormItem save base item	test itemroles
 94cb00	runtime	Skirmish condition group range construction	test strategyitem
+94cb79	runtime	skirmish condition group reserve relocation rollback	test conditionvec
 94cbc0	inline	condition group vector copy during growth	test skirmtemplate
 94cc35	runtime	condition group vector copy unwind	test skirmtemplate
+94cce0	runtime	skirmish condition row placement copy alternate entry	test conditionvec
+94cda0	inline	RAiSkirmishItemBlueprint unowned read adapter	test strategyitem
 94cdb0	inline	Skirmish condition group typed read	test strategyitem
 94cdf0	inline	RAiSkirmishItemBlueprint unowned write	test strategyitem
 94ce20	inline	Skirmish condition group typed write	test strategyitem
+94cef0	runtime	skirmish condition group uninitialized copy	test conditionvec
+94cf4e	runtime	skirmish condition group uninitialized copy rollback	test conditionvec
+94cf80	runtime	skirmish condition group uninitialized assignment	test conditionvec
+94cfd8	runtime	skirmish condition group uninitialized assignment rollback	test conditionvec
 94d020	inline	RAiSkirmishItemBlueprint unowned write	test strategyitem
 94d040	inline	Skirmish condition group typed read	test strategyitem
 94d070	inline	Skirmish condition group typed write	test strategyitem
@@ -35491,6 +35617,8 @@
 94f720	inline	AiFormSkirmishManager serializer registration	test managerser
 94f750	runtime	AiFormSkirmishManager serializer unlink	test managerser
 94f780	runtime	AiFormSkirmishManager serializer unlink	test managerser
+94f7c0	runtime	skirmish item pointer storage release	test eventvector
+94f880	runtime	skirmish item pointer vector clear	test eventvector
 94f8c0	inline	AiSkirmishItem pointer vector name	test itemlinks
 94f940	inline	AiSkirmishItem pointer vector initialization	test itemlinks
 94f960	inline	AiSkirmishItem pointer vector lexical form	test itemlinks
@@ -35510,6 +35638,8 @@
 94fc20	inline	AiFormSkirmishManager serializer registration	test managerser
 94fc50	inline	AiFormSkirmishManager serializer installation	test managerser
 94fd50	runtime	AiSkirmishItem pointer vector erase	test itemlinks
+94fda0	runtime	skirmish item pointer vector allocation	test eventvector
+94fde0	runtime	skirmish item pointer copy storage release	test eventvector
 94fe10	runtime	AiSkirmishItem pointer vector fill	test itemlinks
 94fe80	inline	AiSkirmishItem pointer vector load	test itemlinks
 94ffd0	inline	AiSkirmishItem pointer vector save	test itemlinks
@@ -35522,7 +35652,9 @@
 950090	inline	AiSkirmishItem pointer descriptor lookup	test itemlinks
 950110	inline	AiSkirmishManager descriptor lookup	test managerser
 950170	runtime	AiSkirmishItem pointer vector reserve	test itemlinks
+95023b	runtime	skirmish item pointer reserve rollback	test eventvector
 9502f0	runtime	candidate vector growth	test skirmchoice
+9504d0	runtime	skirmish item pointer length error	test eventvector
 9505e0	inline	AiEngineerSkirmishManager allocation	test managerser
 950690	inline	AiEngineerSkirmishManager deletion	test managerser
 9506b0	inline	AiEngineerSkirmishManager placement	test managerser
@@ -35565,6 +35697,7 @@
 951200	inline	AiFormSkirmishManager load adapter	test managerser
 951210	inline	AiFormSkirmishManager save adapter	test managerser
 951220	inline	AiSkirmishItem pointer dynamic reference	test itemlinks
+951250	runtime	skirmish item pointer assignment prefix copy	test eventvector
 9512f0	runtime	AiSkirmishItem pointer range movement	test itemlinks
 951320	runtime	AiSkirmishItem pointer fill	test itemlinks
 951340	runtime	AiSkirmishItem backward pointer copy	test itemlinks
@@ -35575,6 +35708,9 @@
 9514b0	runtime	AiSkirmishItem pointer vector storage exchange	test itemlinks
 951530	inline	AiSkirmishItem pointer vector registration	test itemlinks
 9515a0	runtime	AiSkirmishItem pointer vector descriptor destruction	test itemlinks
+951600	runtime	skirmish item pointer vector copy constructor	test eventvector
+9516a9	runtime	skirmish item pointer copy rollback	test eventvector
+9516c0	runtime	skirmish item pointer vector assignment	test eventvector
 9517d0	inline	GameSort skirmish manager items by priority	test skirmbases
 9518e0	inline	AiSkirmishManager load adapter	test managerser
 9518f0	inline	AiSkirmishManager save adapter	test managerser
@@ -35586,6 +35722,7 @@
 951950	inline	AiFormSkirmishManager save adapter	test managerser
 951960	inline	AiSkirmishItem pointer dynamic reference	test itemlinks
 951c10	inline	AiSkirmishItem pointer slot upcast	test itemlinks
+951c90	runtime	skirmish item pointer assignment tail copy	test eventvector
 951cc0	inline	GameSort three-way partition of skirmish items	test skirmbases
 951f10	ported	AiSkirmishManager load	test managerser
 952050	ported	AiSkirmishManager save	test managerser
@@ -35603,6 +35740,7 @@
 952950	inline	AiSkirmishItem owned write	test itemlinks
 952980	inline	AiSkirmishManager typed read	test managerser
 9529c0	inline	AiSkirmishManager typed write	test managerser
+952a70	runtime	skirmish item pointer uninitialized copy	test eventvector
 952b50	inline	GameSort median of three skirmish items	test skirmbases
 952bf0	inline	GameSort sift skirmish item down	test skirmbases
 952d10	runtime	AiSkirmishItem pointer range copy	test itemlinks
@@ -36145,6 +36283,7 @@
 9719c0	ported	AiSkirmishStrategicManager field save	test strategyser
 9721b0	inline	vector<AttackTarget> construct copied elements	test skirmtargets
 972590	runtime	AiSkirmishBase name map insertion	test strategyser
+9727d0	runtime	strategic base name map hinted insertion	test strategyser
 972a00	inline	GameSort nearest threat pivot	test skirmalert
 972ad0	inline	GameSort nearest threat make_heap	test skirmalert
 972b50	inline	GameSort nearest threat sort_heap	test skirmalert
@@ -36158,9 +36297,13 @@
 973230	inline	GameSort order expansion marker heap range	test skirmclear
 9732f0	inline	GameSort insert expansion marker range	test skirmclear
 973420	inline	GameSort median selection for ranked targets	test skirmtargets
+9734f0	runtime	GameSort exchange ranked targets	test skirmtargets
 9735a0	inline	GameSort make heap of ranked targets	test skirmtargets
 973630	inline	GameSort pop heap for ranked targets	test skirmtargets
 9736c0	inline	GameSort insertion sort for ranked targets	test skirmtargets
+9738c0	inline	GameSort choose scout point pivot	test scoutorder
+9739c0	inline	GameSort build scout point heap	test scoutorder
+973a50	inline	GameSort order scout point heap	test scoutorder
 973af0	inline	GameSort scout point insertion	test platoonscout
 973c70	inline	GameSort median of defensive points	test aicondposition
 973d60	inline	GameSort defensive point heap construction	test aicondposition
@@ -36201,12 +36344,20 @@
 974870	inline	AiSkirmishIntelData vector type lookup	test strategyser
 9748b0	inline	GameSort nearest threat median of three	test skirmalert
 974a00	inline	GameSort nearest threat adjust_heap	test skirmalert
+974b40	inline	GameSort checked nearest threat heap pop	test skirmalert
 974b80	inline	GameSort median of three weighted expansion markers	test skirmclear
 974c90	inline	GameSort sift weighted expansion marker down	test skirmclear
+974d60	inline	GameSort checked weighted expansion marker heap pop	test skirmclear
 974da0	inline	GameSort median of three expansion markers	test skirmclear
 974ea0	inline	GameSort sift expansion marker down	test skirmclear
+974f80	inline	GameSort checked expansion marker heap pop	test skirmclear
 974fe0	inline	GameSort median of three ranked targets	test skirmtargets
 9751a0	inline	GameSort sift ranked targets	test skirmtargets
+9752f0	inline	GameSort checked ranked target heap pop	test skirmtargets
+975360	inline	GameSort scout point median of three	test scoutorder
+9753e0	runtime	GameSort exchange scout point reports	test scoutorder
+975440	inline	GameSort adjust scout point heap	test scoutorder
+975580	inline	GameSort checked scout point heap pop	test scoutorder
 9755f0	inline	GameSort median of three defensive points	test aicondposition
 975780	inline	GameSort sift defensive point by distance	test aicondposition
 975930	runtime	vector<AiSkirmishDefensivePoint*> raw copy	test strategydefense
@@ -36215,17 +36366,31 @@
 975a50	inline	RAiSkirmishArchetypeBlueprint unowned read	test strategyser
 975ab0	inline	RAiSkirmishArchetypeBlueprint unowned write	test strategyser
 975ae0	inline	SER_ReadShared<AiSkirmishTeamManager>	test strategyteam
+975c60	inline	skirmish team shared pointer archive write adapter	test strategyser
 975c90	runtime	shared_ptr<AiSkirmishTeamManager> reset	test strategyteam
+975cf0	inline	skirmish team shared pointer access	test strategyser
+975d00	runtime	skirmish team shared pointer swap	test strategyser
 975d20	inline	GameSort nearest threat push_heap	test skirmalert
+975e20	inline	GameSort remove nearest threat heap root	test skirmalert
 975e70	inline	GameSort sift weighted expansion marker up	test skirmclear
+975f10	inline	GameSort remove weighted expansion marker heap root	test skirmclear
 975f50	inline	GameSort sift expansion marker up	test skirmclear
+975ff0	inline	GameSort remove expansion marker heap root	test skirmclear
 976030	inline	GameSort reinsert ranked target in heap	test skirmtargets
+976130	inline	GameSort remove ranked target heap root	test skirmtargets
 9761a0	inline	GameSort move ranked targets backward	test skirmtargets
+976200	inline	GameSort sift scout point up	test scoutorder
+9762e0	inline	GameSort scout point heap removal	test scoutorder
+976360	runtime	GameSort copy scout reports backward	test scoutorder
+9763c0	inline	GameSort sift defensive point up by distance	test aicondposition
 9764b0	inline	GameSort copy defensive point pointers backward	test aicondposition
 976590	runtime	shared_ptr<AiSkirmishTeamManager> copy	test strategyteam
 9765b0	inline	REF_Make<AiSkirmishTeamManager>	test strategyteam
 9767a0	inline	GameSort nearest threat pop_heap	test skirmalert
+976830	inline	GameSort replace heap root with weighted expansion marker	test skirmclear
+9768a0	inline	GameSort replace heap root with expansion marker	test skirmclear
 976910	inline	GameSort adjust removed heap element	test skirmtargets
+9769b0	inline	GameSort replace heap root with scout report	test scoutorder
 976ac0	inline	Strategic manager deleting destructor via task	test skirmboot
 976ad0	inline	AiSkirmishStrategicManager::TargetPreference	test skirmboot
 976b40	inline	AiSkirmishTeamManager default construction	test skirmboot
@@ -41689,6 +41854,9 @@ bbb660	runtime	allocation profile live map node allocation	test allocprofile
 bbb6d0	runtime	allocation profile early free set node allocation	test allocprofile
 
 
+bcbfa0	ported	PC HUD command names in original priority order	test hudcaps
+bcc8e0	ported	PC HUD command name to capability including Dock	test hudcaps
+bccb70	ported	PC command HUD route immediate, toggle and targeted ability orders	test hudability
 bcf1e0	adapted	UICommandsHasFocus Lua entry	test cursororder
 bcf220	adapted	Moho::WorldCursorLua registers UICommandsHasFocus	test cursororder
 bcf280	dup	UICommandsHasFocus direct callback as at bcf1e0	test cursororder
@@ -44423,21 +44591,38 @@ eee0e0	ported	luaB_ipairs	test koreiter
 10801b0	inline	GetGameTimeSeconds global startup	test scenariolua
 10801c0	inline	GetGameTick registration startup	test simchunk
 10801d0	inline	GetSystemTimeSecondsOnlyForProfileUse startup	test simchunk
+10801e0	inline	GetEntitiesInRect startup	test simrect
+10801f0	inline	GetUnitsInRect startup	test simrect
+1080200	inline	GetReclaimablesInRect startup	test simrect
+1080210	inline	ChangeUnitArmy startup	test transferlua
 1080220	inline	Warp startup	test entitystate
 1080230	inline	AddMarker startup	test scenariolua
 1080240	inline	GetClosestMarker startup	test scenariolua
 1080250	inline	SetSkirmishLandMap startup	test scenariolua
 1080260	inline	SetSkirmishAmphibiousMap startup	test scenariolua
 1080270	inline	SetSkirmishResearchNotRequired startup	test scenariolua
+1080280	inline	GetMapSize startup	test terrainlua
+1080290	inline	GetTerrainHeight startup	test terrainlua
+10802a0	inline	GetSurfaceHeight startup	test terrainlua
 10802b0	inline	GetWaterHeight registration startup	test terrainlua
+10802c0	inline	GetTerrainTypeOffset startup	test terrainlua
+10802d0	inline	GetTerrainType startup	test terrainlua
+10802e0	inline	SetTerrainType startup	test terrainlua
+10802f0	inline	SetTerrainTypeRect startup	test terrainlua
 1080300	inline	SetPlayableRect startup	test scenariolua
+1080310	inline	FlushIntelInRect startup	test reconscan
+1080320	inline	GetUnitBlueprintByName startup	test scenariolua
 1080330	inline	GetFocusArmy startup	test scenariolua
+1080340	inline	AddAgentFalloffForce global startup	test entityforce
+1080350	inline	AddAgentConstantForce global startup	test entityforce
 1080360	inline	Sim AudioSetLanguage static init	test uilanguage
 1080370	inline	Sim HasLocalizedVO static init	test uilanguage
 10803a0	inline	Add DebugSetPlayableRect alias to the user console	test simalias
+10803d0	inline	DebugSetPlayableRect restricted command startup	test simchunk
 1080410	ported	add DebugDumpArmyStats alias to the user console	test simalias
 1080440	ported	register DebugDumpArmyStats in simulation console	test armydump
 1080480	inline	Add DebugMoveCamera alias to the user console	test simalias
+10804b0	inline	DebugMoveCamera restricted command startup	test simchunk
 1080500	inline	SubmitEliminatedArmyStats registration startup	test armystatus
 1080510	inline	SubmitVictoryArmyStats registration startup	test armystatus
 1080520	inline	SubmitXMLArmyStats registration startup	test armystatus

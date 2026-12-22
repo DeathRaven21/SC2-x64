@@ -1,4 +1,5 @@
 #include "AiSkirmishBase.h"
+#include "AiEventVector.h"
 #include "AiSkirmishBaseState.h"
 #include "AiSkirmishItem.h"
 #include "AiSkirmishStrategicManager.h"
@@ -82,7 +83,7 @@ AiSkirmishItem* Choose(const AiSkirmishManager& manager,Unit* unit) {
         if (priority>=0 && item->mPriority<priority) break;
         if (unit && !item->CanApply(*unit)) continue;
         if (item->ConditionsMet(unit)) {
-            choices.push_back(item);
+            AppendEventLink(choices,item);
             priority=item->mPriority;
         }
     }

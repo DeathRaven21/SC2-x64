@@ -5,6 +5,15 @@
 namespace strategyser {
 using simarmy::U;
 using simarmy::Require;
+struct Hint {
+    U key,before;
+    std::string Name() const {
+        return std::string(1,char('A'+key))+(key%2 ? std::string(19,'x'):std::string("\0b",2));
+    }
+};
+inline constexpr Hint inserts[]{
+    {5,0},{2,5},{9,0},{4,5},{6,5},{8,2},{3,4},{7,2},{5,9},{2,0}
+};
 struct Plan {
     U i;
     U Mode() const { return i%10; }

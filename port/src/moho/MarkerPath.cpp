@@ -1,5 +1,6 @@
 #include "AiMarker.h"
 #include "InfluenceMap.h"
+#include "SimVectorCount.h"
 #include "gpg/Sort.h"
 #include <cmath>
 
@@ -90,6 +91,8 @@ void AiMarkerUtility::FindPath(const std::string& graph,std::vector<gpg::Vector3
             child.mValue48=float(std::sqrt(double(DistanceSquared(q,last->mPosition)))+child.mValue44);
             // Each node is visited at discovery. Pending nodes keep their first predecessor.
             child.mFlag4C=true;
+            if (open.size()==open.capacity())
+                open.reserve(SimVectorAppendCapacity<4>(open.size()));       // 0x917920
             open.push_back(&child);
         }
         gpg::Sort(open.begin(),open.end(),[](const STreeNode* lhs,const STreeNode* rhs) {
@@ -101,7 +104,7 @@ void AiMarkerUtility::FindPath(const std::string& graph,std::vector<gpg::Vector3
     }
     std::size_t n=0;
     for (auto* node=last;node!=start;node=node->mPrevious) ++n;
-    path.resize(n);
+    path.resize(SimVectorCount<12>(n));
     for (auto* node=last;node!=start;node=node->mPrevious) {
         // 0x912e10 adds each cumulative cost again while walking backwards.
         distance+=node->mValue44;

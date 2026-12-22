@@ -44,6 +44,20 @@ struct Native : ISpec {
         Require(t->mVersion==2 && t->mSerLoadConstruct);
         Manager empty;
         CheckType(empty);
+        auto& bases=empty.mBases;
+        decltype(empty.mBases)::iterator nodes[10]{};
+        nodes[0]=bases.end();
+        bool seen[10]{};
+        U size=0;
+        for (auto h:inserts) {
+            auto result=bases.emplace_hint(nodes[h.before],h.Name(),nullptr);
+            Require(result==bases.find(h.Name()));
+            if (seen[h.key]) Require(nodes[h.key]==result);
+            else { seen[h.key]=true;nodes[h.key]=result;++size; }
+            Require(bases.size()==size);
+            auto current=bases.end();
+            for (U j=9;j>0;--j) if (seen[j]) Require(--current==nodes[j]);
+        }
     }
     static void Finish() {
         Require(!TaskInstanceCount() && !TaskThreadInstanceCount() && !CAiBrain::InstanceCount());
@@ -228,6 +242,14 @@ struct Native : ISpec {
         auto* events=m->mEvents ? m->mEvents->mThread:nullptr;
         m.reset();
         Require(!thread->mTaskTop && (!events || !events->mTaskTop));
+        std::shared_ptr<Team> temporary;
+        auto* ptr=alias.get();
+        auto count=alias.use_count();
+        alias.swap(temporary);
+        Require(!alias && temporary.get()==ptr && temporary.use_count()==count);
+        temporary.swap(temporary);
+        temporary.swap(alias);
+        Require(alias.get()==ptr && alias.use_count()==count);
         if (alias) Require(alias->mLeader==i+12);
     }
 };

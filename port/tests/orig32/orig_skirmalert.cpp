@@ -63,7 +63,16 @@ struct Original : influence32::Map {
         for (U p=team[11];p!=team[12];p+=4) Show(Word(p));
     }
     void Sort(std::vector<Sample>& samples,const Point& origin,int budget) {
+        auto heap=samples;
         Call(0x96db20,{},{P(samples.data()),P(samples.data()+samples.size()),U(budget),P(&origin)});
+        if (!budget && heap.size()>32) {
+            U first=P(heap.data()),end=first+20*heap.size();
+            Call(0x972ad0,{},{first,end,P(&origin)});
+            for (U last=end;last>first;last-=20) Call(0x974b40,{},{first,last,P(&origin)});
+            for (U j=0;j<heap.size();++j)
+                if (heap[j].value!=samples[j].value || heap[j].type!=samples[j].type ||
+                    std::memcmp(&heap[j].position,&samples[j].position,12)) std::abort();
+        }
         for (auto& s:samples) Show(s.value);
     }
 };
