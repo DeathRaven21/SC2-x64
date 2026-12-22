@@ -1,6 +1,8 @@
 #include "influence_map.h"
 #include "bvser.h"
 #include "statvalues.h"
+#include "position_query.h"
+#include "spatial_entities.h"
 #include "../marker_path_fixture.h"
 
 namespace markerpath {
@@ -60,6 +62,37 @@ struct Original : influence32::Map {
         v[12]=P(adj.data());v[13]=v[14]=v[12]+28*adj.size();
         v[15]=Bits(cost);
     }
+    void Order(const markerpath::Query& q,const std::vector<Point>& points,bool heap) {
+        U brain[0xf8/4]{};
+        brain[0xcc/4]=P(sim);
+        sim[0x8f4/4]=P(graph);
+        query32::Query query(P(brain));
+        query.Set(points);
+        U first=query.storage[5],last=query.storage[6];
+        Text name{};
+        stats32::Init(name,q.graph.c_str());
+        Regs r{};
+        // Each of these two original entry points owns the by-value name.
+        if (!heap) {
+            U args[8]{P(&q.start)};
+            std::memcpy(args+1,&name,sizeof name);
+            r.ecx=query.p;
+            call_orig(0x8562a0,&r,args,8);
+        } else {
+            U comp[16]{},args[10]{P(comp),P(&q.start),P(graph)+20};
+            std::memcpy(args+3,&name,sizeof name);
+            call_orig(0x855d90,&r,args,10);
+            Require(r.eax==P(comp));
+            U sort[19]{first,last,0};
+            Require(Call(0x8563f0,{0,0,0,0,0,P(comp)},{P(sort+3)})==P(sort+3));
+            Call(0x8563a0,{0,0,0,0,P(comp)});
+            r={};
+            call_orig(0x85a700,&r,sort,19);
+        }
+        for (U p=first;p<last;p+=12) std::printf(" %u",U(reinterpret_cast<Point*>(p)->y));
+        for (auto& item:node) std::printf(" %d/%x",int(item[29]&255),item[27]);
+        sim[0x8f4/4]=0;
+    }
     void Run(const markerpath::Query& q) {
         U obj=P(graph)+20;
         Text graphName=Make(q.graph),from=Make(q.from),to=Make(q.to),first{},toward{};
@@ -89,6 +122,7 @@ struct Original : influence32::Map {
 int main(int argc,char** argv) {
     if (!LoadOriginal(OriginalPath(argc,argv))) return 2;
     bvser32::Redirect();
+    spatial32::Prepare();
     Call(0x107e6d0);Call(0x107e6b0);
     return markerpath::Cases<markerpath::Original>(argc>1?std::atoi(argv[1]):512);
 }

@@ -1,5 +1,7 @@
 #include "positionquery_fixture.h"
-#include "../src/moho/PositionQuery.h"
+#include "../src/moho/PositionFilters.h"
+#include "../src/moho/PositionSort.h"
+#include "../src/moho/GameSort.h"
 #include "../src/moho/AiBrainSkirmishState.h"
 #include "../src/moho/CAiBrain.h"
 #include "../src/moho/CommandPath.h"
@@ -16,7 +18,43 @@ struct Native {
     Sim sim;
     CAiBrain brain;
     PositionQuery* query=nullptr;
+    static void CheckUnwind() {
+        Require(NextPositionFilterCapacity(0)==1);
+        Require(NextPositionFilterCapacity(0x7fffffeu)==0x7ffffffu);
+        try {
+            NextPositionFilterCapacity(0x7ffffffu);
+            Require(false);
+        } catch (const std::length_error& error) {
+            Require(!std::strcmp(error.what(),"vector<T> too long"));
+        }
+        struct Probe {
+            int& budget;
+            int& live;
+            Probe(int& b,int& n) : budget(b),live(n) { ++live; }
+            Probe(const Probe& p) : budget(p.budget),live(p.live) {
+                if (!budget--) throw 1;
+                ++live;
+            }
+            ~Probe() { --live; }
+            bool operator()(const gpg::Vector3&) const { return true; }
+        };
+        int live=0,budget=100;
+        {
+            std::vector<PositionQuery::Predicate> v(4,Probe{budget,live});
+            for (int i=0;i<5;++i) {
+                budget=i;
+                try {
+                    InsertPositionFilter(v,2,v.back());
+                    Require(false);
+                } catch (int) {
+                    Require(v.size()==4 && v.capacity()==4 && live==4);
+                }
+            }
+        }
+        Require(!live);
+    }
     Native() {
+        CheckUnwind();
         Grid(data);
         paths.regions={nullptr,&grid};
         sim.mPathGrids=&paths;
@@ -39,6 +77,14 @@ struct Native {
         query->SetCandidates(query->mCandidates);
     }
     void Sort(Point center) { query->SortNearest(V(center)); }
+    void Order(Point center,bool farthest,int mode) {
+        auto& v=query->mCandidates;
+        position_sort::Distance compare{V(center),farthest};
+        if (v.size()>1) std::printf(" %d",int(compare(v[0],v[1])));
+        if (mode) GameSort(v.begin(),v.end(),0,compare);
+        else if (farthest) query->SortFarthest(V(center));
+        else query->SortNearest(V(center));
+    }
     void ShowOrder() {
         for (auto& v:query->mCandidates) std::printf(" %u",U(v.y));
     }
@@ -53,9 +99,15 @@ struct Native {
             PositionQuery::Predicate second;
             second=first;
             first.swap(second);
-            copies.push_back(first);
+            InsertPositionFilter(copies,copies.size(),first);
         }
         for (auto& f:copies) std::putchar(f(V(origin)) ? '1':'0');
+        for (U i=0;i<14;++i) {
+            U size=U(copies.size()),at=i%3==0 ? size:i%3==1 ? 0:size/2;
+            InsertPositionFilter(copies,at,copies[(i*7+1)%size]);
+            std::printf(" %u/",U(copies.capacity()));
+            for (auto& f:copies) std::putchar(f(V(origin)) ? '1':'0');
+        }
         copies.clear();
         Require(copies.empty());
     }

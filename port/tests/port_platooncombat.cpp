@@ -28,6 +28,9 @@ struct Driver : Native {
         case 3: result=AttackPlatoon(platoon,target,kind); break;
         case 4: result=TeleportPlatoon(platoon,goal,kind); break;
         case 5: result=JumpPlatoon(platoon,goal); break;
+        case 7: result=MovePlatoonToTarget(platoon,target,s.Clear(),kind); break;
+        case 8: result=GuardPlatoon(platoon,target,kind); break;
+        case 9: result=GuardPlatoon(platoon,goal,kind); break;
         case 6:
             platoon.mFlag12E=true;
             IssuePlatoonSelfDestruct(platoon,kind);

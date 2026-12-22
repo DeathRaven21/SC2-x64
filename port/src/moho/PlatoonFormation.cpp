@@ -64,7 +64,9 @@ void CPlatoon::FormInto(CPlatoon& dst,const char* name,const gpg::Vector3& cente
         if (!values || !values->GetEnumValue(spec.mSquad.c_str(),&token))
             throw std::logic_error("invalid platoon squad class");
         auto role=ESquadClass(token);
-        std::vector<Candidate> candidates;
+        // The original uses an eight-byte candidate vector. Its insertion
+        // helpers copy both fields and support a source inside the same vector.
+        std::vector<Candidate> candidates;                                    // 0x849610, 0x849d20
         Candidates(*this,spec,center,radius,true,[&](Unit& unit,float distance) {
             candidates.push_back({&unit,distance});
         });

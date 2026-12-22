@@ -36,6 +36,20 @@ int Cases(int argc,char** argv) {
             std::printf("%x.%x ",Bits(p.x),Bits(p.z));
             delta+=min ? 100:-100;
         }
+        candidates.clear();
+        for (U j=0;j<i%89;++j) {
+            auto p=d.Center((i*13+j*7)%16);
+            p.y=float(j+1);
+            candidates.push_back(p);
+        }
+        for (bool high:{false,true}) {
+            d.Begin(candidates);
+            d.Order(type,ring,high,false);
+            if (candidates.size()>32) {
+                d.Begin(candidates);
+                d.Order(type,ring,high,true);
+            }
+        }
         std::puts("");
     }
     return 0;

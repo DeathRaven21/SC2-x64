@@ -1,6 +1,7 @@
 #include "../src/moho/LuaFactory.h"
 #include "../src/moho/CollisionBeamLua.h"
 #include "../src/moho/EntityClass.h"
+#include "../src/moho/Platoon.h"
 #include "../src/moho/ScriptState.h"
 #include <cstdio>
 #include <cstdlib>
@@ -32,8 +33,9 @@ static void Test(unsigned n) {
     auto& beam=CollisionBeamMethods();
     auto& projectile=ProjectileMethods();
     auto& prop=PropMethods();
+    auto& platoon=PlatoonMethods();                                           // 0x84a480
     static LuaMetatableFactory generic;
-    LuaMetatableFactory* factories[]{&beam,&projectile,&prop,&generic};
+    LuaMetatableFactory* factories[]{&beam,&projectile,&prop,&platoon,&generic};
     ScriptState vm;
     auto* state=vm.Get();
     int index=1;
@@ -44,7 +46,7 @@ static void Test(unsigned n) {
     Check(lua_gettop(state)==1 && lua_isnil(state,1));
     Check(!vm.Run(verify,"@verify"));
     for (unsigned i=0;i<Count(n);++i) {
-        const auto& factory=*factories[(n+i)%4];
+        const auto& factory=*factories[(n+i)%5];
         auto table=factory.Get(state);
         auto storage=LuaPushDefault(state,gpg::RTYPE_Of<Value>());
         Check(*storage.type==gpg::RTYPE_Of<Value>() && storage.object==storage.type+1);

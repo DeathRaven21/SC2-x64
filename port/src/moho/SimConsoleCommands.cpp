@@ -81,11 +81,18 @@ constexpr Alias aliases[]={
     {"imap_debug_grid_army","Set influence map debug grid for which army threat type."}, // 0x107e360
     {"gpnav_Stats","Toggle gpnav stats on/off."}, // 0x107e7a0
     {"gpnav_Save","Save gpnav state to disk"}, // 0x107eb20
+    {"FlagUnitPlatoon","flags the specific unit's platoon for debug"}, // 0x107f140
     {"sim_TestVarBool","Test variable - not used."}, // 0x107f2c0
     {"sim_TestVar","Test variable - not used."}, // 0x107f340
     {"sim_TestVarUByte","Test variable - not used."}, // 0x107f3c0
     {"sim_TestVarFloat","Test variable - not used."}, // 0x107f440
     {"sim_TestVarStr","Test variable - not used."}, // 0x107f4c0
+    {"sim_TestFunc","Test function - not used."}, // 0x107f530
+    {"SimLog","Log a string (for debugging purposes)"}, // 0x107f5a0
+    {"SimWarn","Log a warning string (for debugging purposes)"}, // 0x107f610
+    {"SimError","Log an error string (for debugging purposes)"}, // 0x107f680
+    {"SimAssert","Fail an assertion (for debugging purposes)"}, // 0x107f6f0
+    {"SimCrash","Cause a crash (for debugging purposes)"}, // 0x107f760
     {"path_BackgroundUpdate","Update pathfinding tables in background"}, // 0x107fbd0
     {"path_BackgroundBudget","Maximum number of steps to run pathfinder in background"}, // 0x107fc50
     {"sim_ChecksumPeriod","How many beats between checksums."}, // 0x107fcd0

@@ -21,6 +21,7 @@ static void Compare(const std::string& a, const std::string& b, U start, U count
     auto length = first.size() < second.size() ? first.size() : second.size();
     floats::Print(Sign(std::char_traits<char>::compare(first.data(), second.data(), length)));
     floats::Print(Sign(first.compare(start, count, second.data(), second.size())));
+    floats::Print(U(first != second.c_str()));                                 // 0x84a160
     floats::Print(Sign(first.compare(second)));
     floats::Print(U(first == second));
 }

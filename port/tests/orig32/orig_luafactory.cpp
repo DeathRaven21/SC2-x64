@@ -16,12 +16,13 @@ static void __cdecl Release(U* dst) { Destruct(dst); }
 static void Test(unsigned n) {
     State vm;
     U state=vm.Get();
-    U generic[2]{0x13462dc,4};
+    U generic[2]{0x13462dc,5};
     U* factory[]{reinterpret_cast<U*>(0x1577d94),reinterpret_cast<U*>(0x1577d9c),
-                 reinterpret_cast<U*>(0x1577da4),generic};
+                 reinterpret_cast<U*>(0x1577da4),reinterpret_cast<U*>(0x1577dcc),generic};
     Check(factory[1][0]==0x1371c94 && factory[1][1]==2 && *reinterpret_cast<U*>(0x1371c94)==0x767590);
     Check(factory[2][0]==0x1371c9c && factory[2][1]==3 && *reinterpret_cast<U*>(0x1371c9c)==0x7675c0);
     Check(factory[0][0]==0x13714d8 && factory[0][1]==1);
+    Check(factory[3][0]==0x137ed74 && factory[3][1]==4 && *reinterpret_cast<U*>(0x137ed74)==0x84a480);
     for (auto& f:factory) {
         U meta[5]{};
         Check(Call(0x500cb0,{0,0,0,0,P(vm.wrapper)},{P(f),P(meta)})==P(meta));
@@ -30,7 +31,7 @@ static void Test(unsigned n) {
     Check(vm.Top()==1 && *reinterpret_cast<U*>(*reinterpret_cast<U*>(state+0x24))==0);
     Check(!vm.Run(verify));
     for (unsigned i=0;i<Count(n);++i) {
-        auto& f=factory[(n+i)%4];
+        auto& f=factory[(n+i)%5];
         U meta[5]{},value[5]{};
         Call(0x500cb0,{0,0,0,0,P(vm.wrapper)},{P(f),P(meta)});
         Call(0x509240,{0,P(type)},{state});
@@ -53,6 +54,7 @@ int main(int argc,char** argv) {
     Call(0x1077f00);
     Call(0x1078270);
     Call(0x1078290);
+    Check(Call(0x84a9a0)==0x1577dcc);
     type[2]=sizeof(U);
     type[0x54/4]=P(reinterpret_cast<void*>(Place));
     type[0x5c/4]=P(reinterpret_cast<void*>(Release));

@@ -1,10 +1,15 @@
 #include "SimDebugCommands.h"
 #include "AiReconDB.h"
+#include "CommandUnits.h"
 #include "Sim.h"
 #include "SimArmy.h"
 #include "SimConsole.h"
 #include "SimEconomy.h"
+#include "gpg/Log.h"
+#include <cmath>
+#include <cstdint>
 #include <cstdlib>
+#include <stdexcept>
 
 namespace Moho {
 namespace {
@@ -55,7 +60,56 @@ void ZeroExtraStorage(Sim& sim,const ConsoleArgs&,SimCommandArgs context) {  // 
     auto& economy=*context.army->GetEconomy();
     economy.SetStorage({0,0,economy.mStorage->Get().mResearch});
 }
+
+template<class T> const T& TestValue(Sim& sim,const char* name) {
+    auto* setting=dynamic_cast<TSimConVar<T>*>(CSimConCommand::Find(name));
+    if (!setting) throw std::logic_error("missing simulation test variable");
+    return setting->Get(sim);
+}
+
+void TestFunc(Sim& sim,const ConsoleArgs& args,SimCommandArgs context) {       // 0x8622a0
+    SIM_Message(sim,"sim=0x%08x",unsigned(reinterpret_cast<std::uintptr_t>(&sim)));
+    SIM_Message(sim,"args.size()=%d",int(args.size()));
+    for (std::size_t i=0;i<args.size();++i)
+        SIM_Message(sim,"args[%d]=\"%s\"",int(i),args[i].c_str());
+    auto* p=context.position;
+    if (!p || std::isnan(p->x) || std::isnan(p->y) || std::isnan(p->z))
+        SIM_Message(sim,"mousePos=INVALID");
+    else SIM_Message(sim,"mousePos=[%.1f,%.1f,%.1f]",double(p->x),double(p->y),double(p->z));
+    if (context.army) {
+        auto& a=context.army->mConstant;
+        SIM_Message(sim,"army=\"%s\" [index=%d,name=%s]",a.mPlayerName.c_str(),int(a.mIndex),a.mArmyName.c_str());
+    } else SIM_Message(sim,"army=NULL");
+    SIM_Message(sim,"selection.size()=%d",context.units ? int(context.units->mMembers.size()):0);
+    SIM_Message(sim,"sim_TestVarBool=%s",TestValue<bool>(sim,"sim_TestVarBool") ? "true":"false");
+    SIM_Message(sim,"sim_TestVar=%d",TestValue<int>(sim,"sim_TestVar"));
+    SIM_Message(sim,"sim_TestVarUByte=%d",int(TestValue<unsigned char>(sim,"sim_TestVarUByte")));
+    SIM_Message(sim,"sim_TestVarFloat=%f",double(TestValue<float>(sim,"sim_TestVarFloat")));
+    SIM_Message(sim,"sim_TestVarStr=\"%s\"",TestValue<std::string>(sim,"sim_TestVarStr").c_str());
+}
+
+void SimLog(Sim&,const ConsoleArgs& args,SimCommandArgs) {                    // 0x862790
+    auto first=args.begin();
+    if (first!=args.end()) ++first;
+    auto text=JoinLogArgs(first,args.end()," ");
+    gpg::LOG_Printf("%s",text.c_str());
+}
+
+// SimWarn, SimError and SimAssert return immediately in the retail image.
+void EmptyDiagnostic(Sim&,const ConsoleArgs&,SimCommandArgs) {}              // 0x862830..0x862850
+
+thread_local LogCommands::Handler diagnostic;
+void SimCrash(Sim& sim,const ConsoleArgs& args,SimCommandArgs) {             // 0x862860
+    if (!SIM_CheckCheats(sim)) return;
+    // As for Debug_Crash, only a debug host may handle the intentional fault.
+    if (diagnostic) diagnostic(LogDiagnostic::Crash,args);
+    else SIM_Message(sim,"SimCrash requires a debug handler.");
+}
 } // namespace
+
+void SIM_SetDiagnosticHandler(LogCommands::Handler handler) {
+    diagnostic=std::move(handler);
+}
 
 void SIM_RegisterDebugCommands() {
     static CSimConFunc reveal("SallyShears",false,SallyShears);              // 0x1076600
@@ -64,5 +118,11 @@ void SIM_RegisterDebugCommands() {
     static CSimConFunc bling("BlingBling",false,BlingBling);                 // 0x1076750
     static CSimConFunc points("AddResearchPoints",false,AddResearchPoints);  // 0x10767c0
     static CSimConFunc zero("ZeroExtraStorage",false,ZeroExtraStorage);      // 0x1076830
+    static CSimConFunc test("sim_TestFunc",false,TestFunc);                  // 0x107f560
+    static CSimConFunc log("SimLog",false,SimLog);                           // 0x107f5d0
+    static CSimConFunc warn("SimWarn",false,EmptyDiagnostic);                // 0x107f640
+    static CSimConFunc error("SimError",false,EmptyDiagnostic);              // 0x107f6b0
+    static CSimConFunc check("SimAssert",false,EmptyDiagnostic);             // 0x107f720
+    static CSimConFunc crash("SimCrash",false,SimCrash);                     // 0x107f790
 }
 } // namespace Moho

@@ -4,6 +4,7 @@
 #include "CAiBrain.h"
 #include "EntityScript.h"
 #include "LuaDiagnostic.h"
+#include "Platoon.h"
 #include "PlatoonTask.h"
 #include "Sim.h"
 #include "SimArmy.h"
@@ -76,6 +77,16 @@ void SetArmyColor(Sim& sim,const ConsoleArgs& args,SimCommandArgs) {          //
 
 void CompleteAllResearch(Sim& sim,const ConsoleArgs&,SimCommandArgs context) { // 0x8214d0
     if (SIM_CheckCheats(sim) && context.army) context.army->UnlockAllResearch();
+}
+
+void FlagUnitPlatoon(Sim&,const ConsoleArgs&,SimCommandArgs context) {        // 0x855c00
+    if (!context.units) return;
+    for (auto* member:context.units->mMembers) {
+        auto* unit=static_cast<Unit*>(member);
+        if (!unit || !unit->mArmy) continue;
+        ESquadClass squad{};
+        if (auto* platoon=unit->mArmy->FindPlatoon(*unit,squad)) platoon->mFlag130=true;
+    }
 }
 
 void CreatePlatoon(Sim& sim,const ConsoleArgs& args,SimCommandArgs context) { // 0x72b0b0
@@ -160,5 +171,6 @@ void SIM_RegisterArmyDebugCommands() {
     static CSimConFunc network("DumpNetData",false,DumpNetData);             // 0x1076c20
     static CSimConFunc colors("SetArmyColor",false,SetArmyColor);            // 0x107dd20
     static CSimConFunc research("CompleteAllResearch",false,CompleteAllResearch); // 0x107de50
+    static CSimConFunc flag("FlagUnitPlatoon",false,FlagUnitPlatoon);         // 0x107f170
 }
 } // namespace Moho

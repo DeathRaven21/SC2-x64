@@ -46,6 +46,7 @@ public:
     bool stopped=false;
     bool fogOfWar=true;                                                        // 0x15268bb
     unsigned localArmy=~0u;                                                    // +0x4c4
+    const ArmyScoreTable& ArmyScores() const { return mArmyScores; }
     unsigned FocusArmy() const { return mOrders.view.army; }
 private:
     UserOrderContext& mOrders;
@@ -56,6 +57,7 @@ private:
     // A killed prop can outlive its ID while outside the viewer's vision.
     // Extracted nodes retain their spatial entry addresses until removal.
     std::map<const UserEntity*,decltype(mRecords)::node_type> mKilledProps;          // +0x448
+    ArmyScoreTable mArmyScores;                                               // +0x568
     Record* FindRecord(const UserEntity&);
     UserArmy* Owner(EntId) const;
     void UpdateArmies(const SimFrame&);

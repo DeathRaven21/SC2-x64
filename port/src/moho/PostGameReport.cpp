@@ -1,5 +1,6 @@
 #include "PostGameReport.h"
 #include "ArmyStats.h"
+#include "ArmyScore.h"
 #include "CAiBrain.h"
 #include "Sim.h"
 #include "SimArmy.h"
@@ -24,16 +25,7 @@ int ToPoints(float value) {
 // truncates the number returned by the game script. A snapshot-only host
 // can also provide the published value without a bound brain.
 int Points(lua_State* L,SimArmy& army) {
-    if (auto* brain=army.GetBrain(); brain && brain->Table().State()) {
-        std::vector<LuaObject> results;
-        if (brain->Call("CalculateScore",results) && !results.empty() && results[0].Push()) {
-            auto* state=results[0].State();
-            float value=lua_tonumber(state,-1);
-            lua_pop(state,1);
-            return ToPoints(value);
-        }
-        return 0;
-    }
+    if (auto* brain=army.GetBrain(); brain && brain->Table().State()) return CalculateArmyScore(*brain);
     if (!L) return 0;
     const int top=lua_gettop(L);
     lua_getglobal(L,"Sync");

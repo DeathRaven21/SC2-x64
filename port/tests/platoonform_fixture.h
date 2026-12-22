@@ -46,6 +46,10 @@ struct Trial {
     }
 };
 struct Sample { U id; float distance; };
+inline U Offset(Trial t) { return t.i%3==0 ? 0:t.i%3==1 ? t.Count():t.Count()/2; }
+inline U Source(Trial t) { return (t.i*13)%t.Count(); }
+inline bool UseExisting(Trial t) { return t.Count() && t.i%5<3; }
+inline Sample NewValue(Trial t) { return {t.i+0x1000,float(t.i)*.5f}; }
 inline std::vector<Sample> SortInput(Trial t) {
     std::vector<Sample> values;
     for (U j=0;j<t.Count();++j) values.push_back({j,float((j*17+t.i*j)%13)});
@@ -65,6 +69,7 @@ template<class Driver> int Cases(int argc,char** argv) {
         Value(f.CanForm());
         f.Dump();
         f.Sort();
+        f.Insert();
         std::putchar('\n');
     }
     return 0;

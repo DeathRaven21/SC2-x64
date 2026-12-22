@@ -29,6 +29,7 @@
 #include "ArmySetupLua.h"
 #include "ArmyStatusLua.h"
 #include "SkirmishSetupLua.h"
+#include "PlatoonOrderLua.h"
 #include "CategoryLua.h"
 #include "AniLuaInternal.h"
 #include "Entity.h"
@@ -235,6 +236,7 @@ void RegisterSimDataBindings(lua_State* L,SimScriptHost* host) {
     ArmySetupLuaBindings armies(groups,&host->arguments);
     ArmyStatusLuaBindings status(groups);
     SkirmishSetupLuaBindings skirmish(groups);
+    PlatoonOrderLuaBindings platoonOrders(groups);
     ScenarioLuaBindings scenario(groups);
     SimOrderLuaBindings orders(groups);
     TerrainLuaBindings terrain(groups);

@@ -107,8 +107,7 @@ SimFrame SimFramePublisher::Publish(bool force) {
     sim.mCommandManager->Update(force,frame.mUpdates);
     sim.mResearchCommands->Update(force,frame.mUpdates);
     frame.mSceneRequests.swap(sim.mSceneRequests);                            // 0x87ad05
-    frame.mArmyStatsSyncRequested=sim.mArmyStatsSyncRequested;
-    sim.mArmyStatsSyncRequested=false;
+    PublishArmyScores(sim,frame);
     frame.mEliminatedStats=state.mEliminatedStats;
     frame.mVictoryStats=state.mVictoryStats;
     frame.mStopped=sim.mStopped;                                              // 0x87b1bc

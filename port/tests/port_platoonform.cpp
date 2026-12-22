@@ -77,6 +77,15 @@ struct Native : Catalog {
             }
         }
     }
+    void Insert() {
+        auto v=SortInput(t);
+        if (t.i%2) v.reserve(v.size()+1);
+        else v.shrink_to_fit();
+        auto value=NewValue(t);
+        auto& input=UseExisting(t)?v[Source(t)]:value;
+        v.insert(v.begin()+Offset(t),input);
+        for (auto& entry:v) { Value(entry.id);Value(Bits(entry.distance)); }
+    }
     void Sort() {
         auto v=SortInput(t);
         if (v.size()>1) {

@@ -57,6 +57,7 @@ static void Compare(const std::string& a, const std::string& b, U start, U count
     U length = first->size < second->size ? first->size : second->size;
     floats::Print(Call(0x40f580, {}, {P(first->c_str()), P(second->c_str()), length}));
     floats::Print(Call(0x40f600, {0, P(first)}, {start, count, P(second->c_str()), second->size}));
+    floats::Print(Call(0x84a160, {0,P(first),0,0,P(second->c_str())}));
     floats::Print(Call(0x40f670, {P(second), P(first)}));
     floats::Print(Call(0x40f6a0, {P(second), P(first)}));
     Call(start & 1 ? 0x40f3d0 : 0x40f410, {0, 0, 0, 0, P(&v)});

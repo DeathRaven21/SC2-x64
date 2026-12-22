@@ -1,6 +1,7 @@
 #include "aicondthreat_host.h"
 #include "positionthreat_fixture.h"
-#include "../src/moho/PositionQuery.h"
+#include "../src/moho/PositionSort.h"
+#include "../src/moho/GameSort.h"
 
 namespace positionthreat {
 struct Native : aicondthreat::Native {
@@ -17,6 +18,13 @@ struct Native : aicondthreat::Native {
         auto bound=r.minimum ? PositionQuery::Bound::Minimum:PositionQuery::Bound::Maximum;
         if (r.path) query.ThreatBetween(Position(r.origin),bound,r.threshold,EThreatType(r.type));
         else query.ThreatAt(bound,r.threshold,EThreatType(r.type),r.ring);
+    }
+    void Order(int type,int ring,bool high,bool heap) {
+        auto order=high ? PositionQuery::Compare::Greater:PositionQuery::Compare::Less;
+        auto& v=query.mCandidates;
+        if (!heap) query.SortThreat(order,EThreatType(type),ring);
+        else GameSort(v.begin(),v.end(),0,position_sort::Threat{map,EThreatType(type),ring,order});
+        for (auto& p:v) std::printf(" %u",U(p.y));
     }
     Point First() { auto p=query.First();return {p.x,p.y,p.z}; }
 };

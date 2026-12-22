@@ -1,6 +1,9 @@
 #include "influence_host.h"
 #include "marker_path_fixture.h"
 #include "../src/moho/AiMarker.h"
+#include "../src/moho/CAiBrain.h"
+#include "../src/moho/PositionSort.h"
+#include "../src/moho/GameSort.h"
 #include <windows.h>
 
 namespace markerpath {
@@ -27,6 +30,22 @@ struct Native : Map {
         auto& node=graphs.mTrees["LandGraph"].mNodes[Name(i)];
         node.mName=Name(i);node.mPosition=Position(p);node.mValue3C=cost;
         node.mAdjacent=edges;
+    }
+    void Order(const markerpath::Query& q,const std::vector<Point>& points,bool heap) {
+        CAiBrain brain;
+        brain.mSim=&sim;
+        sim.mGraphs=&graphs;
+        PositionQuery query(brain);
+        auto& v=query.mCandidates;
+        for (auto p:points) v.push_back(Position(p));
+        if (heap) GameSort(v.begin(),v.end(),0,position_sort::PathCost{graphs,q.graph,Position(q.start)});
+        else query.SortPathDistance(Position(q.start),q.graph);
+        for (auto& p:v) std::printf(" %u",U(p.y));
+        for (auto& item:graphs.mTrees.at("LandGraph").mNodes) {
+            auto& node=item.second;
+            std::printf(" %d/%x",int(node.mFlag4C),Bits(node.mValue44));
+        }
+        sim.mGraphs=nullptr;
     }
     void Run(const markerpath::Query& q) {
         auto a=Position(q.start),b=Position(q.goal);

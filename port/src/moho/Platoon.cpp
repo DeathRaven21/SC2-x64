@@ -2,7 +2,6 @@
 #include "PlatoonOrders.h"
 #include "PlatoonTask.h"
 #include "AiAttacker.h"
-#include "CommandQueue.h"
 #include "UnitEnums.h"
 #include "EntityDB.h"
 #include "InstanceCounter.h"
@@ -166,10 +165,8 @@ UnitSet CPlatoon::GetFerryBeacons() const {
     auto members=Units();
     for (auto* member:members.mMembers) {
         auto* unit=static_cast<Unit*>(member);
-        if (!unit->HasState(UNITSTATE_Ferrying) || !unit->mCommandQueue) continue;
-        auto* command=unit->mCommandQueue->Front();
-        if (command)
-            if (auto* beacon=command->mUnit.Get()) beacons.Insert(beacon);
+        if (!unit->HasState(UNITSTATE_Ferrying)) continue;
+        if (auto* beacon=unit->FirstCommandUnit()) beacons.Insert(beacon);
     }
     return beacons;
 }

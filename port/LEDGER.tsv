@@ -28185,6 +28185,8 @@
 8229f0	inline	SCondition category destructor	test armytrigger
 822a20	ported	CArmyStats::RemoveTrigger	test armytrigger
 822a80	ported	CArmyStats::PollTriggers and STrigger::Satisfied	test armytrigger
+823830	ported	CollectArmyScore emits 20 named statistics including Lua score and unsigned tick time	test armyscore
+8241b0	runtime	ArmyScore copy construction adapter	test armyscore
 825230	inline	CArmyStats type registration	test armystatarchive
 825290	inline	CArmyStats Init	test armystatarchive
 8252b0	inline	CArmyStats GetName	test armystatarchive
@@ -28202,6 +28204,8 @@
 825630	inline	CArmyStats save adapter	test armystatarchive
 825670	inline	CArmyStats serializer unlink	test armystatarchive
 8256a0	inline	CArmyStats serializer unlink alias	test armystatarchive
+8256d0	runtime	construct the string to float score map from an existing value	test armyscore
+82573f	runtime	unwind incomplete ArmyScore map construction	test armyscore
 825760	runtime	CArmyStatItem blueprint map indexing	test armytrigger
 8257d0	runtime	Army stat blueprint map copy constructor	test armystatarchive
 82583f	runtime	Army stat blueprint map copy unwind	native exception cleanup, allocation failure not induced
@@ -28246,6 +28250,7 @@
 8268d0	inline	CArmyStats register constructor argument writer	test armystatarchive
 826930	inline	CArmyStats register load constructor and deleter	test armystatarchive
 826990	inline	CArmyStats register field serializers	test armystatarchive
+826a50	runtime	assign an ArmyScore with independent keys and values	test armyscore
 826b20	runtime	Army stat blueprint map hinted insertion	test armystatarchive
 826c70	runtime	Army stat blueprint map tree copy	test armystatarchive
 826d70	ported	ETriggerOperator Read	test ailuaenum
@@ -28269,6 +28274,8 @@
 827bf0	ported	CArmyStats trigger list load	test armystatarchive
 827cf0	ported	CArmyStats trigger list save	test armystatarchive
 827db0	inline	RPointerType<CArmyStatItem> lazy registration	test armystatarchive
+827e90	runtime	deep copy an ArmyScore tree branch	test armyscore
+827f20	runtime	release partial ArmyScore subtree during unwinding	test armyscore
 827f50	runtime	Army stat blueprint map unique insertion	test armystatarchive
 828010	runtime	Army stat blueprint map copy subtree	test armystatarchive
 82809f	runtime	Army stat blueprint map subtree copy unwind	native exception cleanup, allocation failure not induced
@@ -29002,12 +29009,19 @@
 843f90	ported	Moho::AggressiveMovePlatoon	test platooncombat
 8441e0	inline	MovePlatoon formation approach wrapper	test platoonteleport
 844210	ported	MovePlatoon grouped, transport and squad movement orders	test platoonmove
+844a40	ported	Moho::MovePlatoonToTarget grouped and transport selection	test platooncombat
 845250	ported	Moho::MovePlatoonInRange offsets a squad toward the requested distance and projects the goal onto a walkable cell	test platoonrange
 8456e0	ported	Moho::AttackPlatoon(append)	test platooncombat
 845710	ported	Moho::AttackPlatoon(clear,kind)	test platooncombat
 845bd0	ported	Moho::AttackPlatoonAtRange filters attack and artillery squads by primary weapon targeting and range	test platoonrange
 846000	ported	Moho::AttackPlatoon at a fixed world position	test platoonrange
+8461d0	ported	Moho::GuardPlatoon unit target	test platooncombat
+8464b0	ported	Moho::GuardPlatoon position target	test platooncombat
+8467b0	ported	Moho::FerryPlatoon	test platoonferry
 846af0	ported	Moho::LoadPlatoonTransports	test platooncargo
+847190	ported	Moho::UnloadPlatoon category-matched passengers and transports	test platoonferry
+847690	ported	Moho::UnloadAllPlatoon all transports and carriers	test platoonferry
+847ab0	ported	Moho::UseFerryBeacon	test platoonferry
 847d70	ported	Moho::LoadPlatoon	test platoonteleport
 847fd0	ported	Moho::PlatoonToggleAbility ignores members already in the requested state	test platoonability
 8482c0	ported	Moho::PlatoonAbility(platoon,id)	test platoonability
@@ -29046,6 +29060,7 @@
 849570	inline	gpg::SerConstructHelper<Moho::CSquad>::Init	test squadser
 8495a0	inline	gpg::SerSaveLoadHelper<Moho::CSquad> constructor variant	test squadser
 8495d0	inline	gpg::SerSaveLoadHelper<Moho::CSquad>::Init	test squadser
+849610	runtime	Formation candidate vector release and clear	test platoonform
 849660	inline	Append formation candidate	test platoonform
 8496f0	inline	gpg::SerConstructHelper<Moho::CPlatoon> constructor variant	test platoonser
 849720	inline	gpg::SerConstructHelper<Moho::CPlatoon>::Init	test platoonser
@@ -29062,6 +29077,8 @@
 849c20	inline	fastvector<CSquad*>::GrowInsert	test platoon
 849cd0	inline	fastvector<CSquad*> range copy	test platoon
 849d20	runtime	Formation candidate vector growth	test platoonform
+849e6e	runtime	Formation candidate insertion exception cleanup	test platoonform
+849f40	runtime	Formation candidate vector length_error	test platoonform
 84a060	inline	Moho::CSquad archive delete	test squadser
 84a080	inline	Moho::CSquad archive construct thunk	test squadser
 84a090	inline	gpg::REF_MakeDynamic<Moho::CSquad> adapter	test squadser
@@ -29069,6 +29086,7 @@
 84a0d0	inline	Moho::CSquad save field adapter	test squadser
 84a0e0	inline	CPlatoonTypeInfo::AddBase(CScriptObject)	test platoon
 84a140	ported	PlatoonMethods().Get	test platoonlife
+84a160	runtime	std::string inequality with a null-terminated string	test statstorage
 84a1b0	inline	Moho::CPlatoon archive delete	test platoonser
 84a1d0	inline	Moho::CPlatoon archive construct thunk	test platoonser
 84a1e0	inline	gpg::REF_MakeDynamic<Moho::CPlatoon> adapter	test platoonser
@@ -29077,7 +29095,11 @@
 84a230	inline	gpg::ReadArchive owned CSquad pointer	test squadser
 84a2a0	inline	gpg::WriteArchive owned CSquad pointer	test squadser
 84a2d0	inline	gpg::WriteArchive unowned CSquad pointer	test squadser
+84a390	runtime	Formation candidate uninitialized copy adapter	test platoonform
+84a3c0	runtime	Formation candidate fill assignment	test platoonform
+84a3f0	runtime	Formation candidate copy_backward	test platoonform
 84a420	runtime	Formation candidate allocation	test platoonform
+84a480	inline	PlatoonMethods LuaRefMetatable factory adapter	test luafactory
 84a4d0	inline	gpg::REF_MakeDynamic<Moho::CSquad>	test squadser
 84a670	dup	Moho::CSquad load field adapter	test platoonser
 84a680	dup	Moho::CSquad save field adapter	test platoonser
@@ -29114,16 +29136,55 @@
 84bd50	inline	AiSkirmishItem::mName.c_str	test skirmchoice
 84bd80	inline	CPlatoon skirmish item	test skirmcount
 84bd90	inline	CPlatoon skirmish base	test skirmcount
+84bda0	inline	CPlatoon override formation name assignment	test platoonorderlua
 84d6d0	inline	GetPlatoonUnits Lua thunk	test skirmopen
 84d6e0	inline	GetPlatoonUnits Lua binder	test skirmopen
 84d740	ported	CPlatoon.GetPlatoonUnits Lua	test skirmopen
+852c10	inline	CPlatoon.DisbandOnIdle Lua adapter	test platoonorderlua
+852c20	ported	CPlatoon.DisbandOnIdle method registration	test platoonorderlua
+852c80	ported	CPlatoon.DisbandOnIdle Lua method	test platoonorderlua
+854550	inline	CPlatoon.IsCommandsActive Lua adapter	test platoonorderlua
+854560	ported	CPlatoon.IsCommandsActive method registration	test platoonorderlua
+8545c0	ported	CPlatoon.IsCommandsActive Lua method	test platoonorderlua
+8547d0	inline	CPlatoon.SetPlatoonFormationOverride Lua adapter	test platoonorderlua
+8547e0	ported	CPlatoon.SetPlatoonFormationOverride method registration	test platoonorderlua
+854840	ported	CPlatoon.SetPlatoonFormationOverride Lua method	test platoonorderlua
+8549d0	inline	CPlatoon.GetPlatoonLifetimeStats Lua adapter	test platoonorderlua
+8549e0	ported	CPlatoon.GetPlatoonLifetimeStats method registration	test platoonorderlua
+854a40	ported	CPlatoon.GetPlatoonLifetimeStats Lua method	test platoonorderlua
+854ba0	inline	CPlatoon.ResetPlatoonStats Lua adapter	test platoonorderlua
+854bb0	ported	CPlatoon.ResetPlatoonStats method registration	test platoonorderlua
+854c10	ported	CPlatoon.ResetPlatoonStats Lua method	test platoonorderlua
+854ce0	inline	CPlatoon.CalculatePlatoonThreat Lua adapter	test platoonorderlua
+854d50	ported	CPlatoon.CalculatePlatoonThreat Lua method	test platoonorderlua
+8550c0	inline	CPlatoon.CalculatePlatoonThreatAroundPosition Lua adapter	test platoonorderlua
+855130	ported	CPlatoon.CalculatePlatoonThreatAroundPosition Lua method	test platoonorderlua
+8555e0	inline	CPlatoon.PlatoonCategoryCountAroundPosition Lua adapter	test platoonorderlua
+855650	ported	CPlatoon.PlatoonCategoryCountAroundPosition Lua method	test platoonorderlua
+855980	inline	CPlatoon.PlatoonCategoryCount Lua adapter	test platoonorderlua
+8559f0	ported	CPlatoon.PlatoonCategoryCount Lua method	test platoonorderlua
+855c00	ported	FlagUnitPlatoon mark platoon of each selected unit	test flagplatoon
 855c60	inline	RTYPE_Of<PositionQuery>	test positionser
 855c80	inline	PositionQuery::GetClass	test positionser
 855ca0	inline	PositionQuery::GetDerivedObjectRef	test positionser
+855d20	inline	position_sort::Distance nearest origin	test positionquery
+855d30	ported	position_sort::Distance::operator() nearest first	test positionquery
+855d90	ported	position_sort::PathCost::PathCost graph and nearest starting node	test markerpath
+855e60	ported	position_sort::PathCost::operator() ascending path length	test markerpath
+855f70	ported	position_sort::Distance::operator() farthest first	test positionquery
+856000	ported	position_sort::Threat::operator() ascending	test positionthreat
+856070	inline	position_sort::Threat descending comparator construction	test positionthreat
+8560a0	ported	position_sort::Threat::operator() descending	test positionthreat
 856110	inline	PositionQuery constructor	test positionquery
 856190	inline	PositionQuery destructor	test positionquery
 856210	ported	PositionQuery::Reset	test positionquery
 856260	ported	PositionQuery::SortNearest	test positionquery
+8562a0	ported	PositionQuery::SortPathDistance	test markerpath
+8563a0	inline	position_sort::PathCost string cleanup	test markerpath
+8563f0	inline	position_sort::PathCost string copies	test markerpath
+856470	ported	PositionQuery::SortFarthest	test positionquery
+8564b0	ported	PositionQuery::SortThreat ascending	test positionthreat
+856500	ported	PositionQuery::SortThreat descending	test positionthreat
 856550	ported	PositionQuery::First	test positionquery
 8565f0	ported	PositionQuery::Add	test positionquery
 856660	inline	PositionQuery predicate release	test positionquery
@@ -29205,11 +29266,24 @@
 8581c0	inline	PositionQuery load constructor registration	test positionser
 8581f0	inline	PositionQuery field serializer helper	test positionser
 858220	inline	PositionQuery serializer registration	test positionser
+8583c0	inline	InsertPositionFilter construct appended predicate	test positionquery
 858490	inline	vector<Vector3f> typed read	test positionser
 8585b0	inline	vector<Vector3f> typed write	test positionser
 858670	inline	vector<Vector3> reserve resource centers	test skirmgrid
+85875a	runtime	Vector3 reserve allocation unwind	test positionser
 858770	runtime	vector<Vector3f> resize from reflected count	test positionser
+858800	inline	PositionQuery destroy copied predicate range	test positionquery
 858820	inline	PositionQuery predicate vector insert and grow	test positionquery
+858993	runtime	InsertPositionFilter unwind reallocation	test positionquery
+858a44	runtime	InsertPositionFilter unwind suffix copy	test positionquery
+858ad0	inline	NextPositionFilterCapacity length check	test positionquery
+858b50	runtime	Empty return beside predicate allocator	test positionquery
+858b60	runtime	Predicate allocator deallocate	test positionquery
+858b70	runtime	Predicate allocator allocate	test positionquery
+858bf0	inline	PositionQuery callable manager destroy	test positionquery
+858c90	inline	GameSort path length iterator wrapper	test markerpath
+858d80	inline	GameSort ascending threat iterator wrapper	test positionthreat
+858de0	inline	GameSort descending threat iterator wrapper	test positionthreat
 858e40	inline	PositionQuery predicate invocation	test positionquery
 859120	inline	PositionQuery bind category count predicate	test positionbuild
 859240	inline	PositionQuery initialize category callback	test positionbuild
@@ -29221,28 +29295,55 @@
 859550	inline	PositionQuery field writer adapters	test positionser
 859560	inline	PositionQuery candidate range extension	test positionquery
 859590	inline	PositionQuery predicate range assignment	test positionquery
+859640	inline	InsertPositionFilter copy uninitialized predicate range	test positionquery
+859670	inline	InsertPositionFilter assign copied predicate	test positionquery
+8596a0	inline	InsertPositionFilter shift predicates backward	test positionquery
+8596d0	runtime	Predicate allocator checked 32-byte storage	test positionquery
 859780	inline	PositionQuery copy category record	test positionbuild
 859b60	runtime	vector<Vector3f> swap after archive read	test positionser
 859e20	inline	PositionQuery category capture argument nesting	test positionbuild
 859ff0	inline	vector<Vector3f> type registration	test positionser
 85a060	runtime	vector<Vector3f> type teardown	test positionser
 85a0c0	inline	vector<Vector3> copy construction for cached grids	test skirmgrid
+85a154	runtime	Vector3 copy constructor unwind	test skirmgrid
 85a240	inline	PositionQuery category capture setup	test positionbuild
 85a450	inline	PositionQuery category argument construction	test positionbuild
 85a530	inline	PositionQuery category argument copy	test positionbuild
 85a5a0	ported	PositionQuery nearest-first GameSort	test positionquery
+85a700	inline	GameSorter::Sort path length	test markerpath
+85a920	inline	GameSorter::Sort farthest	test positionquery
+85aa80	inline	GameSorter::Sort ascending threat	test positionthreat
+85ac90	inline	GameSorter::Sort descending threat	test positionthreat
 85aea0	inline	PositionQuery destination predicate binding	test positionthreat
+85afe0	inline	PositionQuery bind builder footprint predicate	test positionbuild
 85b040	inline	PositionQuery category predicate binding	test positionbuild
 85b280	inline	PositionQuery predicate range initialization	test positionquery
+85b2cb	runtime	Predicate range construction unwind	test positionquery
 85b330	inline	PositionQuery predicate range destruction	test positionquery
 85b470	inline	PositionQuery temporary predicate release	test positionquery
 85b490	inline	PositionQuery predicate assignment	test positionquery
 85b520	inline	PositionQuery predicate swap	test positionquery
+85b5b0	inline	PositionQuery predicate move on swap	test positionquery
+85b644	runtime	Predicate move unwind	test positionquery
 85b660	inline	PositionQuery nearest-first partition	test positionquery
+85bb70	inline	GameSorter::HeapSort nearest range check and build	test positionquery
+85bbf0	inline	GameSorter::Partition path length	test markerpath
+85bf70	inline	GameSorter::HeapSort path length build wrapper	test markerpath
+85c020	inline	GameSorter::HeapSort path length extraction wrapper	test markerpath
+85c0c0	inline	GameSorter::Sort path length insertion wrapper	test markerpath
+85c160	inline	GameSorter::Partition farthest	test positionquery
+85c670	inline	GameSorter::HeapSort farthest range check and build	test positionquery
+85c6f0	inline	GameSorter::Partition ascending threat	test positionthreat
+85ca10	inline	GameSorter::HeapSort ascending threat build wrapper	test positionthreat
+85cab0	inline	GameSorter::Sort ascending threat insertion wrapper	test positionthreat
+85caf0	inline	GameSorter::Partition descending threat	test positionthreat
+85ce10	inline	GameSorter::HeapSort descending threat build wrapper	test positionthreat
+85ceb0	inline	GameSorter::Sort descending threat insertion wrapper	test positionthreat
 85cf40	inline	PositionQuery segment predicate binding	test positionthreat
 85d090	inline	PositionQuery category callable setup	test positionbuild
 85d230	ported	PositionQuery field read	test positionser
 85d2c0	ported	PositionQuery field write	test positionser
+85d370	inline	PositionQuery copy point range wrapper	test positionquery
 85d430	inline	PositionQuery predicate placement copy	test positionquery
 85d540	inline	PositionQuery destination predicate management	test positionthreat
 85d570	inline	PositionQuery destination predicate dispatch	test positionthreat
@@ -29262,6 +29363,7 @@
 85d800	inline	PositionQuery unrestricted callback dispatch	test positionquery
 85d820	inline	PositionQuery movement-region capture management	test positionquery
 85d850	inline	PositionQuery movement-region callback dispatch	test positionquery
+85d900	inline	PositionQuery category capture manager wrapper	test positionbuild
 85d960	inline	PositionQuery segment capture storage	test positionthreat
 85da30	inline	PositionQuery category predicate lifetime	test positionbuild
 85db80	inline	PositionQuery release captured category	test positionbuild
@@ -29273,7 +29375,25 @@
 85dd90	inline	PositionQuery unrestricted capture copying	test positionquery
 85ddf0	inline	PositionQuery movement-region capture copying	test positionquery
 85de50	inline	PositionQuery nearest-first pivot selection	test positionquery
+85df70	inline	GameSorter::HeapSort nearest build	test positionquery
+85dfe0	inline	GameSorter::HeapSort nearest extraction loop	test positionquery
 85e0a0	inline	PositionQuery nearest-first insertion sort	test positionquery
+85e240	inline	GameSorter::Median path length	test markerpath
+85e3a0	inline	GameSorter::HeapSort path length build	test markerpath
+85e490	inline	GameSorter::HeapSort path length extraction loop	test markerpath
+85e570	inline	GameSorter::Sort path length insertion	test markerpath
+85e700	inline	GameSorter::Median farthest	test positionquery
+85e7c0	inline	GameSorter::HeapSort farthest build	test positionquery
+85e830	inline	GameSorter::HeapSort farthest extraction loop	test positionquery
+85e8f0	inline	GameSorter::Sort farthest insertion	test positionquery
+85ea90	inline	GameSorter::Median ascending threat	test positionthreat
+85ec00	inline	GameSorter::HeapSort ascending threat build	test positionthreat
+85ec90	inline	GameSorter::HeapSort ascending threat extraction loop	test positionthreat
+85ed10	inline	GameSorter::Sort ascending threat insertion	test positionthreat
+85ee40	inline	GameSorter::Median descending threat	test positionthreat
+85efb0	inline	GameSorter::HeapSort descending threat build	test positionthreat
+85f040	inline	GameSorter::HeapSort descending threat extraction loop	test positionthreat
+85f0c0	inline	GameSorter::Sort descending threat insertion	test positionthreat
 85f1f0	inline	PositionQuery destination capture	test positionthreat
 85f2c0	inline	PositionQuery buildability capture	test positionbuild
 85f320	inline	PositionQuery deposit capture	test positionbuild
@@ -29289,12 +29409,39 @@
 85f920	inline	vector<Vector3f> writer adapters	test positionser
 85f980	inline	RTYPE_Of<vector<Vector3f>>	test positionser
 85f9a0	inline	PositionQuery nearest-first median of three	test positionquery
+85fb70	inline	GameSorter::Sift nearest down	test positionquery
+85fc80	inline	GameSorter::HeapSort nearest guarded pop	test positionquery
+85fd10	inline	GameSorter::Median3 path length	test markerpath
+85fe80	inline	GameSorter::Sift path length down	test markerpath
+85ffd0	inline	GameSorter::HeapSort path length guarded pop	test markerpath
+860080	inline	GameSorter::Median3 farthest	test positionquery
+860250	inline	GameSorter::Sift farthest down	test positionquery
+860360	inline	GameSorter::HeapSort farthest guarded pop	test positionquery
+8603c0	inline	GameSorter::Median3 ascending threat	test positionthreat
+8604c0	inline	GameSorter::Sift ascending threat down	test positionthreat
+860620	inline	GameSorter::Median3 descending threat	test positionthreat
+860720	inline	GameSorter::Sift descending threat down	test positionthreat
+860820	inline	GameSorter::HeapSort descending threat guarded pop	test positionthreat
 8608d0	inline	PositionQuery segment capture	test positionthreat
 860a70	inline	PositionQuery category predicate storage allocation	test positionbuild
 860c60	inline	vector<Vector3> transfer prior points on reserve	test skirmgrid
 860ca0	inline	PositionQuery predicate vector uninitialized copy	test positionquery
+860ceb	runtime	Predicate range copy unwind	test positionquery
+860f20	inline	GameSorter::Sift nearest up	test positionquery
 861060	inline	PositionQuery nearest-first candidate shift	test positionquery
+8610b0	inline	GameSorter::Sift path length up	test markerpath
+8611c0	inline	GameSorter::HeapSort path length pop wrapper	test markerpath
+861280	inline	GameSorter::Sift farthest up	test positionquery
+8613a0	inline	GameSorter::Sift ascending threat up	test positionthreat
+861440	inline	GameSorter::HeapSort ascending threat pop wrapper	test positionthreat
+8614a0	inline	GameSorter::Sift descending threat up	test positionthreat
+861540	inline	GameSorter::HeapSort descending threat pop wrapper	test positionthreat
 861720	inline	PositionQuery category predicate storage construction	test positionbuild
+861a70	inline	GameSorter::HeapSort nearest pop	test positionquery
+861ae0	inline	GameSorter::HeapSort path length pop	test markerpath
+861bd0	inline	GameSorter::HeapSort farthest pop	test positionquery
+861c40	inline	GameSorter::HeapSort ascending threat pop	test positionthreat
+861cd0	inline	GameSorter::HeapSort descending threat pop	test positionthreat
 861d70	ported	CSimConCommand constructor	test simconsole
 861e90	ported	CSimConCommand destructor	test simconsole
 861f20	ported	CSimConFunc::Execute	test simconsole
@@ -29303,6 +29450,13 @@
 861fa0	ported	SIM_ExecuteCommand	test simconsole
 862168	runtime	SIM_ExecuteCommand exception reporting and cleanup	test simconsole
 862250	inline	TSimConVar<byte> unregister	test simconsole
+862260	inline	TSimConVar<string> unregister	test simdiagnostic
+8622a0	ported	sim_TestFunc arguments, selection and simulation variables	test simdiagnostic
+862790	ported	SimLog joined arguments to log category one	test simdiagnostic
+862830	ported	SimWarn retail no-op	test simdiagnostic
+862840	ported	SimError retail no-op	test simdiagnostic
+862850	ported	SimAssert retail no-op	test simdiagnostic
+862860	adapted	SimCrash inner permission check and debug host callback	test simdiagnostic
 862880	runtime	Simulation console registry initialization	test simconsole
 8628c0	runtime	Simulation console name slot lookup or insertion	test simconsole
 8629e0	runtime	Simulation console unregister by name	test simconsole
@@ -29323,6 +29477,10 @@
 863310	ported	TSimConVarInstance<string>::Ref	test simconsole
 863340	runtime	TSimConVarInstance<byte> destructor	test simconsole
 863360	runtime	TSimConVarInstance<string> destructor	test simconsole
+863420	runtime	Simulation console tree node pair	test simdiagnostic
+863430	runtime	Simulation console tree begin	test simdiagnostic
+863440	runtime	Simulation console iterator initialization	test simdiagnostic
+863450	runtime	Simulation console command count	test simdiagnostic
 863460	runtime	Simulation console tree insertion search	test simconsole
 863580	runtime	Simulation console tree erase node	test simconsole
 8638a0	runtime	Simulation console tree equal range	test simconsole
@@ -29482,6 +29640,13 @@
 86c700	ported	Moho::SimSaveDriver::AcquireSim	test driversave
 86c820	ported	Moho::SimSaveDriver::ReleaseSim	test driversave
 86c830	ported	Moho::SimSaveDriver::Request	test driversave
+870ff0	runtime	destroy ArmyScoreTable nodes and contained scores	test armyscore
+871100	runtime	left rotation of the player score tree	test armyscore
+871160	runtime	right rotation of the player score tree	test armyscore
+8712c0	runtime	erase and rebalance one ArmyScoreTable entry	test armyscore
+8715e0	runtime	advance an ArmyScoreTable iterator	test armyscore
+871660	runtime	erase a range or clear the entire player score table	test armyscore
+8717d0	runtime	destroy ArmyScoreTable including its header	test armyscore
 871cd0	runtime	std::vector<Moho::SDecalInfo> destroy range	test decal
 871ed0	dup	ResearchChanges destruction alias of 81d880	test researchvec
 871f00	runtime	ResearchChanges range destruction	test researchvec
@@ -29595,6 +29760,7 @@
 87f1d0	inline	EndGame simulation registration	test armystatus
 87f230	ported	EndGame Lua method	test armystatus
 87f860	inline	Moho::ReadMapAreas rectangle vector resize	test mapareas
+87f980	runtime	obtain or create the ArmyScore for a zero based army index	test armyscore
 87fe20	runtime	owned navigation path manager destruction	test siminit
 87fe60	runtime	owned navigation path manager reset	test siminit
 87fec0	runtime	owned navigation agent manager destruction	test siminit
@@ -29622,6 +29788,7 @@
 881440	ported	Moho::Sim archive field installation	test simfields
 881520	ported	Moho::SIM_SaveGameRecord operation-ended predicate	test simresume
 881820	ported	ResizeResearchChanges	test researchvec
+881a40	runtime	insert an army score with an iterator hint	test armyscore
 882170	runtime	ScreenText initial empty allocation	test neuraltext
 8821c0	runtime	ScreenText vector rollback destructor	test neuraltext
 8822f0	ported	gpg::RVectorType<SimArmy*> load	test aiglobal
@@ -29634,6 +29801,8 @@
 883400	ported	InsertResearchChanges	test researchvec
 8835cf	runtime	ResearchChanges vector reallocation cleanup	test researchvec
 8836aa	runtime	ResearchChanges vector insertion cleanup	test researchvec
+8839e0	runtime	insert an army index and score with duplicate detection	test armyscore
+883aa0	runtime	link and balance a new army score entry	test armyscore
 883c90	runtime	SimArmy* vector reserve on load	test aiglobal
 883d90	runtime	Simulation army vector erase range	test simarmies
 883df0	inline	simulation console variable pointer vector erase	test simconser
@@ -29659,6 +29828,8 @@
 884bd0	runtime	Moho::SimArmy* type release	test aiglobal
 884c30	runtime	gpg::RPointerType<Moho::Shield> deleting destructor	test shieldlist
 884db0	inline	ResearchChanges vector uninitialized fill wrapper	test researchvec
+884de0	runtime	construct an indexed army score node with an independent map	test armyscore
+885010	runtime	retreat an ArmyScoreTable iterator	test armyscore
 885180	dup	gpg::RPointerType<Moho::Shield>::Init	test shieldlist
 8851e0	runtime	STIResearchDefinitions copy contents and repair extrema	test armyframe
 885270	runtime	STIResearchDefinitions allocate header	test armyframe
@@ -29793,6 +29964,8 @@
 890ff0	ported	construct discrepancy with beat source local and remote	test simcontrols
 891c60	runtime	ResearchChanges vector length error	test researchvec
 891cd0	runtime	ResearchChanges vector allocator	test researchvec
+892050	runtime	allocate and initialize the empty ArmyScoreTable tree header	test armyscore
+892100	runtime	initialize an empty ArmyScoreTable	test armyscore
 892bb0	ported	terrain definition for truncated simulation coordinates	test terrainlua
 892c50	ported	terrain HeightOffset from Lua type table	test terrainlua
 892de0	inline	Sim IsXbox Lua entry	test uilanguage
@@ -35754,6 +35927,8 @@ a8dda0	ported	Moho::SSessionSaveData write callback	test sessionser
 a8ddc0	runtime	Moho::SSessionSaveData archive helper registration	test sessionser
 a8ddf0	runtime	Moho::SSessionSaveData archive helper unlink	test sessionser
 a8de20	runtime	Moho::SSessionSaveData archive helper unlink alternate	test sessionser
+a8f200	runtime	construct an ArmyScoreTable copy for the receiving view	test armyscore
+a8f26f	runtime	release the table on failed ArmyScoreTable copy construction	test armyscore
 a8f350	inline	Moho::SavedSelectionSets capture insertion	test sessiongroups
 a8f3d0	ported	Broadcaster<const UserSelectionChange&>::Notify	test userselection
 a8fd10	runtime	UserCommandEvent entity ID lookup	test usermode
@@ -35767,6 +35942,7 @@ a90420	ported	Moho::SavedSelectionSets type initialization	test sessionser
 a90440	ported	Moho::SavedSelectionSets lexical value	test sessionser
 a904f0	runtime	Moho::SSessionSaveData archive helper base	test sessionser
 a90520	ported	Moho::SSessionSaveData serializer installation	test sessionser
+a90600	runtime	assign a deep copy of an ArmyScoreTable	test armyscore
 a906d0	runtime	Moho::SavedSelectionSets duplicate insertion	test sessionser
 a90d30	runtime	UserSelection::erase	test worldpad
 a90d90	runtime	UserSelection replacement set copy	test userselection
@@ -35774,6 +35950,8 @@ a90e20	runtime	Placement template vector copy	test worldplace
 a911c0	runtime	saved unit group multimap iterator increment	test worldgroups
 a91220	ported	Moho::SavedSelectionSets read records	test sessionser
 a913e0	ported	Moho::SavedSelectionSets write records	test sessionser
+a915d0	runtime	copy an ArmyScoreTable subtree and its score maps	test armyscore
+a9165f	runtime	release partial ArmyScoreTable branch on unwind	test armyscore
 a91700	runtime	Moho::SavedSelectionSets range erase	test sessionser
 a91820	runtime	Moho::SavedSelectionSets insertion and rebalance	test sessionser
 a919c0	runtime	Moho::SavedSelectionSets subtree minimum	test sessionser
@@ -42672,6 +42850,17 @@ eee0e0	ported	luaB_ipairs	test koreiter
 107ed30	inline	CPlatoon Lua factory startup	test platoonlife
 107ed80	inline	moho.platoon_methods class binder	test skirmopen
 107ee90	inline	GetPlatoonUnits startup	test skirmopen
+107f040	inline	CPlatoon.DisbandOnIdle startup	test platoonorderlua
+107f0c0	inline	CPlatoon.IsCommandsActive startup	test platoonorderlua
+107f0d0	inline	CPlatoon.SetPlatoonFormationOverride startup	test platoonorderlua
+107f0e0	inline	CPlatoon.GetPlatoonLifetimeStats startup	test platoonorderlua
+107f0f0	inline	CPlatoon.ResetPlatoonStats startup	test platoonorderlua
+107f100	inline	CPlatoon.CalculatePlatoonThreat startup	test platoonorderlua
+107f110	inline	CPlatoon.CalculatePlatoonThreatAroundPosition startup	test platoonorderlua
+107f120	inline	CPlatoon.PlatoonCategoryCountAroundPosition startup	test platoonorderlua
+107f130	inline	CPlatoon.PlatoonCategoryCount startup	test platoonorderlua
+107f140	inline	FlagUnitPlatoon DoSimCommand startup	test simalias
+107f170	inline	FlagUnitPlatoon sim command startup	test flagplatoon
 107f1c0	inline	PositionQuery type startup	test positionser
 107f1e0	inline	PositionQuery save construction startup	test positionser
 107f210	inline	PositionQuery load construction startup	test positionser
@@ -42687,6 +42876,18 @@ eee0e0	ported	luaB_ipairs	test koreiter
 107f470	ported	Register simulation variable sim_TestVarFloat	test simconsole
 107f4c0	inline	Register sim_TestVarStr console alias	test simalias
 107f4f0	ported	Register simulation variable sim_TestVarStr	test simconsole
+107f530	inline	Register sim_TestFunc console alias	test simalias
+107f560	inline	Register sim_TestFunc simulation command	test simdiagnostic
+107f5a0	inline	Register SimLog console alias	test simalias
+107f5d0	inline	Register SimLog simulation command	test simdiagnostic
+107f610	inline	Register SimWarn console alias	test simalias
+107f640	inline	Register SimWarn simulation command	test simdiagnostic
+107f680	inline	Register SimError console alias	test simalias
+107f6b0	inline	Register SimError simulation command	test simdiagnostic
+107f6f0	inline	Register SimAssert console alias	test simalias
+107f720	inline	Register SimAssert simulation command	test simdiagnostic
+107f760	inline	Register SimCrash console alias	test simalias
+107f790	inline	Register SimCrash simulation command	test simdiagnostic
 107f810	inline	Moho::CDamage type registrations	test damagetype
 107f830	inline	Moho::CDamage type registrations	test damagetype
 107f850	inline	Moho::CDamage class binder registration	test damagetype
@@ -44445,6 +44646,8 @@ eee0e0	ported	luaB_ipairs	test koreiter
 10b1060	inline	CPlatoonTypeInfo shutdown	test platoon
 10b10c0	inline	Moho::CPlatoon archive constructor shutdown	test platoonser
 10b10f0	inline	Moho::CPlatoon serializer shutdown	test platoonser
+10b1140	runtime	FlagUnitPlatoon alias teardown	test simalias
+10b11a0	runtime	FlagUnitPlatoon command teardown	test flagplatoon
 10b11d0	runtime	PositionQuery type exit	test positionser
 10b1230	runtime	PositionQuery serializer helper exit	test positionser
 10b1260	runtime	PositionQuery serializer helper exit	test positionser
@@ -44462,6 +44665,18 @@ eee0e0	ported	luaB_ipairs	test koreiter
 10b1560	runtime	Unregister simulation variable sim_TestVarFloat	test simconsole
 10b1570	inline	Unregister sim_TestVarStr console alias	test simalias
 10b15d0	runtime	Unregister simulation variable sim_TestVarStr	test simconsole
+10b1610	inline	Unregister sim_TestFunc console alias	test simalias
+10b1670	runtime	Unregister sim_TestFunc simulation command	test simdiagnostic
+10b1680	inline	Unregister SimLog console alias	test simalias
+10b16e0	runtime	Unregister SimLog simulation command	test simdiagnostic
+10b16f0	inline	Unregister SimWarn console alias	test simalias
+10b1750	runtime	Unregister SimWarn simulation command	test simdiagnostic
+10b1760	inline	Unregister SimError console alias	test simalias
+10b17c0	runtime	Unregister SimError simulation command	test simdiagnostic
+10b17d0	inline	Unregister SimAssert console alias	test simalias
+10b1830	runtime	Unregister SimAssert simulation command	test simdiagnostic
+10b1840	inline	Unregister SimCrash console alias	test simalias
+10b18a0	runtime	Unregister SimCrash simulation command	test simdiagnostic
 10b18e0	runtime	Moho::CDamageTypeInfo destruction	test damagetype
 10b1940	runtime	Moho::CDamageEMethodTypeInfo destruction	test damagetype
 10b1b10	inline	Unregister path_BackgroundUpdate console alias	test simalias

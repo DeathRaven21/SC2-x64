@@ -19,6 +19,13 @@ struct Original : aiplacement::Original {
         U index=invocation++%12;
         if (index<6) cat.Add(1536);
         Call(greater ? 0x856fe0:0x857230,{0,P(&cat)},{query.p,U(limit),placement::Bits(radius),U(side)});
+        U copy=0,moved=0,src=query.storage[10]-32+8;
+        Call(0x85d900,{0,0,P(&copy)},{src});
+        Check(copy && copy!=bvser32::Word(src));
+        Call(0x85d900,{0,1,P(&moved)},{P(&copy)});
+        Check(!copy && moved);
+        Call(0x85d900,{0,2,P(&moved)},{P(&moved)});
+        Check(!moved);
         // Exercise the destructor at each nesting depth of the bound category.
         U offsets[]{16,8,8,8,8,0};
         U at=index%6;

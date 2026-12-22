@@ -1311,3 +1311,8 @@ scriptupgrade 512
 armydebugstats 1024
 navsave 256
 armycommands 480
+platoonorderlua 512
+platoonferry 1024
+flagplatoon 512
+armyscore 512
+simdiagnostic 512

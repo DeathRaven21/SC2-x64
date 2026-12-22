@@ -1,6 +1,7 @@
 #pragma once
 #include "STISnapshot.h"
 #include "ArmyResearch.h"
+#include "ArmyScore.h"
 #include "DecalBuffer.h"
 #include "Sim.h"
 #include "SimulationControl.h"
@@ -45,6 +46,7 @@ struct SimFrame {
     std::vector<std::pair<EntId,EntId>> mUnitUpgrades;                         // +0x18c
     std::vector<STISceneRequest> mSceneRequests;                              // +0x248
     std::vector<EntId> mKilledProps;                                          // +0x94
+    ArmyScoreTable mArmyScores;                                               // +0x1f0
 };
 
 // The publisher belongs to one simulation. Constant army data is sent once.

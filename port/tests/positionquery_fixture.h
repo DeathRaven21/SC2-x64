@@ -48,6 +48,19 @@ int Cases(int argc,char** argv) {
         d.Select();
         d.Set({origin});
         d.Select();
+        for (bool farthest:{false,true}) {
+            d.Set(points);
+            d.Order(origin,farthest,0);
+            d.ShowOrder();
+            if (n>32) {
+                d.Set(points);
+                d.Order(origin,farthest,1);
+                d.ShowOrder();
+                d.Set(points);
+                d.Order(origin,farthest,2);
+                d.ShowOrder();
+            }
+        }
         std::puts("");
     }
     return 0;

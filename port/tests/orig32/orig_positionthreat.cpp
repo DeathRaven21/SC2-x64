@@ -21,6 +21,19 @@ struct Original : aicondthreat::Original {
                  {query.p,U(r.type),U(r.ring)});
         }
     }
+    void Order(U type,U ring,bool high,bool heap) {
+        U first=query.storage[5],last=query.storage[6],b=P(&brain),map=ValueMap();
+        U cmp[5]{};
+        Require(Call(high ? 0x856070:0x855fd0,{b,0,0,0,P(cmp)},{type,ring})==P(cmp));
+        Require(cmp[0]==b && !cmp[1] && cmp[2]==ring && cmp[3]==type && cmp[4]==map);
+        if (!heap) Call(high ? 0x856500:0x8564b0,{query.p},{type,0,ring});
+        else if (high && (type&1)) {
+            Call(0x85ce10,{},{first,last,b,0,ring,type,map});
+            for (U tail=last;tail>first;tail-=12)
+                Call(0x860820,{},{first,tail,b,0,ring,type,map});
+        } else Call(high ? 0x85ac90:0x85aa80,{},{first,last,0,b,0,ring,type,map});
+        for (;first<last;first+=12) std::printf(" %u",U(reinterpret_cast<Point*>(first)->y));
+    }
     Point First() { return query.First<Point>(); }
 };
 } // namespace positionthreat

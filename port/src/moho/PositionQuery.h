@@ -3,6 +3,7 @@
 #include "gpg/Geometry.h"
 #include "gpg/RType.h"
 #include <functional>
+#include <string>
 #include <vector>
 
 namespace Moho {
@@ -25,12 +26,15 @@ public:
 
     void Reset();                                                             // 0x856210
     void SetCandidates(const std::vector<Point>& p) { mCandidates=p; }         // 0x857c90
+    enum class Compare { Greater,Less };
     void SortNearest(Point);                                                  // 0x856260
+    void SortPathDistance(Point,const std::string& graph);                     // 0x8562a0
+    void SortFarthest(Point);                                                 // 0x856470
+    void SortThreat(Compare,EThreatType,int ring);                            // 0x8564b0, 0x856500
     void Add(Predicate);                                                      // 0x8565f0
     enum class Bound { Minimum,Maximum };
     void ThreatAt(Bound,int threshold,EThreatType,int ring);                   // 0x8566d0, 0x8567f0
     void ThreatBetween(Point,Bound,int threshold,EThreatType);                // 0x856900, 0x856a20
-    enum class Compare { Greater,Less };
     void UnitCount(Compare,int limit,const EntityCategory&,float radius,EAlliance); // 0x856fe0, 0x857230
     void Buildable(const RUnitBlueprint&,int margin,const CommandLine* args=nullptr); // 0x856b30
     void AvoidDeposits(const RUnitBlueprint&);                                // 0x856ce0

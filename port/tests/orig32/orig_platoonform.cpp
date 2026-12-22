@@ -1,5 +1,7 @@
 #include "platoon.h"
 #include "statvalues.h"
+#include "vector_unwind.h"
+#include "vector_length.h"
 #include "../platoonform_fixture.h"
 #include <memory>
 
@@ -87,6 +89,22 @@ struct Original {
             }
         }
     }
+    void Insert() {
+        auto v=SortInput(t);
+        auto size=v.size();
+        auto bytes=(size+t.i%2)*sizeof(Sample);
+        auto* data=static_cast<Sample*>(std::malloc(bytes?bytes:1));
+        if (size) std::memcpy(data,v.data(),size*sizeof(Sample));
+        U vec[4]{0,P(data),P(data+size),P(data)+U(bytes)};
+        auto value=NewValue(t);
+        auto* input=UseExisting(t)?data+Source(t):&value;
+        Call(0x849d20,{0,P(vec)},{P(data+Offset(t)),P(input)});
+        Check(vec[2]-vec[1]==(size+1)*sizeof(Sample));
+        for (auto pos=vec[1];pos!=vec[2];pos+=8) { Value(Word(pos));Value(Word(pos+4)); }
+        Call(0x849610,{0,0,0,0,P(vec)});
+        Check(!vec[1] && !vec[2] && !vec[3]);
+        Call(0x849610,{0,0,0,0,P(vec)});
+    }
     void Sort() {
         auto v=SortInput(t);
         if (v.size()>1) {
@@ -107,5 +125,8 @@ int main(int argc,char** argv) {
     aibrain32::Setup();
     platoon32::Register();
     Call(0x107eb90);Call(0x107ed30);
-    return platoonform::Cases<platoonform::Original>(argc,argv);
+    vector32::Cleanup(0x849d20,{0x849e6e,0x849e7a});
+    auto result=platoonform::Cases<platoonform::Original>(argc,argv);
+    vector32::CheckLengthError(0x849f40);
+    return result;
 }

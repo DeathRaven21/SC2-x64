@@ -69,6 +69,18 @@ template<class Driver> int Cases(int n) {
         if (trial&8) q.start.z+=11.f;
         std::printf("%u ",trial);
         d.Run(q);
+        if (trial%5==0) {
+            constexpr U sizes[]{0,1,2,3,7,23,32,33,40,41,42,46,48,67};
+            std::vector<Point> candidates;
+            for (U j=0;j<sizes[(trial/5)%std::size(sizes)];++j) {
+                auto p=points[(j*17+trial)%count];
+                p.y=float(j+1);
+                candidates.push_back(p);
+            }
+            if (trial%31==0) q.graph="absent_graph_with_a_heap_name";
+            d.Order(q,candidates,false);
+            if (candidates.size()>32) d.Order(q,candidates,true);
+        }
         std::puts("");
     }
     return 0;

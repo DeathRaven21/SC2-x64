@@ -16,11 +16,11 @@ struct Scenario {
 };
 template<class Driver> int Cases(int count) {
     for (int t=0;t<count;++t) {
-        Scenario s{t/7};
+        Scenario s{t/10};
         Driver d(s);
         Value(t);
         Point goal{float(s.n%15)+.25f,-30.f,float((s.n*7)%15)+.5f};
-        d.Issue(t%7,goal,s);
+        d.Issue(t%10,goal,s);
         Value(Bits(goal.y));
         d.Report();
         std::puts("");

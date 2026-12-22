@@ -1,6 +1,7 @@
 #include "PlatoonOrders.h"
 #include "AiAttacker.h"
 #include "DrawMath.h"
+#include "EntityAttach.h"
 #include "IssueCommand.h"
 #include "MathReflect.h"
 #include "NavigationAgent.h"
@@ -13,6 +14,7 @@
 #include "Sim.h"
 #include "SimArmy.h"
 #include "Unit.h"
+#include "UnitBlueprint.h"
 #include "UnitWeapon.h"
 #include <cmath>
 #include <stdexcept>
@@ -24,6 +26,42 @@ Sim& SurfaceGoal(CPlatoon& platoon,gpg::Vector3& goal) {
     auto& sim=*platoon.mSim;
     goal.y=sim.mMap->SurfaceHeight(goal.x,goal.z);
     return sim;
+}
+
+UnitSet WithTransports(CPlatoon& platoon,ESquadClass kind) {
+    UnitSet selected,transports;
+    for (int k=1;k<6;++k) {
+        auto* squad=platoon.GetSquad(ESquadClass(k));
+        if (!squad) continue;
+        auto members=squad->Units();
+        for (auto* entity:members.mMembers) {
+            auto* unit=static_cast<Unit*>(entity);
+            if (unit && !unit->IsDead() && unit->HasCategory("TRANSPORTATION"))
+                transports.Insert(unit);
+        }
+        if (kind==AllAssignedSquads || k==kind)
+            for (auto* entity:members.mMembers) selected.Insert(static_cast<Unit*>(entity));
+    }
+    if (!selected.mMembers.empty()) {
+        for (auto* entity:transports.mMembers) selected.Insert(static_cast<Unit*>(entity));
+    }
+    return selected;
+}
+
+CUnitCommandList Guard(CPlatoon& platoon,const SSTITarget& target,ESquadClass kind) {
+    CUnitCommandList commands;
+    auto issue=[&](const UnitSet& members) {
+        SUnitCommand order(UNITCOMMAND_Guard);
+        order.mTarget=target;
+        if (auto* c=UNIT_IssueCommand(*platoon.mSim,order,members,false,UNIT_CanIssueCommand))
+            commands.emplace_back(c);
+    };
+    if (!platoon.mTextBC.empty()) issue(platoon.Units());
+    else for (auto k:{SQUADCLASS_Attack,SQUADCLASS_Artillery}) {
+        if (kind!=AllAssignedSquads && kind!=k) continue;
+        if (auto* squad=platoon.GetSquad(k)) issue(squad->Units());
+    }
+    return commands;
 }
 
 CUnitCommandList Travel(CPlatoon& platoon,const gpg::Vector3& goal,ESquadClass kind,EUnitCommandType type) {
@@ -54,23 +92,8 @@ CUnitCommandList MovePlatoon(CPlatoon& platoon,gpg::Vector3& goal,bool clear,boo
             commands.emplace_back(command);
     };
     if (includeTransports) {
-        UnitSet selected,transports;
-        for (int k=1;k<6;++k) {
-            auto* squad=platoon.GetSquad(ESquadClass(k));
-            if (!squad) continue;
-            auto members=squad->Units();
-            for (auto* entity:members.mMembers) {
-                auto* unit=static_cast<Unit*>(entity);
-                if (unit && !unit->IsDead() && unit->HasCategory("TRANSPORTATION"))
-                    transports.Insert(unit);
-            }
-            if (kind==AllAssignedSquads || k==kind)
-                for (auto* entity:members.mMembers) selected.Insert(static_cast<Unit*>(entity));
-        }
-        if (!selected.mMembers.empty()) {
-            for (auto* entity:transports.mMembers) selected.Insert(static_cast<Unit*>(entity));
-            issue(selected,false,-1);
-        }
+        auto selected=WithTransports(platoon,kind);
+        if (!selected.mMembers.empty()) issue(selected,false,-1);
     } else if (!platoon.mTextBC.empty()) {
         auto members=platoon.Units();
         issue(members,formation && members.mMembers.size()>1,0);
@@ -81,6 +104,36 @@ CUnitCommandList MovePlatoon(CPlatoon& platoon,gpg::Vector3& goal,bool clear,boo
         }
     }
     return commands;
+}
+
+CUnitCommandList MovePlatoonToTarget(CPlatoon& platoon,Entity& target,bool includeTransports,
+                                     ESquadClass kind) {
+    CUnitCommandList commands;
+    auto issue=[&](const UnitSet& members,bool formation) {
+        SUnitCommand order(formation ? UNITCOMMAND_FormMove:UNITCOMMAND_Move);
+        order.mTarget={STITARGET_Entity,target.mConstant.mEntity,{}};
+        if (formation) order.SetFormation(0,ZeroQuaternionf(),1.f);
+        if (auto* c=UNIT_IssueCommand(*platoon.mSim,order,members,false,UNIT_CanIssueCommand))
+            commands.emplace_back(c);
+    };
+    if (includeTransports) {
+        auto selected=WithTransports(platoon,kind);
+        if (!selected.mMembers.empty()) issue(selected,false);
+    } else if (!platoon.mTextBC.empty()) {
+        auto members=platoon.Units();
+        issue(members,members.mMembers.size()>1);
+    } else for (int k=1;k<=5;++k) {
+        if (kind!=AllAssignedSquads && kind!=k) continue;
+        if (auto* squad=platoon.GetSquad(ESquadClass(k))) issue(squad->Units(),squad->Size()>1);
+    }
+    return commands;
+}
+
+CUnitCommandList GuardPlatoon(CPlatoon& platoon,Unit& target,ESquadClass kind) {
+    return Guard(platoon,{STITARGET_Entity,target.mConstant.mEntity,{}},kind);
+}
+CUnitCommandList GuardPlatoon(CPlatoon& platoon,const gpg::Vector3& goal,ESquadClass kind) {
+    return Guard(platoon,{STITARGET_Position,{0xf0000000u},goal},kind);
 }
 
 void IssuePlatoonSelfDestruct(CPlatoon& platoon,ESquadClass kind) {
@@ -212,6 +265,88 @@ CUnitCommandList AttackPlatoon(CPlatoon& platoon,const gpg::Vector3& position) {
             commands.emplace_back(c);
     }
     return commands;
+}
+
+namespace {
+template<class F> void VisitAssigned(CPlatoon& platoon,F visit) {
+    for (int k=SQUADCLASS_Attack;k<=SQUADCLASS_Scout;++k) {
+        auto* squad=platoon.GetSquad(ESquadClass(k));
+        if (!squad) continue;
+        auto members=squad->Units();
+        for (auto* entity:members.mMembers) {
+            auto* unit=static_cast<Unit*>(entity);
+            if (unit && !unit->IsDead() && !unit->IsBeingBuilt()) visit(*unit);
+        }
+    }
+}
+
+CUnitCommandList TransportOrder(CPlatoon& platoon,const UnitSet& members,
+                                EUnitCommandType type,const SSTITarget& target) {
+    CUnitCommandList result;
+    if (members.mMembers.empty()) return result;
+    SUnitCommand order(type);
+    order.mTarget=target;
+    if (auto* c=UNIT_IssueCommand(*platoon.mSim,order,members,false,UNIT_CanIssueCommand))
+        result.emplace_back(c);
+    return result;
+}
+
+CUnitCommandList Unload(CPlatoon& platoon,const EntityCategory* cargo,gpg::Vector3& goal) {
+    UnitSet members;
+    VisitAssigned(platoon,[&](Unit& carrier) {
+        if (!carrier.HasCategory("TRANSPORTATION") && !carrier.HasCategory("CARRIER")) return;
+        if (cargo) {
+            bool found=false;
+            for (auto& child:EntityChildren(carrier)) {
+                auto* unit=child.Get() ? child.Get()->AsUnit():nullptr;
+                if (unit && cargo->mSet.Contains(unsigned(unit->GetUnitBlueprint()->mBlueprintOrdinal))) {
+                    members.Insert(unit);
+                    found=true;
+                }
+            }
+            if (!found) return;
+        }
+        members.Insert(&carrier);
+    });
+    if (members.mMembers.empty()) return {};
+    auto cell=TruncatedCell(goal);
+    if (AdjustPathCell(*platoon.mSim,PlatoonPathMove(platoon),cell,254,10)) {
+        goal.x=float(cell.x);
+        goal.z=float(cell.z);
+    }
+    return TransportOrder(platoon,members,
+        cargo ? UNITCOMMAND_TransportUnloadSpecificUnits:UNITCOMMAND_TransportUnloadUnits,
+        {STITARGET_Position,{0xf0000000u},goal});
+}
+} // namespace
+
+CUnitCommandList FerryPlatoon(CPlatoon& platoon,gpg::Vector3& goal) {
+    SurfaceGoal(platoon,goal);
+    UnitSet members;
+    VisitAssigned(platoon,[&](Unit& unit) {
+        if (unit.HasCategory("TRANSPORTATION")) members.Insert(&unit);
+    });
+    return TransportOrder(platoon,members,UNITCOMMAND_Ferry,{STITARGET_Position,{0xf0000000u},goal});
+}
+
+CUnitCommandList UnloadPlatoon(CPlatoon& platoon,const EntityCategory& cargo,gpg::Vector3& goal) {
+    SurfaceGoal(platoon,goal);
+    return Unload(platoon,&cargo,goal);
+}
+
+CUnitCommandList UnloadAllPlatoon(CPlatoon& platoon,gpg::Vector3& goal) {
+    // Only the category-specific overload samples the surface height.
+    return Unload(platoon,nullptr,goal);
+}
+
+CUnitCommandList UseFerryBeacon(CPlatoon& platoon,const EntityCategory& cargo,Unit& beacon) {
+    UnitSet members;
+    VisitAssigned(platoon,[&](Unit& unit) {
+        if (unit.HasUnitMotion() && cargo.mSet.Contains(unsigned(unit.GetUnitBlueprint()->mBlueprintOrdinal)))
+            members.Insert(&unit);
+    });
+    return TransportOrder(platoon,members,UNITCOMMAND_TransportLoadUnits,
+                          {STITARGET_Entity,beacon.mConstant.mEntity,{}});
 }
 
 CUnitCommandList TeleportPlatoon(CPlatoon& platoon,const gpg::Vector3& goal,ESquadClass kind) {

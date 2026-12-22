@@ -1,10 +1,14 @@
 #include "PositionQuery.h"
 #include "AiBrainSkirmishState.h"
+#include "AiMarker.h"
 #include "CAiBrain.h"
 #include "CommandPath.h"
 #include "GameSort.h"
 #include "NavigationGoal.h"
-#include <utility>
+#include "PositionFilters.h"
+#include "PositionSort.h"
+#include "Sim.h"
+#include <stdexcept>
 
 namespace Moho {
 namespace {
@@ -32,15 +36,43 @@ void PositionQuery::Reset() {
     mFilters.clear();
 }
 
+bool position_sort::Distance::operator()(const Point& a,const Point& b) const {
+    auto left=DistanceSq(a,origin),right=DistanceSq(b,origin);
+    return farthest ? left>right:left<right;
+}
+
 void PositionQuery::SortNearest(Point center) {
     GameSort(mCandidates.begin(),mCandidates.end(),int(mCandidates.size()),
-        [center](const Point& a,const Point& b) {
-            return DistanceSq(a,center)<DistanceSq(b,center);
-        });
+             position_sort::Distance{center,false});
+}
+
+void PositionQuery::SortFarthest(Point center) {
+    GameSort(mCandidates.begin(),mCandidates.end(),int(mCandidates.size()),
+             position_sort::Distance{center,true});
+}
+
+position_sort::PathCost::PathCost(const AiMarkerUtility& utility,const std::string& name,Point origin)
+    : graphs(utility),graph(name),start(utility.NearestNode(graph,origin)) {}
+
+bool position_sort::PathCost::operator()(const Point& a,const Point& b) const {
+    // FindPath leaves search state in the graph nodes. Reuse the local path
+    // buffer and visit both targets in comparison order, even for a tie.
+    std::vector<Point> path;
+    float left,right;
+    graphs.FindPath(graph,path,left,start,graphs.NearestNode(graph,a),nullptr,THREATTYPE_Overall);
+    graphs.FindPath(graph,path,right,start,graphs.NearestNode(graph,b),nullptr,THREATTYPE_Overall);
+    return left<right;
+}
+
+void PositionQuery::SortPathDistance(Point origin,const std::string& graph) {
+    if (!mBrain || !mBrain->mSim || !mBrain->mSim->mGraphs)
+        throw std::logic_error("missing position query graph utility");
+    GameSort(mCandidates.begin(),mCandidates.end(),int(mCandidates.size()),
+             position_sort::PathCost{*mBrain->mSim->mGraphs,graph,origin});
 }
 
 void PositionQuery::Add(Predicate predicate) {
-    mFilters.push_back(std::move(predicate));
+    InsertPositionFilter(mFilters,mFilters.size(),predicate);
 }
 
 void PositionQuery::Within(Point center,float radius) {

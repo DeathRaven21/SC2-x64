@@ -26,6 +26,9 @@ struct Driver : Original {
         case 3: Check(Call(0x8456e0,{kind,target,0,0,out},{p})==out); break;
         case 4: Check(Call(0x848bc0,{},{p,out,P(&goal),kind})==out); break;
         case 5: Check(Call(0x848da0,{},{p,out,P(&goal)})==out); break;
+        case 7: Check(Call(0x844a40,{},{p,out,target,s.Clear(),kind})==out); break;
+        case 8: Check(Call(0x8461d0,{},{p,out,units[N-1].Obj(),kind})==out); break;
+        case 9: Check(Call(0x8464b0,{},{p,out,Bits(goal.x),Bits(goal.y),Bits(goal.z),kind})==out); break;
         case 6:
             Word(p+0x12c)|=0x10000;
             Call(0x843b80,{},{p,kind});
@@ -36,7 +39,7 @@ struct Driver : Original {
         Value(result.Size());
         for (U i=0;i<result.Size();++i) Value(Word(result.At(i)+0x40));
         for (auto& q:queues) Value(q.type);
-        if (op && op<6) Call(0x65a090,{0,0,0,0,out});
+        if (op && op!=6) Call(0x65a090,{0,0,0,0,out});
     }
 };
 } // namespace combatorder

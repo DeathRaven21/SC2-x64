@@ -42,6 +42,23 @@ struct Original {
         Require(Call(0x857c90,{query+0x10},{query+0x10})==query+0x10);
     }
     void Sort(Point center) { Call(0x856260,{query},{P(&center)}); }
+    void Order(Point center,bool farthest,int mode) {
+        U first=Word(query+0x14),last=Word(query+0x18),p=P(&center);
+        if (last-first>12) {
+            U key=0;
+            Call(farthest ? 0x855f60:0x855d20,{P(&key),p});
+            Require(key==p);
+            std::printf(" %d",int(Call(farthest ? 0x855f70:0x855d30,{0,first+12,first},{P(&key)})&255));
+        }
+        if (mode==1) Call(farthest ? 0x85a920:0x85a5a0,{},{first,last,0,p});
+        else if (mode==2) {
+            Call(farthest ? 0x85c670:0x85bb70,{},{first,last,p});
+            while (last-first>12) {
+                Call(farthest ? 0x860360:0x85fc80,{},{first,last,p});
+                last-=12;
+            }
+        } else Call(farthest ? 0x856470:0x856260,{query},{p});
+    }
     void ShowOrder() {
         for (U p=Word(query+0x14);p!=Word(query+0x18);) {
             U ptr=Call(0x857ee0,{P(&p)});
@@ -83,6 +100,28 @@ struct Original {
             U result=Call(0x858e40,{0,src},{Bits(p.x),Bits(p.y),Bits(p.z)});
             std::putchar(result&255 ? '1':'0');
         }
+        Require(Call(0x8587f0)==0x7ffffffu && Call(0x858c00)==0x7ffffffu);
+        Call(0x858b50);
+        U block=Call(0x858b70,{0,count});
+        Require(block && Call(0x859640,{0,0,block},{vec[1],vec[2]})==block+32*count);
+        Call(0x858800,{0,block+32*count},{block});
+        for (U j=0;j<count;++j) Require(!Word(block+32*j));
+        Call(0x858b60,{block});
+        Require(Call(0x857f00,{vec[1],0,0,0,P(first)})==P(first));
+        Call(0x858bf0,{first[0],P(first+2)});
+        // Use a source in the same array, including a slot after the insertion.
+        for (U i=0;i<14;++i) {
+            U size=count+i,at=i%3==0 ? size:i%3==1 ? 0:size/2;
+            U src=vec[1]+32*((i*7+1)%size);
+            Call(0x858820,{},{P(vec),vec[1]+32*at,src});
+            Require(vec[2]==vec[1]+32*(size+1));
+            std::printf(" %u/",(vec[3]-vec[1])/32);
+            for (U pos=vec[1];pos<vec[2];pos+=32)
+                std::putchar(Call(0x858e40,{0,pos},{Bits(p.x),Bits(p.y),Bits(p.z)})&255 ? '1':'0');
+        }
+        Point points[]{p,{p.z,p.x,p.y},{p.y,p.z,p.x}},dest[3]{};
+        Require(Call(0x85d370,{},{P(points),P(points+3),P(dest)})==P(dest+3));
+        Require(!std::memcmp(points,dest,sizeof dest));
         Call(0x857ea0,{0,0,0,0,P(vec)});
         Require(vec[1]==vec[2]);
         Call(0x857de0,{0,0,0,0,P(vec)});

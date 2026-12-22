@@ -309,5 +309,6 @@ void UserFrameReceiver::ApplyAt(const SimFrame& f,float fraction,Broadcaster<Use
         if (!it->second.Get()) it=selected.erase(it);
         else ++it;
     }
+    if (f.mArmyStatsSyncRequested) mArmyScores=f.mArmyScores;                  // 0xa8b6b2
 }
 } // namespace Moho
