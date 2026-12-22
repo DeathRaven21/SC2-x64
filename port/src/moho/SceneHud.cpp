@@ -1,4 +1,5 @@
 #include "SceneHud.h"
+#include "BandwidthGraph.h"
 #include "D3DDevice.h"
 #include "PrimBatcher.h"
 #include "RenderViewport.h"
@@ -28,6 +29,7 @@ void SceneHud::Draw(WRenViewport& viewport,unsigned head,WindowSize size) {
         }
         void Bandwidth(PrimBatcher& batch,int x,int y,int w,int h) {
             if (hud.bandwidth) hud.bandwidth(batch,x,y,w,h);
+            else if (hud.clients) DrawBandwidth(batch,hud.clients,x,y,w,h);
         }
         void RenderHook() { if (hud.hook) hud.hook(); }
     } renderer{*this,viewport.host};

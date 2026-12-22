@@ -42,6 +42,7 @@ struct ViewportIndicators {
     float Distance() const;                                                      // 0xc20330
     float MaxDistance() const;                                                   // 0xc20340
     float EyeRange() const;                                                      // 0xc20350
+    bool SkipWorld() const { return false; }                                    // 0xc1d040
     virtual bool SuppressLabels() const { return secondary; }                    // 0xc1d230
 
     void Draw(IndicatorLayers&,std::uintptr_t context,float fraction,float elapsed,

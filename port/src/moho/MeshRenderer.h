@@ -4,6 +4,7 @@
 #include "gpg/DListNode.h"
 
 namespace Moho::draw {
+class MeshInstance;
 
 // The renderer links the owners of the live LOD streams. It does not own
 // the models. A full reset unlinks its head and leaves callers free to
@@ -31,6 +32,10 @@ public:
     void ReleaseStreams();                                                    // 0x9e28d0
     bool Empty() const { return owners.Empty(); }
     MeshCache& Meshes() { return meshes; }
+    SpatialTree& Tree() { return spatial; }
+    std::unique_ptr<MeshInstance> Create(ResourceFactoryHost&,unsigned tick,
+        unsigned primaryColor,unsigned secondaryColor,const RMeshBlueprint*,
+        const gpg::Vector3& scale,bool animated,std::shared_ptr<UnitSurface> material={}); // 0x9e1740
 
     using LightPaths=std::array<std::string,4>;
     void SetLighting(CVirtualFileSystem&,const LightPaths&);                   // 0x9e2d90
@@ -44,6 +49,7 @@ private:
     gpg::DListNode owners;
     LightPaths lighting;
     MeshCache meshes;
+    SpatialTree spatial;
 };
 
 } // namespace Moho::draw

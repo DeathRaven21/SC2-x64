@@ -7,6 +7,11 @@ namespace Moho::draw::post {
 using Samples=std::array<gpg::Vector4,16>;
 using Palette=std::array<gpg::Vector4,24>;
 Samples Downsample(unsigned width,unsigned height);                             // 0x9fcba0
+double GaussianWeight(float x,float y,float sigma);                            // 0x9fc7c0
+Samples Gaussian13(unsigned width,unsigned height,float gain);                // 0x9fc9a0
+Samples Downsample3x3(unsigned width,unsigned height);                          // 0x9fcc70
+Samples Downsample4x4(unsigned width,unsigned height);                          // 0x9fcd50
+Samples Downsample8(unsigned width,unsigned height);                            // 0x9fce60
 Palette StarPalette();
 
 struct Focus {

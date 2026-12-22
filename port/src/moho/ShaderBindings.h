@@ -13,6 +13,10 @@ struct ShaderState {
 using ShaderDefines=std::vector<std::pair<std::string,std::string>>;
 using ShaderStates=std::vector<ShaderState>;
 
+inline void PopShaderDefine(ShaderDefines& values) {                           // 0x9fd000
+    if (!values.empty()) values.pop_back();
+}
+
 // The library owns the stage and sampler lists for the lifetime of the
 // returned binding. An absent binding does not modify the pipeline.
 struct ShaderBinding {

@@ -38886,6 +38886,18 @@
 9cdfe0	inline	LuaMetatableFactory PathDebugger methods	test pathdebugger
 9ce010	inline	CScriptObject base metadata	test pathdebugger
 9ce070	inline	RequireScriptObject<CPathDebugger>	test pathdebugger
+9ce240	ported	draw::BoundaryRenderer construction	test boundary
+9ce270	runtime	BoundaryRenderer deleting destructor	test boundary
+9ce290	runtime	BoundaryRenderer releases frame sheet before the box	test boundary
+9ce310	ported	BoundaryRenderer::Reset	test boundary
+9ce350	ported	BoundaryRenderer::Draw for the playable rectangle	test boundary
+9ce4c0	runtime	BoxRenderer deleting destructor	test boundary
+9ce4e0	runtime	BoxRenderer destructor	test boundary
+9ce600	ported	BoxRenderer::Initialize uploads both shells and selects the stencil program	test boundary
+9ceb50	ported	BoxRenderer::Reset	test boundary
+9ceb80	ported	BoxRenderer::Draw packs XZ center and both radii	test boundary
+9cecb0	ported	BoxRenderer::DrawSlot submits front and back faces	test boundary
+9cee90	ported	BoxRenderer::Lock advances the instance cursor on successful append or any discard	test boundary
 9cef50	ported	DecodeTerrainAxis signed 10-bit tangent frame vector	test terrainupload
 9cefd0	ported	Pack projected decal coordinates and tangent coefficients to four half floats	test groundmesh
 9cf0a0	ported	Order terrain decal batches by sort order and the two texture hashes	test groundpass
@@ -39068,6 +39080,8 @@
 9d9d30	inline	Copy the shared material override reference	test meshcache
 9d9df0	inline	Retain the animation resource from a pose control for debug text	test unitdiagnostics
 9d9e20	ported	UnitSurface::UnitSurface	test unitmaterial
+9d9ff0	inline	Release mesh material strings, texture references and shader definitions	test meshmaterial
+9da4a0	ported	MeshMaterial::Assign copies geometry and shader values while preserving sampler names and cloud textures	test meshmaterial
 9da820	ported	UnitSurface::Load	test unitmaterial
 9db490	ported	Bind feedback material diffuse and normal paths with default samplers and Unit shader state	test markerunit
 9dba10	ported	UnitShaderMacro	test unitmaterial
@@ -39092,8 +39106,12 @@
 9dfe70	ported	Mesh::OnChanged detaches the watcher and rebuilds the levels	test meshlods
 9dfee0	ported	Release each level's stream object and keep the mesh alive	test meshreset
 9dff60	ported	Release only the dynamic buffers across mesh levels	test meshreset
+9dff90	ported	MeshInstance::MeshInstance creates a static or animated model, pose, palette, UV entry and spatial registration	test meshactor
 9e0570	inline	Drop a shared Mesh reference and dispose of the final instance	test meshcache
 9e05b0	runtime	Delete the model instance when the owner drops it	test modelgather
+9e05e0	inline	Release a pending mesh spatial entry on unwind	test meshactor
+9e0610	inline	Detach a registered mesh instance from its spatial tree	test meshactor
+9e0630	inline	Detach a spatial entry and return the entry	test meshactor
 9e0650	runtime	Release UV storage, pose endpoints, resource references and render-tree membership	test modelgather
 9e0840	inline	Update the render instance hidden flag	test meshprops
 9e0860	ported	Latch weighted transforms on entering a frozen contact and invalidate interpolation on return	test modelgather
@@ -39118,6 +39136,7 @@
 9e1580	inline	Detach a mesh owner from its render list	test meshreset
 9e15a0	inline	Release the mesh cache index and sentinel	test meshcache
 9e15d0	runtime	Release retained streams before tearing down renderer storage	test meshreset
+9e1740	ported	MeshRenderer::Create probes the primary model and registers a keyed mesh instance	test meshactor
 9e1900	inline	Copy a MeshKey retaining the optional material	test meshcache
 9e1b10	runtime	Own a render instance and retain its primary geometry while registered	test meshprops
 9e1c30	runtime	Remove an owned model from the render tree and destroy it	test meshprops
@@ -39142,6 +39161,11 @@
 9e3280	ported	BoneBoxes transform and outline each scaled local bone bound	test unitdiagnostics
 9e34c0	ported	Format interpolated animation states and the selected LOD palette and influence counts	test unitdiagnostics
 9e38e0	ported	Format user-thread animation states in pose order	test unitdiagnostics
+9e3c90	inline	Destroy all nested mesh material sets	test meshmatvec
+9e3cd0	inline	Read the number of mesh material sets	test meshmatvec
+9e3ce0	inline	Index a mesh material set	test meshmatvec
+9e3cf0	inline	Append one mesh material set	test meshmatvec
+9e3d50	inline	Clear the material sets while retaining outer capacity	test meshmatvec
 9e3da0	inline	Clear a shared Mesh LOD blueprint	test meshlods
 9e3e20	inline	Clear the shared mesh batch on an LOD	test meshbatch
 9e3e90	runtime	Construct an empty unit draw record vector	test meshreset
@@ -39152,7 +39176,14 @@
 9e3ef0	runtime	Append a draw record for a surviving model	test unitqueue
 9e3f70	inline	Clear all unit draw entries retaining capacity	test meshreset
 9e3fa0	inline	Clear a shared resource pointer and release its previous owner	test meshcache
+9e4040	inline	Free LOD pointer vector storage	test meshactor
 9e40a0	runtime	Empty check for a vector of four-byte elements	test meshlods
+9e40d0	inline	Append one mesh level pointer with checked growth	test meshactor
+9e4110	inline	Clear the LOD pointer range retaining storage	test meshactor
+9e4150	inline	Initialize the circular mesh owner link	test meshactor
+9e4160	inline	Unlink an instance from the renderer owner list	test meshactor
+9e4180	inline	Initialize the renderer spatial tree	test meshactor
+9e4190	inline	Destroy the renderer spatial tree	test meshactor
 9e4210	inline	Destroy the renderer mesh cache index	test meshcache
 9e4320	runtime	Construct an empty sorted draw range vector	test meshreset
 9e4330	runtime	Release storage for a pass's sorted draw ranges	test meshreset
@@ -39164,11 +39195,22 @@
 9e4420	inline	Dereference a draw record iterator	test meshreset
 9e4430	inline	Advance a draw record iterator	test meshreset
 9e4440	inline	Compare two draw record iterators for inequality	test meshreset
+9e4460	inline	Destroy a vector of shared mesh materials	test meshmatvec
+9e44e0	inline	Append one shared mesh material	test meshmatvec
+9e4870	inline	Construct repeated material sets in the current allocation	test meshmatvec
 9e4950	ported	UnitQueue::Pass::InsertEntry returns a reference after possible relocation	test meshreset
 9e49c0	runtime	Erase a range from a unit draw list and return the successor	test meshreset
 9e4a70	runtime	Release all unit draw records and reset their storage	test meshreset
 9e4ab0	runtime	Construct an inserted draw record in spare capacity	test meshreset
 9e4c60	inline	Fill uninitialized mesh level pointer slots	test meshlods
+9e4f70	inline	Allocate exactly the number of material references requested by assignment	test meshmatvec
+9e4fc0	inline	Release a material set following failed construction	test meshmatvec
+9e5000	inline	Construct a range of shared material references	test meshmatvec
+9e5160	inline	Destroy a partially constructed range of nested material sets	test meshmatvec
+9e5180	ported	InsertMeshMaterialSet retains the original growth and nested vector transfer order	test meshmatvec
+9e52f3	runtime	Unwind a reallocated material set insertion	test meshmatvec
+9e539e	runtime	Unwind an in-place material set insertion	test meshmatvec
+9e5430	inline	Throw the original material set list length error	test meshmatvec
 9e5530	ported	Insert a draw record at a saved index with the original vector growth policy	test meshreset
 9e56fa	runtime	Release partially copied draw records and storage on insertion failure	test meshreset
 9e57d8	runtime	Unwind the spare-capacity draw record insertion	test meshreset
@@ -39179,9 +39221,16 @@
 9e5d80	ported	UnitQueue::Pass::InsertSpan preserves ranges across in-place and growing insertions	test meshreset
 9e5ece	runtime	Release new sorted range storage if construction throws	test meshreset
 9e5fb0	runtime	Sorted range vector length error	test meshreset
+9e60c0	inline	Release a range of shared mesh material references	test meshmatvec
+9e60e0	ported	InsertMeshMaterial snapshots the source and checks the x86 capacity before insertion	test meshmatvec
+9e623f	runtime	Unwind a reallocated shared material insertion	test meshmatvec
+9e62f1	runtime	Unwind an in-place shared material insertion	test meshmatvec
+9e6380	inline	Throw the original material reference list length error	test meshmatvec
 9e6580	runtime	Snapshot a draw record before moving overlapping entries	test meshreset
 9e6610	inline	Remove a single mesh cache node and rebalance the tree	test meshcache
 9e6950	inline	Allocate the empty mesh cache sentinel	test meshcache
+9e69b0	inline	Copy a material set and retain its shared material values	test meshmatvec
+9e6a59	runtime	Destroy the partially copied material set on failure	test meshmatvec
 9e6b60	inline	Destroy the mesh cache subtree, releasing keys and weak values	test meshcache
 9e6ba0	inline	Rotate the mesh cache tree to the left	test meshcache
 9e6bf0	inline	Locate the last node of a mesh cache subtree	test meshcache
@@ -39196,6 +39245,11 @@
 9e6f10	inline	Delete the owned mesh levels in order	test meshlods
 9e6f40	ported	MeshCache::Get reuses or builds the keyed mesh and binds its lifetime to the index entry	test meshcache
 9e7100	inline	Combine a view key with its render object	test unitqueue
+9e71d0	inline	Assign a contiguous range of material sets	test meshmatvec
+9e7370	inline	Move nested material storage to the tail of a vector	test meshmatvec
+9e73a0	inline	Fill a range with copies of a material set	test meshmatvec
+9e73d0	inline	Shift material sets backward within the current allocation	test meshmatvec
+9e7400	inline	Allocate nested material set storage	test meshmatvec
 9e7470	runtime	Construct a draw record tail in reserved storage	test meshreset
 9e74b0	runtime	Shift overlapping draw entries toward the back	test meshreset
 9e74e0	runtime	Allocate storage for forty-byte x86 draw entries	test meshreset
@@ -39207,6 +39261,9 @@
 9e7670	runtime	Assign sorted ranges over the inserted span	test meshreset
 9e76a0	runtime	Shift overlapping sorted ranges toward the back	test meshreset
 9e76d0	runtime	Allocate storage for eight-byte x86 range records	test meshreset
+9e7740	inline	Copy material references into the uninitialized tail	test meshmatvec
+9e7780	inline	Shift the tail of the shared material vector backward	test meshmatvec
+9e77b0	inline	Allocate shared material pointer storage	test meshmatvec
 9e7850	inline	Allocate mesh cache node storage	test meshcache
 9e7910	inline	Destroy the weak mesh reference and key in a cache pair	test meshcache
 9e79a0	inline	Release a weak mesh control block	test meshcache
@@ -39222,20 +39279,50 @@
 9e8170	inline	Allocate and construct a red mesh cache node	test meshcache
 9e81d0	inline	Step a mesh cache iterator backward	test meshcache
 9e8260	inline	Copy a mesh cache node value	test meshcache
+9e82b0	inline	Create a shared mesh material owner	test meshmaterial
+9e831e	runtime	Delete the material on shared owner construction failure	test meshmaterial
+9e8330	ported	Sort mesh materials by unsigned pass mode with the original partition and heap fallback	test meshmaterial
 9e8510	runtime	Order the visible model records with the game partition swaps	test unitqueue
 9e8680	runtime	Find the end of an equal-key draw group	test unitqueue
+9e8750	inline	Construct repeated copies of a material set	test meshmatvec
+9e87a8	runtime	Destroy material sets already constructed during a failed fill	test meshmatvec
 9e8800	runtime	Move surviving draw records left on range erase	test meshreset
 9e8850	runtime	Copy queued model records into reserved storage	test unitqueue
 9e8960	runtime	Store one range of matching records	test unitqueue
+9e8990	runtime	Empty compiler tag helper with unspecified byte result	test meshmatvec
+9e89a0	inline	Construct repeated references to a shared mesh material	test meshmatvec
+9e89d0	inline	Destroy a range of nested material vectors	test meshmatvec
+9e8a80	inline	Move a range of nested material sets backward using vector swaps	test meshmatvec
 9e8b60	runtime	Fill the gap in a draw queue with the captured record	test meshreset
+9e8bf0	runtime	Trivial no-op helper adjacent to the vector operations	test meshmatvec
+9e8d00	runtime	Backward copy of trivial two-word values	test meshmatvec
+9e8d30	inline	Release shared material references across a half-open range	test meshmatvec
+9e8da0	inline	Assign repeated shared material references	test meshmatvec
+9e8fe0	inline	Construct a material set in uninitialized storage	test meshmatvec
+9e9030	inline	Release one material set during range cleanup	test meshmatvec
+9e90f0	ported	AssignMeshMaterialSet reuses capacity or allocates exactly enough space	test meshmatvec
+9e9290	inline	Dispose of a shared mesh material	test meshmaterial
+9e92b0	inline	Default material deleter lookup returns null	test meshmaterial
+9e9310	inline	Destroy a mesh material shared control block	test meshmaterial
+9e9390	inline	Erase a range of material references	test meshmatvec
+9e9400	inline	Destroy and free an unowned mesh material after allocation failure	test meshmaterial
+9e9420	inline	Partition a material set around equal modes	test meshmaterial
 9e9690	inline	Construct the mesh batch shared control block	test meshbatch
 9e96fe	runtime	Clean up a batch if construction of the shared owner fails	test meshbatch
 9e9710	inline	Create the LOD descriptor shared owner	test meshlods
 9e977e	runtime	Release the LOD descriptor if control block allocation fails	test meshlods
 9e97a0	runtime	Partition model records around equal keys	test unitqueue
+9e9b00	inline	Construct empty nested vectors then transfer the original allocations	test meshmatvec
+9e9b9c	runtime	Destroy material sets after a failed range transfer	test meshmatvec
+9e9c00	inline	Swap vector storage and sizes for nested material sets	test meshmatvec
 9e9c70	runtime	Backward assignment of overlapping draw records	test meshreset
+9e9d80	inline	Assign a range of shared material references backward	test meshmatvec
+9e9e10	inline	Copy-construct the shared material reference range	test meshmatvec
 9e9e60	inline	Construct a shared control block carrying the mesh cache deleter	test meshcache
 9e9eda	runtime	Clean up the cache entry and mesh if control block construction fails	test meshcache
+9e9ef0	inline	Copy a material set at a supplied storage address	test meshmatvec
+9ea000	inline	Assign a range of shared mesh materials forward	test meshmatvec
+9ea030	inline	Copy a material range past the current end during assignment	test meshmatvec
 9ea230	inline	MeshCache::Deleter on failed control block allocation	test meshcache
 9ea2a0	inline	Destroy and free a shared mesh batch	test meshbatch
 9ea2c0	inline	Default mesh batch deleter lookup returns null	test meshbatch
@@ -39246,23 +39333,39 @@
 9ea3b0	inline	Destroy a mesh batch control block	test meshbatch
 9ea3d0	inline	Destroy the copied LOD descriptor control block	test meshlods
 9ea3f0	inline	Destroy the mesh cache shared control block	test meshcache
+9ea480	inline	Select the material partition pivot by median or median of medians	test meshmaterial
+9ea580	inline	Build a heap of mesh materials	test meshmaterial
+9ea5f0	inline	Sort a heap of mesh materials	test meshmaterial
+9ea660	inline	Insertion sort the small mesh material range	test meshmaterial
 9ea850	inline	Release a raw mesh batch on control block construction failure	test meshbatch
 9ea870	inline	Destroy and free the raw descriptor on allocation failure	test meshlods
 9ea890	runtime	Choose a median record for the model sort	test unitqueue
 9ea9a0	runtime	Build a heap of model records	test unitqueue
 9eaa40	runtime	Sort a model heap after exhausting the partition budget	test unitqueue
 9eaaa0	runtime	Insert model records into sorted ranges	test unitqueue
+9eacb0	inline	Swap material vector storage during transfer	test meshmatvec
+9ead90	inline	Shift material references forward after erasure	test meshmatvec
+9eae30	inline	Swap material vector storage during insertion	test meshmatvec
+9eae80	inline	Order three mesh material references by mode	test meshmaterial
+9eaf50	inline	Adjust a material heap by moving the larger child up	test meshmaterial
+9eb0f0	inline	Pop the material heap when at least two entries remain	test meshmaterial
 9eb150	runtime	Order three model records for median sampling	test unitqueue
 9eb230	runtime	Adjust a model heap after replacing the root	test unitqueue
 9eb410	runtime	Construct draw records into fresh vector storage	test meshreset
 9eb480	runtime	Construct sorted ranges into fresh vector storage	test meshreset
+9eb4b0	inline	Transfer a range of shared material references during growth	test meshmatvec
+9eb530	inline	Move a mesh material upward in the heap	test meshmaterial
+9eb6a0	inline	Save the last shared mesh material for heap repair	test meshmaterial
+9eb710	inline	Shift material references backward during insertion sort	test meshmaterial
 9eb7b0	runtime	Sift a model record upward	test unitqueue
 9eb890	runtime	Retain the last model before popping the heap	test unitqueue
 9eb920	runtime	Shift model records backward to accept a new first entry	test unitqueue
+9eb9c0	inline	Move the largest material mode to the end and repair the heap	test meshmaterial
 9ebab0	runtime	Move the top model to the end and restore the smaller heap	test unitqueue
 9ebb80	runtime	Swap model records while partitioning	test unitqueue
 9ebcb0	inline	Scale both endpoints of a local bone box by the pose scale	test unitdiagnostics
 9ebdd0	ported	Scale mesh bounds	test userbounds
+9ebe90	runtime	Release resource watcher link storage on unwind	test meshactor
 9ebec0	inline	Destroy the resource watcher and release outstanding subscriptions	test meshlods
 9ec0a0	ported	Interpolate material UV offset and rotation about the texture center	test unitstreams
 9ec3a0	ported	Construct a mesh batch and initialize its stream owners	test meshbatch
@@ -39420,6 +39523,9 @@
 9f6bf0	runtime	Uninitialized copy of active filter range	test rangefilters
 9f6c4d	runtime	Active filter copy unwind	test rangefilters
 9f6c90	runtime	RangeRing uninitialized copy	test rangevector
+9f6d30	ported	draw::BandwidthGraph::Plot	test bandwidth
+9f6f00	adapted	draw::BandwidthGraph::Draw, SceneHud::clients (scale capped at final positive power of two)	test bandwidth
+9f7a40	runtime	bandwidth rate vector teardown	test bandwidth
 9f7b70	ported	Allocate six post-processing targets, compile Gaussian and Bloom programs, prepare the star palette	test bloompass
 9f9910	ported	draw::BloomRenderer::Reset	test rangegpu
 9f9960	ported	Reuse case-insensitive grading names and specialize the color programs from loaded lookup sheets	test bloompass
@@ -39430,8 +39536,17 @@
 9fc190	ported	Compute eight tinted star weights and offset pairs per draw and reject oversize offsets	test bloompass
 9fc450	ported	Filter the reflected scene vertically and restore the main screen texel offset	test waterpass
 9fc720	ported	draw::BloomRenderer::OnChanged	test rangegpu
+9fc7c0	ported	draw::post::GaussianWeight	test bloomkernel
 9fc810	ported	Generate 15 Gaussian taps with rotated texture offsets and an adjustable weight scale	test waterpass
+9fc9a0	ported	draw::post::Gaussian13	test bloomkernel
 9fcba0	ported	Generate four quarter-weight samples at the source half-texel offsets	test bloompass
+9fcc70	ported	draw::post::Downsample3x3	test bloomkernel
+9fcd50	ported	draw::post::Downsample4x4	test bloomkernel
+9fce60	ported	draw::post::Downsample8	test bloomkernel
+9fd000	ported	PopShaderDefine	test bloomkernel
+9fd740	inline	draw::FrameDump::Active	test framecapture
+9fd750	ported	draw::FrameDump::Capture and Submit	test framecapture
+9fd99d	runtime	frame dump filename release continuation	test framecapture
 9fd9c0	ported	draw::FrameQuad::Reset	test rangegpu
 9fd9e0	ported	draw::FrameQuad::Initialize	test rangegpu
 9fdd20	ported	draw::FrameQuad::Draw named state	test rangegpu
@@ -39449,6 +39564,7 @@
 9fe600	ported	SceneConsole::Fog	test sceneoverride
 9fe850	ported	SceneConsole::Depth	test sceneoverride
 9feae0	ported	SceneConsole::Shadow	test sceneoverride
+9ff270	inline	WRenViewport::GetPrimitiveBatch borrows the active batch	test renviewport
 9ff320	ported	Moho::WRenViewport::WRenViewport head selection and per-view resource ownership	test renviewport
 9ff530	runtime	Moho::WRenViewport scalar deleting destructor	test renviewport
 9ff560	runtime	Moho::WRenViewport shared atlas release	test renviewport
@@ -39659,6 +39775,13 @@ a1ff70	ported	UserWorldView::CancelEvent	test worldbuttons
 a20090	ported	Moho::UserWorldView::ContextEvent (controller)	test worldcontext
 a212d0	ported	UserWorldView::SelectionEvent	test worldbuttons
 a214e0	ported	CommandForAction	test worldorders
+a216b0	ported	UI_RegisterActionType reflected type registration	test uiaction
+a21710	ported	EUIActionType initializer	test uiaction
+a21730	inline	EUIActionType name	test uiaction
+a21740	runtime	EUIActionType deleting destructor	test uiaction
+a21760	runtime	EUIActionType destruction	test uiaction
+a21770	ported	EUIActionType prefix and seven reflected values	test uiaction
+a21af0	ported	RoundUIPoint with signed integer indefinite on overflow	test uiaction
 a21b70	ported	Moho::UIBuildDragger construction and initial endpoints	test worldplace
 a21c10	runtime	UIBuildDragger lifetime on release	test worldplace
 a21c80	adapted	UIBuildDragger mouse motion using a projected world cursor	test worldplace
@@ -44768,6 +44891,7 @@ c1bdf0	ported	ui::Cargo hover category checks	test hoverunit
 c1c000	ported	ui::Experience read XP thresholds, rank and next threshold	test hoverunit
 c1c250	ported	ui::Layout six PC hover groups by ownership, resources, veterancy and shields	test hoverunit
 c1c440	runtime	std::sort unsigned experience thresholds replaces x86 list sort	test hoverunit
+c1d040	inline	CUIWorldView viewport SkipWorld returns false	test viewlayout
 c1d230	inline	CUIWorldView viewport label suppression flag	test viewport
 c1d240	ported	UserWorldView::HasTeleportation	test worldselect
 c1d360	ported	UserWorldView::ConvertToPatrol	test worldselect
@@ -44792,6 +44916,7 @@ c203d0	adapted	CUIWorldView prepares order cursor via viewport target	test viewo
 c203f0	adapted	CUIWorldView order visibility and graph ownership (key state, graph creation and layer drawing supplied by target)	test vieworders
 c20570	runtime	UICommandGraph viewport shared assignment	test vieworders
 c205a0	adapted	CUIWorldView viewport indicators and debug dispatcher (typed draw targets own batch, checks nested pass calls only)	test viewport
+c20740	ported	ViewportLayout::Prepare with cached Maui geometry, controller reticle centering and zoom reset	test viewlayout
 c20e40	adapted	UserWorldInput::UpdateCursor samples the viewport, cursor targets, commands, gamepad lock and build resources	test worldhover
 c21830	ported	UserFrameReceiver::Pick	test userpick
 c22280	ported	UserWorldView::DispatchPair	test worldorders
@@ -48188,6 +48313,7 @@ eee0e0	ported	luaB_ipairs	test koreiter
 1088b10	runtime	Startup low flag mask at 1529f1c	test scenevars
 1088b20	inline	ren_BandwidthDisplaySeconds registration	test scenevars
 1088b60	inline	ren_BandwidthDisplayKernel registration	test scenevars
+1088ba0	ported	bandwidth update timer initialization	test bandwidth
 1088bc0	inline	ren_ColorCorrect registration	test scenevars
 1088c00	inline	ren_BloomStar registration	test scenevars
 1088d60	inline	Register ren_RenderNothing	test scenevars
@@ -48267,6 +48393,7 @@ eee0e0	ported	luaB_ipairs	test koreiter
 108a030	inline	Register ren_ShadowUseClippingBox	test scenevars
 108a080	inline	LightView negative infinity initialization	test shadowcamera
 108a0a0	inline	LightView positive infinity initialization	test shadowcamera
+108a120	inline	EUIActionType startup registration	test uiaction
 108a3b0	inline	Positive infinity initial distance for command target search	test worldedit
 108a6d0	adapted	Register UI_TrackUnit	test cameracommands
 108a890	ported	SelectionConsole UI_MakeSelectionSet startup	test worldgroups
@@ -50225,6 +50352,7 @@ eee0e0	ported	luaB_ipairs	test koreiter
 10bacb0	runtime	ren_BandwidthDisplayKernel unregister	test scenevars
 10bace0	runtime	ren_ColorCorrect unregister	test scenevars
 10bad10	runtime	ren_BloomStar unregister	test scenevars
+10bae60	runtime	frame dump readback texture cleanup	test framecapture
 10baea0	runtime	ren_RenderNothing cleanup	test scenevars
 10baed0	runtime	ren_Oblivion cleanup	test scenevars
 10baf00	runtime	ren_Ui cleanup	test scenevars
@@ -50300,6 +50428,7 @@ eee0e0	ported	luaB_ipairs	test koreiter
 10bbc80	runtime	SelectionPass::flashes ring teardown via std::list	test blinky
 10bbd20	runtime	ren_ShadowFitPercent cleanup	test scenevars
 10bbd50	runtime	ren_ShadowUseClippingBox cleanup	test scenevars
+10bbdc0	runtime	EUIActionType exit cleanup	test uiaction
 10bc220	runtime	Destroy UI_TrackUnit registration	test cameracommands
 10bc370	inline	SelectionConsole UI_MakeSelectionSet cleanup	test worldgroups
 10bc3a0	inline	SelectionConsole UI_ApplySelectionSet cleanup	test worldgroups

@@ -1,5 +1,7 @@
 #include "BloomPass.h"
+#include "../gpg/FloatExp.h"
 #include <cstring>
+#include <cmath>
 
 namespace Moho::draw::post {
 
@@ -58,6 +60,71 @@ bool Programs::Correct(ShaderBindings& shaders,unsigned flags) {
         filter.inputs[5]=shaders.GetBinding(id,"DepthOfField","BloomSampler");
     }
     return true;
+}
+
+namespace {
+template<int N>
+Samples Square(unsigned width,unsigned height) {
+    Samples samples{};
+    float dx=float(1.L/width),dy=float(1.L/height);
+    constexpr float half=.5f*(N-1);
+    for (int y=0;y<N;++y) {
+        float v=(y-half)*dy;
+        for (int x=0;x<N;++x)
+            samples[N*y+x]={1.f/(N*N),(x-half)*dx,v,1};
+    }
+    return samples;
+}
+} // namespace
+
+double GaussianWeight(float x,float y,float sigma) {
+    double variance=double(sigma)*sigma;
+    // FCHS follows the division, including when zero divided by zero
+    // produces an indefinite value. Keep the x87 exponent range until
+    // the final normalization, even for a subnormal double result.
+    volatile double ratio=(double(x)*x+double(y)*y)/(variance+variance);
+    const auto numerator=gpg::ExpX87(-ratio);
+    const double denominator=std::sqrt(variance*6.28318548f);
+    // Round the quotient once at 53 bits before storing the result.
+    unsigned short saved;
+    __asm__ volatile("fnstcw %0" : "=m"(saved));
+    unsigned short precise=(saved&~0x0300u)|0x0200u;
+    double result;
+    __asm__ volatile("fldcw %3; fldt %1; fdivl %2; fstpl %0; fldcw %4"
+                     : "=&m"(result) : "m"(numerator),"m"(denominator),"m"(precise),"m"(saved) : "st");
+    return result;
+}
+
+Samples Gaussian13(unsigned width,unsigned height,float gain) {
+    Samples samples{};
+    float dx=float(1.L/width),dy=float(1.L/height);
+    double total=0;
+    unsigned index=0;
+    for (int x=-2;x<=2;++x) {
+        for (int y=-2;y<=2;++y) {
+            if (std::abs(x)+std::abs(y)>2) continue;
+            auto weight=GaussianWeight(float(x),float(y),1);
+            total+=weight;
+            samples[index++]={float(weight),x*dx,y*dy,1};
+        }
+    }
+    float normalize=1.f/float(total);
+    for (unsigned i=0;i<index;++i) samples[i].x=samples[i].x*normalize*gain;
+    return samples;
+}
+
+Samples Downsample3x3(unsigned width,unsigned height) { return Square<3>(width,height); }
+Samples Downsample4x4(unsigned width,unsigned height) { return Square<4>(width,height); }
+Samples Downsample8(unsigned width,unsigned height) {
+    static constexpr float offsets[][2]={
+        {-1.5f,-1.5f},{-.5f,-.5f},{-1.5f,.5f},{-.5f,1.5f},
+        {1.5f,1.5f},{.5f,.5f},{1.5f,-.5f},{.5f,-1.5f}
+    };
+    Samples samples{};
+    float dx=float(1.L/width),dy=float(1.L/height);
+    for (unsigned i=0;i<8;++i)
+        samples[i]={.125f,offsets[i][0]*dx,offsets[i][1]*dy,1};
+    return samples;
 }
 
 Samples Downsample(unsigned width,unsigned height) {

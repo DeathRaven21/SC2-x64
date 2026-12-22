@@ -10,6 +10,7 @@
 
 namespace Moho {
 class WRenViewport;
+class IClientManager;
 namespace draw {
 
 // The active UI, session statistics and render hook may change during a
@@ -33,6 +34,7 @@ struct SceneHud {
     ui::ScenePainter::State state{};
     std::function<void(PrimBatcher&,int,int,int,int)> bandwidth;
     std::function<void()> hook;
+    IClientManager* clients=nullptr;
 
     void Draw(WRenViewport&,unsigned head,WindowSize);
     template<class Host,class Batch>

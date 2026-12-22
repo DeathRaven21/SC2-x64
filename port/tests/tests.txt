@@ -1483,3 +1483,12 @@ meshlods 512
 rangelayers 512
 meshbatch 1024
 unitcopy 1024
+meshactor 512
+bandwidth 512
+viewlayout 1024
+meshmaterial 1536
+boundary 512
+bloomkernel 4096
+meshmatvec 1024
+framecapture 512
+uiaction 2048

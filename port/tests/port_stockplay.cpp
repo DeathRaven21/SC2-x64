@@ -7,6 +7,7 @@
 #include "stock_replay_session.h"
 #include "../src/moho/SimulationTime.h"
 #include "../src/moho/UserPanel.h"
+#include "../src/moho/UIAction.h"
 #include "../src/moho/PrimBatcher.h"
 #include "../src/moho/VisionPass.h"
 #include "../src/moho/UnitOverlay.h"
@@ -1007,6 +1008,7 @@ int main(int argc,char** argv) {
         Window host(!exercise);
         window=&host;
         if (setup && !Setup(host,launch,ai,argv[1],argv[2],output,testLobby,mode)) return 0;
+        UI_RegisterActionType();
         UserUnit::RegisterReflection();
         if (checkFiles) {
             launch.match.id="sc2_mp_002";

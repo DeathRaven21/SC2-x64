@@ -1,6 +1,7 @@
 #pragma once
 #include "UserOrder.h"
 #include "UnitEnums.h"
+#include "UIAction.h"
 
 namespace Moho {
 // The view, Lua VM and game map outlive the temporary order event.
@@ -21,7 +22,10 @@ struct WorldCursor {
 };
 
 struct WorldOrderEvent : WorldCursor {
-    enum Kind { None=0,Command=1,Place=2,Build=3,Select=4,Edit=5,End=6,Cancel=7 };
+    enum Kind {
+        None=EUIAT_None,Command=EUIAT_Command,Place=EUIAT_Build,Build=EUIAT_BuildAnchored,
+        Select=EUIAT_Select,Edit=EUIAT_EditGraphDrag,End=6,Cancel=EUIAT_Cancel
+    };
     WorldOrderEvent()=default;
     WorldOrderEvent(const WorldCursor& cursor,unsigned keys)
         : WorldCursor(cursor),kind(None),action(ERuleBPUnitCommandCaps(0)),modifiers(keys) {}
