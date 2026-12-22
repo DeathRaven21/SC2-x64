@@ -80,6 +80,7 @@ struct Original {
         Word(0x18ca648)=0;
         for (auto& unit:units) orders32::Detach(unit);
     }
+    void Active(bool yes) { Word(0x18ca63c)=yes?view.Address():0; }
     void Submit(const char* expr) {
         if (ui.Run(expr)) {
             std::fprintf(stderr,"%s: %s\n",expr,reinterpret_cast<const char*>(Call(0x41b060,{},{ui.Get(),U(-1)})));
@@ -113,6 +114,7 @@ int main(int argc,char** argv) {
     Call(0xb661b0);
     clients::Init();
     orders32::RegisterUserForms();
+    for (auto init:{0xa8ecf0,0xacc960,0xab1630,0xaaf070}) Call(init);
     HookJump(0xa3d350,reinterpret_cast<void*>(userselection::Original::Observe));
     HookJump(0xa3c9b0,reinterpret_cast<void*>(userselection::Original::End));
     {

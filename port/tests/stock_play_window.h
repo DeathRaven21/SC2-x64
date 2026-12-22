@@ -57,6 +57,12 @@ struct Window {
         case WM_SIZE: self->minimized=w==SIZE_MINIMIZED; break;
         case WM_ERASEBKGND: return 1;
         case WM_NCDESTROY: SetWindowLongPtrW(hwnd,GWLP_USERDATA,0); break;
+        case WM_SYSKEYDOWN:
+        case WM_SYSKEYUP:
+            // Preserve Alt+F4 and the window menu for the system.
+            if (w==VK_F4 || w==VK_SPACE) return DefWindowProcW(hwnd,msg,w,l);
+            msg=msg==WM_SYSKEYDOWN?WM_KEYDOWN:WM_KEYUP;
+            [[fallthrough]];
         case WM_CAPTURECHANGED:
         case WM_CANCELMODE:
         case WM_KILLFOCUS:

@@ -1560,3 +1560,9 @@ ambientsound 512
 userluastate 1024
 keymap 2048
 wldui 2048
+soundqueue 512
+uistate 2048
+usersoundcon 1024
+uiworldmesh 2048
+uiclock 4096
+uimessage 2048

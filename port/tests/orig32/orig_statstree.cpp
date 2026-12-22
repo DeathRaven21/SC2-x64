@@ -115,7 +115,7 @@ static void Finish() {
         }
     }
 
-    // Each renderer translation unit registers a separate optional owner.
+    // Each participating translation unit registers a separate optional owner.
     HookJump(0xefdfec,reinterpret_cast<void*>(RegisterCleanup));
     struct Owner { U init,cleanup,slot; };
     for (auto& owner : {Owner{0x1089b00,0x10bb900,0x18ed49c},
@@ -124,7 +124,20 @@ static void Finish() {
                         Owner{0x108a110,0x10bbda0,0x18ed4f8},
                         Owner{0x108c4e0,0x10bd680,0x18eff7c},
                         Owner{0x108c630,0x10bd7a0,0x18eff8c},
-                        Owner{0x108c840,0x10bd940,0x18eff90}}) {
+                        Owner{0x108c840,0x10bd940,0x18eff90},
+                        Owner{0x108ca10,0x10bdab0,0x18eff94},
+                        Owner{0x108cc10,0x10bdb90,0x18f030c},
+                        Owner{0x108d0b0,0x10bdf00,0x18f0684},
+                        Owner{0x108d490,0x10be180,0x18f07c0},
+                        Owner{0x108d4f0,0x10be1a0,0x18f07d8},
+                        Owner{0x108d8e0,0x10be480,0x18f07ec},
+                        Owner{0x108dd30,0x10be640,0x18f0c1c},
+                        Owner{0x108dd40,0x10be660,0x18f0eb8},
+                        Owner{0x108dd90,0x10be6b0,0x18f0ebc},
+                        Owner{0x108dda0,0x10be6d0,0x18f0ec0},
+                        Owner{0x108ddb0,0x10be6f0,0x18f0ec4},
+                        Owner{0x108ddc0,0x10be710,0x18f0ec8},
+                        Owner{0x108ddd0,0x10be730,0x18f0ecc}}) {
         U& slot=*reinterpret_cast<U*>(owner.slot);
         Call(owner.init);
         Check(registered==owner.cleanup && !slot);

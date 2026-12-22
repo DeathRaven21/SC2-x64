@@ -10,6 +10,7 @@
 #include "UserResearch.h"
 #include "UserWorldInput.h"
 #include "Localization.h"
+#include "LuaTableInsert.h"
 #include "gpg/Sort.h"
 #include <algorithm>
 #include <cmath>
@@ -296,6 +297,61 @@ int PushUnits(lua_State* L,const UserSelection& selected) {
     return 1;
 }
 
+int SessionIsActive(lua_State* L) {                                           // 0xa8ecc0
+    auto* client=static_cast<UserOrderContext*>(LuaBindingContext(L));
+    lua_pushboolean(L,client && client->view.session);
+    return 1;
+}
+
+int DebugFacilitiesEnabled(lua_State* L) {                                    // 0xacc930
+    lua_pushboolean(L,0);
+    return 1;
+}
+
+// Validation returns the original live objects, in order and with duplicates.
+// It does not select the containing transport or filter by army or command caps.
+int ValidateUnitsList(lua_State* L) {                                         // 0xab1690
+    auto* client=static_cast<UserOrderContext*>(LuaBindingContext(L));
+    if (!client || !client->view.session) return 0;
+    unsigned n=lua_istable(L,1)?LuaLength(L,1):0;
+    lua_newtable(L);
+    for (unsigned i=1;i<=n;++i) {
+        lua_rawgeti(L,1,int(i));
+        auto* unit=RequireScriptObject<UserUnit>(L,-1,true);
+        lua_pop(L,1);
+        if (unit && !unit->mDead) LuaTableInsert(L,unit->Table());
+    }
+    return 1;
+}
+
+int SimCallback(lua_State* L) {                                               // 0xaaf0d0
+    auto* client=static_cast<UserOrderContext*>(LuaBindingContext(L));
+    if (!client) return 0;
+    lua_settop(L,2);
+    if (!lua_istable(L,1)) throw LuaRuntimeError("SimCallback requires a table");
+    lua_pushliteral(L,"Func");
+    lua_rawget(L,1);
+    auto* text=lua_tostring(L,-1);
+    if (!text) throw LuaRuntimeError("SimCallback requires a function name");
+    std::string name=text;
+    lua_pop(L,1);
+    lua_pushliteral(L,"Args");
+    lua_rawget(L,1);
+    LuaObject data(L,-1);
+    BVIntSet ids;
+    if (lua_toboolean(L,2) && client->view.session) {
+        auto& selected=client->view.selected;
+        for (auto it=selected.begin();it!=selected.end();) {
+            if (auto* entity=it->second.Get()) {
+                ids.Add(entity->mId.value);
+                ++it;
+            } else it=selected.erase(it);
+        }
+    }
+    client->driver.SimCallback(name.c_str(),data,ids);
+    return 0;
+}
+
 int GetSelectedUnits(lua_State* L) {                                           // 0xab2800
     auto* client=static_cast<UserOrderContext*>(LuaBindingContext(L));
     return client?PushUnits(L,client->Selected()):0;
@@ -412,6 +468,15 @@ int UnselectAll(lua_State* L) {                                                /
 }
 
 const LuaBinding bindings[]={
+    {"SessionIsActive","Return true if there is a session currently running",ani_lua::Invoke<SessionIsActive>},
+    {"DebugFacilitiesEnabled","bool DebugFacilitiesEnabled() - returns true if debug facilities are enabled.",
+        DebugFacilitiesEnabled},
+    {"ValidateUnitsList","Validate a list of units ",ani_lua::Invoke<ValidateUnitsList>},
+    {"SimCallback","SimCallback(callback[,bool]): Execute a lua function in sim\n"
+                   "callback = {\n   Func    =   function name (in the SimCallbacks.lua module) to call\n"
+                   "   Args    =   Arguments as a lua object\n}\n"
+                   "If bool is specified and true, sends the current selection with the command\n",
+        ani_lua::Invoke<SimCallback>},
     {"UISelectionByCategory","UISelectionByCategory(expression, addToCurSel, inViewFrustum, nearestToMouse, mustBeIdle) - selects units based on a category expression",
         ani_lua::Invoke<SelectionByCategory>},
     {"UISelectAndZoomTo","UISelectAndZoomTo(userunit,[seconds])",ani_lua::Invoke<SelectAndZoomTo>},

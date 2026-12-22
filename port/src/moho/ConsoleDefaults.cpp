@@ -36,6 +36,7 @@
 #include "PerforceConsole.h"
 #include "ResourceConsole.h"
 #include "SoundConsole.h"
+#include "UserSoundConsole.h"
 #include "SimConsoleCommands.h"
 #include "EmitterConsole.h"
 #include "LuaDoc.h"
@@ -135,6 +136,7 @@ auto& GetDefaults() {
         ParticleCommands particles{registry};
         ResourceCommands resources{registry};
         SoundCommands sounds{registry};
+        UserSoundConsole userSounds{registry};
         UserLuaConsole lua{registry};
         LuaDocCommand luaDoc{registry};
         VersionCommand version{registry};

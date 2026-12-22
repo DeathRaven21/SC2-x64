@@ -5,6 +5,12 @@
 #include "../src/moho/MauiKeyCode.h"
 #include "../src/moho/SimArmy.h"
 #include "../src/moho/CategoryLua.h"
+#include "../src/moho/UserLuaConsole.h"
+#include "../src/moho/UIKeyMap.h"
+#include "../src/moho/UIClock.h"
+#include "../src/moho/DiskWatchListener.h"
+#include "../src/moho/WldUIProvider.h"
+#include <utility>
 #include "../src/moho/LuaGameLibraries.h"
 #include "../src/moho/UserOrderLua.h"
 #include "../src/moho/PathDebugger.h"
@@ -49,7 +55,7 @@ local modules={
     ['/lua/ui/game/gamecommon.lua']={},
     ['/lua/ui/game/tooltip.lua']={},
     ['/lua/ui/help/tooltips.lua']={},
-    ['/lua/keymap/defaultkeymap.lua']={defaultKeyMap={}},
+    ['/lua/maui/slider.lua']={},
     ['/lua/maui/dragger.lua']={},
     ['/lua/ui/game/ping.lua']={},
     ['/lua/maui/text.lua']={},
@@ -57,13 +63,23 @@ local modules={
     ['/lua/user/userdecal.lua']={},
     ['/lua/ui/game/construction.lua']={DisablePauseToggle=function() end},
     ['/lua/ui/uimain.lua']={StopCursorText=function() end},
-    ['/lua/user/prefs.lua']={GetOption=function(key) return key=='display_eta' and displayETA or false end},
-    ['/lua/ui/game/gamemain.lua']={AddBeatFunction=function(f) OnBeat=f end},
+    ['/lua/user/prefs.lua']={
+        GetOption=function(key) return key=='display_eta' and displayETA or false end,
+        GetFromCurrentProfile=function() return nil end,
+    },
+    ['/lua/ui/game/gamemain.lua']={
+        AddBeatFunction=function(f) OnBeat=f end,
+        IsNISMode=function() return false end,
+    },
 }
 function import(name)
     name=string.lower(name)
+    if name=='defaultkeymap.lua' or name=='keyactions.lua' then name='/lua/keymap/'..name end
     if not modules[name] then
         assert(name=='/lua/ui/game/commandmode.lua' or name=='/lua/ui/game/commandresources.lua'
+            or name=='/lua/keymap/keynames.lua' or name=='/lua/keymap/keymapper.lua'
+            or name=='/lua/keymap/defaultkeymap.lua' or name=='/lua/keymap/keyactions.lua'
+            or name=='/lua/ui/game/zoomslider.lua'
             or name=='/lua/ui/game/selection.lua'
             or name=='/lua/ui/game/orders.lua' or name=='/lua/ui/controls/worldview.lua'
             or name=='/lua/ui/game/commandgraphparams.lua' or name=='/lua/sim/game.lua'
@@ -91,20 +107,38 @@ struct Widget final : CScriptObject {
     gpg::RRef GetDerivedObjectRef() override { return {this,GetClass()}; }
 };
 
+// Console commands have process lifetime. The user view, selection and Lua
+// callbacks exist for one match and must be released before its VM closes.
+struct ConsoleView {
+    SimConsoleContext& current=SimConsoleCommands::Get().context;
+    SimConsoleContext previous=std::exchange(current,SimConsoleContext{});
+    ~ConsoleView() { current=std::move(previous); }
+    ConsoleView()=default;
+    ConsoleView(const ConsoleView&)=delete;
+    ConsoleView& operator=(const ConsoleView&)=delete;
+};
+
 // Keep the input owner and all weak UI references inside the lifetime of
 // this player's Lua state. Commands reach the simulation over the local client.
 struct Session {
     Sim& sim;
     freshproduction::LocalClient& client;
     MauiKeyInput keyboard;
-    ScriptState state;
-    lua_State* L=state.Get();
+    CDiskWatchHost luaWatch;
+    UserLuaState state{&luaWatch};
+    UserLuaConsole::Scope active{state};
+    lua_State* L=state.VM().Get();
     CSimDriver driver{client.send};
     UserCommandDB db{0};
-    SimConsoleContext view;
+    ConsoleView consoleView;
+    SimConsoleContext& view=consoleView.current;
     UserOrderContext orders{driver,db,view};
     UserFrameReceiver receiver;
-    LuaInitGroups groups;
+    LuaInitGroups& groups=state.groups;
+    WldUIBindings provider{groups};
+    UIKeyMapBindings keyBindings{groups,UIKeyMap::Get()};
+    UIClock clock;
+    UIClockBindings times{groups,clock};
     CategoryLuaBindings categories{groups};
     UserOrderLuaBindings bindings{groups,orders};
     PathDebuggerLuaBindings debugger{groups};
@@ -120,6 +154,7 @@ struct Session {
 
     UserOrderContext& Configure() {
         RegisterGameDataBindings(L);
+        Console::Get().Register(L);
         driver.mPendingSince=1;
         view.army=0;view.lua=L;view.session=&driver;
         orders.rules=sim.mRules;
@@ -134,7 +169,7 @@ struct Session {
     Session(Sim& worldSim,freshproduction::LocalClient& local)
         : sim(worldSim),client(local),receiver(Configure(),sim.mMap->Width(),sim.mMap->Height()) {}
 
-    ~Session() { client.onFrame={}; }
+    ~Session() { client.onFrame={}; provider.Reset(); }
 
     void Attach(CScriptObject& object,const char* name) {
         const int top=lua_gettop(L);
@@ -144,18 +179,21 @@ struct Session {
     }
 
     void Prepare(const char* setup,std::function<void(const SimFrame&)> receive={}) {
+        clock.tick=&receiver.tick;
+        clock.fraction=&cursorState.fraction;
         receiver.Player().clients=&client.clients;
         client.onFrame=[this,receive=std::move(receive)](const SimFrame& frame) {
             receiver.Apply(frame);
+            state.Tick();
             driver.mBeat=frame.mBeat+1;
             if (receive) receive(frame);
         };
         const bool restored=client.PublishRestored();
         if (!restored) while (sim.mTick<10) client.Advance();
-        groups.core.Apply(L);
+        Require(state.Get()==L && groups.core.Initialized() && groups.user.Initialized(),
+                "user script initialization");
         Require(lua_gettop(L)==1 && lua_isnil(L,-1),"category initialization");
         lua_pop(L,1);
-        groups.user.Apply(L);
         Script(L,ui);
         Script(L,setup);
         Attach(widget,"world");

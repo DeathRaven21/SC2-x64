@@ -13,6 +13,7 @@
 #include "../src/moho/UnitOverlay.h"
 #include "../src/moho/CommandOverlay.h"
 #include "../src/moho/UIConsole.h"
+#include "../src/moho/LuaTable.h"
 #include "../src/moho/UICommandGraph.h"
 #include "../src/moho/PlacementOverlay.h"
 #include "../src/moho/GroundDecals.h"
@@ -119,7 +120,7 @@ struct Player final : draw::SceneGeometry {
         // the stock input fixture finishes binding the commander at tick 10.
         feedback.rules=s.sim.mRules;
         feedback.textures=&hud.Textures();
-        s.Prepare(shortcuts,[this](const SimFrame& f) {
+        s.Prepare("",[this](const SimFrame& f) {
             feedback.tick=f.mTick;
             v.controller.shake.Apply(f);
             lights.Apply(f);
@@ -326,6 +327,13 @@ struct Player final : draw::SceneGeometry {
         host.Post(WM_KEYUP,code);
         controls.Poll();
     }
+    void ModifiedKey(int modifier,int key) {
+        host.Post(WM_KEYDOWN,modifier);
+        host.Post(WM_KEYDOWN,key);
+        host.Post(WM_KEYUP,key);
+        host.Post(WM_KEYUP,modifier);
+        controls.Poll();
+    }
     void Hover(gpg::Vector3 p,draw::PlacementState expected) {
         auto pt=s.camera.Project(p);
         host.Post(WM_MOUSEMOVE,0,MAKELPARAM(std::lround(pt.x),std::lround(pt.y)));
@@ -359,7 +367,7 @@ struct Player final : draw::SceneGeometry {
         auto* factory=s.sim.mRules->FindUnit(RResId("uub0001"));
         auto* tank=s.sim.mRules->FindUnit(RResId("uul0101"));
         Require(factory && tank,"Factory blueprints");
-        if (ai) construction.Select("uub0001"); else Key('F');
+        construction.Select("uub0001");
         Require(GetUserCommandMode(s.L).name=="build","Factory placement mode");
         gpg::Vector3 site{688,s.sim.mMap->SurfaceHeight(688,330),330};
         BuildSite valid{};
@@ -390,7 +398,7 @@ struct Player final : draw::SceneGeometry {
         Click(position);
         Require(s.driver.mSelection.Contains(owner->mId.value),"Factory selection");
         Render(true);
-        if (ai) construction.Select("uul0101"); else Key('T');
+        construction.Select("uul0101");
         auto* command=owner->mQueue?owner->mQueue->First():nullptr;
         Require(command && command->mPending && command->Type()==UNITCOMMAND_BuildFactory &&
                 command->mConstant.mBlueprint==tank,"Tank prediction");
@@ -598,7 +606,7 @@ struct Player final : draw::SceneGeometry {
         Key(VK_ESCAPE);
         Require(!panels.files.panel.Visible() && ui.MenuVisible(),"Cancel save");
         PanelClick("b_resume",true);
-        Key('B');
+        Key('A');
         Click(commander.mPosition,true);
         Require(ui.MenuVisible() && !host.quit && GetUserCommandMode(s.L).name.empty() &&
                 !commander.mQueue->First() && s.driver.mSelection.Contains(0),"Menu blocked world input");
@@ -609,12 +617,12 @@ struct Player final : draw::SceneGeometry {
         Require(!ui.ConfirmingExit() && ui.MenuVisible() && !host.quit,"Return to menu");
         PanelClick("b_resume");
         Require(!ui.MenuVisible() && !controls.paused,"Resume button");
-        Key('Q');
+        Key(VK_PAUSE);
         Key(VK_ESCAPE);
         Require(ui.MenuVisible() && controls.paused,"Escape menu");
         Key(VK_ESCAPE);
         Require(!ui.MenuVisible() && controls.paused,"Preserve existing pause");
-        Key('Q');
+        Key(VK_PAUSE);
         auto center=ControlPoint("map_image");
         PanelClick("b_minimap");
         Require(!ui.MapVisible() && !ui.At(LOWORD(center),HIWORD(center)),"Minimap close");
@@ -681,6 +689,54 @@ struct Player final : draw::SceneGeometry {
                 GetUserCommandMode(s.L).name.empty() && !lua_gettop(s.L),"HUD did not issue orders");
         std::printf("HUD menu, confirmation, pause, minimap drag, builders and orders passed at tick %d\n",tick);
     }
+    void CheckKeyboard() {
+        stockskirmish::Script(s.L,
+            "local a=import('/lua/keymap/keymapper.lua').GetKeyMappings() "
+            "assert(a.A and a.A.action and a.Q.keyRepeat and a['Shift-A']) "
+            "assert(type(InternalCreateWldUIProvider)=='function') "
+            "ConExecute('LUA __key_probe = 1') assert(__key_probe==1) __key_probe=nil");
+        // Take the same path as the player, including key repeat and
+        // the ability checks in the stock StartCommandMode command.
+        auto name=[&](const char* expected) {
+            auto order=GetUserCommandMode(s.L);
+            auto field=LuaRawField(order.data,"name");
+            Require(order.name=="order" && field.Push(),"Order keyboard activation");
+            auto* value=lua_tostring(s.L,-1);
+            bool ok=value && !std::strcmp(value,expected);
+            lua_pop(s.L,1);
+            Require(ok,expected);
+        };
+        host.Post(WM_KEYDOWN,'A');
+        host.Post(WM_KEYDOWN,'A',1L<<30);
+        host.Post(WM_KEYUP,'A');
+        controls.Poll();
+        name("RULEUCC_Attack");
+        Key('A');
+        Require(GetUserCommandMode(s.L).name.empty(),"Repeat attack toggles off");
+        ModifiedKey(VK_SHIFT,'P');
+        name("RULEUCC_Patrol");
+        Key(VK_ESCAPE);
+        for (auto [key,cap]:{std::pair{'R',"RULEUCC_Repair"},{'C',"RULEUCC_Capture"},
+                             {'E',"RULEUCC_Reclaim"},{'M',"RULEUCC_Move"}}) {
+            Key(key);
+            name(cap);
+            Key(VK_ESCAPE);
+        }
+        auto start=v.controller.TargetDistance();
+        host.Post(WM_KEYDOWN,'Q');
+        controls.Poll();
+        auto in=v.controller.TargetDistance();
+        host.Post(WM_KEYDOWN,'Q',1L<<30);
+        host.Post(WM_KEYUP,'Q');
+        controls.Poll();
+        auto twice=v.controller.TargetDistance();
+        Key('W');
+        Require(in<start && twice<in && v.controller.TargetDistance()>twice && !controls.paused,
+                "Stock camera keys and repeat");
+        Key(VK_HOME);
+        Require(!lua_gettop(s.L) && !panels.hud.MenuVisible(),"Console command stack balance");
+        std::printf("Stock hotkeys for attack, patrol, repair, capture, reclaim, move and zoom passed\n");
+    }
     void CheckGroups() {
         auto& ui=panels.hud;
         auto mixed=[&] {
@@ -713,6 +769,9 @@ struct Player final : draw::SceneGeometry {
         PanelClick(group.c_str());
         Require(s.view.selected.size()==2 && s.driver.mSelection.Contains(1) &&
                 s.driver.mSelection.Contains(2),"Select both engineers");
+        ModifiedKey(VK_CONTROL,'1');
+        for (unsigned id:{1u,2u})
+            Require(s.receiver.FindUnit({id})->HasSelectionSet("1"),"Create engineer control group");
         Render(true);
         group=mixed();
         PanelClick(group.c_str(),true);
@@ -720,6 +779,16 @@ struct Player final : draw::SceneGeometry {
         Require(s.view.selected.size()==1 && s.driver.mSelection.Contains(0) &&
                 !ui.SelectionVisible() && ui.ProductionVisible(),"Exclude engineers");
         std::printf("Box selection 3 units 2 groups, selected 2 engineers then excluded them\n");
+        ModifiedKey(VK_SHIFT,'1');
+        Require(s.view.selected.size()==3 && s.driver.mSelection.Contains(0),"Append control group");
+        Key('1');
+        Require(s.view.selected.size()==2 && s.driver.mSelection.Contains(1) &&
+                s.driver.mSelection.Contains(2),"Recall engineer control group");
+        Key(VK_OEM_COMMA);
+        Require(s.view.selected.size()==1 && s.driver.mSelection.Contains(0),"Select commander by category");
+        Require(!lua_gettop(s.L),"Control group stack balance");
+        std::puts("Stock Ctrl-1, Shift-1, 1 and Comma passed");
+        Render(true);
     }
     void CheckResearch() {
         auto& tree=*panels.research;
@@ -973,11 +1042,12 @@ struct Player final : draw::SceneGeometry {
         Require(s.view.selected.size()==1 && hud.bracketCount>0,"Commander indicator");
         CheckPanels(commander);
         CheckGroups();
-        Key('Q');
+        CheckKeyboard();
+        Key(VK_PAUSE);
         auto start=s.sim.mTick;
         Update(.25);
         Require(s.sim.mTick==start,"Pause");
-        Key('Q');
+        Key(VK_PAUSE);
         auto before=v.controller.TargetDistance();
         POINT pt{LONG(width/2),LONG(height/2)};
         ClientToScreen(host.window,&pt);
@@ -1005,7 +1075,7 @@ struct Player final : draw::SceneGeometry {
         Key(VK_HOME);
         Render();
         CheckRoute(commander);
-        if (ai) construction.Select("uub0702"); else Key('B');
+        construction.Select("uub0702");
         Require(GetUserCommandMode(s.L).name=="build","Generator placement mode");
         auto site=gpg::Vector3{662,s.sim.mMap->TerrainSample(662,351),351};
         Hover(site,draw::PlacementState::Valid);
@@ -1031,7 +1101,7 @@ struct Player final : draw::SceneGeometry {
         }
         Require(complete && !commander.mQueue->First(),"Completed generator");
         Render(true);
-        Key('B');
+        construction.Select("uub0702");
         Hover(site,draw::PlacementState::Blocked);
         Key(VK_ESCAPE);
         Render();

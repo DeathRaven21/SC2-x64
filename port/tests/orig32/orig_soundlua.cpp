@@ -55,6 +55,8 @@ static void Run(int count) {
     for (U init:{0x1066540,0x1066560,0x1066b20,0x1066b30,0x1066b50}) Call(init);
     for (U addr=0x1066b70;addr<0x1066c50;addr+=16) Call(addr);
     Call(0x1066e10);
+    Call(0x108dbe0);
+    for (U addr=0x108dc00;addr<0x108dcf0;addr+=16) Call(addr);
     Reflect();
     Show(0x1528284);
     Show(0x1528294);
@@ -87,14 +89,31 @@ static void Run(int count) {
         Check(Call(0x513c20,{},{P(vm.wrapper)})==1 && Word(base+8)==3);
         Check(Word(base+12)==Bits(float(int(Word(manager+0x118)))));
         Call(0x426690,{},{vm.Get(),2});
+        for (U fn:{0xa9ee50,0xa9eed0,0xa9f4b0,0xa9f520,0xa9f920}) Check(!Call(fn));
+        Check(!Call(0xa9ef60) && *reinterpret_cast<bool*>(0x18f0c90));
+        Check(!Call(0xa9f000) && !*reinterpret_cast<bool*>(0x18f0c90));
+        Word(base)=3;
+        Word(base+4)=Bits(float(i%10)-1.25f);
+        top+=8;
+        Check(!Call(0xa9f020,{},{vm.Get()}));
+        Check(Call(0xa9f0f0,{},{vm.Get()})==1 && Word(base+8)==3);
+        Check(Call(0xa9f190,{},{P(vm.wrapper)})==1 && Word(base+16)==3);
+        Check(Word(base+12)==Bits(float(int(Word(manager+0x118)))) && Word(base+12)==Word(base+20));
+        Check(Call(0xa9f8a0)==1 && top==base+24);
+        Check(Call(0xa9f9c0,{P(vm.wrapper)})==1 && Word(base+24)==1 && !Word(base+28));
+        std::printf(" level=%d",int(Word(manager+0x118)));
+        Call(0x426690,{},{vm.Get(),4});
         if (vm.Run(Chunk(attempt).c_str())) {
             std::fprintf(stderr,"%s\n",reinterpret_cast<const char*>(Call(0x41b060,{},{vm.Get(),U(-1)})));
             std::abort();
         }
         Check(!vm.Top());
+        Check(*reinterpret_cast<bool*>(0x18f0c90));
+        Check(!vm.Run("UnlockSoundProcess()","@unlock") && !*reinterpret_cast<bool*>(0x18f0c90));
         std::printf(" [%s:%d:%d]\n",reinterpret_cast<Text*>(manager+0x5c)->c_str(),
                     int(Word(manager+0x118)),*reinterpret_cast<bool*>(manager+0x110));
     }
+    Call(0x10be600);
     Call(0x109c130);
     Finish();
 }

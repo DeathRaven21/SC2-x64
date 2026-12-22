@@ -43,7 +43,7 @@ struct ProductionCheck {
         std::printf("PC construction tabs basic %u advanced %u experimental 0\n",initial,advanced);
     }
 
-    void Queue(UserUnit& owner,bool useButtons) {
+    void Queue(UserUnit& owner,bool batch) {
         p.Render(true);
         auto& bar=p.panels.hud.Production();
         Require(bar.BuilderId()==owner.mId.value && bar.SelectedTab()==1,"Production owner");
@@ -63,12 +63,12 @@ struct ProductionCheck {
         std::printf("Queue paused %d repeat %d\n",bool(flags[3]),bool(flags[8]));
         Require(flags[3] && flags[8],"Pause and repeat command");
         p.PanelClick("repeat_queue");
-        if (useButtons) Select("uul0002",MK_SHIFT); else p.Key('E');
+        Select("uul0002",batch?MK_SHIFT:0);
         auto* job=first();
         Require(job && job->mPending && job->mConstant.mBlueprint &&
                 job->mConstant.mBlueprint->mBlueprintId=="uul0002","Engineer prediction");
         auto id=job->mConstant.mId;
-        int requested=useButtons?5:1;
+        int requested=batch?5:1;
         Require(count()==requested,"Factory batch quantity");
         beat(6);
         Require(flags[3] && !flags[8] && count()==requested &&
@@ -79,7 +79,7 @@ struct ProductionCheck {
         Require(count()==requested+1,"Add to queue");
         beat(3);
         Require(count()==requested+1,"Added count in simulation");
-        p.PanelClick("buildqueue_1",true,useButtons?MK_SHIFT:0);
+        p.PanelClick("buildqueue_1",true,batch?MK_SHIFT:0);
         beat(3);
         Require(count()==1,"Decrease grouped queue");
         p.PanelClick("pause_queue");

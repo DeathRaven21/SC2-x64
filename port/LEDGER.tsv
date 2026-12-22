@@ -40344,10 +40344,44 @@ a3a5d0	runtime	Allocate action node storage	test keymap
 a3a640	runtime	Allocate repeat node storage	test keymap
 a3a730	runtime	Copy parsed token strings backwards	test keymap
 a3a760	runtime	Copy parsed token strings backwards alternate	test keymap
+a3a790	runtime	wx narrow string buffer release	test uiclock
+a3a800	inline	wxLongLong integer multiplication	test uiclock
+a3a850	ported	UIMilliseconds	test uiclock
+a3aa90	ported	RegisterUIState	test uistate
+a3aaf0	inline	SerializedEnumInfo::Init EUIState	test uistate
+a3ab10	inline	SerializedEnumInfo::GetName EUIState	test uistate
+a3ab20	runtime	EUIState type teardown	test uistate
+a3ab50	ported	EUIState tokens and UIS_ prefix stripping	test uistate
+a3adc0	ported	UIState::SetupUI	test uistate
+a3af0a	inline	SetupUI catch returns false	test uistate
+a3af40	adapted	UIState::StartSplashScreen	test uistate
+a3b0a9	inline	StartSplashScreen catch returns false	test uistate
+a3b0d0	adapted	UIState::StartHostLobbyUI	test uistate
+a3b24d	inline	StartHostLobbyUI catch returns false	test uistate
+a3b270	adapted	UIState::StartJoinLobbyUI	test uistate
+a3b3e5	inline	StartJoinLobbyUI catch returns false	test uistate
+a3b400	adapted	UIState::StartFrontEndUI	test uistate
+a3b569	inline	StartFrontEndUI catch returns false	test uistate
+a3b590	adapted	UIState::StartGameUI	test uistate
+a3b6f4	inline	StartGameUI catch returns false	test uistate
 a3b710	ported	ShowEscapeDialog	test uiconsole
 a3b85b	runtime	ShowEscapeDialog runtime_error handler	test uiconsole
 a3b880	ported	UpdateDisconnectDialog	test uiconsole
 a3b9ca	runtime	UpdateDisconnectDialog runtime_error handler	test uiconsole
+a3b9f0	ported	UIState::ShowDesyncDialog	test uistate
+a3bc87	inline	ShowDesyncDialog catch	test uistate
+a3bc90	ported	UIState::NoteGameSpeedChanged	test uistate
+a3bde1	inline	NoteGameSpeedChanged catch	test uistate
+a3bdf0	ported	UIState::NoteGameOver	test uistate
+a3bf38	inline	NoteGameOver catch	test uistate
+a3bf50	ported	UIState::IsInputLocked	test uistate
+a3c098	inline	IsInputLocked catch returns false	test uistate
+a3c0c0	ported	UIState::OnApplicationResize	test uistate
+a3c214	inline	OnApplicationResize catch	test uistate
+a3c220	inline	ConTextMatches Lua state adapter	test uistate
+a3c290	ported	ConTextMatches	test uistate
+a3c430	ported	UIState::OnBeat	test uistate
+a3c57a	inline	OnBeat catch returns false	test uistate
 a3c5a0	ported	GetUserCommandMode	test worldmode
 a3c797	runtime	GetCommandMode exception continuation	test worldmode
 a3c7c0	ported	UserCommandMode copy constructor	test worldmode
@@ -40362,12 +40396,22 @@ a3d31d	runtime	VerifyScriptCommand failed callback returns event	test usermode
 a3d350	ported	Moho::OnUserCommandIssued	test usermode
 a3d4cc	runtime	OnCommandIssued protected call cleanup	test usermode
 a3d520	ported	UserOrderContext::NotifyIssued for selection	test worldbuild
+a3d660	ported	UIState::ActivateChat	test uistate
+a3d82b	inline	ActivateChat catch	test uistate
 a3d880	ported	UIConsole::Rename UI state gate and dialog callback	test uiunit
 a3d9dc	runtime	ShowRenameDialog runtime_error continuation	test uiunit
+a3d9f0	ported	UIState::ReceiveChat	test uimessage
+a3dbd9	inline	UI chat runtime error handler	test uimessage
 a3dbe0	ported	StartUserCursorText	test worldcursor
 a3dd5b	runtime	cursor script exception continuation	test worldcursor
 a3dd70	ported	StopUserCursorText	test worldmode
 a3deb8	runtime	StopCursorText exception continuation	test worldmode
+a3dec0	ported	UIState::OnDetectAdjacencyBonus	test uimessage
+a3e08d	inline	UI adjacency runtime error handler	test uimessage
+a3e0b0	ported	EngineStartSplashScreens	test uistate
+a3e0c0	inline	Bind EngineStartSplashScreens	test uistate
+a3e130	ported	EngineStartFrontEndUI	test uistate
+a3e140	inline	Bind EngineStartFrontEndUI	test uistate
 a3f0d0	inline	GetUnitCommandData Lua entry	test commanddata
 a3f0e0	ported	GetUnitCommandData registration	test commanddata
 a3f140	ported	Aggregate command and toggle masks and intersect per-unit build options for the order panel	test commanddata
@@ -40392,9 +40436,22 @@ a40eb0	ported	Moho::UserOrderLuaBindings IssueResearchCommand	test userarmylua
 a410c0	inline	Moho::UserOrderLuaBindings IssueArmyCommand wrapper	test userarmylua
 a410d0	ported	Moho::UserOrderLuaBindings IssueArmyCommand registration	test userarmylua
 a41130	ported	Moho::UserOrderLuaBindings IssueArmyCommand	test userarmylua
+a41290	inline	GetCurrentUIState Lua state adapter	test uistate
+a41300	ported	GetCurrentUIState	test uistate
 a41ed0	adapted	GetMouseWorldPos Lua thunk via ani_lua::Invoke	test cursororder
 a41ee0	adapted	Moho::WorldCursorLua registers GetMouseWorldPos	test cursororder
 a41f40	adapted	GetMouseWorldPos callback for native user state	test cursororder
+a423b0	inline	GetGameTime Lua state adapter	test uiclock
+a42420	ported	UIClock::GetGameTime	test uiclock
+a424f0	ported	UIClock::GetGameTimeSeconds	test uiclock
+a42540	inline	Bind GetGameTimeSeconds	test uiclock
+a425e0	inline	GetSystemTime Lua state adapter	test uiclock
+a42650	ported	UIClock::GetSystemTime	test uiclock
+a42730	inline	GetSystemTimeSeconds Lua state adapter	test uiclock
+a427a0	ported	UIClock::GetSystemTimeSeconds	test uiclock
+a42800	inline	FormatTime Lua state adapter	test uiclock
+a42810	inline	Bind FormatTime	test uiclock
+a42870	ported	UIClock::FormatTime	test uiclock
 a45980	inline	SetOverlayFilter Lua VM wrapper	test overlaylua
 a45990	inline	SetOverlayFilter user binder	test overlaylua
 a459f0	ported	SetOverlayFilter	test overlaylua
@@ -40423,6 +40480,10 @@ a48010	runtime	Report an oversized four-byte pointer vector	test armyslots
 a481e0	runtime	Grow and insert into dock candidate storage	test userdock
 a48530	runtime	Advance the player entity map iterator	test userdock
 a487f0	runtime	Find minimum node in an entity ID subtree	test visibleindex
+a48e40	inline	StartHostLobbyUI protected string and number arguments	test uistate
+a48f10	inline	StartJoinLobbyUI protected string arguments	test uistate
+a48fc0	inline	ShowDesyncDialog protected integer and name table	test uistate
+a490c0	inline	OnApplicationResize protected integer arguments	test uistate
 a49190	ported	StartUserCommandMode string and Lua argument call	test worldmode
 a492e0	ported	VerifyScriptCommand protected single result call	test usermode
 a493f0	ported	StartUserCursorText six-argument Lua call	test worldcursor
@@ -40435,6 +40496,7 @@ a49d60	inline	UserCommandEvent ESTITargetType reference	test usermode
 a49f40	runtime	Sort dock candidates by distance	test userdock
 a4a0a0	runtime	Sort dock candidates by available slots then distance	test userdock
 a4a200	runtime	gpg::REF_Make<Moho::EArmyCommandType>	test userarmylua
+a4a3a0	inline	EUIState typed reference	test uistate
 a4a730	dup	Shift placement records backward into initialized slots	test templatecopy
 a4a7a0	ported	Shift placement records backward and preserve x87 float copies	test templatesort
 a4a880	runtime	Fill new dock candidate entries	test userdock
@@ -40723,6 +40785,87 @@ a69ba0	ported	Protected UI script method dispatch with one result	test wldui
 a69d67	runtime	UI provider call runtime error continuation	test wldui
 a69dc0	inline	Checked script object conversion for CLuaWldUIProvider	test wldui
 a69f20	runtime	CScriptObject deleting thunk for CLuaWldUIProvider	test wldui
+a69f30	ported	CUIWorldMesh::GetInterpolatedAlignedBox refreshes a dirty enclosing box	test uiworldmesh
+a69fa0	dup	CUIWorldMesh reflected type lookup	test uiworldmesh
+a69fc0	inline	Moho::CUIWorldMesh::GetClass	test uiworldmesh
+a69fe0	inline	Moho::CUIWorldMesh::GetDerivedObjectRef	test uiworldmesh
+a6a000	ported	Moho::CUIWorldMesh::SetStance	test uiworldmesh
+a6a080	ported	Moho::CUIWorldMesh::SetHidden	test uiworldmesh
+a6a090	ported	Moho::CUIWorldMesh::IsHidden	test uiworldmesh
+a6a0b0	ported	Moho::CUIWorldMesh::SetAuxiliaryParameter	test uiworldmesh
+a6a0c0	ported	Moho::CUIWorldMesh::SetFractionCompleteParameter	test uiworldmesh
+a6a0d0	ported	Moho::CUIWorldMesh::SetFractionHealthParameter	test uiworldmesh
+a6a0e0	ported	Moho::CUIWorldMesh::SetLifetimeParameter	test uiworldmesh
+a6a0f0	ported	Moho::CUIWorldMesh::SetColor	test uiworldmesh
+a6a110	ported	Moho::CUIWorldMesh::SetScale	test uiworldmesh
+a6a140	ported	Moho::CUIWorldMesh::GetInterpolatedPosition	test uiworldmesh
+a6a190	adapted	Moho::CUIWorldMesh::GetInterpolatedSphere	test uiworldmesh
+a6a1c0	adapted	Moho::CUIWorldMesh::GetInterpolatedAlignedBox	test uiworldmesh
+a6a200	adapted	Moho::CUIWorldMesh::GetInterpolatedOrientedBox	test uiworldmesh
+a6a220	ported	Moho::CUIWorldMesh::GetInterpolatedScroll	test uiworldmesh
+a6a280	inline	Moho::CUIWorldMesh::RegisterReflection	test uiworldmesh
+a6a2e0	inline	CUIWorldMesh size and script object registration	test uiworldmesh
+a6a300	inline	CUIWorldMesh reflected class name	test uiworldmesh
+a6a310	runtime	CUIWorldMesh descriptor cleanup	test uiworldmesh
+a6a3b0	unused	Empty return, only apparent pointer is the 48fd2d call displacement	test uiworldmesh
+a6a3c0	ported	Moho::CUIWorldMesh construction and script attachment	test uiworldmesh
+a6a410	runtime	CUIWorldMesh deleting destructor	test uiworldmesh
+a6a430	runtime	CUIWorldMesh releases its mesh instance and script table	test uiworldmesh
+a6a4a0	adapted	CUIWorldMesh::SetMesh with direct SCM material and blueprint lookup paths	test uiworldmesh
+a6ae00	inline	WorldMesh InternalCreateWorldMesh Lua trampoline	test uiworldmesh
+a6ae10	inline	WorldMesh InternalCreateWorldMesh registration form	test uiworldmesh
+a6ae70	ported	WorldMesh InternalCreateWorldMesh Lua binding	test uiworldmesh
+a6af70	inline	WorldMesh Destroy Lua trampoline	test uiworldmesh
+a6af80	inline	WorldMesh Destroy registration form	test uiworldmesh
+a6afe0	ported	WorldMesh Destroy Lua binding	test uiworldmesh
+a6b0b0	inline	WorldMesh SetMesh Lua trampoline	test uiworldmesh
+a6b0c0	inline	WorldMesh SetMesh registration form	test uiworldmesh
+a6b120	ported	WorldMesh SetMesh Lua binding	test uiworldmesh
+a6b280	inline	WorldMesh SetStance Lua trampoline	test uiworldmesh
+a6b2f0	ported	WorldMesh SetStance Lua binding	test uiworldmesh
+a6b590	inline	WorldMesh SetHidden Lua trampoline	test uiworldmesh
+a6b5a0	inline	WorldMesh SetHidden registration form	test uiworldmesh
+a6b600	ported	WorldMesh SetHidden Lua binding	test uiworldmesh
+a6b6d0	inline	WorldMesh IsHidden Lua trampoline	test uiworldmesh
+a6b6e0	inline	WorldMesh IsHidden registration form	test uiworldmesh
+a6b740	ported	WorldMesh IsHidden Lua binding	test uiworldmesh
+a6b820	inline	WorldMesh SetAuxiliaryParameter Lua trampoline	test uiworldmesh
+a6b830	inline	WorldMesh SetAuxiliaryParameter registration form	test uiworldmesh
+a6b890	ported	WorldMesh SetAuxiliaryParameter Lua binding	test uiworldmesh
+a6b990	inline	WorldMesh SetFractionCompleteParameter Lua trampoline	test uiworldmesh
+a6b9a0	inline	WorldMesh SetFractionCompleteParameter registration form	test uiworldmesh
+a6ba00	ported	WorldMesh SetFractionCompleteParameter Lua binding	test uiworldmesh
+a6bb00	inline	WorldMesh SetFractionHealthParameter Lua trampoline	test uiworldmesh
+a6bb10	inline	WorldMesh SetFractionHealthParameter registration form	test uiworldmesh
+a6bb70	ported	WorldMesh SetFractionHealthParameter Lua binding	test uiworldmesh
+a6bc70	inline	WorldMesh SetLifetimeParameter Lua trampoline	test uiworldmesh
+a6bc80	inline	WorldMesh SetLifetimeParameter registration form	test uiworldmesh
+a6bce0	ported	WorldMesh SetLifetimeParameter Lua binding	test uiworldmesh
+a6bde0	inline	WorldMesh SetColor Lua trampoline	test uiworldmesh
+a6bdf0	inline	WorldMesh SetColor registration form	test uiworldmesh
+a6be50	ported	WorldMesh SetColor Lua binding	test uiworldmesh
+a6bfc0	inline	WorldMesh SetScale Lua trampoline	test uiworldmesh
+a6bfd0	inline	WorldMesh SetScale registration form	test uiworldmesh
+a6c030	ported	WorldMesh SetScale Lua binding	test uiworldmesh
+a6c1a0	inline	WorldMesh GetInterpolatedPosition registration form	test uiworldmesh
+a6c200	ported	WorldMesh GetInterpolatedPosition Lua binding	test uiworldmesh
+a6c380	inline	WorldMesh GetInterpolatedSphere Lua trampoline	test uiworldmesh
+a6c390	inline	WorldMesh GetInterpolatedSphere registration form	test uiworldmesh
+a6c3f0	ported	WorldMesh GetInterpolatedSphere Lua binding	test uiworldmesh
+a6c5e0	inline	WorldMesh GetInterpolatedAlignedBox Lua trampoline	test uiworldmesh
+a6c5f0	inline	WorldMesh GetInterpolatedAlignedBox registration form	test uiworldmesh
+a6c650	ported	WorldMesh GetInterpolatedAlignedBox Lua binding	test uiworldmesh
+a6c840	inline	WorldMesh GetInterpolatedOrientedBox Lua trampoline	test uiworldmesh
+a6c850	inline	WorldMesh GetInterpolatedOrientedBox registration form	test uiworldmesh
+a6c8b0	ported	WorldMesh GetInterpolatedOrientedBox Lua binding	test uiworldmesh
+a6cc10	inline	WorldMesh GetInterpolatedScroll Lua trampoline	test uiworldmesh
+a6cc80	ported	WorldMesh GetInterpolatedScroll Lua binding	test uiworldmesh
+a6ce50	dup	CUIWorldMesh reflected type lookup	test uiworldmesh
+a6ce70	inline	CUIWorldMesh Lua metatable factory	test uiworldmesh
+a6cea0	inline	gpg::Vector4 component reference	test uiworldmesh
+a6ceb0	inline	CUIWorldMesh reflected CScriptObject base	test uiworldmesh
+a6cf10	inline	CUIWorldMesh checked cast allowing a detached holder	test uiworldmesh
+a6d000	inline	CUIWorldMesh checked cast requiring a live object	test uiworldmesh
 a73b10	adapted	Moho::WriteReplayHeader PC v1.26 Replay v1.9 record header on supplied stream	test replayfile
 a74540	adapted	Moho::ReadReplayHeader PC replay launch fields and valid command sources	test replayfile
 a74f90	runtime	Launch command source vector resize wrapper	test launchinfo
@@ -40995,6 +41138,8 @@ a8dda0	ported	Moho::SSessionSaveData write callback	test sessionser
 a8ddc0	runtime	Moho::SSessionSaveData archive helper registration	test sessionser
 a8ddf0	runtime	Moho::SSessionSaveData archive helper unlink	test sessionser
 a8de20	runtime	Moho::SSessionSaveData archive helper unlink alternate	test sessionser
+a8ecc0	ported	SessionIsActive reads the active local session	test userselection
+a8ecf0	inline	user SessionIsActive registration	test userselection
 a8f200	runtime	construct an ArmyScoreTable copy for the receiving view	test armyscore
 a8f26f	runtime	release the table on failed ArmyScoreTable copy construction	test armyscore
 a8f350	inline	Moho::SavedSelectionSets capture insertion	test sessiongroups
@@ -41387,13 +41532,18 @@ a9d6c0	inline	Read the ambient source visibility mode	test ambientsound
 a9d6d0	inline	Read the ambient source tag map	test ambientsound
 a9d6e0	ported	Construct CAmbientSoundImpl with a borrowed source	test ambientsound
 a9d7b0	ported	CUserSoundManagerImpl::CreateAmbient inserts an entity handle into the update ring	test ambientsound
+a9d840	inline	Lock queued user sound processing	test soundqueue
+a9d850	inline	Unlock queued user sound processing	test soundqueue
 a9d860	ported	Construct the user sound manager	test ambientsound
 a9d8f0	ported	CAmbientSoundImpl::Update merges visible entity tags and updates positional parameters	test ambientsound
 a9df00	runtime	Release the ambient tag and handle name	test ambientmap
 a9df50	ported	CAmbientSoundImpl::Tick restarts audible events or clears inactive handles	test ambientsound
 a9e0a0	ported	Release the ambient handle and reset all event parameters	test ambientsound
 a9e130	runtime	Unlink and destroy the ambient source	test ambientsound
+a9e1b0	ported	CUserSoundManagerImpl::Queue drains old requests, applies the audio LOD cap and samples the new queue	test soundqueue
+a9e310	ported	CUserSoundManagerImpl::Process dispatches reverb, music, parameters and positional events	test soundqueue
 a9e730	ported	CUserSoundManagerImpl::TickAmbient updates the active handle count	test ambientsound
+a9e7c0	ported	CUserSoundManagerImpl::Update refreshes ambient sources, listener vectors, queued events and statistics	test soundqueue
 a9eae0	ported	CUserSoundManagerImpl::SetVolume sets the named sound category scale	test ambientsound
 a9eb90	ported	CUserSoundManagerImpl::GetVolume reads the named sound category scale	test ambientsound
 a9ec30	ported	CUserSoundManagerImpl::MuteEffects controls SoundFX and VO	test ambientsound
@@ -41401,6 +41551,50 @@ a9ec40	ported	CUserSoundManagerImpl::Play requests and starts a mixer event	test
 a9ecd0	ported	CUserSoundManagerImpl::JoystickClick plays the controller feedback cue	test ambientsound
 a9ed50	runtime	CUserSoundManagerImpl releases its update ring and queued requests	test ambientsound
 a9edd0	inline	Get the user sound manager	test ambientsound
+a9ede0	ported	User sound Lua callback PauseSound	test soundlua
+a9edf0	inline	Register User sound Lua binding PauseSound	test soundlua
+a9ee50	ported	User sound Lua implementation PauseSound	test soundlua
+a9ee60	ported	User sound Lua callback PauseVoice	test soundlua
+a9ee70	inline	Register User sound Lua binding PauseVoice	test soundlua
+a9eed0	ported	User sound Lua implementation PauseVoice	test soundlua
+a9eee0	ported	User sound Lua callback LockSoundProcess	test soundlua
+a9ef60	ported	User sound Lua implementation LockSoundProcess	test soundlua
+a9efa0	inline	Register User sound Lua binding UnlockSoundProcess	test soundlua
+a9f000	ported	User sound Lua implementation UnlockSoundProcess	test soundlua
+a9f020	ported	User sound Lua callback SetAudioLOD	test soundlua
+a9f030	inline	Register User sound Lua binding SetAudioLOD	test soundlua
+a9f090	ported	User sound Lua implementation SetAudioLOD	test soundlua
+a9f0f0	ported	User sound Lua callback GetAudioLOD	test soundlua
+a9f130	inline	Register User sound Lua binding GetAudioLOD	test soundlua
+a9f190	ported	User sound Lua implementation GetAudioLOD	test soundlua
+a9f1d0	ported	User sound Lua callback SetVolume	test soundlua
+a9f1e0	inline	Register User sound Lua binding SetVolume	test soundlua
+a9f240	ported	User sound Lua implementation SetVolume	test soundlua
+a9f320	ported	User sound Lua callback GetVolume	test soundlua
+a9f330	inline	Register User sound Lua binding GetVolume	test soundlua
+a9f390	ported	User sound Lua implementation GetVolume	test soundlua
+a9f450	ported	User sound Lua callback DisableWorldSounds	test soundlua
+a9f460	inline	Register User sound Lua binding DisableWorldSounds	test soundlua
+a9f4b0	ported	User sound Lua implementation DisableWorldSounds	test soundlua
+a9f4c0	ported	User sound Lua callback EnableWorldSounds	test soundlua
+a9f4d0	inline	Register User sound Lua binding EnableWorldSounds	test soundlua
+a9f520	ported	User sound Lua implementation EnableWorldSounds	test soundlua
+a9f530	ported	User sound Lua callback PlayTutorialVO	test soundlua
+a9f540	inline	Register User sound Lua binding PlayTutorialVO	test soundlua
+a9f5a0	ported	User sound Lua implementation PlayTutorialVO	test soundlua
+a9f6b0	ported	User sound Lua callback PlayVoice	test soundlua
+a9f6c0	inline	Register User sound Lua binding PlayVoice	test soundlua
+a9f720	ported	User sound Lua implementation PlayVoice	test soundlua
+a9f830	ported	User sound Lua callback SoundIsPrepared	test soundlua
+a9f840	inline	Register User sound Lua binding SoundIsPrepared	test soundlua
+a9f8a0	ported	User sound Lua implementation SoundIsPrepared	test soundlua
+a9f8b0	ported	User sound Lua callback AudioSetLanguage	test soundlua
+a9f8c0	inline	Register User sound Lua binding AudioSetLanguage	test soundlua
+a9f920	ported	User sound Lua implementation AudioSetLanguage	test soundlua
+a9f930	ported	User sound Lua callback HasLocalizedVO	test soundlua
+a9f960	inline	Register User sound Lua binding HasLocalizedVO	test soundlua
+a9f9c0	ported	User sound Lua implementation HasLocalizedVO	test soundlua
+a9f9e0	ported	snd_SetReverb applies a preset or prints usage	test usersoundcon
 a9fa60	inline	Unlink an ambient handle from its ring	test ambientsound
 a9fa80	runtime	Construct the empty ambient sound map	test ambientmap
 a9fab0	runtime	Destroy the ambient sound map and sentinel	test ambientmap
@@ -41623,6 +41817,11 @@ aae5e0	adapted	EntityCategoryContains callback for native user state	test cursor
 aae7b0	adapted	EntityCategoryFilterDown Lua thunk via ani_lua::Invoke	test userpanel
 aae7c0	adapted	Moho::UserPanel registers EntityCategoryFilterDown	test userpanel
 aae820	adapted	EntityCategoryFilterDown callback for native user state	test userpanel
+aaf060	inline	user SimCallback argument adapter	test userselection
+aaf070	inline	user SimCallback registration	test userselection
+aaf0d0	ported	UserOrderLua SimCallback submits a named command and an optional selection	test userselection
+ab1620	inline	user ValidateUnitsList argument adapter and registration at 0xab1630	test userselection
+ab1690	ported	UserOrderLua ValidateUnitsList retains live objects in original order	test userselection
 ab1ff0	inline	Moho::UserOrderLuaBindings GetIdleEngineers wrapper	test worldidle
 ab2000	ported	Moho::UserOrderLuaBindings GetIdleEngineers registration	test worldidle
 ab2060	ported	Moho::UserOrderLuaBindings GetIdleEngineers	test worldidle
@@ -41884,6 +42083,8 @@ acb810	ported	UserDirectories::Game	test userdirectories
 acb980	ported	UserDirectories::Current	test userdirectories
 acb9a0	ported	UserDirectories::Legacy	test userdirectories
 acc150	ported	UserDirectories::Screenshots	test userdirectories
+acc930	ported	user DebugFacilitiesEnabled returns false	test userselection
+acc960	inline	user DebugFacilitiesEnabled registration	test userselection
 acf550	runtime	UserResearchCommand army set destruction	test userresearch
 acf5b0	ported	Moho::UserResearchCommand constructor	test userresearch
 acf670	ported	Moho::UserResearchCommand destruction and weak invalidation via map erase	test userresearch
@@ -49553,9 +49754,19 @@ eee0e0	ported	luaB_ipairs	test koreiter
 108b0a0	inline	Register IN_AddKeyMapTable in User group	test keymap
 108b0b0	inline	Register IN_RemoveKeyMapTable in User group	test keymap
 108b0c0	inline	Register IN_ClearKeyMap in User group	test keymap
+108b180	inline	Register EUIState	test uistate
+108b1a0	inline	Register ConTextMatches	test uistate
+108b1b0	inline	Register EngineStartSplashScreens	test uistate
+108b1c0	inline	Register EngineStartFrontEndUI	test uistate
 108b260	inline	GetUnitCommandData startup	test commanddata
 108b270	inline	GetUnitCommandFromCommandCap startup	test usercap
 108b280	inline	IssueDockCommand startup	test userdock
+108b2e0	inline	Register GetCurrentUIState	test uistate
+108b350	inline	Register GetGameTime	test uiclock
+108b360	inline	Register GetGameTimeSeconds	test uiclock
+108b370	inline	Register GetSystemTime	test uiclock
+108b380	inline	Register GetSystemTimeSeconds	test uiclock
+108b390	inline	Register FormatTime	test uiclock
 108b470	inline	Register SetOverlayFilter at startup	test overlaylua
 108b480	inline	Register SetOverlayFilters at startup	test overlaylua
 108b5b0	inline	User IsXbox static init	test uilanguage
@@ -49625,11 +49836,33 @@ eee0e0	ported	luaB_ipairs	test koreiter
 108c8d0	ported	ui_ResourceSize console registration	test indicatorvars
 108c910	adapted	Register SelectionListener in the session listener list	test sessionevents
 108c990	adapted	Register PauseListener in the session listener list	test sessionevents
+108ca10	inline	Register optional EngineStats owner 0x18eff94 for shutdown	test statstree
 108ca20	inline	Register CLuaWldUIProvider type during startup	test wldui
 108ca40	inline	User group moho.WldUIProvider_methods class registration	test wldui
 108ca60	inline	User group InternalCreateWldUIProvider registration	test wldui
 108ca70	inline	User group WldUIProvider.Destroy registration	test wldui
 108ca80	inline	WldUIProvider Lua metatable registry index	test wldui
+108caa0	inline	Register CUIWorldMesh in the reflection registry	test uiworldmesh
+108cac0	inline	User group moho.world_mesh_methods class registration	test uiworldmesh
+108cae0	inline	User group WorldMesh InternalCreateWorldMesh registration	test uiworldmesh
+108caf0	inline	User group WorldMesh Destroy registration	test uiworldmesh
+108cb00	inline	User group WorldMesh SetMesh registration	test uiworldmesh
+108cb10	inline	User group WorldMesh SetStance registration	test uiworldmesh
+108cb20	inline	User group WorldMesh SetHidden registration	test uiworldmesh
+108cb30	inline	User group WorldMesh IsHidden registration	test uiworldmesh
+108cb40	inline	User group WorldMesh SetAuxiliaryParameter registration	test uiworldmesh
+108cb50	inline	User group WorldMesh SetFractionCompleteParameter registration	test uiworldmesh
+108cb60	inline	User group WorldMesh SetFractionHealthParameter registration	test uiworldmesh
+108cb70	inline	User group WorldMesh SetLifetimeParameter registration	test uiworldmesh
+108cb80	inline	User group WorldMesh SetColor registration	test uiworldmesh
+108cb90	inline	User group WorldMesh SetScale registration	test uiworldmesh
+108cba0	inline	User group WorldMesh GetInterpolatedPosition registration	test uiworldmesh
+108cbb0	inline	User group WorldMesh GetInterpolatedSphere registration	test uiworldmesh
+108cbc0	inline	User group WorldMesh GetInterpolatedAlignedBox registration	test uiworldmesh
+108cbd0	inline	User group WorldMesh GetInterpolatedOrientedBox registration	test uiworldmesh
+108cbe0	inline	User group WorldMesh GetInterpolatedScroll registration	test uiworldmesh
+108cbf0	inline	CUIWorldMesh Lua metatable index	test uiworldmesh
+108cc10	inline	Register optional EngineStats owner 0x18f030c for shutdown	test statstree
 108cd90	adapted	Moho::ScriptedDecalLua moho.userDecal_methods table registration	test userdecal
 108cdb0	adapted	Moho::ScriptedDecal type startup via RegisterReflection	test userdecal
 108cdd0	dup	_c_CreateDecal startup thunk for a75fc0	test userdecal
@@ -49643,13 +49876,46 @@ eee0e0	ported	luaB_ipairs	test koreiter
 108cf60	runtime	Moho::SSavedGameHeader type startup	test saveheader
 108cf80	runtime	Moho::SSavedGameHeader serializer startup	test saveheader
 108cfe0	runtime	Moho::SSavedGameArmyInfo vector type startup	test saveheader
+108d0b0	inline	Register optional EngineStats owner 0x18f0684 for shutdown	test statstree
 108d3d0	inline	Register DoSimCommand command	test simalias
+108d490	inline	Register optional EngineStats owner 0x18f07c0 for shutdown	test statstree
+108d4f0	inline	Register optional EngineStats owner 0x18f07d8 for shutdown	test statstree
 108d500	ported	Moho::WLD_IgnorePropsWhenLoading console variable startup	test mapprops
 108d660	runtime	Moho::SSessionSaveData type startup	test sessionser
 108d680	runtime	Moho::SSessionSaveData archive startup	test sessionser
 108d8a0	runtime	Moho::SavedSelectionSets type startup	test sessionser
+108d8e0	inline	Register optional EngineStats owner 0x18f07ec for shutdown	test statstree
 108da40	inline	Register the process voice owner	test voice
+108da60	inline	Register snd_HeadRelative2D	test usersoundcon
+108daa0	inline	Register snd_HeadRelativeDepth	test usersoundcon
+108dae0	inline	Register snd_LogDiscardedEvents	test usersoundcon
+108db20	inline	Register snd_UseScreenPos	test usersoundcon
+108db60	inline	Register snd_AllowedUpdateTime	test usersoundcon
+108dba0	inline	Register snd_ListenerYPosMult	test usersoundcon
 108dbe0	inline	Install the user sound manager at startup	test ambientsound
+108dc00	inline	Startup registration for User sound Lua PauseSound	test soundlua
+108dc10	inline	Startup registration for User sound Lua PauseVoice	test soundlua
+108dc20	inline	Startup registration for User sound Lua LockSoundProcess	test soundlua
+108dc30	inline	Startup registration for User sound Lua UnlockSoundProcess	test soundlua
+108dc40	inline	Startup registration for User sound Lua SetAudioLOD	test soundlua
+108dc50	inline	Startup registration for User sound Lua GetAudioLOD	test soundlua
+108dc60	inline	Startup registration for User sound Lua SetVolume	test soundlua
+108dc70	inline	Startup registration for User sound Lua GetVolume	test soundlua
+108dc80	inline	Startup registration for User sound Lua DisableWorldSounds	test soundlua
+108dc90	inline	Startup registration for User sound Lua EnableWorldSounds	test soundlua
+108dca0	inline	Startup registration for User sound Lua PlayTutorialVO	test soundlua
+108dcb0	inline	Startup registration for User sound Lua PlayVoice	test soundlua
+108dcc0	inline	Startup registration for User sound Lua SoundIsPrepared	test soundlua
+108dcd0	inline	Startup registration for User sound Lua AudioSetLanguage	test soundlua
+108dce0	inline	Startup registration for User sound Lua HasLocalizedVO	test soundlua
+108dcf0	inline	Register snd_SetReverb	test usersoundcon
+108dd30	inline	Register optional EngineStats owner 0x18f0c1c for shutdown	test statstree
+108dd40	inline	Register optional EngineStats owner 0x18f0eb8 for shutdown	test statstree
+108dd90	inline	Register optional EngineStats owner 0x18f0ebc for shutdown	test statstree
+108dda0	inline	Register optional EngineStats owner 0x18f0ec0 for shutdown	test statstree
+108ddb0	inline	Register optional EngineStats owner 0x18f0ec4 for shutdown	test statstree
+108ddc0	inline	Register optional EngineStats owner 0x18f0ec8 for shutdown	test statstree
+108ddd0	inline	Register optional EngineStats owner 0x18f0ecc for shutdown	test statstree
 108de50	dup	EntityCategoryContains startup jump to aae580	test userpanel
 108de60	dup	EntityCategoryFilterDown startup jump to aae7c0	test userpanel
 108e040	inline	Moho::TerrainRnmLuaBindings startup	test terrainrnm
@@ -51680,6 +51946,7 @@ eee0e0	ported	luaB_ipairs	test koreiter
 10bc900	runtime	Unregister IN_DumpKeyBindings	test keymap
 10bc930	runtime	Unregister IN_SetKeyName	test keymap
 10bc960	runtime	Unregister IN_DumpKeyNames	test keymap
+10bc990	runtime	Release EUIState type	test uistate
 10bca90	runtime	CommandFeedbackTechnique string destruction	test uifeedback
 10bcac0	ported	ren_CommandFeedbackTechnique console deregistration	test uifeedback
 10bcaf0	runtime	Feedback list release	test uifeedback
@@ -51744,21 +52011,42 @@ eee0e0	ported	luaB_ipairs	test koreiter
 10bd9f0	runtime	Detach the selection listener during shutdown	test sessionevents
 10bda30	runtime	Detach the pause listener during shutdown	test sessionevents
 10bda70	runtime	Release the session listener list at shutdown	test sessionevents
+10bdab0	runtime	Release optional EngineStats owner 0x18eff94 at shutdown	test statstree
 10bdad0	runtime	CLuaWldUIProvider descriptor shutdown	test wldui
+10bdb30	runtime	CUIWorldMesh descriptor shutdown	test uiworldmesh
+10bdb90	runtime	Release optional EngineStats owner 0x18f030c at shutdown	test statstree
 10bdc60	runtime	Moho::SSavedGameArmyInfo type teardown	test saveheader
 10bdcc0	runtime	Moho::SSavedGameArmyInfo serializer teardown	test saveheader
 10bdcf0	runtime	Moho::SSavedGameHeader type teardown	test saveheader
 10bdd50	runtime	Moho::SSavedGameHeader serializer teardown	test saveheader
 10bdd80	runtime	Moho::SSavedGameArmyInfo vector type name teardown	test saveheader
 10bddb0	runtime	Moho::SSavedGameArmyInfo vector type teardown	test saveheader
+10bdf00	runtime	Release optional EngineStats owner 0x18f0684 at shutdown	test statstree
 10be0f0	inline	Unregister DoSimCommand command	test simalias
+10be180	runtime	Release optional EngineStats owner 0x18f07c0 at shutdown	test statstree
+10be1a0	runtime	Release optional EngineStats owner 0x18f07d8 at shutdown	test statstree
 10be1c0	runtime	Moho::WLD_IgnorePropsWhenLoading console variable shutdown	test mapprops
 10be2d0	runtime	Moho::SSessionSaveData type teardown	test sessionser
 10be330	runtime	Moho::SSessionSaveData archive teardown	test sessionser
 10be3f0	runtime	Moho::SavedSelectionSets type name teardown	test sessionser
 10be420	runtime	Moho::SavedSelectionSets type teardown	test sessionser
+10be480	runtime	Release optional EngineStats owner 0x18f07ec at shutdown	test statstree
 10be4d0	inline	Destroy the process voice owner	test voice
+10be4e0	runtime	Unregister snd_HeadRelative2D	test usersoundcon
+10be510	runtime	Unregister snd_HeadRelativeDepth	test usersoundcon
+10be540	runtime	Unregister snd_LogDiscardedEvents	test usersoundcon
+10be570	runtime	Unregister snd_UseScreenPos	test usersoundcon
+10be5a0	runtime	Unregister snd_AllowedUpdateTime	test usersoundcon
+10be5d0	runtime	Unregister snd_ListenerYPosMult	test usersoundcon
 10be600	inline	Release the user sound manager at exit	test ambientsound
+10be610	runtime	Unregister snd_SetReverb	test usersoundcon
+10be640	runtime	Release optional EngineStats owner 0x18f0c1c at shutdown	test statstree
+10be660	runtime	Release optional EngineStats owner 0x18f0eb8 at shutdown	test statstree
+10be6b0	runtime	Release optional EngineStats owner 0x18f0ebc at shutdown	test statstree
+10be6d0	runtime	Release optional EngineStats owner 0x18f0ec0 at shutdown	test statstree
+10be6f0	runtime	Release optional EngineStats owner 0x18f0ec4 at shutdown	test statstree
+10be710	runtime	Release optional EngineStats owner 0x18f0ec8 at shutdown	test statstree
+10be730	runtime	Release optional EngineStats owner 0x18f0ecc at shutdown	test statstree
 10be800	runtime	UserUnit reflection cleanup	test userselection
 10be880	runtime	UserLuaState task stage teardown	test userluastate
 10be890	runtime	UserLuaState script teardown	test userluastate

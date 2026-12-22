@@ -1,5 +1,6 @@
 #include "sound_events.h"
 #include "../src/moho/SoundLua.h"
+#include "../src/moho/UserSound.h"
 #include "../src/moho/ScriptState.h"
 #include "soundlua_script.inc"
 extern "C" {
@@ -74,11 +75,25 @@ static void Run(int count) {
         Check(SoundLuaBindings::entries[13].callback(L)==1 && lua_gettop(L)==2);
         Check(lua_tonumber(L,-1)==float(m.lod));
         lua_pop(L,2);
+        const auto& functions=SoundLuaBindings::entries;
+        for (int j:{15,16,23,24,28}) Check(!functions[j].callback(L));
+        Check(!functions[17].callback(L) && CUserSoundManagerImpl::Get().Locked());
+        Check(!functions[18].callback(L) && !CUserSoundManagerImpl::Get().Locked());
+        lua_pushnumber(L,float(i%10)-1.25f);
+        Check(!functions[19].callback(L));
+        Check(functions[20].callback(L)==1 && lua_tonumber(L,-1)==float(m.lod));
+        Check(functions[13].callback(L)==1 && lua_tonumber(L,-1)==float(m.lod));
+        Check(functions[27].callback(L)==1 && lua_gettop(L)==3);
+        Check(functions[29].callback(L)==1 && lua_isboolean(L,-1) && !lua_toboolean(L,-1));
+        std::printf(" level=%d",m.lod);
+        lua_pop(L,4);
         if (vm.Run(Chunk(attempt),"@fixture")) {
             std::fprintf(stderr,"%s\n",lua_tostring(L,-1));
             std::abort();
         }
         Check(!lua_gettop(L));
+        Check(CUserSoundManagerImpl::Get().Locked());
+        Check(!vm.Run("UnlockSoundProcess()","@unlock") && !CUserSoundManagerImpl::Get().Locked());
         if (m.system) Check(!vm.Run("assert(not pcall(StopSound,{}))","@invalid"));
         std::printf(" [%s:%d:%d]\n",m.localizedFEV.c_str(),m.lod,m.profileMemory);
     }

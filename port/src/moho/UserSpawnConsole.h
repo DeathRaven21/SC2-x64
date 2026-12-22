@@ -1,5 +1,6 @@
 #pragma once
 #include "Console.h"
+#include "UserSound.h"
 #include "gpg/Geometry.h"
 
 namespace Moho {
@@ -13,7 +14,7 @@ public:
     UserSpawnConsole(Console&,SimConsoleContext&,const CameraList&,SharedRandom* random=nullptr);
     // Hosts may supply the WorldCamera pick and the UI feedback service.
     std::function<gpg::Vector3(float,float)> pick;
-    std::function<void()> onUnknownUnit;                                       // 0x18f0c20 +0x20
+    std::function<void()> onUnknownUnit=[] { CUserSoundManagerImpl::Get().JoystickClick(); };
 private:
     bool HasSession() const;
     void CreateUnit(const ConsoleArgs&);

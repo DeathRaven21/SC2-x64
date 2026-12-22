@@ -54,8 +54,26 @@ static void Receive() {
             event.mId={id};
             event.mData.mUnknown1C[0]=float(id+10);
         }
+        auto& sound=CUserSoundManagerImpl::Get();
+        frame.mUpdates.mSounds.emplace_back("queued");
+        auto& data=frame.mUpdates.mEntities.front().mData;
+        data.mStrings=std::make_shared<STIStringMap>();
+        data.mStrings->emplace("hum","ambient hum");
         receiver.Apply(frame);
+        Check(receiver.Entries().at(3).ambient && !receiver.Entries().at(7).ambient);
+        Check(sound.Requests().size()==1 && sound.Requests()[0].mName=="queued");
+        Check(!sound.Processed());
+        auto* handle=receiver.Entries().at(3).ambient.get();
         Check(listener.calls==2 && !receiver.Entries().count(0x2ff00010));
+        SimFrame next;
+        auto& update=next.mUpdates.mEntities.emplace_back();
+        update.mId={3};
+        update.mData.mStrings=std::make_shared<STIStringMap>();
+        receiver.Apply(next);
+        Check(sound.Requests().empty() && receiver.Entries().at(3).ambient.get()==handle);
+        update.mData.mStrings.reset();
+        receiver.Apply(next);
+        Check(!receiver.Entries().at(3).ambient);
         receiver.Apply(SimFrame{});
         Check(listener.calls==2);
     }

@@ -45,6 +45,7 @@ struct Original {
         Call(0x106b300);
         for (U a=0x106b320;a<0x106b370;a+=16) Call(a);
         Call(0x106b870);
+        for (U a=0x108dc00;a<0x108dcf0;a+=16) Call(a);
         auto* cmd=FindCommand("luadoc");
         Check(cmd && cmd->value==0x501ed0);
         std::printf("%s [%s]\n",cmd->name,cmd->help);

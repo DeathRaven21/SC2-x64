@@ -5,6 +5,7 @@
 #include "DrawMath.h"
 #include "SoundManager.h"
 #include "StatValues.h"
+#include "gpg/Str.h"
 #include "UserBounds.h"
 #include "UserMeshSight.h"
 #include "UserResearch.h"
@@ -12,6 +13,25 @@
 
 namespace Moho {
 namespace {
+struct SoundStat {
+    const char* name;
+    StatItem* item=nullptr;
+    std::uint64_t generation=0;
+
+    void Set(int count) {
+        auto& stats=EngineStats::Get();
+        std::lock_guard lock(stats.mMutex);
+        if (!item || generation!=stats.mRemovalGeneration) {
+            bool created=false;
+            item=stats.FindUnlocked(name,true,&created);
+            if (created) item->SetType(STAT_TYPE_INT);
+            SetStatMode(*item,STAT_PULSE_NONE);
+            generation=stats.mRemovalGeneration;
+        }
+        SetStatValue(*item,count);
+    }
+};
+
 bool Audible(const SSTIEntityVariableData& data,UserBounds& pose,
              const UserMeshSight& sight,float fraction) {
     if (data.mVisibility!=VIZMODE_Intel) return data.mVisibility==VIZMODE_Always;
@@ -142,20 +162,108 @@ void CUserSoundManagerImpl::TickAmbient() {
         static_cast<CAmbientSoundImpl*>(it)->Tick();
         ++count;
     }
-    auto& stats=EngineStats::Get();
-    std::lock_guard lock(stats.mMutex);
-    bool created=false;
-    auto* item=stats.FindUnlocked("AudioAmbientTotal",true,&created);
-    if (created) {
-        item->SetType(STAT_TYPE_INT);
-        SetStatMode(*item,STAT_PULSE_NONE);
-    }
-    SetStatValue(*item,count);
+    static SoundStat total{"AudioAmbientTotal"};
+    total.Set(count);
 }
 
 void CUserSoundManagerImpl::UpdateAmbient(const UserMeshSight& sight,float fraction) {
     for (auto* it=ambient.mNext;it!=&ambient;it=it->mNext)
         static_cast<CAmbientSoundImpl*>(it)->Update(sight,fraction);
+}
+
+void CUserSoundManagerImpl::Queue(const STISoundRequests& batch) {
+    auto& manager=SoundManager::Get();
+    if (!locked) {
+        Process(1.f);
+        if (logDiscarded && manager.log) {
+            unsigned discarded=0;
+            for (auto& r:requests) if (!r.mFlag35) ++discarded;
+            if (discarded) manager.log(gpg::STR_Printf(
+                "UserSound: clearing %d unprocessed event requests (of %d total) for perf",
+                int(discarded),int(requests.size())).c_str());
+        }
+        requests.clear();
+        processed=0;
+    }
+    int limit=int((unsigned(manager.lod)+1u)*100u);
+    for (auto& request:batch) {
+        if (limit<=0) break;
+        AppendSoundRequest(requests,request);
+        --limit;
+    }
+    samples[sample++]=int(requests.size());
+    if (sample==samples.size()) {
+        sample=0;
+        unsigned sum=0;
+        for (int count:samples) sum+=unsigned(count);
+        average=int(sum)/int(samples.size());
+    }
+}
+
+void CUserSoundManagerImpl::Process(float fraction) {
+    if (locked) return;
+    auto& manager=SoundManager::Get();
+    int lod=manager.lod;
+    auto* camera=CameraList::Get().Find("WorldCamera");
+    draw::Point2 half{};
+    if (camera) {
+        draw::Point2 origin{};
+        camera->GetViewport(origin,half);
+        half.x*=.5f;
+        half.y*=.5f;
+    }
+    unsigned size=unsigned(requests.size());
+    unsigned end=fraction>.75f ? size : fraction>0 ? unsigned(double(size)*fraction) : 0;
+    for (unsigned i=processed;i<end;++i) {
+        auto& r=requests[i];
+        if (r.mKind&4) {
+            manager.SetAmbientReverb(r.mName);
+        } else if (r.mKind&8) {
+            if (manager.settings.verbose && manager.log)
+                manager.log(gpg::STR_Printf("MUSIC : Activating cue [%s]",r.mName.c_str()).c_str());
+            manager.ActivateMusicCue(r.mName);
+        } else if (r.mKind&16) {
+            manager.SetAudioParameter(r.mName,gpg::LoadX87(r.mUnknown2C));
+        } else {
+            float screen=camera?ScreenPosition(*camera,half,r.mPosition,lod):0;
+            SoundHandle sound;
+            if (manager.GetEvent(r.mName.c_str(),sound)) {
+                if (r.mKind&1) {
+                    // A rejected positional event advances the loop without
+                    // advancing the persistent count. Later passes can replay
+                    // a different request at the same ordinal.
+                    if (screen<-.5f && !(sound.Property("IGNORESCREENPOS")>0)) continue;
+                    sound.SetPosition(r.mPosition);
+                    if (useScreenPos) sound.SetParameter("SCREENPOS",screen);
+                    if (camera) sound.SetParameter("CAM_ZOOM",camera->Distance());
+                }
+                sound.Start();
+            }
+        }
+        r.mFlag35=true;
+        ++processed;
+    }
+}
+
+void CUserSoundManagerImpl::Update(const UserMeshSight& sight,float fraction) {
+    fraction=gpg::LoadX87(fraction);
+    UpdateAmbient(sight,fraction);
+    gpg::Vector3 position{},velocity{},forward{0,0,1},up{0,1,0};
+    if (auto* camera=CameraList::Get().Find("WorldCamera")) {
+        const auto& view=camera->View();
+        position=view.pose.position;
+        auto& row=view.inverseView.row;
+        up={row[1][0],row[1][1],row[1][2]};
+        forward={-row[2][0],-row[2][1],-row[2][2]};
+        draw::Normalize(up);
+        draw::Normalize(forward);
+    }
+    position.y*=listenerYPosMult;
+    SoundManager::Get().SetListener(&position,&velocity,&forward,&up);
+    Process(fraction);
+    static SoundStat avg{"AudioAverageRequests"},total{"AudioTotalRequests"};
+    avg.Set(average);
+    total.Set(int(requests.size()));
 }
 
 void CUserSoundManagerImpl::SetVolume(const std::string& category,float volume) {

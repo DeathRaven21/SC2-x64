@@ -1,37 +1,12 @@
 #pragma once
 #include "stock_play_window.h"
 #include "stock_frame_view.h"
+#include "../src/moho/CameraList.h"
+#include "../src/moho/CameraLua.h"
+#include "../src/moho/MauiFrameInput.h"
 #include <functional>
 
 namespace stockplay {
-// These are temporary test shortcuts. Eligibility still comes from the
-// player's build list and placement goes through the shipped command mode.
-constexpr const char* shortcuts=R"lua(
-local blueprints = {
-    B='b0702', M='b0701', F='b0001', D='b0101', R='b0801',
-    T='l0101', E='l0002',
-}
-function ChooseBlueprint(key)
-    local selection=GetSelectedUnits()
-    if not selection or not selection[1] then return end
-    local _,_,builds=GetUnitCommandData(selection)
-    if not builds then return end
-    for _,id in ipairs(EntityCategoryGetUnitList(builds)) do
-        -- The Cybran basic land unit is the Loyalist assault bot.
-        local prefix=string.sub(id,1,2)
-        local suffix=(key=='T' and prefix=='uc') and 'l0103' or blueprints[key]
-        if (prefix=='uu' or prefix=='uc' or prefix=='ui') and id==prefix..suffix then
-            if key=='T' or key=='E' then
-                IssueBlueprintCommand('UNITCOMMAND_BuildFactory',id,1,false)
-            else
-                mode.StartCommandMode('build',{name=id})
-            end
-            return
-        end
-    end
-end
-)lua";
-
 struct Controls {
     Window& host;
     stockworld::Session& s;
@@ -51,8 +26,22 @@ struct Controls {
             return unsigned(key)<keys.size() && keys[key]?-32768:0;
         };
         input.Bind(s.L);
+        auto& cameras=CameraList::Get();
+        RegisterCameraMethods(s.L,cameras,&s.orders.entities);
+        v.controller.tracking.name="WorldCamera";
+        v.controller.Initialize(CameraLuaFactory().Get(s.L));
+        cameras.Add(v.controller);
+        auto& map=UIKeyMap::Get();
+        map.Clear();
+        Require(map.Initialize(s.L) && map.Parse("Shift-A")==0x80000041 &&
+                map.Parse("Ctrl-X")==0x40000058 && map.Parse("Alt-Comma")==0x200000bc,
+                "stock keyboard layout");
     }
-    ~Controls() { s.keyboard.keyState={}; }
+    ~Controls() {
+        s.keyboard.keyState={};
+        CameraList::Get().Remove(v.controller);
+        UIKeyMap::Get().Clear();
+    }
 
     void Home() {
         auto* commander=s.receiver.FindUnit({0});
@@ -98,47 +87,42 @@ struct Controls {
         auto selected=s.orders.Selected();
         s.orders.Issue(selected,SUnitCommand(UNITCOMMAND_Stop),true,false);
     }
-    void Key(WPARAM key,bool down) {
-        if (key>=keys.size() || keys[key]==down) return;
+    void Key(WPARAM key,bool down,unsigned flags) {
+        if (key>=keys.size()) return;
+        bool repeat=down && keys[key];
         keys[key]=down;
         if (key==VK_SPACE) {
             s.input.mouse.space=down;
             if (!down) Pointer(MET_MouseMotion,0,0,0);
         }
         if (!down) return;
-        if (key==VK_HOME) { Home(); return; }
-        if (key==VK_OEM_PLUS || key==VK_ADD || key==VK_OEM_MINUS || key==VK_SUBTRACT) {
+        if (repeat) flags|=1u<<30;
+        // The save dialog and other modal panels consume their own input
+        // before this point. Keep the preview's camera home and speed keys.
+        if (key==VK_HOME) { if (!repeat) Home();return; }
+        if (key==VK_OEM_PLUS || key==VK_ADD || key==VK_OEM_MINUS || key==VK_SUBTRACT ||
+            key==VK_MULTIPLY) {
+            if (repeat) return;
             auto& client=s.client.clients;
             int step=key==VK_OEM_PLUS || key==VK_ADD?1:-1;
-            client.RequestGameSpeed(std::clamp(client.GameSpeed()+step,-10,10));
+            client.RequestGameSpeed(key==VK_MULTIPLY?0:std::clamp(client.GameSpeed()+step,-10,10));
             return;
         }
-        if (key==VK_PAUSE || key=='Q') { paused=!paused; return; }
+        if (key==VK_PAUSE) { if (!repeat) paused=!paused;return; }
         if (key==VK_ESCAPE) {
+            if (repeat) return;
             if (s.input.SelectionDrag() || s.input.BuildDrag() || s.input.EditDrag() || middle)
                 CancelDrag();
             else if (!GetUserCommandMode(s.L).name.empty()) EndUserCommandMode(s.L);
             else host.quit=true;
             return;
         }
-        if (s.sim.mStopped || s.view.selected.empty()) return;
-        if (key=='S') Stop();
-        if (key=='P' || key=='A')
-            s.world.StartControllerOrder(s.services,key=='P'?"RULEUCC_Patrol":"RULEUCC_Attack",false);
-        const char* label=key=='B'?"Generator":key=='F'?"Land factory":key=='M'?"Extractor":
-                          key=='D'?"Point defense":key=='R'?"Research":
-                          key=='T'?"Land unit":key=='E'?"Engineer":nullptr;
-        if (label) {
-            if (!GetUserCommandMode(s.L).name.empty()) EndUserCommandMode(s.L);
-            lua_getglobal(s.L,"ChooseBlueprint");
-            char k=char(key);
-            lua_pushlstring(s.L,&k,1);
-            if (lua_pcall(s.L,1,0,0)) {
-                const char* error=lua_tostring(s.L,-1);
-                throw std::runtime_error(error?error:"Production hotkey");
-            }
-            choice=label;
-        }
+        if (s.sim.mStopped || key==VK_SHIFT || key==VK_CONTROL || key==VK_MENU) return;
+        // Windows sends WM_CHAR for only a subset of these keys. Translate
+        // once from the original virtual key, preserving the repeat flag.
+        MauiKeyEvent event{MET_Char,KeycodeMSWToMaui(int(key)),int(key),
+                           keys[VK_SHIFT],keys[VK_CONTROL],keys[VK_MENU]};
+        UIKeyMap::Get().HandleKey(event,flags);
     }
     void Pointer(EMauiEventType type,int key,unsigned state,int wheel) {
         auto& e=s.event;
@@ -154,7 +138,7 @@ struct Controls {
         s.input.Handle(e,s.cursorState);
     }
     void Handle(Window::Input m) {
-        if (m.type==WM_KEYDOWN || m.type==WM_KEYUP) { Key(m.key,m.type==WM_KEYDOWN); return; }
+        if (m.type==WM_KEYDOWN || m.type==WM_KEYUP) { Key(m.key,m.type==WM_KEYDOWN,unsigned(m.point)); return; }
         if (m.type==WM_KILLFOCUS || m.type==WM_CANCELMODE || m.type==WM_CAPTURECHANGED) {
             CancelDrag();
             if (m.type!=WM_CAPTURECHANGED) {

@@ -12,10 +12,10 @@ void RegisterSoundHandleType();                                               //
 class SoundLuaBindings {
 public:
     explicit SoundLuaBindings(LuaInitGroups&);
-    static const std::array<LuaBinding,15> entries;
+    static const std::array<LuaBinding,30> entries;
 private:
     CScrLuaClassBinder mClass;
-    std::array<std::optional<CScrLuaBinder>,15> mFunctions;
+    std::array<std::optional<CScrLuaBinder>,30> mFunctions;
 };
 
 } // namespace Moho

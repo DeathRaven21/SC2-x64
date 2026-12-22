@@ -1,5 +1,6 @@
 #include "SoundLua.h"
 #include "SoundManager.h"
+#include "UserSound.h"
 #include "ScriptAccess.h"
 #include "gpg/Str.h"
 #include <cstdlib>
@@ -111,10 +112,10 @@ int Sound(lua_State* L) {                                                    // 
     return 1;
 }
 
-int PlaySound(lua_State* L) {                                                // 0x512cf0
+int PlayEvent(lua_State* L,bool skipEmpty) {
     if (!LuaStringCompatible(L,1)) return 0;
     const char* path=String(L,1);
-    if (!*path) return 0;
+    if (skipEmpty && !*path) return 0;
     SoundHandle handle;
     if (SoundManager::Get().GetEvent(path,handle)) {
         handle.Start();
@@ -122,6 +123,9 @@ int PlaySound(lua_State* L) {                                                // 
     } else lua_pushnil(L);
     return 1;
 }
+
+int PlaySound(lua_State* L) { return PlayEvent(L,true); }                     // 0x512cf0
+int PlayVoice(lua_State* L) { return PlayEvent(L,false); }                    // 0xa9f5a0, 0xa9f720
 
 int SetLocalizedFEV(lua_State* L) {                                          // 0x512e90
     SoundManager::Get().localizedFEV=String(L,1);
@@ -189,6 +193,39 @@ int SndEnableMemProfile(lua_State*) {                                         //
     return 0;
 }
 
+// These User commands are registered after the first audio binders. Both
+// LOD pairs are present. The later setter uses Lua's numeric coercion.
+int SetUserAudioLOD(lua_State* L) {                                          // 0xa9f090
+    SoundManager::Get().SetLOD(LuaArgument(L,1).ToInteger());
+    return 0;
+}
+int SetVolume(lua_State* L) {                                                // 0xa9f240
+    const char* category=String(L,1);
+    CUserSoundManagerImpl::Get().SetVolume(category,LuaArgument(L,2).ToNumber());
+    return 0;
+}
+int GetVolume(lua_State* L) {                                                // 0xa9f390
+    lua_pushnumber(L,CUserSoundManagerImpl::Get().GetVolume(String(L,1)));
+    return 1;
+}
+int LockSoundProcess(lua_State*) {                                           // 0xa9eee0
+    auto& m=SoundManager::Get();
+    if (m.settings.verbose) m.log("Sounds process locked");
+    CUserSoundManagerImpl::Get().Lock();
+    return 0;
+}
+int UnlockSoundProcess(lua_State*) {                                         // 0xa9ef80
+    auto& m=SoundManager::Get();
+    if (m.settings.verbose) m.log("Sounds process unlocked");
+    CUserSoundManagerImpl::Get().Unlock();
+    return 0;
+}
+int HasLocalizedVO(lua_State* L) {                                           // 0xa9f930
+    lua_pushboolean(L,0);
+    return 1;
+}
+int Ignore(lua_State*) { return 0; }
+
 template<int (*Function)(lua_State*)> int Bind(lua_State* state) {
     try { return Function(state); }
     catch (const std::exception& error) { lua_pushstring(state,error.what()); }
@@ -199,7 +236,7 @@ template<int (*Function)(lua_State*)> int Bind(lua_State* state) {
 
 void RegisterSoundHandleType() { static SoundHandleTypeInfo type; }
 
-const std::array<LuaBinding,15> SoundLuaBindings::entries{{
+const std::array<LuaBinding,30> SoundLuaBindings::entries{{
     {"Sound","Sound( {cue,bank} ) - Make a sound parameters object",Bind<Sound>},
     {"PlaySound","handle = PlaySound(eventname)",Bind<PlaySound>},
     {"SetLocalizedFEV","SetLocalizedFEV(fevname)",Bind<SetLocalizedFEV>},
@@ -214,7 +251,22 @@ const std::array<LuaBinding,15> SoundLuaBindings::entries{{
     {"SetAudioParameter","SetAudioParameter(paramName, value)",Bind<SetAudioParameter>},
     {"SetAudioLOD","SetAudioLOD(integer)",Bind<SetAudioLOD>},
     {"GetAudioLOD","GetAudioLOD()",Bind<GetAudioLOD>},
-    {"SndEnableMemProfile","SndEnableMemProfile",Bind<SndEnableMemProfile>}
+    {"SndEnableMemProfile","SndEnableMemProfile",Bind<SndEnableMemProfile>},
+    {"PauseSound","PauseSound(categoryString,bPause)",Ignore},
+    {"PauseVoice","PauseVoice(categoryString,bPause)",Ignore},
+    {"LockSoundProcess","LockSoundProcess()",Bind<LockSoundProcess>},
+    {"UnlockSoundProcess","UnlockSoundProcess()",Bind<UnlockSoundProcess>},
+    {"SetAudioLOD","SetAudioLOD(integer)",Bind<SetUserAudioLOD>},
+    {"GetAudioLOD","GetAudioLOD()",Bind<GetAudioLOD>},
+    {"SetVolume","SetVolume(category, volume)",Bind<SetVolume>},
+    {"GetVolume","float GetVolume(category)",Bind<GetVolume>},
+    {"DisableWorldSounds","DisableWorldSounds",Ignore},
+    {"EnableWorldSounds","EnableWorldSounds",Ignore},
+    {"PlayTutorialVO","PlayTutorialVO(params)",Bind<PlayVoice>},
+    {"PlayVoice","PlayVoice(params,duck)",Bind<PlayVoice>},
+    {"SoundIsPrepared","SoundIsPrepared()",ReturnTop},
+    {"AudioSetLanguage","AudioSetLanguage(name()",Ignore},
+    {"HasLocalizedVO","HasLocalizedVO(languageCode)",HasLocalizedVO}
 }};
 
 SoundLuaBindings::SoundLuaBindings(LuaInitGroups& groups)

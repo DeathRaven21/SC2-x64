@@ -2,6 +2,7 @@
 #include "UserOrder.h"
 #include "UnitEnums.h"
 #include "UIAction.h"
+#include "UserSound.h"
 
 namespace Moho {
 // The view, Lua VM and game map outlive the temporary order event.
@@ -65,7 +66,9 @@ struct WorldOrderServices {
     Quaternionf orientation{0,0,0,1};
     float scale=1;
     float spacing=.5f;
-    std::function<void(const char*)> sound;
+    std::function<void(const char*)> sound=[](const char* cue) {
+        CUserSoundManagerImpl::Get().Play(cue);
+    };
     std::function<void(gpg::Vector3,const char*,unsigned,float,bool)> message;
     lua_State* preferences=nullptr;                                           // optional separate user VM, 0x18ca654
     BuildTemplate* buildTemplate=nullptr;                                // borrowed from the active view

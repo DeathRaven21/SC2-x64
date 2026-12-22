@@ -18,6 +18,8 @@ def check(root, ai):
     report = launch(root, "stockplay", [mode, image])
     for pattern in (
         r"Maui key modifiers, translation and focus loss passed",
+        r"Stock hotkeys for attack, patrol, repair, capture, reclaim, move and zoom passed",
+        r"Stock Ctrl-1, Shift-1, 1 and Comma passed",
         r"Shift order \d+ dragged .* and released",
         r"Queued building [1-9]\d* model draws, [1-9]\d* footprints",
         r"Player shadows [1-9]\d* casters [1-9]\d* draws 2048 texture",

@@ -8,6 +8,17 @@ static std::string Chunk(unsigned n) {
     script+=R"lua(
 assert(type(moho.SoundHandle)=="table")
 assert(type(GetAudioLOD())=="number")
+assert(select("#",PauseSound("VO",true))==0 and select("#",PauseVoice("VO",false))==0)
+assert(select("#",DisableWorldSounds())==0 and select("#",EnableWorldSounds())==0)
+assert(select("#",AudioSetLanguage("en"))==0 and HasLocalizedVO("en")==false)
+assert(SoundIsPrepared()==SoundIsPrepared and SoundIsPrepared("path",123)==123)
+assert(select("#",PlayVoice(false))==0 and select("#",PlayTutorialVO(nil))==0)
+assert(select("#",SetVolume("VO","0.625"))==0 and type(GetVolume("VO"))=="number")
+SetVolume("long unknown category",false)
+SetVolume("SoundFX")
+assert(type(GetVolume("SoundFX"))=="number")
+assert(select("#",LockSoundProcess())==0 and select("#",UnlockSoundProcess())==0)
+LockSoundProcess()
 assert(Sound({Bank="test",Cue=7})=="SC2/test/7")
 local raw=Sound(setmetatable({},{__index={Cue="cue",Bank="bank"}}))
 assert(raw=="SC2/(null)/(null)",raw)
@@ -38,6 +49,10 @@ SetSoundEventVolume(nil,1)
 StopSound(nil)
 local q=PlaySound(45)
 if q then StopSound(q,false) end
+for _,handle in pairs({PlayVoice("",true),PlayTutorialVO("long tutorial cue name"),PlayVoice(42,false)}) do
+    assert(getmetatable(handle)==moho.SoundHandle)
+    StopSound(handle)
+end
 )lua";
     return script;
 }

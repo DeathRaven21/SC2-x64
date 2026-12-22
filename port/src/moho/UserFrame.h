@@ -4,6 +4,7 @@
 #include "SpatialTree.h"
 #include "UserBounds.h"
 #include "UserResearch.h"
+#include "UserSound.h"
 #include <memory>
 
 namespace Moho {
@@ -20,6 +21,7 @@ public:
         gpg::AxisAlignedBox bounds{};
         SpatialTreeEntry entry;
         gpg::Vector3 selectionScale{1,1,1},selectionOffset{};
+        AmbientHandle ambient;                                               // +0x1a4, borrows data and pose
         void RefreshSelection(float fraction);                                 // 0xaac310
     };
     UserFrameReceiver(UserOrderContext&,int width,int height);

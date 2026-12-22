@@ -37,9 +37,25 @@ template<class Driver,class Rules> void Run(Rules rules,U count) {
     for (U i=0;i<count;++i) {
         Driver client(rules,Plan(i));
         Show(i);
+        client.Active(false);
+        client.Submit("assert(not SessionIsActive() and not DebugFacilitiesEnabled()) "
+                      "assert(select('#',ValidateUnitsList{a,b})==0) rec(nil)");
+        client.Active(true);
         for (auto* expr:{
-                "rec(nil)",
+                "assert(SessionIsActive() and not DebugFacilitiesEnabled()) rec(nil)",
+                "rec(ValidateUnitsList(nil))",
+                "rec(ValidateUnitsList(true))",
+                "rec(ValidateUnitsList({c,expired,a,c,b,a}))",
+                "local insert=table.insert table.insert=function(t,u) insert(t,1,u) end "
+                    "rec(ValidateUnitsList({a,b,c})) table.insert=insert",
                 "rec(SelectUnits{b,a,b})",
+                "SimCallback({Func='OnControlGroupApply',Args={12,13}})",
+                "SimCallback({Func='selected',Args=23},true)",
+                "SimCallback({Func='empty'},false)",
+                "SimCallback({Func='test',Args='string'},0,'extra')",
+                "SimCallback({Func='sendPayloadAndSelectedUnits',Args={30,1,'test',false,-2}},true)",
+                "SimCallback({Func='trace',Args=true},nil)",
+                "rec(ValidateUnitsList({b,c,expired,b,a},1))",
                 "rec(SelectUnits{a,b})",
                 "IssueUnitCommand({b,a,b},'Guard','payload',false)",
                 "IssueUnitCommand({a,b},'Move',false,true)",
@@ -51,7 +67,8 @@ template<class Driver,class Rules> void Run(Rules rules,U count) {
                 "IssueCommand('Stop',nil)",
                 "rec(SelectUnits{expired,a})",
                 "rec(SelectUnits{})",
-                "rec(SelectUnits(nil))"}) {
+                "rec(SelectUnits(nil))",
+                "SimCallback({Func='EmptySelection', Args={}},true)"}) {
             client.Submit(expr);
             std::putchar('\n');
         }

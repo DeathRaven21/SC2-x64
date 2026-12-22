@@ -195,6 +195,10 @@ void UserFrameReceiver::Update(const STIEntityUpdate& u,float fraction,
         unit->mVisionFrom=data.mTransform44.position;
         unit->mEntityAttributes=data.mAttributes;
     }
+    if (data.mStrings) {
+        if (!record.ambient)
+            record.ambient=CUserSoundManagerImpl::Get().CreateAmbient(data,record.pose); // 0xaac125
+    } else record.ambient.reset();                                            // 0xaac13b
     RefreshVisibility(*this,record);
     record.RefreshSelection(fraction);
     if (!moved && !changed) return;
@@ -263,6 +267,8 @@ void UserFrameReceiver::ApplyAt(const SimFrame& f,float fraction,Broadcaster<Use
         }
         if (!keep) localArmy=~0u;
     }
+    auto& sound=CUserSoundManagerImpl::Get();
+    sound.Queue(f.mUpdates.mSounds);                                          // 0xa8a1cd
     mOrders.view.army=f.mFocusArmy;
     UpdateArmies(f);
     for (auto& e:f.mNewEntities) Create(e,nullptr);
@@ -301,6 +307,7 @@ void UserFrameReceiver::ApplyAt(const SimFrame& f,float fraction,Broadcaster<Use
     }
     for (auto id:f.mHiddenEntities) Hide(id);                                 // 0xa8a992
     UpdateCommands(u);
+    sound.TickAmbient();                                                      // 0xa8ac99
     // Query the registry per record. A handler can change which scene
     // receives the next request in this frame.
     for (const auto& request:f.mSceneRequests) {                             // 0xa8aca7
