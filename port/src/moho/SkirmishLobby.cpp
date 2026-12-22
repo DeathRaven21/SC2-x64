@@ -67,7 +67,7 @@ void SkirmishLobby::Image(const std::string& key,const std::string& texture) {
 bool SkirmishLobby::Load(lua_State* L,int w,int h,const std::string& id,bool withAI) {
     width=w;height=h;
     if (!painter.Load(scene,L,"frontend_skirmish",w,h)) return false;
-    auto* initial=catalog.FindMap(id);
+    auto* initial=id.empty()?catalog.LastScenario({}):catalog.FindMap(id);
     if (!initial) { error="Unknown skirmish map "+id;return false; }
     auto& bottom=At("g_btm");
     if (bottom.rect.y1>h) Place(bottom,bottom.rect.x0,h-(bottom.rect.y1-bottom.rect.y0));

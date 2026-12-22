@@ -12,6 +12,8 @@
 #include "SimDriverConsole.h"
 #include "SelectionConsole.h"
 #include "UIConsole.h"
+#include "UIKeyMap.h"
+#include "UserLuaConsole.h"
 #include "UserDebugConsole.h"
 #include "UserSpawnConsole.h"
 #include "UserOrderConsole.h"
@@ -65,6 +67,7 @@ auto& GetDefaults() {
         SimDriverConsole driver{registry};
         SimConsoleCommands simCommands{registry};
         UIConsole userInterface{registry,simCommands.context};
+        UIKeyMap keyMap{registry};
         SelectionConsole groups{registry,simCommands.context};
         UserDebugConsole debugUI{registry,simCommands.context};
         UserOrderConsole userOrders{registry,simCommands.context};
@@ -132,6 +135,7 @@ auto& GetDefaults() {
         ParticleCommands particles{registry};
         ResourceCommands resources{registry};
         SoundCommands sounds{registry};
+        UserLuaConsole lua{registry};
         LuaDocCommand luaDoc{registry};
         VersionCommand version{registry};
         PerforceCommands perforce{registry};
@@ -142,6 +146,7 @@ auto& GetDefaults() {
 } // namespace
 
 Console& Console::Get() { return GetDefaults().registry; }
+UIKeyMap& UIKeyMap::Get() { return GetDefaults().keyMap; }
 UIConsole& UIConsole::Get() { return GetDefaults().userInterface; }
 UserSpawnConsole& UserSpawnConsole::Get() { return GetDefaults().spawn; }
 CameraList& CameraList::Get() { return GetDefaults().cameras; }

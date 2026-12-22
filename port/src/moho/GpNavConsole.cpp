@@ -8,6 +8,7 @@
 #include "UnitBlueprint.h"
 #include "UserFrame.h"
 #include "UserPicking.h"
+#include "UserSelectionIds.h"
 #include <limits>
 #include <stdexcept>
 
@@ -93,18 +94,7 @@ Unit* GpNavConsole::Pick(const draw::Camera& camera,float distance) const {
 }
 
 Unit* GpNavConsole::Selected() const {
-    // 0xa8c1f0 first snapshots the unit IDs and prunes expired weak links.
-    std::vector<EntId> ids;
-    for (auto it=mView.selected.begin();it!=mView.selected.end();) {
-        auto* e=it->second.Get();
-        if (!e) {
-            it=mView.selected.erase(it);
-            continue;
-        }
-        if (dynamic_cast<UserUnit*>(e)) ids.push_back(e->mId);
-        ++it;
-    }
-    for (auto id:ids)
+    for (auto id:SelectedUnitIds(mView))
         if (auto* unit=Resolve(mSession->sim,id)) return unit;
     return nullptr;
 }

@@ -2,6 +2,7 @@
 #include "MatrixOps.h"
 #include "BoundsTree.h"
 #include "UserFrame.h"
+#include "UserWorldInput.h"
 #include "UISceneInterface.h"
 #include "UserHealth.h"
 #include "UserUnitVector.h"
@@ -306,6 +307,8 @@ void UserFrameReceiver::ApplyAt(const SimFrame& f,float fraction,Broadcaster<Use
         if (auto* scene=UISceneInterface::Find(request.mName.Data()))
             scene->OnRequest(request);
     }
+    if (auto* world=mOrders.view.world)
+        world->pad.firstBlock=f.mPausedBy!=-1;                                // 0xa8b083
     mCurrentRequest=f.mCurrentRequest;                                        // 0xa8b089
     mPendingRequest=f.mPendingRequest;                                        // 0xa8b0f4
     fogOfWar=f.mFogOfWar;                                                     // 0xa8b15f
@@ -321,6 +324,8 @@ void UserFrameReceiver::ApplyAt(const SimFrame& f,float fraction,Broadcaster<Use
             RefreshVisibility(*this,item);
     }
     mOrders.commands.Advance(beat);                                            // 0xa8b669
+    if (auto* world=mOrders.view.world; world && world->pad.secondActive &&
+        int(beat-world->pause.beat)>=0) world->pad.secondActive=false;          // 0xa8b66e
     auto& selected=mOrders.view.selected;
     for (auto it=selected.begin();it!=selected.end();) {
         if (!it->second.Get()) it=selected.erase(it);

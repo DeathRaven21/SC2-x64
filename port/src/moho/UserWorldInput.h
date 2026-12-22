@@ -6,6 +6,7 @@
 
 namespace Moho {
 class SpatialTree;
+class SimSaveDriver;
 class UIBuildDragger;
 class UICommandDragger;
 class UICommandGraph;
@@ -13,6 +14,7 @@ struct CommandTextures;
 struct CommandGhostResources;
 struct WorldCursorState;
 class SelectionCycle;
+class SessionListeners;
 
 struct CategorySelection {
     bool add=false,inView=false,nearest=false,idle=false,goTo=false;
@@ -169,6 +171,11 @@ public:
     Button primary,context,accept,cancel,action,select;
     WorldSelection selection;
 
+    void Pause();                                                              // 0xa89bf0
+    void Resume();                                                             // 0xa89ca0
+    void RequestPause() { if (!pause.blocked) Pause(); }                       // 0xa89c80
+    void RequestResume() { if (!pause.blocked) Resume(); }                     // 0xa89d30
+
 private:
     friend class SelectionDragger2D;
     std::vector<UserEntity*> SelectionCandidates(bool inView) const;
@@ -207,5 +214,15 @@ private:
     std::shared_ptr<UICommandGraph> mGraph;
     std::shared_ptr<UICommandDragger> mEdit;
     std::shared_ptr<SelectionCycle> mSelectionCycle;
+public:
+    struct PauseState {
+        int depth=0;                                                           // +0x484
+        unsigned beat=0;                                                       // +0x48c
+        bool blocked=false;                                                    // +0x4be
+        SimSaveDriver* localDriver=nullptr;                                    // borrowed while in local mode
+        Broadcaster<bool> changed;                                             // +8
+    } pause;
+private:
+    std::unique_ptr<SessionListeners> mSessionListeners;
 };
 } // namespace Moho

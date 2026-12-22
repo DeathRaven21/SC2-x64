@@ -15,6 +15,14 @@ using File=gpg::Bdf;
 namespace worldload {
 using namespace Moho;
 static void Validate(lua_State* script);
+struct Resources : ID3DDeviceResources {
+    std::shared_ptr<ID3DTextureSheet> LoadTexture(const char* path,ResourceWatcher* watcher,
+                                                  bool fallback) override {
+        Check(!watcher && fallback);
+        TextureRequest(path);
+        return {};
+    }
+};
 struct Native {
     ScriptState state;
     Input input;
@@ -31,6 +39,20 @@ struct Native {
         bool result=terrain.LoadTerrain(input,info,script,task,h,c);
         Expect(lua_gettop(script)==0);
         return result;
+    }
+    void Blank(int width,int height) {
+        Resources resources;
+        terrain.SetEnvironment(resources,"old","old.dds");
+        Check(terrain.CreateTerrain(width,height,state.Get(),resources));
+        CWldTerrainRes::EnvironmentNames names;
+        terrain.ListEnvironments(names);
+        Check(names.size()==1 && names.front().first=="<default>");
+        TextureRequest(names.front().second.c_str());
+        Print(terrain.SunColor());
+        Print(terrain.ShadowColor());
+        Print(terrain.ParameterC4());
+        Print(terrain.ParametersA());
+        Print(terrain.ParametersB());
     }
     void Trace(bool ready) const {
         auto& map=terrain.Map();

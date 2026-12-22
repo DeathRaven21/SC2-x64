@@ -32,6 +32,48 @@ struct Original {
         Expect(state.Top()==0);
         return ok;
     }
+    static inline U resources=0;
+    static U __thiscall Resources(U*) { return P(&resources); }
+    static U* __thiscall Texture(U*,U* out,const char* path,U watcher,U fallback) {
+        Check(!watcher && (fallback&255));
+        TextureRequest(path);
+        out[0]=out[1]=0;
+        return out;
+    }
+    void Blank(int width,int height) {
+        U ops[15]{},pool[11]{};
+        resources=P(pool);
+        U previous=Word(0x18f9760);
+        auto& enabled=*reinterpret_cast<unsigned char*>(0x1937314);
+        auto old=enabled;
+        enabled=1;
+        ops[14]=P(reinterpret_cast<void*>(Resources));
+        pool[10]=P(reinterpret_cast<void*>(Texture));
+        Word(0x18f9760)=P(ops);
+        stats32::Text name{},path{};
+        stats32::Init(name,"old");
+        stats32::Init(path,"old.dds");
+        Call(0xa95170,{0,self},{P(&name),P(&path)});
+        Call(0x4034a0,{0,P(&name)});
+        Call(0x4034a0,{0,P(&path)});
+        Check(Call(0xa96470,{0,self},{U(width),U(height),P(state.wrapper)})&255);
+        Word(0x18f9760)=previous;
+        resources=0;
+        enabled=old;
+        struct Pair { stats32::Text name,path; };
+        stats32::Vector<Pair> table{};
+        Call(0xa95360,{0,self},{P(&table)});
+        Check(table.end==table.begin+1 && !std::strcmp(table.begin->name.c_str(),"<default>"));
+        TextureRequest(table.begin->path.c_str());
+        Call(0xa97870,{P(&table)});
+        Call(0xbbc8a0,{},{P(table.begin)});
+        Print(*reinterpret_cast<gpg::Vector4*>(self+0xa4));
+        Print(*reinterpret_cast<gpg::Vector4*>(self+0xb4));
+        Print(Word(self+0xc4));
+        using Parameters=float[9];
+        Print(*reinterpret_cast<Parameters*>(self+0xc8));
+        Print(*reinterpret_cast<Parameters*>(self+0xec));
+    }
     void Trace(bool ready) const {
         U map=Word(self+4);
         auto& heights=*reinterpret_cast<terrain32::Map*>(Word(map));

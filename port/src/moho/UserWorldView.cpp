@@ -236,15 +236,44 @@ void UserWorldView::Attack(UserSelection& selected,const WorldOrderEvent& event,
 }
 
 void WorldOrderServices::ResetFormation() {                                    // 0xa36830
-    formationUnits.clear();
+    formationUnits.clear();                                                   // 0xa36a50
     dragging=false;
     anchorMode=2;
     anchor=extent=direction={};
-    formationFlags=0;
+    formationCount=0;
     orientation={0,0,0,1};
     scale=1.f;
     spacing=.5f;
     distance=0.f;
+}
+
+void WorldOrderServices::SetFormationDragging(UserSelection& units,bool enabled) {
+    if (enabled) {
+        // The begin iterator only prunes expired leading entries.
+        while (!units.empty() && !units.begin()->second.Get()) units.erase(units.begin());
+        if (!units.empty()) {
+            dragging=true;
+            return;
+        }
+    }
+    ResetFormation();
+}
+
+WorldOrderServices::Composition WorldOrderServices::FormationComposition(UserSelection& units) {
+    bool air=false,other=false;
+    for (auto it=units.begin();it!=units.end();) {
+        auto* entity=it->second.Get();
+        if (!entity) {
+            it=units.erase(it);
+            continue;
+        }
+        auto* unit=dynamic_cast<UserUnit*>(entity);
+        if (unit && unit->mUnitVariable.mMovement==RULEUMT_Air) air=true;
+        else other=true;
+        ++it;
+    }
+    if (!air) return Composition::NoAir;
+    return other?Composition::Mixed:Composition::AllAir;
 }
 
 void UserWorldView::Guard(UserSelection& selected,const WorldOrderEvent& event,

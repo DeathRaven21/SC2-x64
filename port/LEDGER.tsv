@@ -40241,12 +40241,109 @@ a34d20	ported	UIConsole::AdjustUnitScale	test unitscale
 a35180	ported	SetUnitScaleMod	test unitscale
 a35210	ported	IncUnitScale	test unitscale
 a35230	ported	DecUnitScale	test unitscale
+a35260	ported	UIConsole::ApplyCostumeSet	test orderconsole
+a35430	ported	TogglePauseNoUI	test uipause
+a35490	ported	UIConsole::SetTextureSetByName	test meshselect
+a35620	ported	UIConsole::SetMeshVisible	test meshselect
+a35820	ported	UIConsole::DumpSkeletonInfo	test skeletoninfo
 a35d20	runtime	Inline-capacity picking candidate arrays created in UserFrameReceiver::Pick	test worldhover
 a35d40	runtime	Picking candidate arrays released after cursor sampling	test worldhover
 a35e50	ported	invoke user selection command with one string	test worldgroups
 a35f30	inline	ArmyStats Show callback with signed float-converted index and key	test uiframe
+a36020	inline	GameSort unsigned render-bone indices	test skeletoninfo
+a36110	inline	GameSorter::Partition render-bone indices	test skeletoninfo
+a36340	inline	GameSorter::Median render-bone indices	test skeletoninfo
+a36400	unused		Uncalled xor eax,eax and ret. All 120 apparent references span the final displacement byte of 8d8424 and a following 64a300000000 SEH store.
+a36410	unused		Uncalled xor eax,eax and ret. All 215 apparent references span 8d442410 and a following 64a300000000 SEH store.
+a36420	inline	GameSorter::HeapSort heap construction	test skeletoninfo
+a36460	inline	GameSorter::HeapSort extraction	test skeletoninfo
+a364b0	inline	GameSorter::Sort insertion of short bone runs	test skeletoninfo
+a36540	inline	GameSorter::Median3 unsigned indices	test skeletoninfo
+a365a0	inline	GameSorter::Sift unsigned indices	test skeletoninfo
+a36720	inline	GameSortMoves::Shift overlapping word range	test skeletoninfo
+a367c0	inline	WorldOrderServices formation initialization	test formbegin
 a36830	ported	WorldOrderServices::ResetFormation	test worldorders
+a36910	ported	WorldOrderServices::FormationComposition	test formbegin
+a369d0	ported	WorldOrderServices::SetFormationDragging	test formbegin
 a36a30	ported	WorldOrderServices::CycleFormation	test worldevents
+a36a50	runtime	Clear weak unit selection	test formbegin
+a36a90	adapted	UIKeyMap::HandleKey wx event selection	test keymap
+a36aa0	runtime	Destroy action tree and sentinel	test keymap
+a36ad0	runtime	Destroy repeat tree and sentinel	test keymap
+a36b10	adapted	Release key event handler	test keymap
+a36b50	ported	UIKeyMap::Initialize	test keymap
+a36bf0	adapted	UIKeyMap::HandleKey character dispatch	test keymap
+a36d10	inline	UIKeyMap::HandleKey skip key down	test keymap
+a36d20	ported	UIKeyMap::SetName	test keymap
+a36d50	ported	UIKeyMap::Name	test keymap
+a36e60	ported	UIKeyMap::Find	test keymap
+a36eb0	ported	UIKeyMap::Add	test keymap
+a37100	ported	UIKeyMap::Remove	test keymap
+a37240	ported	UIKeyMap::Clear	test keymap
+a372b0	ported	UIKeyMap::SetNames	test keymap
+a373e0	ported	UIKeyMap::Load	test keymap
+a376b0	ported	UIKeyMap::Format	test keymap
+a37790	ported	UIKeyMap::Parse	test keymap
+a37c00	ported	UIKeyMap::DumpBindings	test keymap
+a37cf0	ported	UIKeyMap::DumpNames	test keymap
+a37d30	adapted	UIKeyMap::BindKey	test keymap
+a37ea0	inline	IN_DumpKeyBindings callback	test keymap
+a37eb0	ported	UIKeyMap::SetKeyName	test keymap
+a37fb0	inline	IN_DumpKeyNames callback	test keymap
+a37fc0	inline	IN_AddKeyMapTable Lua state adapter	test keymap
+a37fd0	inline	Bind IN_AddKeyMapTable	test keymap
+a38030	ported	IN_AddKeyMapTable	test keymap
+a380f0	inline	IN_RemoveKeyMapTable Lua state adapter	test keymap
+a38100	inline	Bind IN_RemoveKeyMapTable	test keymap
+a38160	ported	IN_RemoveKeyMapTable	test keymap
+a38220	ported	IN_ClearKeyMap	test keymap
+a38230	inline	Bind IN_ClearKeyMap	test keymap
+a382b0	runtime	Construct action tree	test keymap
+a382e0	runtime	Action map subscript	test keymap
+a383e0	runtime	Release action map storage	test keymap
+a38430	runtime	Erase one action node	test keymap
+a38750	runtime	Find action by unsigned chord	test keymap
+a387f0	runtime	Repeat map subscript	test keymap
+a388a0	runtime	Erase one repeat node	test keymap
+a38b90	runtime	Find repeat entry by unsigned chord	test keymap
+a38c60	runtime	Release parsed key tokens	test keymap
+a38ca0	runtime	Release action pair temporary	test keymap
+a38df0	runtime	Insert action with iterator hint	test keymap
+a38f50	runtime	Destroy action subtree	test keymap
+a38fc0	runtime	Rotate action tree left	test keymap
+a39010	runtime	Rightmost action node	test keymap
+a39030	runtime	Leftmost action node	test keymap
+a39070	runtime	Rotate action tree right	test keymap
+a390c0	runtime	Release action tree during unwind	test keymap
+a391f0	runtime	Insert repeat flag with iterator hint	test keymap
+a39340	runtime	Destroy repeat subtree	test keymap
+a39390	runtime	Rotate repeat tree left	test keymap
+a393e0	runtime	Rightmost repeat node	test keymap
+a39400	runtime	Leftmost repeat node	test keymap
+a39440	runtime	Rotate repeat tree right	test keymap
+a39490	runtime	Release repeat tree during unwind	test keymap
+a395c0	inline	managed_fastvector_n<string,4>::InsertRange parsed tokens	test keymap
+a397a0	runtime	Insert unique action	test keymap
+a39860	runtime	Erase action range	test keymap
+a39950	runtime	Insert and rebalance action node	test keymap
+a39b30	runtime	Empty action allocator copy	test keymap
+a39ba0	runtime	Insert unique repeat flag	test keymap
+a39c60	runtime	Erase repeat range	test keymap
+a39d50	runtime	Insert and rebalance repeat node	test keymap
+a39fb0	runtime	Repeat iterator successor	test keymap
+a3a040	runtime	Action iterator successor	test keymap
+a3a0d0	runtime	Allocate action sentinel	test keymap
+a3a110	runtime	Construct owned action node	test keymap
+a3a181	runtime	Release failed action node and rethrow	test keymap
+a3a1c0	runtime	Allocate repeat sentinel	test keymap
+a3a200	runtime	Construct repeat node	test keymap
+a3a270	runtime	Repeat iterator predecessor	test keymap
+a3a2f0	runtime	Action iterator predecessor	test keymap
+a3a3f0	runtime	Copy action node links and string	test keymap
+a3a5d0	runtime	Allocate action node storage	test keymap
+a3a640	runtime	Allocate repeat node storage	test keymap
+a3a730	runtime	Copy parsed token strings backwards	test keymap
+a3a760	runtime	Copy parsed token strings backwards alternate	test keymap
 a3b710	ported	ShowEscapeDialog	test uiconsole
 a3b85b	runtime	ShowEscapeDialog runtime_error handler	test uiconsole
 a3b880	ported	UpdateDisconnectDialog	test uiconsole
@@ -40520,7 +40617,112 @@ a65edb	runtime	Projectile trail failed construction cleanup	test projectilearcs
 a65f30	runtime	Projectile trail predecessor	test projectilearcs
 a65fc0	runtime	Projectile trail subtree release	test projectilearcs
 a66140	runtime	Projectile trail map allocation	test projectilearcs
+a66200	adapted	Moho::draw::ProjectileIcons::Draw and UnitOverlay::DrawProjectiles	test projectileicons
 a66b10	adapted	Moho::draw::DrawResourceIcons with explicit viewport, terrain, deposits, batch and elapsed time	test resicons
+a67600	inline	Mass icon point fastvector construction	test resicons
+a67620	runtime	Mass icon point fastvector release	test resicons
+a67650	inline	Hydrocarbon icon point fastvector construction	test resicons
+a67670	runtime	Hydrocarbon icon point fastvector release	test resicons
+a676a0	inline	Visible resource deposit fastvector construction	test resicons
+a676c0	runtime	Visible resource deposit fastvector release	test resicons
+a676f0	inline	ResourceDeposit fastvector index	test resicons
+a67700	inline	ResourceDeposit fastvector inline buffer initialization	test resicons
+a67720	runtime	Resource deposit fastvector inline buffer cleanup	test resicons
+a67750	dup	Resource deposit fastvector inline buffer cleanup	test resicons
+a67780	inline	Moho::ISessionListener registration during construction	test sessionevents
+a677a0	adapted	Moho::SelectionListener::OnEvent old, new, added and removed unit tables	test sessionevents
+a67fa8	runtime	OnSelectionChanged Lua runtime error continuation	test sessionevents
+a680b0	ported	Moho::SelectionListener::Attach	test sessionevents
+a680f0	ported	Moho::SelectionListener::Detach	test sessionevents
+a68120	inline	Moho::SelectionListener registration and channel lifetime	test sessionevents
+a681a0	inline	Selection event listener construction	test sessionevents
+a681b0	adapted	Moho::PauseListener::OnEvent with boolean pause state	test sessionevents
+a682fe	runtime	OnUserPause Lua runtime error continuation	test sessionevents
+a68310	ported	Moho::PauseListener::Attach	test sessionevents
+a68360	ported	Moho::PauseListener::Detach	test sessionevents
+a68390	inline	Moho::PauseListener registration and channel lifetime	test sessionevents
+a68410	inline	Pause event listener construction	test sessionevents
+a68420	adapted	Moho::SessionListeners per-session listener registry	test sessionevents
+a68480	ported	Moho::SessionListenerList::Attach	test sessionevents
+a684c0	ported	Moho::SessionListenerList::Detach	test sessionevents
+a68500	inline	Session listener list empty initialization	test sessionevents
+a68520	runtime	Session listener pointer array destruction	test sessionevents
+a68560	ported	Moho::SessionListenerList::Add	test sessionevents
+a685b0	inline	Attach the registered listeners to the active session	test sessionevents
+a685c0	inline	Detach the registered listeners from the active session	test sessionevents
+a685d0	inline	Selection event listener ring subscription	test sessionevents
+a68620	inline	Selection event listener ring initialization	test sessionevents
+a68630	inline	Selection event listener unlink	test sessionevents
+a68650	inline	Pause event listener ring subscription	test sessionevents
+a686a0	inline	Pause event listener ring initialization	test sessionevents
+a686b0	inline	Pause event listener unlink	test sessionevents
+a686d0	runtime	Selection event listener destruction	test sessionevents
+a686f0	runtime	Pause event listener destruction	test sessionevents
+a68710	dup	Session listener list empty initialization	test sessionevents
+a68730	dup	Session listener pointer array destruction	test sessionevents
+a68770	inline	Moho::SessionListenerList::Size	test sessionevents
+a68780	inline	Session listener pointer index	test sessionevents
+a68790	inline	Append registered listener to pointer vector	test sessionevents
+a687e0	dup	Selection listener ring subscription	test sessionevents
+a68830	dup	Pause listener ring subscription	test sessionevents
+a68880	inline	Moho::SessionListenerList::Capacity	test sessionevents
+a688a0	inline	Session listener vector end iterator	test sessionevents
+a688b0	inline	Insert session listener and reconstruct iterator	test sessionevents
+a688f0	runtime	Session listener vector initial allocation	test sessionevents
+a68930	runtime	Session listener vector storage release	test sessionevents
+a68970	inline	Construct session listener pointer copies	test sessionevents
+a689d0	inline	Selection event ring node transfer	test sessionevents
+a68a00	inline	Pause event ring node transfer	test sessionevents
+a68a30	inline	Session listener vector begin iterator	test sessionevents
+a68a40	inline	Moho::SessionListenerList::Limit	test sessionevents
+a68a60	ported	Moho::SessionListenerList::Insert with x86 vector growth	test sessionevents
+a68c20	runtime	Session listener vector length error	test sessionevents
+a68cc0	runtime	Deallocate session listener array	test sessionevents
+a68d00	inline	Session listener vector iterator indexing	test sessionevents
+a68d10	inline	Session listener vector iterator distance	test sessionevents
+a68d20	dup	Session listener maximum count	test sessionevents
+a68d30	inline	Advance session listener vector iterator	test sessionevents
+a68d50	dup	Advance session listener vector iterator	test sessionevents
+a68d90	inline	Forward listener pointer range transfer	test sessionevents
+a68dc0	inline	Assign repeated session listener pointers	test sessionevents
+a68de0	inline	Backward listener pointer range transfer	test sessionevents
+a68e10	runtime	Allocate session listener pointers	test sessionevents
+a69050	runtime	Moho::IWldUIProvider interface teardown	test wldui
+a69060	runtime	Moho::IWldUIProvider deleting destructor	test wldui
+a690a0	inline	Moho::CLuaWldUIProvider::GetClass	test wldui
+a690c0	inline	Moho::CLuaWldUIProvider::GetDerivedObjectRef	test wldui
+a690e0	ported	Moho::CLuaWldUIProvider::RegisterReflection	test wldui
+a69140	inline	CLuaWldUIProvider type size and base initialization	test wldui
+a69160	inline	CLuaWldUIProvider reflected name	test wldui
+a69170	runtime	CLuaWldUIProvider descriptor cleanup	test wldui
+a69220	ported	Moho::CLuaWldUIProvider::CLuaWldUIProvider	test wldui
+a69290	runtime	CLuaWldUIProvider deleting destructor	test wldui
+a692c0	runtime	CLuaWldUIProvider pending texture and script owner destruction	test wldui
+a69340	ported	Moho::CLuaWldUIProvider::StartLoadingDialog	test wldui
+a693a0	ported	Moho::CLuaWldUIProvider::UpdateLoadingDialog	test wldui
+a693c0	ported	Moho::CLuaWldUIProvider::StopLoadingDialog	test wldui
+a69480	ported	Moho::CLuaWldUIProvider::StartWaitingDialog	test wldui
+a69490	ported	Moho::CLuaWldUIProvider::UpdateWaitingDialog	test wldui
+a694b0	ported	Moho::CLuaWldUIProvider::StopWaitingDialog	test wldui
+a694c0	ported	Moho::CLuaWldUIProvider::OnStart	test wldui
+a694d0	ported	Moho::CLuaWldUIProvider::PrefetchTextures	test wldui
+a69730	ported	Moho::CLuaWldUIProvider::TexturesReady	test wldui
+a697a0	ported	Moho::CLuaWldUIProvider::CreateGameInterface	test wldui
+a697c0	ported	Moho::CLuaWldUIProvider::CreateNewUI	test wldui
+a697d0	ported	Moho::CLuaWldUIProvider::PostNewUIInit	test wldui
+a697e0	ported	Moho::CLuaWldUIProvider::DestroyGameInterface	test wldui
+a697f0	inline	InternalCreateWldUIProvider Lua trampoline	test wldui
+a69800	inline	InternalCreateWldUIProvider registration form	test wldui
+a69860	adapted	Moho::WldUIBindings::Create with per-user-state ownership	test wldui
+a69990	inline	WldUIProvider.Destroy Lua trampoline	test wldui
+a699a0	inline	WldUIProvider.Destroy registration form	test wldui
+a69a00	adapted	Moho::WldUIBindings::Destroy with single release for aliased references	test wldui
+a69b10	inline	WldUIProvider method metatable factory	test wldui
+a69b40	ported	CLuaWldUIProvider CScriptObject base registration with native offset	test wldui
+a69ba0	ported	Protected UI script method dispatch with one result	test wldui
+a69d67	runtime	UI provider call runtime error continuation	test wldui
+a69dc0	inline	Checked script object conversion for CLuaWldUIProvider	test wldui
+a69f20	runtime	CScriptObject deleting thunk for CLuaWldUIProvider	test wldui
 a73b10	adapted	Moho::WriteReplayHeader PC v1.26 Replay v1.9 record header on supplied stream	test replayfile
 a74540	adapted	Moho::ReadReplayHeader PC replay launch fields and valid command sources	test replayfile
 a74f90	runtime	Launch command source vector resize wrapper	test launchinfo
@@ -40750,7 +40952,14 @@ a88240	ported	UserUnit::AddSelectionSet	test worldsnapshot
 a882e0	inline	WorldCursor default invalid state, zero position and coordinates, empty target and no command	test worldhover
 a88310	inline	release cursor target on return from UserWorldInput::Click	test worldclick
 a89bb0	inline	UserOrderContext entity lookup for target bounds	test userorders
+a89be0	dup	UserWorldInput::Pause forwarder	test uipause
+a89bf0	ported	UserWorldInput::Pause	test uipause
+a89c80	inline	UserWorldInput::RequestPause	test uipause
+a89ca0	ported	UserWorldInput::Resume	test uipause
+a89d30	inline	UserWorldInput::RequestResume	test uipause
+a89d50	dup	UserWorldInput::Resume forwarder	test uipause
 a89d60	ported	Moho::WorldController::BlocksCancel	test worldpad
+a89d90	inline	WorldController::firstBlock	test uipause
 a8b8a0	ported	RestoreSelectionSets	test worldgroups
 a8bc0e	runtime	ResetSelectionSets callback exception cleanup	test worldgroups
 a8bc20	ported	release restored selection set table	test worldgroups
@@ -40790,6 +40999,7 @@ a8f200	runtime	construct an ArmyScoreTable copy for the receiving view	test army
 a8f26f	runtime	release the table on failed ArmyScoreTable copy construction	test armyscore
 a8f350	inline	Moho::SavedSelectionSets capture insertion	test sessiongroups
 a8f3d0	ported	Broadcaster<const UserSelectionChange&>::Notify	test userselection
+a8f500	inline	Broadcaster<bool>::Notify	test uipause
 a8f610	ported	Notify user-unit creation listeners through the detached pending ring	test usercreated
 a8f910	runtime	Construct the visible entity lookup map	test visibleindex
 a8f940	runtime	Destroy the visible entity lookup map	test visibleindex
@@ -40983,6 +41193,8 @@ a95f20	adapted	Read a map decal BDF, bind relocated geometry and append both ava
 a960b0	adapted	Reset packed map resources and select an empty decal scene	test groundatlas
 a96140	inline	Access the pending world height rectangles	test worldowner
 a96150	ported	QueueHeightChange appends a copy of the terrain rectangle	test worldowner
+a96190	ported	CWldTerrainRes::ApplyHeightChanges copies visible height patches and recomputes errors over their union	test worldheights
+a96470	ported	CWldTerrainRes::CreateTerrain replaces the simulation map and restores default light, environment and sky bounds	test worldload
 a96880	ported	CWldTerrainRes::Bounds reads the top terrain tile without water expansion	test worldbounds
 a968d0	inline	Moho::CWldTerrainRes::SunDirection	test worldinfo
 a96900	ported	Moho::CWldTerrainRes::SetSunDirection and normalize	test worldinfo
@@ -41109,6 +41321,110 @@ a997a0	dup	Duplicate environment copy construction	test texturepairs
 a997f0	dup	Duplicate environment record destruction	test texturepairs
 a99800	runtime	Destroy environment record and return original slot	test texturepairs
 a99820	ported	GSMPlayerData constructor	test gsmplayer
+a99980	ported	CVoice destroys the singleton player record, subscriptions and maps	test voice
+a99a70	runtime	Release the voice buffer map and sentinel	test voicetables
+a99aa0	runtime	Release the player voice configuration map and sentinel	test voicetables
+a99ad0	ported	CVoice::Receive dispatches voice, status, mute and connection events	test voice
+a9a320	ported	CVoice::Send filters active connections by both mute flags	test voice
+a9a5e0	ported	CVoice::Play decodes speech and retries the reported size	test voice
+a9a7e0	ported	Construct the session voice owner	test voice
+a9a8c0	ported	CVoice::Buffer looks up or creates the UID voice buffer	test voice
+a9a950	ported	CVoice::NewBuffer inserts a mixer stream under the recursive lock	test voice
+a9aa00	ported	CVoice::ReleaseBuffer removes one UID from the stream map	test voice
+a9aad0	ported	CVoice::HasVoice returns false for missing players	test voice
+a9ab80	ported	CVoice::Muted returns true for missing players	test voice
+a9ac30	ported	CVoice::RemoteMuted returns true for missing players	test voice
+a9ace0	ported	CVoice::RegisterCallback replaces the speaking observer	test voice
+a9ad20	ported	CVoice::UnregisterCallback clears only the matching observer	test voice
+a9ad60	ported	CVoice::SetHasVoice updates known players	test voice
+a9adb0	ported	CVoice::RegisterClient replaces player state and subscribes to connection messages	test voice
+a9af20	ported	CVoice::UnregisterClient drops audio and leaves an inactive player record	test voice
+a9afc0	ported	CVoice::SetRemoteMuted records the remote mute status	test voice
+a9b0b0	ported	CVoice::SetMuted sends a session player packet to the selected connection	test voice
+a9b270	ported	CVoice::Initialize copies local player state and creates a receiver	test voice
+a9b3d0	runtime	Assign the voice connector weak pointer	test voice
+a9b410	ported	Deep copy the local GSMPlayerData record for voice	test voice
+a9b510	ported	CVoice::Shutdown stops capture and releases player subscriptions	test voice
+a9b670	ported	CVoice::Update polls compressed data and sends each successful capture	test voice
+a9b7d0	ported	CVoice::StartRecording starts capture once per active session	test voice
+a9b800	ported	CVoice::StopRecording stops only an active recording	test voice
+a9b860	inline	Construct the voice message forwarder	test voice
+a9b880	ported	Forward a received message to CVoice	test voice
+a9b8d0	ported	VoiceBufferSlot finds or creates a null channel entry	test voicetables
+a9b980	runtime	Erase one voice buffer entry and rebalance the map	test voicetables
+a9bc40	inline	Find a voice buffer by unsigned player UID	test voicetables
+a9bd20	ported	AddVoicePlayer preserves an existing configuration on duplicate insertion	test voicetables
+a9be10	inline	Find a voice player by unsigned UID	test voicetables
+a9c030	runtime	Insert a voice buffer with a position hint	test voicetables
+a9c190	runtime	Rotate a voice buffer subtree left	test voicetables
+a9c1e0	inline	Find the highest voice buffer node	test voicetables
+a9c200	inline	Find the lowest voice buffer node	test voicetables
+a9c240	runtime	Rotate a voice buffer subtree right	test voicetables
+a9c3a0	runtime	Destroy a voice player subtree	test voicetables
+a9c3e0	runtime	Bound and rebalance a new voice player entry	test voicetables
+a9c700	runtime	Insert a voice buffer after rejecting the supplied hint	test voicetables
+a9c7c0	runtime	Erase a range of voice buffers	test voicetables
+a9c8b0	runtime	Bound and rebalance a new voice buffer entry	test voicetables
+a9cb10	runtime	Erase a range of player voice configurations	test voicetables
+a9cc30	runtime	Rotate a player voice subtree left	test voicetables
+a9cc80	runtime	Rotate a player voice subtree right	test voicetables
+a9ccd0	runtime	Construct a player voice configuration node	test voicetables
+a9cd90	inline	Advance the voice player iterator	test voicetables
+a9ce10	inline	Advance the voice buffer iterator	test voicetables
+a9cea0	runtime	Allocate the empty voice buffer map head	test voicetables
+a9cee0	runtime	Construct a voice buffer node	test voicetables
+a9cf40	runtime	Erase one player voice entry and rebalance the map	test voicetables
+a9d200	inline	Find the lowest voice player node	test voicetables
+a9d220	runtime	Allocate the empty player configuration map head	test voicetables
+a9d2a0	inline	Retreat the voice player iterator	test voicetables
+a9d320	inline	Retreat the voice buffer iterator	test voicetables
+a9d3e0	runtime	Destroy a voice buffer subtree	test voicetables
+a9d460	inline	Find the highest voice player node	test voicetables
+a9d5a0	runtime	Allocate original 40-byte voice player nodes	test voicetables
+a9d610	runtime	Allocate original 24-byte voice buffer nodes	test voicetables
+a9d6b0	runtime	IAmbientSoundHandle base teardown	test ambientsound
+a9d6c0	inline	Read the ambient source visibility mode	test ambientsound
+a9d6d0	inline	Read the ambient source tag map	test ambientsound
+a9d6e0	ported	Construct CAmbientSoundImpl with a borrowed source	test ambientsound
+a9d7b0	ported	CUserSoundManagerImpl::CreateAmbient inserts an entity handle into the update ring	test ambientsound
+a9d860	ported	Construct the user sound manager	test ambientsound
+a9d8f0	ported	CAmbientSoundImpl::Update merges visible entity tags and updates positional parameters	test ambientsound
+a9df00	runtime	Release the ambient tag and handle name	test ambientmap
+a9df50	ported	CAmbientSoundImpl::Tick restarts audible events or clears inactive handles	test ambientsound
+a9e0a0	ported	Release the ambient handle and reset all event parameters	test ambientsound
+a9e130	runtime	Unlink and destroy the ambient source	test ambientsound
+a9e730	ported	CUserSoundManagerImpl::TickAmbient updates the active handle count	test ambientsound
+a9eae0	ported	CUserSoundManagerImpl::SetVolume sets the named sound category scale	test ambientsound
+a9eb90	ported	CUserSoundManagerImpl::GetVolume reads the named sound category scale	test ambientsound
+a9ec30	ported	CUserSoundManagerImpl::MuteEffects controls SoundFX and VO	test ambientsound
+a9ec40	ported	CUserSoundManagerImpl::Play requests and starts a mixer event	test ambientsound
+a9ecd0	ported	CUserSoundManagerImpl::JoystickClick plays the controller feedback cue	test ambientsound
+a9ed50	runtime	CUserSoundManagerImpl releases its update ring and queued requests	test ambientsound
+a9edd0	inline	Get the user sound manager	test ambientsound
+a9fa60	inline	Unlink an ambient handle from its ring	test ambientsound
+a9fa80	runtime	Construct the empty ambient sound map	test ambientmap
+a9fab0	runtime	Destroy the ambient sound map and sentinel	test ambientmap
+a9fae0	inline	Read the first ambient sound iterator	test ambientmap
+a9faf0	inline	Read the ambient sound end iterator	test ambientmap
+a9fb00	inline	Test for an empty ambient sound map	test ambientmap
+a9fb10	ported	InsertAmbient preserves existing tags and uses the caller's insertion hint	test ambientmap
+a9fc70	runtime	Erase and rebalance one ambient sound entry	test ambientmap
+aa0040	runtime	Construct a tag and sound handle pair	test ambientmap
+aa0260	runtime	Fall back to an ordinary ambient map insertion for a rejected hint	test ambientmap
+aa0360	runtime	Destroy an ambient sound subtree	test ambientmap
+aa03e0	runtime	Bound and rebalance an inserted ambient sound node	test ambientmap
+aa05a0	runtime	Rotate an ambient sound subtree left	test ambientmap
+aa05f0	inline	Return the highest key in an ambient sound subtree	test ambientmap
+aa0610	inline	Return the lowest key in an ambient sound subtree	test ambientmap
+aa0650	runtime	Rotate an ambient sound subtree right	test ambientmap
+aa07b0	runtime	Erase a range of ambient sound entries	test ambientmap
+aa08a0	runtime	Construct an ambient sound map node	test ambientmap
+aa091b	runtime	Release failed ambient sound node construction and rethrow	test ambientmap
+aa09a0	inline	Retreat an ambient sound iterator	test ambientmap
+aa0a00	inline	Advance an ambient sound iterator	test ambientmap
+aa0a70	runtime	Allocate and initialize the ambient sound map head	test ambientmap
+aa0b20	runtime	Copy the ambient sound map value into its node	test ambientmap
+aa0c00	runtime	Allocate original 76-byte ambient sound nodes	test ambientmap
 aa0cc0	ported	Moho::Contains (integer playable area)	test userorders
 aa0cf0	ported	Moho::EntityIds (UI selection)	test userorders
 aa0d90	ported	Moho::UserOrderContext::Issue (unit vector)	test userorders
@@ -41129,6 +41445,7 @@ aa21a0	inline	Initialize user technology state from the frame name and flags	tes
 aa26e0	ported	Moho::UserMeshSight::VisibleCell	test modelsight
 aa28a0	ported	Check positive coverage on paired vision and water rectangles for the player and allies	test modelsight
 aa2b20	ported	Project a world-space light rectangle independently into both visibility grids	test modelsight
+aa2cf0	ported	UserMeshSight::VisibleHeightArea uses signed integer division on both vision grids	test worldheights
 aa3130	ported	Moho::UserMeshSight::VisibleAt	test modelsight
 aa3180	ported	Moho::UserArmy::AddQuickSelect	test worldadvance
 aa32d0	ported	Moho::UserArmy::RemoveQuickSelect	test worldadvance
@@ -41502,17 +41819,63 @@ abe310	ported	UserUnitMethods metatable lookup	test worldsnapshot
 abe360	ported	AddUnitToSelectionSet name and unit Lua call	test worldsnapshot
 abe890	inline	UserUnit adjustment for IUnit::AsUserUnit	test unitiface
 abe8a0	inline	UserUnit adjustment for IUnit::AsUserUnit const	test unitiface
+ac1100	ported	UserLuaState::Get	test userluastate
+ac1270	ported	UserLuaConsole::LuaCommand	test userluastate
 ac14d0	adapted	SkirmishSetup::Map default strings, dimensions and start entries	test skirmishmaps
+ac15d0	ported	SharedRandom::Integer half-open interval with a locked shared generator	test sharedrandom
+ac1650	adapted	SkirmishSetup default initialization of empty catalogs with no map selected	test skirmishmaps
 ac16f0	adapted	SkirmishSetup::Load PC baseline map packs with no external service or grants	test skirmishmaps
+ac1810	ported	SkirmishSetup::RandomMap filters the two matchmaking pools then copies the selected map	test skirmishmaps
 ac1950	adapted	SkirmishSetup::Map value copy with owned army and start data	test skirmishmaps
+ac1a50	adapted	SkirmishSetup::LastScenario resolves a profile-supplied ID in the available PC catalog	test skirmishmaps
 ac1c80	adapted	SkirmishSetup::Load PC skirmish discovery, FFA and save-backed starts, no ranked hints, platform service, command line overrides or UI	test skirmishmaps
 ac3610	adapted	SkirmishSetup::Load localized map name comparison	test skirmishmaps
 ac36a0	adapted	SkirmishSetup::Map releases strings and army starts	test skirmishmaps
+ac3860	inline	SkirmishSetup::Map start coordinates copied with the owned start array	test skirmishmaps
 ac3950	adapted	SkirmishSetup::ReadMap appends a start point from a save marker	test skirmishmaps
+ac39c0	inline	skirmish::Catalog destruction forwarding to element and buffer cleanup	test mapsort
 ac3a10	adapted	SkirmishSetup::Load adds a map to the selected catalog vector	test skirmishmaps
+ac3c70	inline	skirmish::Map clear assignment for an empty start range	test mapsort
+ac3ca0	inline	skirmish::Map coordinate storage allocation and empty range handling	test mapsort
+ac3dd0	ported	skirmish::Insert preserves the insertion index across reallocation	test mapsort
+ac3e40	inline	skirmish::Catalog range erase returns the following map	test mapsort
+ac3ee0	inline	skirmish::Catalog destroys remaining records then releases its allocation	test mapsort
+ac3f30	inline	skirmish::Insert uninitialized map fill by value	test mapsort
 ac4180	adapted	SkirmishSetup::ReadMap start vector growth through std::vector	test skirmishmaps
+ac4460	inline	skirmish::Insert destroys the old range after copying	test mapsort
+ac4480	inline	skirmish::Insert grows or appends to catalog at the original slot width	test mapsort
+ac4631	runtime	skirmish::Insert reallocation cleanup and in-place shifts with capacity	test mapsort
+ac48c0	inline	SkirmishSetup::RandomMap candidate vector insertion and growth	test skirmishmaps
+ac4c40	inline	skirmish::Map deep copy of titles, coordinates, player names and matchmaking flags	test mapsort
+ac4de0	inline	skirmish::Map copy of separately owned start coordinates	test mapsort
+ac4e60	runtime	skirmish::Map releases partial storage if coordinate copy fails	test mapsort
+ac5000	inline	skirmish::Map overwrites the common start range in assignment	test mapsort
+ac5020	inline	skirmish::Map constructs remaining coordinates after assignment	test mapsort
+ac5080	inline	skirmish::Catalog moves survivors over an erased range	test mapsort
+ac51e0	inline	skirmish::Insert preserves a tail beyond the original end	test mapsort
+ac5210	inline	skirmish::Insert initializes vacant slots from the inserted copy	test mapsort
+ac5240	inline	skirmish::Insert shifts map entries backward	test mapsort
+ac5270	inline	skirmish::Insert allocation with original 276-byte map limit	test mapsort
 ac53f0	adapted	SkirmishSetup::Load sorts the playable list by localized title	test skirmishmaps
 ac55c0	adapted	SkirmishSetup::ReadMap copies coordinate pairs into start entries	test skirmishmaps
+ac5630	inline	skirmish::Insert copies a map into an uninitialized slot	test mapsort
+ac568b	runtime	skirmish::Insert unwinds constructed map copies	test mapsort
+ac56d0	inline	SkirmishSetup::RandomMap map pointer construction in candidate storage	test skirmishmaps
+ac59b0	inline	skirmish::Sort game partition and equal-name bucket	test mapsort
+ac5eb0	inline	skirmish::Map copy pairs of start coordinates during growth	test mapsort
+ac5ff0	inline	skirmish::Map copy-constructs coordinate ranges	test mapsort
+ac6170	inline	skirmish::Sort median selection at the 41-element boundary	test mapsort
+ac6280	inline	skirmish::Sort build a map heap on depth exhaustion	test mapsort
+ac6300	inline	skirmish::Sort order the map heap	test mapsort
+ac63a0	inline	skirmish::Sort small map ranges using insertion	test mapsort
+ac6580	inline	skirmish::Sort median of three map titles	test mapsort
+ac66e0	inline	skirmish::Sort swap owned map records	test mapsort
+ac6760	inline	skirmish::Sort sift a map over the larger child	test mapsort
+ac6940	inline	skirmish::Insert copy existing map range into new storage	test mapsort
+ac699d	runtime	skirmish::Insert unwinds a partially copied range	test mapsort
+ac6a10	inline	skirmish::Sort move a map up the heap	test mapsort
+ac6b80	inline	skirmish::Sort shift a map range to insert a new minimum	test mapsort
+ac6bf0	inline	skirmish::Sort remove largest map from the heap	test mapsort
 ac7200	ported	Moho::GetUserOption	test worldcontext
 ac7392	runtime	Moho::GetUserOption (Lua exception continuation)	test worldcontext
 ac7c70	ported	Moho::GetUserOption (one string argument and one result)	test worldcontext
@@ -41686,6 +42049,8 @@ ae3f50	inline	GSMPlayerData write field	test gsmplayer
 ae3f90	inline	GSMGameData string set read field	test gsmgame
 ae3fc0	inline	GSMGameData string set write field	test gsmgame
 ae4000	inline	GSMGameData string set type lookup	test gsmgame
+ae56c0	ported	WriteGSMPlayerData serializes the player session packet	test gsmmsg
+ae5b50	ported	ReadGSMPlayerData builds a player record from a session stream	test gsmmsg
 b10ed0	adapted	StrategicView::Highlight updates widget state and sends hosted event 21 or 23	test worldclump
 b11770	ported	Moho::ui::Scene::Load common control initialization, child and action links	test uiscene
 b11eb0	ported	Moho::ui::Control::Arrange	test uicontrol
@@ -41853,6 +42218,11 @@ b34630	ported	AnimFade Update and count zero-weight ticks	test animcontrol
 b346d0	inline	AnimFade serializer Init	test animarchive
 b34740	ported	AnimFade Load	test animarchive
 b347b0	ported	AnimFade Save	test animarchive
+b35440	adapted	Dispatch a voice stream fill to its owning sample buffer	test voicebuffer
+b35470	adapted	VoiceBuffer initializes the circular sample queue and optional mono voice channel	test voicebuffer
+b356c0	adapted	Stop the active voice channel before releasing its stream	test voicebuffer
+b35710	ported	VoiceBuffer::Read copies available samples and fills gaps with silence	test voicebuffer
+b357a0	ported	VoiceBuffer::Write advances the producer independently across wraparound	test voicebuffer
 b35940	inline	Moho::NavigationAgent::SetPosition XZ	test navsteer
 b35a30	ported	Moho::GroupReady	test navadvance
 b35af0	ported	ManagedAgent default parameters	test navmanager
@@ -49168,6 +49538,21 @@ eee0e0	ported	luaB_ipairs	test koreiter
 108ac30	inline	Register simulation IncUnitScale	test unitscale
 108ac70	inline	Register DecUnitScale simulation alias	test simalias
 108aca0	inline	Register simulation DecUnitScale	test unitscale
+108ace0	inline	Register ApplyCostumeSet	test orderconsole
+108ad20	inline	Register TogglePauseNoUI	test uipause
+108ad60	inline	Register dbg_SetTextureSetByName	test meshselect
+108ada0	inline	Register dbg_SetMeshVisible	test meshselect
+108ade0	inline	Register dbg_DumpSkeletonInfo	test skeletoninfo
+108aef0	runtime	Construct key names	test keymap
+108af20	runtime	Construct global action tree	test keymap
+108af60	runtime	Construct global repeat tree	test keymap
+108afa0	inline	Register IN_BindKey	test keymap
+108afe0	inline	Register IN_DumpKeyBindings	test keymap
+108b020	inline	Register IN_SetKeyName	test keymap
+108b060	inline	Register IN_DumpKeyNames	test keymap
+108b0a0	inline	Register IN_AddKeyMapTable in User group	test keymap
+108b0b0	inline	Register IN_RemoveKeyMapTable in User group	test keymap
+108b0c0	inline	Register IN_ClearKeyMap in User group	test keymap
 108b260	inline	GetUnitCommandData startup	test commanddata
 108b270	inline	GetUnitCommandFromCommandCap startup	test usercap
 108b280	inline	IssueDockCommand startup	test userdock
@@ -49218,11 +49603,14 @@ eee0e0	ported	luaB_ipairs	test koreiter
 108c460	ported	ui_ClumpingZoomDist console registration	test iconvars
 108c4a0	ported	Moho::ICON_RegisterReflection	test iconsets
 108c4c0	runtime	Register strategic icon state cleanup	test iconpalette
+108c4d0	runtime	Register life bar font cleanup	test barlabels
+108c4e0	runtime	Register life bar EngineStats cleanup	test statstree
 108c4f0	ported	Register UI_RenProjectileArcs	test projectilevars
 108c530	ported	Register UI_RenProjectileTrailColor	test projectilevars
 108c570	ported	Register UI_RenProectileTrailWidth	test projectilevars
 108c5b0	ported	Register UI_RenProjectileArcsSampleInterval	test projectilevars
 108c5f0	runtime	Initialize projectile trail map	test projectilearcs
+108c630	runtime	Register projectile EngineStats cleanup	test statstree
 108c640	ported	Register UI_RenProjectileIcons	test projectilevars
 108c680	ported	Register UI_StrategicProjectileLOD	test projectilevars
 108c6c0	ported	Register UI_RenProjectileGlow	test projectilevars
@@ -49231,9 +49619,17 @@ eee0e0	ported	luaB_ipairs	test koreiter
 108c780	ported	Register UI_RenProjectileGlowPeriod	test projectilevars
 108c7c0	ported	Register UI_forceWeaponsToYellow	test projectilevars
 108c800	ported	Register UI_ProjectileScale480	test projectilevars
+108c840	runtime	Register resource marker EngineStats cleanup	test statstree
 108c850	ported	UI_RenResources console registration	test indicatorvars
 108c890	ported	UI_ResourceLODCutoff console registration	test indicatorvars
 108c8d0	ported	ui_ResourceSize console registration	test indicatorvars
+108c910	adapted	Register SelectionListener in the session listener list	test sessionevents
+108c990	adapted	Register PauseListener in the session listener list	test sessionevents
+108ca20	inline	Register CLuaWldUIProvider type during startup	test wldui
+108ca40	inline	User group moho.WldUIProvider_methods class registration	test wldui
+108ca60	inline	User group InternalCreateWldUIProvider registration	test wldui
+108ca70	inline	User group WldUIProvider.Destroy registration	test wldui
+108ca80	inline	WldUIProvider Lua metatable registry index	test wldui
 108cd90	adapted	Moho::ScriptedDecalLua moho.userDecal_methods table registration	test userdecal
 108cdb0	adapted	Moho::ScriptedDecal type startup via RegisterReflection	test userdecal
 108cdd0	dup	_c_CreateDecal startup thunk for a75fc0	test userdecal
@@ -49252,6 +49648,8 @@ eee0e0	ported	luaB_ipairs	test koreiter
 108d660	runtime	Moho::SSessionSaveData type startup	test sessionser
 108d680	runtime	Moho::SSessionSaveData archive startup	test sessionser
 108d8a0	runtime	Moho::SavedSelectionSets type startup	test sessionser
+108da40	inline	Register the process voice owner	test voice
+108dbe0	inline	Install the user sound manager at startup	test ambientsound
 108de50	dup	EntityCategoryContains startup jump to aae580	test userpanel
 108de60	dup	EntityCategoryFilterDown startup jump to aae7c0	test userpanel
 108e040	inline	Moho::TerrainRnmLuaBindings startup	test terrainrnm
@@ -49290,6 +49688,7 @@ eee0e0	ported	luaB_ipairs	test koreiter
 108e4e0	dup	UserUnit:IsAbilityEnabled startup jump to abd850	test userpanel
 108e520	inline	Negative infinity for live maximum range accumulation	test rangeextract
 108e540	inline	Positive infinity for live minimum range accumulation	test rangeextract
+108e560	inline	UserLuaConsole::UserLuaConsole	test userluastate
 108e740	inline	legacy publisher component	test userdirectories
 108e760	inline	current publisher component	test userdirectories
 108e780	inline	game directory component	test userdirectories
@@ -51269,6 +51668,18 @@ eee0e0	ported	luaB_ipairs	test koreiter
 10bc680	runtime	Unregister simulation IncUnitScale	test unitscale
 10bc690	runtime	Unregister DecUnitScale alias	test simalias
 10bc6f0	runtime	Unregister simulation DecUnitScale	test unitscale
+10bc700	runtime	Unregister ApplyCostumeSet	test orderconsole
+10bc730	runtime	Unregister TogglePauseNoUI	test uipause
+10bc760	runtime	Unregister dbg_SetTextureSetByName	test meshselect
+10bc790	runtime	Unregister dbg_SetMeshVisible	test meshselect
+10bc7c0	runtime	Unregister dbg_DumpSkeletonInfo	test skeletoninfo
+10bc830	runtime	Destroy key names	test keymap
+10bc850	runtime	Destroy global action tree	test keymap
+10bc890	runtime	Destroy global repeat tree	test keymap
+10bc8d0	runtime	Unregister IN_BindKey	test keymap
+10bc900	runtime	Unregister IN_DumpKeyBindings	test keymap
+10bc930	runtime	Unregister IN_SetKeyName	test keymap
+10bc960	runtime	Unregister IN_DumpKeyNames	test keymap
 10bca90	runtime	CommandFeedbackTechnique string destruction	test uifeedback
 10bcac0	ported	ren_CommandFeedbackTechnique console deregistration	test uifeedback
 10bcaf0	runtime	Feedback list release	test uifeedback
@@ -51310,11 +51721,14 @@ eee0e0	ported	luaB_ipairs	test koreiter
 10bd5f0	ported	ui_ClumpingZoomDist console deregistration	test iconvars
 10bd620	runtime	Moho::detail::SerializedEnumInfo static lifetime for EGenericIconType	test iconsets
 10bd630	runtime	Release optional strategic icon state at shutdown	test iconpalette
+10bd650	runtime	Release the optional life bar label font	test barlabels
+10bd680	runtime	Release optional life bar EngineStats	test statstree
 10bd6a0	runtime	Unregister UI_RenProjectileArcs	test projectilevars
 10bd6d0	runtime	Unregister UI_RenProjectileTrailColor	test projectilevars
 10bd700	runtime	Unregister UI_RenProectileTrailWidth	test projectilevars
 10bd730	runtime	Unregister UI_RenProjectileArcsSampleInterval	test projectilevars
 10bd760	runtime	Release projectile trail map	test projectilearcs
+10bd7a0	runtime	Release optional projectile EngineStats	test statstree
 10bd7c0	runtime	Unregister UI_RenProjectileIcons	test projectilevars
 10bd7f0	runtime	Unregister UI_StrategicProjectileLOD	test projectilevars
 10bd820	runtime	Unregister UI_RenProjectileGlow	test projectilevars
@@ -51323,9 +51737,14 @@ eee0e0	ported	luaB_ipairs	test koreiter
 10bd8b0	runtime	Unregister UI_RenProjectileGlowPeriod	test projectilevars
 10bd8e0	runtime	Unregister UI_forceWeaponsToYellow	test projectilevars
 10bd910	runtime	Unregister UI_ProjectileScale480	test projectilevars
+10bd940	runtime	Release optional resource marker EngineStats	test statstree
 10bd960	ported	UI_RenResources console deregistration	test indicatorvars
 10bd990	ported	UI_ResourceLODCutoff console deregistration	test indicatorvars
 10bd9c0	ported	ui_ResourceSize console deregistration	test indicatorvars
+10bd9f0	runtime	Detach the selection listener during shutdown	test sessionevents
+10bda30	runtime	Detach the pause listener during shutdown	test sessionevents
+10bda70	runtime	Release the session listener list at shutdown	test sessionevents
+10bdad0	runtime	CLuaWldUIProvider descriptor shutdown	test wldui
 10bdc60	runtime	Moho::SSavedGameArmyInfo type teardown	test saveheader
 10bdcc0	runtime	Moho::SSavedGameArmyInfo serializer teardown	test saveheader
 10bdcf0	runtime	Moho::SSavedGameHeader type teardown	test saveheader
@@ -51338,7 +51757,12 @@ eee0e0	ported	luaB_ipairs	test koreiter
 10be330	runtime	Moho::SSessionSaveData archive teardown	test sessionser
 10be3f0	runtime	Moho::SavedSelectionSets type name teardown	test sessionser
 10be420	runtime	Moho::SavedSelectionSets type teardown	test sessionser
+10be4d0	inline	Destroy the process voice owner	test voice
+10be600	inline	Release the user sound manager at exit	test ambientsound
 10be800	runtime	UserUnit reflection cleanup	test userselection
+10be880	runtime	UserLuaState task stage teardown	test userluastate
+10be890	runtime	UserLuaState script teardown	test userluastate
+10be8a0	runtime	UserLuaConsole command teardown	test userluastate
 10be970	runtime	legacy publisher string cleanup	test userdirectories
 10be9a0	runtime	publisher string cleanup	test userdirectories
 10be9d0	runtime	title string cleanup	test userdirectories

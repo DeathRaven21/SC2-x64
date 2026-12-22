@@ -16,6 +16,7 @@ float Shared(float a,float b) {
 }
 unsigned Next() { return Call(0x537600); }
 unsigned Integer(unsigned high) { return Call(0xa31570,{},{high}); }
+unsigned Integer(unsigned low,unsigned high) { return Call(0xac15d0,{high,0,0,0,0,low}); }
 unsigned Bit() { return Call(0x537670); }
 #include "../sharedrandom_script.inc"
 }

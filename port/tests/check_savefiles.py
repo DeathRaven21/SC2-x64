@@ -108,13 +108,23 @@ def outcome(lines, start):
     return result[0]
 
 
+MOTION = re.compile(r"motion (\d+)(?: [0-9a-f]+(?:/[0-9a-f]{8}){6})+")
+NAVIGATORS = re.compile(r"navigators (\d+) (\d+) moving (\d+)")
+
+
 def checkpoint(lines, tick, action):
     counts = [m.groups()[2:] for line in lines if (m := HEADER.fullmatch(line))
               and m[1] == action and int(m[2]) == tick]
     trace = [m[0] for line in lines if (m := POSITIONS.fullmatch(line)) and int(m[1]) == tick]
-    if len(counts) != 1 or len(trace) != 1:
+    motion = [m[0] for line in lines if (m := MOTION.fullmatch(line)) and int(m[1]) == tick]
+    agents = [m for line in lines if (m := NAVIGATORS.fullmatch(line)) and int(m[1]) == tick]
+    if len(counts) != 1 or len(trace) != 1 or len(motion) != 1 or len(agents) != 1:
         raise RuntimeError(f"Incomplete {action} checkpoint at tick {tick}")
-    return counts[0], trace[0]
+    total, moving = map(int, agents[0].groups()[1:])
+    if not total or moving > total or (action == "loaded" and moving) or (action == "saved" and not moving):
+        raise RuntimeError(f"Unexpected steering state at {action} tick {tick}")
+    print(f"{action} tick {tick} with {moving} of {total} navigators moving")
+    return counts[0], trace[0], motion[0], total
 
 
 def play_to_victory(root, repeats, executable):

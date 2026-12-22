@@ -16,6 +16,10 @@ static int Run(unsigned count) {
         floats::Print(Bit());
         const unsigned bound[]{0,1,2,13,65536,0x80000000u,~0u,r.Next()};
         floats::Print(Integer(bound[i%8]));
+        unsigned first=bound[(i/8)%8],last=bound[i%8];
+        floats::Print(Integer(first,last));
+        // This draw checks that even equal endpoints consumed a word.
+        floats::Print(Next());
         std::putchar('\n');
     }
     return 0;

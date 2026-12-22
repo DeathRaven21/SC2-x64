@@ -76,6 +76,16 @@ bool UserMeshSight::VisibleArea(const UserArmy& army,gpg::Rect2f area) const {
     return VisibleCells(army,cells(grids[0]->Step()),cells(grids[1]->Step()),3);
 }
 
+bool UserMeshSight::VisibleHeightArea(const UserArmy& army,gpg::Rect2i area) const {
+    const auto& grids=army.mConstant.mGrids;
+    if (!grids[0] || !grids[1] || !fogOfWar) return true;
+    // Height patches truncate both ends independently on each grid.
+    auto cells=[&](int step) {
+        return gpg::Rect2i{area.x0/step,area.y0/step,area.x1/step,area.y1/step};
+    };
+    return VisibleCells(army,cells(grids[0]->Step()),cells(grids[1]->Step()),3);
+}
+
 bool UserMeshSight::Hidden(const UserEntity& entity,EVisibilityMode mode,bool shown) const {
     if (mode==VIZMODE_Never) return true;
     if (mode!=VIZMODE_Intel) return false;

@@ -1,4 +1,5 @@
 #include "bar_font_native.h"
+#include "../src/moho/CountedObject.h"
 #include "../src/moho/UserUnit.h"
 #include "../src/moho/GameRules.h"
 #include "../src/moho/UnitBlueprint.h"
@@ -9,6 +10,23 @@ struct Rules final : RRuleGameRules {
     int NextBlueprintOrdinal() override { return 1; }
     LuaObject GetBlueprint(lua_State*,int) override { std::abort(); }
 };
+static void TestOwner() {
+    struct Face final : CountedObject {
+        int& deletions;
+        explicit Face(int& n):deletions(n) {}
+        ~Face() override { ++deletions; }
+    };
+    int deletions=0;
+    CountedPtr<Face> owner;
+    owner.reset();
+    owner.reset(new Face(deletions));
+    CountedPtr<Face> retained=owner;
+    owner.reset();
+    if (owner || retained->mRefCount!=1 || deletions) std::abort();
+    retained.reset();
+    if (retained || deletions!=1) std::abort();
+}
+
 static void Check(const Sample& s) {
     Rules rules;
     RUnitBlueprint bp("unit",&rules);
@@ -39,5 +57,6 @@ static void Check(const Sample& s) {
 } // namespace barlabels
 
 int main(int argc,char** argv) {
+    barlabels::TestOwner();
     return barlabels::Run(argc,argv,barlabels::Check);
 }

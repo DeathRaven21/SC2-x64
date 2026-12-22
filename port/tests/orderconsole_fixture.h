@@ -15,7 +15,8 @@ constexpr Command commands[]={
     {0x108a510,0x10bc0d0,"KillSelectedUnits"},
     {0x108a550,0x10bc100,"DestroySelectedUnits"},
     {0x108a650,0x10bc1c0,"TeleportSelectedUnits"},
-    {0x108a690,0x10bc1f0,"ProcessInfoPair"}
+    {0x108a690,0x10bc1f0,"ProcessInfoPair"},
+    {0x108ace0,0x10bc700,"ApplyCostumeSet"}
 };
 constexpr char setup[]=R"lua(
 result=''
@@ -90,9 +91,12 @@ template<class Host> int Run(int count) {
         h.Execute("IssueCommand SiloBuildEMP");
         h.Execute("IssueCommand SiloBuildAntiNuke");
         h.Execute("IssueCommand SiloBuildRedirectNuke");
+        h.Execute("ApplyCostumeSet Basic");
+        h.Execute("ApplyCostumeSet \"Two words here\" ignored");
         h.Execute("KillSelectedUnits");
         h.Execute("DestroySelectedUnits");
         h.SetOwners(p);
+        h.Execute("ApplyCostumeSet LongerCostumeSetName");
         h.Execute("ProcessInfoPair Key");
         h.Execute("ProcessInfoPair AssistMode On");
         h.Execute("ProcessInfoPair ALongerInfoPairName AnEvenLongerInfoPairValue ignore");

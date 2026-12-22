@@ -7,6 +7,16 @@
 namespace skirmishmaps {
 using U=unsigned;
 
+inline U seed=0;
+inline bool Eligible(U number,U pool) {
+    return (seed & (1u<<((number-1+4*pool)%8)))!=0;
+}
+inline U RandomSeed() { return 0x61e54da1u*seed+0x2b3c4d5eu; }
+inline std::string Previous() {
+    const char* ids[]{"","arena_1","arena_2","arena_3","arena_4","ARENA_2","arena_6",
+                      "arena_7","unknown","a case that takes a heap allocation"};
+    return ids[seed%10];
+}
 inline std::vector<std::string> Paths() {
     std::vector<std::string> paths;
     for (int i=1;i<=8;++i) {
@@ -64,10 +74,13 @@ inline void Start(const std::string& army,int x,int z) {
 template<class Client> int Run(int argc,char** argv) {
     int n=argc>1?std::atoi(argv[1]):256;
     Client view;
+    view.Empty();
     view.Script(script);
     for (int i=0;i<n;++i) {
+        seed=U(i);
         view.Script("seed="+std::to_string(i));
         view.Read();
+        view.Select();
         std::putchar('\n');
     }
     return 0;

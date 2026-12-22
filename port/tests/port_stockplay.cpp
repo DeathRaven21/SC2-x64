@@ -175,6 +175,8 @@ struct Player final : draw::SceneGeometry {
                     fraction,false,v.controller.Distance(),v.controller.MaxDistance(),{}}),"Strategic icons");
         Require(hud.DrawBars(s.receiver,s.orders,{camera,v.controller.Focus(),0,fraction,false,false}),
                 "Health bars");
+        Require(hud.DrawProjectiles(s.receiver,s.orders,camera,v.controller.Distance(),fraction,elapsed),
+                "Projectile icons");
         Require(hud.DrawProjectileArcs(s.receiver,camera,fraction),"Projectile arcs");
         Require(orders.Draw(camera),"Queued orders");
         Require(placement.DrawBox(s.input,camera),"Selection box");

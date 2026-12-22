@@ -17,6 +17,8 @@ struct ProjectileIndicatorTarget {
     virtual void Bind(const IconTexture& texture)=0;
 };
 
+struct Point2;
+Point2 ProjectilePosition(const Camera&,gpg::Vector3);
 void BeginProjectileIndicators(ProjectileIndicatorTarget&,const Camera&);
 
 class ProjectileTrails {

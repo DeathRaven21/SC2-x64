@@ -1,11 +1,13 @@
 #pragma once
 #include <map>
+#include <set>
 #include <string>
 #include <vector>
 
 struct lua_State;
 
 namespace Moho {
+class SharedRandom;
 
 // The PC frontend reads skirmish data separately from the simulation's
 // launch state. All strings and coordinates below survive the frontend VM.
@@ -19,7 +21,11 @@ public:
         std::string id,name,scenario,map,save,script;
         std::string preview,mapshot,minimap;
         int width=0,height=0,pack=0;
+        bool inPool[2]{};                                                      // +0x110,+0x111
         std::vector<Start> starts;
+    };
+    struct MatchPools {
+        std::set<std::string> ids[2];
     };
     struct Choice {
         std::string key,name,help;
@@ -35,6 +41,9 @@ public:
     void Load();
     void Load(lua_State*);
     void Load(lua_State*,const std::vector<std::string>& scenarioPaths);
+    void Load(lua_State*,const std::vector<std::string>& scenarioPaths,const MatchPools&);
+    const Map* LastScenario(const std::string& savedId) const;                  // 0xac1a50
+    bool RandomMap(unsigned pool,Map& result,SharedRandom&) const;              // 0xac1810
     const std::vector<Map>& Maps() const { return mMaps; }
     // An offline catalog has no platform-supplied map pack grants. Keep
     // these entries separate from both Maps and FindMap.

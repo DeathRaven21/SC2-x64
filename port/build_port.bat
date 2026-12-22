@@ -28,9 +28,10 @@ rem Keep the small test runner below the game's fixed 0x400000 image base.
 "%CXX32%" %FLAGS% -c -o build\orig32_loader.o tests\orig32\loader.cpp || exit /b 1
 set "O32=-Wl,--image-base,0x100000 -Wl,--disable-dynamicbase build\orig32_loader.o"
 
+rem Some native fixtures also exercise private engine headers directly.
 rem Resolve the game-specific number conversions after Lua for static linkers.
 for /f "usebackq eol=# tokens=1" %%T in ("tests\tests.txt") do (
-  "%CXX64%" %FLAGS% -Iinclude -I"%SC2_LUA51%" -o build\port64_%%T.exe tests\port_%%T.cpp build\libport.a build\liblua51.a build\libport.a build\libz.dll.a -lxinput1_3 -lgdi32 -luser32 -ld3d9 -ld3dx9_42 || exit /b 1
+  "%CXX64%" %FLAGS% -Iinclude -iquote src/moho -I"%SC2_LUA51%" -o build\port64_%%T.exe tests\port_%%T.cpp build\libport.a build\liblua51.a build\libport.a build\libz.dll.a -lxinput1_3 -lgdi32 -luser32 -ld3d9 -ld3dx9_42 || exit /b 1
   "%CXX32%" %FLAGS% %O32% tests\orig32\orig_%%T.cpp -lgdi32 -luser32 -o build\orig32_%%T.exe || exit /b 1
 )
 "%CXX64%" %FLAGS% -I"%SC2_LUA51%" -o build\check_lua.exe tests\check_lua.cpp build\liblua51.a build\libport.a || exit /b 1

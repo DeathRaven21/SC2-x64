@@ -90,8 +90,7 @@ bool CWldTerrainRes::LoadTerrain(gpg::BdfIO& io,const gpg::Bdf& info,lua_State* 
     task.Checkpoint();
     if (!ReadInfo(info)) return false;
 
-    auto bounds=Bounds();
-    Sky().SetBounds(bounds,map.HasWater()?map.WaterElevation():bounds.low.y);
+    UpdateSkyBounds();
     MapSection section{info,info.Data(0),info.Size(0)};
     const auto* slot=section.base+0xf4;
     if (section.Read(slot)!=~0u) {
@@ -99,6 +98,32 @@ bool CWldTerrainRes::LoadTerrain(gpg::BdfIO& io,const gpg::Bdf& info,lua_State* 
         if (!texture) return false;
         if (*texture) Sky().SetTexture(texture);
     }
+    return true;
+}
+
+void CWldTerrainRes::UpdateSkyBounds() {
+    auto bounds=Bounds();
+    Sky().SetBounds(bounds,Map().HasWater()?Map().WaterElevation():bounds.low.y);
+}
+
+bool CWldTerrainRes::CreateTerrain(int width,int height,lua_State* script,
+                                    ID3DDeviceResources& resources) {
+    if (!script || width<1 || height<1) return false;
+    SetMap(std::make_unique<STIMap>(width,height));
+    Map().LoadTerrainTypes(script);
+    auto& heights=Map().MutableHeights();
+    constexpr auto end=std::numeric_limits<int>::max();
+    heights.UpdateRanges({0,0,end,end});
+    heights.UpdateErrors({0,0,end,end});
+
+    ClearEnvironments();
+    SetEnvironment(resources,"<default>","/textures/environment/defaultenvcube.dds");
+    mSunDirection={.707f,.707f,0};
+    mSunColor={1,1,1,1};
+    mShadowColor={.7f,.7f,.75f,1};
+    mA={1,1,1,1,0,0,0,0,0};
+    mB=mA;
+    UpdateSkyBounds();
     return true;
 }
 } // namespace Moho

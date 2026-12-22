@@ -64,6 +64,10 @@ inline void Collision(U trial,U bad=0) {
     collision.Pack(b,{8,16,20,tree+32,node+48,node+52});
 }
 
+inline void TextureRequest(const char* path) {
+    Print(Digest(path,std::strlen(path)));
+}
+
 template<class Driver>
 void Load(Driver& host,Reader& settings,const char* h,const char* c,bool expected) {
     File info(settings);
@@ -116,6 +120,8 @@ template<class Driver> int Run(int argc,char** argv) {
                     break;
                 default:Load(host,settings,fieldPath,"",true);break;
                 }
+                host.Blank(4<<(i%4),4<<((i/4)%4));
+                host.Trace(true);
             }
             std::putchar('\n');
             if (real) std::fflush(stdout);

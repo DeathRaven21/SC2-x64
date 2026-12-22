@@ -25,7 +25,7 @@ class FrameCheck {
     std::map<unsigned,EntitySample> entities;
     std::set<unsigned> units;
     std::set<int> commands,retired;
-    unsigned beats=0,sounds=0,lights=0,updates=0,hidden=0,stats=0;
+    unsigned beats=0,sounds=0,lights=0,updates=0,hidden=0,stats=0,killedProps=0;
     bool beams=false,trails=false,particles=false;
     ScopedWeakPtr<UserEntity> commanderLink;
     int shake=0,victory=0,defeat=0;
@@ -70,6 +70,13 @@ public:
             e.partial|=e.progress>0 && e.progress<1;
         }
         for (auto& v:u.mUnits) Check(units.count(v.mId.value),"update for unknown unit");
+        // A destroyed prop leaves the ID index through its own frame list.
+        // A fading mesh outside vision can still outlive that ID.
+        for (auto id:frame.mKilledProps) {
+            Check(!units.count(id.value) && entities.erase(id.value)==1,"unknown destroyed prop");
+            Check(!user.Entries().count(id.value),"destroyed prop kept its visible ID");
+            ++killedProps;
+        }
         for (auto id:frame.mHiddenEntities) {
             Check(entities.erase(id.value)==1,"unknown hidden entity");
             units.erase(id.value);
@@ -127,6 +134,7 @@ public:
             auto actual=commander->GetPosition(),sent=entities.at(0).position;
             Check(std::hypot(sent.x-actual.x,sent.z-actual.z)<.001f,"stale commander position");
         }
+        if (killedProps) std::printf("destroyed props %u\n",killedProps);
         std::printf("frames %u updates %u hidden %u sounds %u lights %u stats %u\n",
                     beats,updates,hidden,sounds,lights,stats);
     }

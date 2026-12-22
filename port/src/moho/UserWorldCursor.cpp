@@ -126,8 +126,8 @@ void UserWorldView::DispatchPair(const WorldOrderEvent& first,int firstInput,
                                  const WorldOrderEvent& second,int secondInput,
                                  WorldOrderServices& services) {
     if (FormationAction(first.action) && FormationAction(second.action)) {
-        services.dragging=!mOrders.Selected().empty();
-        if (!services.dragging) services.ResetFormation();
+        auto selected=mOrders.Selected();
+        services.SetFormationDragging(selected,true);
     }
     Dispatch(first,services,firstInput==6);
     Dispatch(second,services,secondInput==6 || secondInput==14);

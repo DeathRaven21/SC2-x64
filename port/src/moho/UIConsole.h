@@ -5,6 +5,7 @@
 
 namespace Moho {
 struct SimConsoleContext;
+struct ResourceFactoryHost;
 class CMauiFrame;
 class Sim;
 class UserEntity;
@@ -37,16 +38,23 @@ public:
         Sim& sim;
         SimConsoleContext& view;
         MeshLookup lookupMesh;                                                // user entity +0x2c
+    public:
+        ResourceFactoryHost* resources=nullptr;                                // optional lower LOD source
     };
     float scaleStep=.01f;                                                      // 0x15267e4
     void AdjustUnitScale(Sim&,float delta);                                    // 0xa34d20
 private:
     void ShowArmyStats(const ConsoleArgs&);
     void Rename(const ConsoleArgs&,bool dialog);
+    void ApplyCostumeSet(const ConsoleArgs&);
+    void SetTextureSetByName(const ConsoleArgs&);
+    void SetMeshVisible(const ConsoleArgs&);
+    void DumpSkeletonInfo();
     Session* mSession=nullptr;
     SimConsoleContext& mView;
     CConFunc mSetSkin,mRotateSkin,mRotateLayout,mQuit,mEscape,mToggle,mSecond,mFocus,mStats,mArmyStats,mLua;
     CConFunc mRename,mShowRename,mDump,mDumpAt;
     TConVar<float> mScaleStep;
+    CConFunc mCostume,mPause,mTexture,mVisibility,mSkeleton;
 };
 } // namespace Moho

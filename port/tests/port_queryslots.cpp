@@ -1,6 +1,6 @@
 #include "queryslots_fixture.h"
 #include "../src/moho/SkirmishPositions.h"
-#include "gpg/FastVector.h"
+#include "gpg/fastvector.h"
 #include <algorithm>
 #include <cstring>
 

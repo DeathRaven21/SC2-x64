@@ -53,13 +53,16 @@ struct WorldOrderServices {
     bool dragging=false;
     int anchorMode=2;
     gpg::Vector3 anchor{},extent{},direction{};
-    unsigned formationFlags=0;
+    int formationValue3C=-1;                                                     // +0x3c
     float distance=0.f;
-    void ResetFormation();
+    void ResetFormation();                                                     // 0xa36830
+    void SetFormationDragging(UserSelection&,bool);                             // 0xa369d0
+    enum class Composition { NoAir, AllAir, Mixed };
+    static Composition FormationComposition(UserSelection&);                    // 0xa36910
     int formationId=-1;
     int formationCount=0;
     void CycleFormation();                                                    // 0xa36a30
-    Quaternionf orientation{1,0,0,0};
+    Quaternionf orientation{0,0,0,1};
     float scale=1;
     float spacing=.5f;
     std::function<void(const char*)> sound;

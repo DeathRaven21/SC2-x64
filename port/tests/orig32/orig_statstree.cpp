@@ -121,7 +121,10 @@ static void Finish() {
     for (auto& owner : {Owner{0x1089b00,0x10bb900,0x18ed49c},
                         Owner{0x1089fe0,0x10bbd00,0x18ed4d4},
                         Owner{0x108a070,0x10bbd80,0x18ed4e0},
-                        Owner{0x108a110,0x10bbda0,0x18ed4f8}}) {
+                        Owner{0x108a110,0x10bbda0,0x18ed4f8},
+                        Owner{0x108c4e0,0x10bd680,0x18eff7c},
+                        Owner{0x108c630,0x10bd7a0,0x18eff8c},
+                        Owner{0x108c840,0x10bd940,0x18eff90}}) {
         U& slot=*reinterpret_cast<U*>(owner.slot);
         Call(owner.init);
         Check(registered==owner.cleanup && !slot);

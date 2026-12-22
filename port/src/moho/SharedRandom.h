@@ -17,9 +17,10 @@ public:
     static SharedRandom& Get();
     unsigned Next();                                                          // 0x537600
     bool Bit() { return (Next()&1)!=0; }                                      // 0x537670
-    unsigned Integer(unsigned high) {                                         // 0xa31570
+    unsigned Integer(unsigned high) { return Integer(0,high); }                // 0xa31570
+    unsigned Integer(unsigned low,unsigned high) {                            // 0xac15d0
         std::lock_guard<std::mutex> lock(mutex);
-        return stream.mTwister.Integer(0,high);
+        return stream.mTwister.Integer(low,high);
     }
     float Range(float low,float high);                                        // 0x50f3c0
 };

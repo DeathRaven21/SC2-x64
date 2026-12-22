@@ -19,6 +19,7 @@ struct UserMeshSight {
     bool VisibleAt(const UserArmy&,gpg::Vector3,unsigned mask) const;          // 0xaa3130
     bool VisibleCells(const UserArmy&,gpg::Rect2i vision,gpg::Rect2i water,unsigned mask) const; // 0xaa28a0
     bool VisibleArea(const UserArmy&,gpg::Rect2f) const;                       // 0xaa2b20
+    bool VisibleHeightArea(const UserArmy&,gpg::Rect2i) const;                // 0xaa2cf0
     bool Hidden(const UserEntity&,EVisibilityMode,bool shown) const;           // 0xaac440
     void Update(bool& shown,const UserEntity&,const SSTIEntityVariableData&,
                 bool hasModel) const;                                        // 0xaac560

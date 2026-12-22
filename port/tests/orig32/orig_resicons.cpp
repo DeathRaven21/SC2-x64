@@ -5,6 +5,33 @@
 
 namespace resicons {
 using bvser32::Word;
+static void TestBuffers() {
+    // The original MSVC unwind handlers call these three destructors. The
+    // inline data stores its original capacity pointer after a spill.
+    U storage[4+0x500/4]{};
+    U p=P(storage),start=p+16;
+    auto probe=[&](U init,U release,U bytes,U stride) {
+        Call(init,{p,start});
+        if (storage[0]!=start || storage[1]!=start || storage[2]!=start+bytes ||
+            storage[3]!=start) std::abort();
+        storage[1]+=stride;
+        Call(release,{0,0,0,0,p});
+        if (storage[1]!=start) std::abort();
+        storage[4]=storage[2];
+        storage[0]=Call(0xefe00e,{},{bytes*2});
+        storage[1]=storage[0]+bytes+stride;
+        storage[2]=storage[0]+bytes*2;
+        if (stride==20) for (U j=0;j<=64;++j)
+            if (Call(0xa676f0,{j,p})!=storage[0]+stride*j) std::abort();
+        Call(release,{0,0,0,0,p});
+        if (storage[0]!=start || storage[1]!=start || storage[2]!=start+bytes) std::abort();
+    };
+    probe(0xa67600,0xa67620,0x200,8);
+    probe(0xa67650,0xa67670,0x80,8);
+    probe(0xa676a0,0xa676c0,0x500,20);
+    probe(0xa67700,0xa67720,0x500,20);
+    probe(0xa67700,0xa67750,0x500,20);
+}
 static const Sample* current;
 static U images[2][8];
 static unsigned indexImage;
@@ -70,6 +97,7 @@ int main(int argc,char** argv) {
     if (!LoadOriginal(OriginalPath(argc,argv))) return 2;
     using namespace resicons;
     bvser32::Redirect();
+    TestBuffers();
     Call(0x10671c0); // EmptyBox starts each axis at positive and negative infinity.
     HookJump(0x43a590,reinterpret_cast<void*>(Technique));
     HookJump(0x44e090,reinterpret_cast<void*>(Texture));

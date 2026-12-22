@@ -5,6 +5,7 @@
 #include "../src/moho/STIMap.h"
 #include "../src/moho/ThreadDispatch.h"
 #include "../src/moho/UserOrderConsole.h"
+#include "../src/moho/UIConsole.h"
 #include "../src/moho/UserWorldInput.h"
 #include "../src/moho/UnitEnums.h"
 #include "orderconsole_fixture.h"
@@ -34,6 +35,7 @@ struct Native final : CClientManagerImpl,Listener<const UserSelectionChange&> {
     SSTIArmyVariableData army,enemy;
     Console registry;
     UserOrderConsole console{registry,view};
+    UIConsole hud{registry,view};
     void Broadcast(const CMessage& m) override { Packet(m.Data(),m.Size()); }
     void OnEvent(const UserSelectionChange& e) override {
         std::printf(" %u%u%u%u",U(e.previous.size()),U(e.current.size()),U(e.added.size()),U(e.removed.size()));

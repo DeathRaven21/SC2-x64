@@ -2,6 +2,7 @@
 #include "../src/moho/BatchCache.h"
 #include "../src/moho/Camera.h"
 #include "../src/moho/ClientManager.h"
+#include "../src/moho/EntityCategory.h"
 #include "../src/moho/GameRules.h"
 #include "../src/moho/LuaObject.h"
 #include "../src/moho/MeshBlueprint.h"
@@ -35,6 +36,11 @@ struct Scene {
         void Broadcast(const CMessage&) override { std::abort(); }
     } manager;
     struct Rules final : RRuleGameRules {
+        EntityCategory projectiles;
+        const EntityCategory& LookupCategory(const char* name) const override {
+            if (!std::strcmp(name,"PROJECTILE")) return projectiles;
+            return RRuleGameRules::LookupCategory(name);
+        }
         int next=0;
         int NextBlueprintOrdinal() override { return next++; }
         LuaObject GetBlueprint(lua_State*,int) override { std::abort(); }

@@ -7,6 +7,21 @@
 
 namespace resicons {
 using namespace Moho;
+template<class T,unsigned N>
+static void Buffer() {
+    gpg::fastvector_n<T,N> values;
+    if (!values.empty() || values.capacity()!=N || values.begin()!=values.mInline) std::abort();
+    T items[N+1]{};
+    values.InsertRange(values.begin(),items,items+N+1);
+    if (values.size()!=N+1 || values.begin()==values.mInline) std::abort();
+    for (unsigned j=0;j<=N;++j)
+        if (&values[j]!=values.begin()+j) std::abort();
+}
+static void TestBuffers() {
+    Buffer<draw::Point2,64>();
+    Buffer<draw::Point2,16>();
+    Buffer<ResourceDeposit,64>();
+}
 struct Target final : draw::ResourceIconTarget,PrimitiveBatch {
     const Sample& s;
     explicit Target(const Sample& s) : s(s) {}
@@ -39,4 +54,7 @@ void Native(const Field& field,const Sample& s) {
 }
 } // namespace resicons
 
-int main(int argc,char** argv) { return resicons::Run(argc,argv,resicons::Native); }
+int main(int argc,char** argv) {
+    resicons::TestBuffers();
+    return resicons::Run(argc,argv,resicons::Native);
+}

@@ -1,4 +1,5 @@
 #include "UserWorldInput.h"
+#include "SessionListeners.h"
 #include "UserWorldCursor.h"
 #include "UserCommandMode.h"
 #include <cmath>
@@ -7,10 +8,12 @@
 namespace Moho {
 UserWorldInput::UserWorldInput(UserWorldView& view,WorldOrderServices& services,CScriptObject& control)
     : mView(view),mOrders(view.mOrders),mServices(services),mControl(&control) {
+    mSessionListeners=std::make_unique<SessionListeners>(*this);
     mOrders.view.world=this;
 }
 
 UserWorldInput::~UserWorldInput() {
+    mSessionListeners.reset();
     if (mOrders.view.world==this) mOrders.view.world=nullptr;
 }
 
@@ -324,8 +327,8 @@ bool UserWorldInput::PressPad(const MauiEvent& event,const WorldCursor& cursor) 
             return false;
         case WorldOrderEvent::Command:
             if (!mOrders.view.selected.empty()) {
-                mServices.dragging=!mOrders.Selected().empty();
-                if (!mServices.dragging) mServices.ResetFormation();
+                auto selected=mOrders.Selected();
+                mServices.SetFormationDragging(selected,true);
             }
             break;
         case WorldOrderEvent::Place:

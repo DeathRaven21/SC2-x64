@@ -38,15 +38,20 @@ void ProjectileTrails::Update(unsigned id,gpg::Vector3 p,bool visible,int interv
     }
 }
 
+Point2 ProjectilePosition(const Camera& camera,gpg::Vector3 position) {
+    const auto size=camera.size;
+    const auto p=ProjectPoint(camera.matrices.viewProjection,position);
+    // The marker and the first endpoint run through x87. Only the vertical
+    // coordinate is rounded to a float before floor.
+    return {float(std::floor((static_cast<long double>(p.x)+1)*size.x*.5L)),
+            std::floor(float((static_cast<long double>(p.y)+1)*-size.y*.5L+size.y))};
+}
+
 namespace {
 void Segment(PrimitiveBatch& batch,const Camera& camera,gpg::Vector3 a,gpg::Vector3 b,
              float width) {
     const auto size=camera.size;
-    const auto p=ProjectPoint(camera.matrices.viewProjection,a);
-    // The first endpoint runs through x87. Only its vertical coordinate is
-    // rounded to a float before floor. The other endpoint uses scalar SSE.
-    const float x0=float(std::floor((static_cast<long double>(p.x)+1)*size.x*.5L));
-    const float y0=std::floor(float((static_cast<long double>(p.y)+1)*-size.y*.5L+size.y));
+    const auto [x0,y0]=ProjectilePosition(camera,a);
     const auto q=camera.Project(b,{0,size.y,size.x,0});
     const float x1=std::floor(q.x),y1=std::floor(q.y);
     batch.DrawQuad({{x0-width,y0,0},~0u,{0,0}},{{x0+width,y0,0},~0u,{1,0}},

@@ -121,7 +121,41 @@ UIConsole::UIConsole(Console& registry,SimConsoleContext& view)
               }),
       mScaleStep(registry,"ren_ScaleStep",
                  "The scale at which to increment or decrement the scale of the selected object when using the scale hotkeys.",
-                 scaleStep) {}                                                 // 0x108ab50
+                 scaleStep),                                                  // 0x108ab50
+      mCostume(registry,"ApplyCostumeSet","debug function to apply costumes",
+               [this](const ConsoleArgs& args) { ApplyCostumeSet(args); }),
+      mPause(registry,"TogglePauseNoUI","debug function to apply costumes",
+             [this](const ConsoleArgs&) {                                      // 0xa35430
+                 auto& view=mSession?mSession->view:mView;
+                 if (!view.session || !view.world) return;
+                 if (view.world->pad.BlocksCancel()) view.world->RequestResume();
+                 else view.world->RequestPause();
+             }),
+      mTexture(registry,"dbg_SetTextureSetByName","",
+               [this](const ConsoleArgs& args) { SetTextureSetByName(args); }),
+      mVisibility(registry,"dbg_SetMeshVisible","",
+                  [this](const ConsoleArgs& args) { SetMeshVisible(args); }),
+      mSkeleton(registry,"dbg_DumpSkeletonInfo","",
+                [this](const ConsoleArgs&) { DumpSkeletonInfo(); }) {}
+
+void UIConsole::ApplyCostumeSet(const ConsoleArgs& args) {                     // 0xa35260
+    auto& view=mSession?mSession->view:mView;
+    if (!view.session || !view.world || !view.lua || args.size()<2) return;
+    auto* L=view.lua;
+    lua_newtable(L);
+    lua_newtable(L);
+    lua_pushstring(L,args[1].c_str());
+    lua_rawseti(L,-2,1);
+    lua_setfield(L,-2,"CostumeSets");
+    lua_pushliteral(L,"Dynamic");lua_setfield(L,-2,"Layer");
+    lua_pushboolean(L,1);lua_setfield(L,-2,"ClearLayer");
+    lua_pushboolean(L,1);lua_setfield(L,-2,"Apply");
+    SUnitCommand order(UNITCOMMAND_SetCostume);
+    order.mData=LuaObject(L,-1);
+    lua_pop(L,1);
+    auto selected=view.world->CurrentSelection();
+    view.world->Orders().Issue(selected,order,false,true);
+}
 
 void UIConsole::ShowArmyStats(const ConsoleArgs& args) {                       // 0xa34350
     auto* L=mView.lua;

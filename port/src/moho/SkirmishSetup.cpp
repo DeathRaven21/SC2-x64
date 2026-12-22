@@ -4,6 +4,8 @@
 #include "Localization.h"
 #include "LuaTable.h"
 #include "ScriptState.h"
+#include "SharedRandom.h"
+#include "SkirmishMapList.h"
 #include "gpg/Str.h"
 #include <algorithm>
 extern "C" {
@@ -142,7 +144,7 @@ Map ReadMap(lua_State* L,const std::string& path) {                            /
         if (Text(team,"name")!="FFA") continue;
         auto armies=LuaRawField(team,"armies");
         for (int j=1,m=Length(armies);j<=m;++j)
-            map.starts.push_back({Text(At(armies,j))});
+            skirmish::AddStart(map,{Text(At(armies,j))});
     }
     auto positions=LuaRawField(info,"StartPositions");
     bool fromSave=!LuaIsTable(positions);
@@ -177,6 +179,10 @@ void SkirmishSetup::Load(lua_State* L) {
 }
 
 void SkirmishSetup::Load(lua_State* L,const std::vector<std::string>& paths) {
+    Load(L,paths,MatchPools{});
+}
+
+void SkirmishSetup::Load(lua_State* L,const std::vector<std::string>& paths,const MatchPools& pools) {
     auto lobby=Table(L),ai=Table(L);
     Read(L,lobby,"/lua/ui/lobby/lobbyOptions.lua");
     Read(L,ai,"/lua/ui/lobby/aitypes.lua");
@@ -192,13 +198,40 @@ void SkirmishSetup::Load(lua_State* L,const std::vector<std::string>& paths) {
     for (auto& path:paths) {
         auto item=ReadMap(L,path);
         if (item.id.empty()) continue;
+        for (unsigned i=0;i<2;++i) item.inPool[i]=pools.ids[i].count(item.id)!=0;
         // 0xac16f0 always marks PC packs 1, 2 and 3 as available before
         // consulting any external service. No external packs are assumed.
-        if (item.pack>=0 && item.pack<=3) next.mMaps.push_back(std::move(item));
-        else if (item.pack!=4 && item.pack!=5) next.mOther.push_back(std::move(item));
+        if (item.pack==4 || item.pack==5) continue;
+        auto& list=item.pack>=0 && item.pack<=3?next.mMaps:next.mOther;
+        skirmish::Insert(list,list.size(),std::move(item));
     }
-    std::stable_sort(next.mMaps.begin(),next.mMaps.end(),[](auto& a,auto& b){return a.name<b.name;});
+    skirmish::Sort(next.mMaps,int(next.mMaps.size()));
     *this=std::move(next);
+}
+
+const SkirmishSetup::Map* SkirmishSetup::LastScenario(const std::string& savedId) const {
+    if (mMaps.empty()) return nullptr;
+    const Map* selected=&mMaps.front();
+    // Unlike the launcher's explicit map lookup, the saved name comparison
+    // is case-sensitive. The last matching entry wins among duplicate IDs.
+    // Only available packs are admitted into this catalog by Load.
+    if (!savedId.empty())
+        for (auto& item:mMaps) if (item.id==savedId) selected=&item;
+    return selected;
+}
+
+bool SkirmishSetup::RandomMap(unsigned pool,Map& result,SharedRandom& random) const {
+    std::vector<const Map*> choices;
+    for (auto& item:mMaps) {
+        if ((pool==1 || pool==2) && !item.inPool[pool-1]) continue;
+        if (choices.size()==choices.capacity())
+            choices.reserve(SimVectorAppendCapacity<4>(choices.size()));
+        choices.push_back(&item);
+    }
+    // A failed selection leaves both the destination and the stream intact.
+    if (choices.empty()) return false;
+    result=*choices[random.Integer(0,unsigned(choices.size()))];
+    return true;
 }
 
 const SkirmishSetup::Map* SkirmishSetup::FindMap(const std::string& id) const {

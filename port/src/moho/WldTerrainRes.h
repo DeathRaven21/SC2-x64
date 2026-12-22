@@ -8,6 +8,8 @@
 namespace gpg { class BdfIO; }
 namespace Moho {
 class CBackgroundTaskControl;
+class CameraList;
+struct UserMeshSight;
 class TerrainMesh;
 struct ID3DDeviceResources;
 struct ID3DTextureSheet;
@@ -33,6 +35,7 @@ public:
     const draw::SkyDome& Sky() const;                                          // 0xa95150
     TerrainMesh* Mesh() const;                                                 // 0xa96ee0
     draw::GroundDecalAtlas* Decals() const;                                     // 0xa96ef0
+    bool CreateTerrain(int width,int height,lua_State*,ID3DDeviceResources&); // 0xa96470
     bool LoadTerrain(gpg::BdfIO&,const gpg::Bdf& info,lua_State*,
                      CBackgroundTaskControl&,const std::string& heightPath,
                      const std::string& collisionPath);                       // 0xa95a80
@@ -53,6 +56,8 @@ public:
     void QueueHeightChange(gpg::Rect2i);                                       // 0xa96150
     const PendingAreas& PendingHeights() const;                                // 0xa96140
 
+    void ApplyHeightChanges(const HeightMap& source,const UserMeshSight&,
+                            const CameraList&);                                // 0xa96190
     const HeightMap& Heights() const { return Map().Heights(); }                // 0xa94bd0
     std::array<float,2> HeightLimits(int x,int z,int lod) const;                // 0xa94c10
     gpg::AxisAlignedBox TileBounds(int x,int z,int lod) const;                 // 0xa94c60
@@ -91,6 +96,7 @@ public:
     float Parameter1D0() const { return mParameter1D0; }                       // 0xa96ea0
     gpg::Vector3 WindDirection() const { return mWindDirection; }             // 0xa96eb0
 private:
+    void UpdateSkyBounds();
     STIMap* mMap=nullptr;
     gpg::Vector3 mSunDirection{.707f,.707f,0};
     gpg::Vector4 mSunColor{1,1,1,1},mShadowColor{.7f,.7f,.75f,1};

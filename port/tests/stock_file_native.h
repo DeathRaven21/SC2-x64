@@ -1,5 +1,8 @@
 #pragma once
 #include "stock_world_native.h"
+#include "../src/moho/NavigationAgent.h"
+#include "../src/moho/UnitMotion.h"
+#include <cstring>
 #include "../src/moho/SavedGameLaunch.h"
 #include "../src/moho/SavedGameSimulation.h"
 #include "../src/moho/SavedGameWriter.h"
@@ -13,6 +16,34 @@ using stockskirmish::Require;
 constexpr int checkpoints[]{1,25,100,500,1000,1500,2000,4000};
 inline std::string File(int tick,bool live) {
     return (live ? "test-view-":"test-checkpoint-")+std::to_string(tick)+".sav";
+}
+
+// Navigation agents are rebuilt at 0x7aaaab. The unit motion component
+// carries its actual velocity and previous velocity independently.
+inline void TraceMotion(Sim& sim,bool restored) {
+    unsigned agents=0,moving=0;
+    std::printf("motion %d",sim.mTick);
+    for (const auto& [id,e]:sim.mEntities->Entries()) {
+        auto* unit=e?e->AsUnit():nullptr;
+        if (!unit || !unit->mUnitMotion || unit->IsDestroyed()) continue;
+        auto& m=*unit->mUnitMotion;
+        std::printf(" %x",id);
+        for (auto v:{m.mVelocity,m.mPreviousVelocity}) {
+            for (float value:{v.x,v.y,v.z}) {
+                std::uint32_t bits;
+                std::memcpy(&bits,&value,sizeof(bits));
+                std::printf("/%08x",bits);
+            }
+        }
+        if (auto* agent=unit->mNavigationAgent) {
+            ++agents;
+            auto speed=agent->mSteering.mSpeed;
+            if (speed!=0) ++moving;
+            if (restored) Require(!speed && !agent->mDisplacement.x && !agent->mDisplacement.z,
+                                  "expected a newly registered navigator");
+        }
+    }
+    std::printf("\nnavigators %d %u moving %u\n",sim.mTick,agents,moving);
 }
 
 inline void Save(Sim& sim,SimSaveDriver& driver,const std::shared_ptr<LaunchInfoNew>& original,
@@ -51,6 +82,7 @@ inline void Save(Sim& sim,SimSaveDriver& driver,const std::shared_ptr<LaunchInfo
     std::printf("game saved %d %zu %zu\n",tick,sim.mSpawn->ActiveCount(),
                 sim.mCommandManager->mCommands.size());
     stockworld::TraceMovement(sim);
+    if (live) TraceMotion(sim,false);
 }
 
 // A replay with a player view has different entity retirement and command
@@ -196,6 +228,7 @@ inline void Read(RRuleGameRulesImpl& rules,CDiskWatchHost& watch,int tick,bool l
     std::printf("game loaded %d %zu %zu\n",tick,sim.mSpawn->ActiveCount(),
                 sim.mCommandManager->mCommands.size());
     stockworld::TraceMovement(sim);
+    if (live) TraceMotion(sim,true);
     {
         auto& clients=*launch.mClients;
         SimulationCommandSink sink{sim};

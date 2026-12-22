@@ -37,6 +37,7 @@ struct UnitOverlay::Graphics {
     std::unique_ptr<StrategicIconRenderer> icons;
     D3DShaderLibrary* shaders;
     unsigned resourceCount=0;
+    ProjectileIcons projectiles;
     ProjectileTrails trails;
 
     explicit Graphics(ShaderBindings& library) : shaders(dynamic_cast<D3DShaderLibrary*>(&library)) {
@@ -192,6 +193,14 @@ bool UnitOverlay::DrawResources(const Camera& camera,const IResources& deposits,
     ResourceSubmission target(*graphics->batch,graphics->textures,graphics->shaders);
     graphics->resourceCount=DrawResourceIcons(target,camera,deposits,map.Heights().View(),
                                                map.PlayableArea(),elapsed,settings);
+    return target.ok;
+}
+
+bool UnitOverlay::DrawProjectiles(UserFrameReceiver& frame,const UserOrderContext& orders,
+                                  const Camera& camera,float distance,float fraction,float elapsed,
+                                  const ProjectileIndicatorSettings& settings) {
+    ProjectileSubmission target(*graphics->batch,graphics->textures);
+    graphics->projectiles.Draw(target,frame,orders,camera,distance,fraction,elapsed,settings);
     return target.ok;
 }
 
