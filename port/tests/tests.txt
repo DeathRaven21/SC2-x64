@@ -1445,3 +1445,6 @@ mauihistogram 1024
 unitlightorder 512
 camregion 4096
 camcursor 16384
+mauiitemlist 1024
+camtrack 4096
+camview 8192

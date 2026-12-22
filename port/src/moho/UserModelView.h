@@ -9,6 +9,9 @@ struct UserModelBounds {
 };
 UserModelBounds SampleModelBounds(const UserMesh&);
 
+// The script camera also resolves names before there is a prepared model.
+int FindUserBone(UserEntity*,const char* name);                               // 0xaab9e0
+
 // Borrowed for the current prepared view. Bone names come from the player's
 // current endpoint, while a bone's world transform comes from the render pose.
 struct UserModelView {

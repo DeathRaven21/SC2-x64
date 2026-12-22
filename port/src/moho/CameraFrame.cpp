@@ -1,5 +1,7 @@
 #include "CameraImpl.h"
 #include "CameraLua.h"
+#include "DebugDraw.h"
+#include "Joystick.h"
 #include "IndicatorConsole.h"
 #include "LuaUtility.h"
 #include "Orientation.h"
@@ -7,6 +9,7 @@
 #include "../gpg/FloatExp.h"
 #include <algorithm>
 #include <cmath>
+#include <cstring>
 #include <limits>
 
 namespace Moho {
@@ -163,6 +166,17 @@ bool CameraImpl::IsNISMode() const {
     return state && LuaImportedPredicate(state,"/lua/ui/game/gamemain.lua","IsNISMode");
 }
 
+bool CameraInput::Vibrating() const {
+    if (!joystick) return false;
+    // An uncaptured joystick recomputes its aggregated sample on every read.
+    if (joystick->GetController()) {
+        auto* pad=joystick->GetController();
+        if (pad && pad->LeftVibrationMotorSpeed().speed) return true;
+    }
+    auto* pad=joystick->GetController();
+    return pad && pad->RightVibrationMotorSpeed().speed;
+}
+
 void CameraImpl::RefreshView(std::optional<bool> cinematic,SharedRandom* random) {
     if (controls.fpsMode) {
         mCamera.SetFPS(aspect);
@@ -172,9 +186,50 @@ void CameraImpl::RefreshView(std::optional<bool> cinematic,SharedRandom* random)
     const bool nis=cinematic ? *cinematic : IsNISMode();
     const float front=-std::max(eyeRange*.01f,nis?CameraMinNearClipNIS:controls.minNearClip);
     const float back=-(eyeRange+12000.f);
-    const auto q=draw::Multiply(draw::Orientation(yaw,pitch),{0,0,1,0});
+    const auto orientation=orthographic?draw::Orientation(pi,pi*.5f):draw::Orientation(yaw,pitch);
+    const auto q=draw::Multiply(orientation,{0,0,1,0});
     const gpg::Vector3 axis{(q.x*q.z+q.y*q.w)*2,(q.y*q.z-q.x*q.w)*2,
                             1-2*(q.y*q.y+q.x*q.x)};
-    mCamera.Update({q,focus+axis*eyeRange+shake.Offset(focus,random)},draw::Perspective(fov,fov,front,back,aspect));
+    if (orthographic) {
+        // The frustum retains fractional extents. Only the pixel offset
+        // truncates each extent to an integer.
+        auto pixels=[](float value) {
+            return float(value>=-2147483648.f && value<2147483648.f
+                         ? int(value) : std::numeric_limits<int>::min());
+        };
+        const float height=distance/aspect;
+        const float left=distance*-.5f,right=distance*.5f,bottom=height*-.5f,top=height*.5f;
+        const gpg::Matrix4 projection{{{2.f/(right-left),0,0,0},
+                                       {0,2.f/(top-bottom),0,0},
+                                       {0,0,1.f/(back-front),0},
+                                       {(left+right)/(left-right)-1.f/pixels(distance),
+                                        (bottom+top)/(bottom-top)+1.f/pixels(height),
+                                        front/(front-back),1}}};
+        mCamera.Update({q,focus+axis*eyeRange},projection);
+    } else {
+        auto center=focus;
+        if (controller && controls.snapLine && !pad.mouseMode && !lockFocus &&
+            !(cinematic ? *cinematic : IsNISMode())) {
+            mOther.Update({q,focus+axis*eyeRange+shake.Offset(focus,random)},
+                          draw::Perspective(fov,fov,front*10,-(eyeRange+2048),aspect));
+            center=SnapLine(focus,mOther);
+            if (pitch<radians*30)
+                center=focus+(center-focus)*(std::max(0.f,pitch)/(radians*30));
+        }
+        const auto eye=center+axis*eyeRange+shake.Offset(center,random);
+        if (input.debug) {
+            if (controls.showFocus) input.debug->Circle(center,{0,1,0},.1f,0xff00ff00,24);
+            if (controls.showTarget) input.debug->Circle(goal,{0,1,0},.15f,0xffff0000,24);
+        }
+        mCamera.Update({q,eye},draw::Perspective(fov,fov,front,back,aspect));
+    }
+    if (!controller || _stricmp(Name(),"WorldCamera") || !input.cursor || !input.joystick) return;
+    if (input.Vibrating() && ((input.controller && input.controller->BlocksCancel()) ||
+                              input.allowFocusChange || IsDestroyed())) {
+        input.joystick->KillVibrations();
+        return;
+    }
+    const float strength=std::fabs(shake.Strength(focus));
+    if (strength>=0) input.joystick->SetMotorRatios(strength,strength);
 }
 } // namespace Moho

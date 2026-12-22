@@ -6,9 +6,11 @@
 #include "LuaVectors.h"
 #include "HeightMap.h"
 #include "STIMap.h"
+#include "UserModelView.h"
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
+#include <cstdlib>
 
 namespace Moho {
 CameraImpl& RequireCamera(lua_State* L,int index) {
@@ -56,6 +58,51 @@ int MoveToRegion(lua_State* L) {                                              //
 int Reset(lua_State* L) {                                                     // 0x9c21c0
     auto& c=RequireCamera(L);
     if (c.tracking.terrain) c.ResetWorld(*c.tracking.terrain);
+    return 0;
+}
+
+// The session is independent of the camera registry and can be absent.
+UserEntity* Subject(lua_State* L,int slot,const UserEntityMap& db) {
+    const char* text=LuaArgument(L,slot).ToString();
+    if (!text) return nullptr;
+    const auto it=db.find(unsigned(std::atoi(text)));
+    return it==db.end()?nullptr:it->second;
+}
+
+int AimAt(lua_State* L,bool follow) {
+    auto& c=RequireCamera(L);
+    const auto* db=static_cast<const UserEntityMap*>(LuaBindingContext(L));
+    if (!db) return 0;
+    UserSelection selection;
+    if (lua_istable(L,2)) {
+        const int count=int(LuaLength(L,2));
+        for (int i=1;i<=count;++i) {
+            lua_rawgeti(L,2,i);
+            if (auto* entity=Subject(L,-1,*db)) selection.try_emplace(entity,entity);
+            // The original leaves fetched IDs on the stack while it reads
+            // slots 3 and 4. Missing arguments can therefore inherit an ID.
+            // Later slots are never read, even with a very large selection.
+            if (lua_gettop(L)>4) lua_pop(L,1);
+        }
+    }
+    c.FocusSelection(selection,follow,Number(L,3),Number(L,4));
+    return 0;
+}
+int TrackEntities(lua_State* L) { return AimAt(L,true); }                     // 0x9c22f0
+int TargetEntities(lua_State* L) { return AimAt(L,false); }                   // 0x9c2630
+
+int NoseCam(lua_State* L) {                                                  // 0x9c2910
+    auto& c=RequireCamera(L);
+    const auto* db=static_cast<const UserEntityMap*>(LuaBindingContext(L));
+    if (!db) return 0;
+    UserSelection selection;
+    int bone=-1;
+    if (auto* entity=Subject(L,2,*db)) {
+        selection.try_emplace(entity,entity);
+        // 0x50e350 accepts numbers as strings before the integer branch.
+        if (const char* name=LuaArgument(L,7).ToString()) bone=FindUserBone(entity,name);
+    }
+    c.FollowSelection(selection,Number(L,3),Number(L,4),Number(L,5),Number(L,6),bone);
     return 0;
 }
 
@@ -243,6 +290,11 @@ const LuaBinding methods[]{
     {"UseAbsoluteFOV","Camera:UseAbsoluteFOV( bool )",Invoke<UseAbsoluteFOV>},
     {"SetAbsoluteFOV","Camera:SetAbsoluteFOV( FOV_in_degrees )",Invoke<SetAbsoluteFOV>},
 };
+const LuaBinding entityMethods[]{
+    {"TrackEntities","Camera:TrackEntities(ents,zoom,seconds)",Invoke<TrackEntities>},
+    {"TargetEntities","Camera:TargetEntities(ents,zoom,seconds)",Invoke<TargetEntities>},
+    {"NoseCam","Camera:NoseCam(ent,pitchAdjust,zoom,seconds,transition,boneName)",Invoke<NoseCam>},
+};
 const LuaBinding queries[]{
     {"GetCameraPositionAndZoom","x,y,z,zoom = GetCameraPositionAndZoom()",Invoke<GetCameraPositionAndZoom>},
     {"GetCameraRotationAngle","angle = GetCameraRotationAngle()",Invoke<GetCameraRotationAngle>},
@@ -260,7 +312,7 @@ void RegisterCameraLookup(lua_State* L,CameraList& cameras) {
     groups.user.Apply(L);
 }
 
-void RegisterCameraMethods(lua_State* L,CameraList& cameras) {
+void RegisterCameraMethods(lua_State* L,CameraList& cameras,UserEntityMap* entities) {
     CameraImpl::RegisterReflection();
     LuaInitGroups groups;
     auto& factory=CameraLuaFactory();
@@ -268,6 +320,8 @@ void RegisterCameraMethods(lua_State* L,CameraList& cameras) {
     std::vector<std::unique_ptr<CScrLuaBinder>> forms;
     for (auto& fn:methods)
         forms.emplace_back(std::make_unique<CScrLuaBinder>(groups.user,fn,"CameraImpl",&factory,&cameras));
+    for (auto& fn:entityMethods)
+        forms.emplace_back(std::make_unique<CScrLuaBinder>(groups.user,fn,"CameraImpl",&factory,entities));
     for (auto& fn:core)
         forms.emplace_back(std::make_unique<CScrLuaBinder>(groups.core,fn,"<global>",nullptr,&cameras));
     const int top=lua_gettop(L);

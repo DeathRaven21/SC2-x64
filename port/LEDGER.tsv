@@ -37735,6 +37735,129 @@
 99cef0	runtime	Histogram series uninitialized copy dispatch	test mauihistogram
 99cf10	runtime	Histogram series uninitialized copy loop	test mauihistogram
 99cf72	runtime	Histogram series copy exception cleanup	test mauihistogram
+99cfb0	inline	CMauiItemList static type lookup	test mauiitemlist
+99cfd0	inline	CMauiItemList::GetClass	test mauiitemlist
+99cff0	ported	CMauiItemList::GetDerivedObjectRef	test mauiitemlist
+99d010	inline	CMauiItemList normal foreground setter	test mauiitemlist
+99d020	inline	CMauiItemList normal background setter	test mauiitemlist
+99d030	inline	CMauiItemList selection foreground setter	test mauiitemlist
+99d040	inline	CMauiItemList selection background setter	test mauiitemlist
+99d050	inline	CMauiItemList hover foreground setter	test mauiitemlist
+99d060	inline	CMauiItemList hover background setter	test mauiitemlist
+99d070	inline	CMauiItemList::SetMaxExternalLeading	test mauiitemlist
+99d080	inline	CMauiItemList::GetItemCount and Empty	test mauiitemlist
+99d0d0	adapted	CMauiItemList::GetItem with checked indexing	test mauiitemlist
+99d0f0	inline	CMauiItemList::GetSelection	test mauiitemlist
+99d100	inline	CMauiItemList::ShowSelection	test mauiitemlist
+99d110	inline	CMauiItemList::ShowMouseoverItem	test mauiitemlist
+99d120	inline	CMauiItemList::GetTopRowIndex	test mauiitemlist
+99d130	ported	CMauiItemList::GetStringAdvance	test mauiitemlist
+99d150	inline	CMauiItemList::IsScrollable	test mauiitemlist
+99d160	ported	CMauiItemList reflection registration	test mauiitemlist
+99d1c0	ported	CMauiItemList reflection size and initialization	test mauiitemlist
+99d1e0	inline	CMauiItemList reflected name	test mauiitemlist
+99d1f0	runtime	CMauiItemList type deleting destructor	test mauiitemlist
+99d250	runtime	CMauiItemList type destructor	test mauiitemlist
+99d290	runtime	CMauiItemList empty hook	test mauiitemlist
+99d2a0	adapted	CMauiItemList constructor defines previously unwritten leading value	test mauiitemlist
+99d400	runtime	CMauiItemList deleting destructor	test mauiitemlist
+99d420	ported	CMauiItemList string vector and font cleanup via member destructors	test mauiitemlist
+99d4c0	adapted	CMauiItemList::Dump bounds check for stale selection	test mauiitemlist
+99d570	ported	CMauiItemList::SetFont	test mauiitemlist
+99d660	inline	CMauiItemList::SetColors	test mauiitemlist
+99d6a0	ported	CMauiItemList::SetItems	test mauiitemlist
+99d6e0	adapted	CMauiItemList::ModifyItem with checked indexing	test mauiitemlist
+99d750	ported	CMauiItemList::AddItem	test mauiitemlist
+99d810	ported	CMauiItemList::DeleteItem	test mauiitemlist
+99d8b0	ported	CMauiItemList::DeleteAllItems	test mauiitemlist
+99d8e0	ported	CMauiItemList::SetSelection	test mauiitemlist
+99d920	ported	CMauiItemList::Draw	test mauiitemlist
+99df60	ported	CMauiItemList::HitRow	test mauiitemlist
+99e000	ported	CMauiItemList::HandleEvent	test mauiitemlist
+99e3d0	ported	CMauiItemList::GetScrollValues	test mauiitemlist
+99e450	ported	CMauiItemList::ScrollLines	test mauiitemlist
+99e4b0	ported	CMauiItemList::ScrollPages	test mauiitemlist
+99e530	ported	CMauiItemList::ScrollSetTop	test mauiitemlist
+99e590	ported	CMauiItemList::VisibleRows	test mauiitemlist
+99e6b0	inline	CMauiItemList::ScrollToTop	test mauiitemlist
+99e6c0	inline	CMauiItemList::ScrollToBottom	test mauiitemlist
+99e710	ported	CMauiItemList::ShowItem	test mauiitemlist
+99e740	ported	CMauiItemList::NeedsScrollBar	test mauiitemlist
+99e780	ported	CMauiItemList::GetRowHeight	test mauiitemlist
+99e7a0	inline	CMauiItemList InternalCreateItemList Lua entry	test mauiitemlist
+99e7b0	inline	CMauiItemList InternalCreateItemList Lua binder	test mauiitemlist
+99e810	ported	CMauiItemList InternalCreateItemList Lua method	test mauiitemlist
+99e9b0	inline	CMauiItemList SetNewFont Lua entry	test mauiitemlist
+99e9c0	inline	CMauiItemList SetNewFont Lua binder	test mauiitemlist
+99ea20	ported	CMauiItemList SetNewFont Lua method	test mauiitemlist
+99ebb0	inline	CMauiItemList SetNewColors Lua entry	test mauiitemlist
+99ebc0	inline	CMauiItemList SetNewColors Lua binder	test mauiitemlist
+99ec20	adapted	CMauiItemList SetNewColors Lua method	test mauiitemlist
+99f1d0	inline	CMauiItemList GetItem Lua entry	test mauiitemlist
+99f1e0	inline	CMauiItemList GetItem Lua binder	test mauiitemlist
+99f240	adapted	CMauiItemList GetItem Lua method	test mauiitemlist
+99f380	inline	CMauiItemList AddItem Lua entry	test mauiitemlist
+99f390	inline	CMauiItemList AddItem Lua binder	test mauiitemlist
+99f3f0	adapted	CMauiItemList AddItem Lua method	test mauiitemlist
+99f520	inline	CMauiItemList ModifyItem Lua entry	test mauiitemlist
+99f530	inline	CMauiItemList ModifyItem Lua binder	test mauiitemlist
+99f590	adapted	CMauiItemList ModifyItem Lua method	test mauiitemlist
+99f700	inline	CMauiItemList DeleteItem Lua entry	test mauiitemlist
+99f710	inline	CMauiItemList DeleteItem Lua binder	test mauiitemlist
+99f770	ported	CMauiItemList DeleteItem Lua method	test mauiitemlist
+99f890	inline	CMauiItemList DeleteAllItems Lua entry	test mauiitemlist
+99f8a0	inline	CMauiItemList DeleteAllItems Lua binder	test mauiitemlist
+99f900	ported	CMauiItemList DeleteAllItems Lua method	test mauiitemlist
+99fa10	inline	CMauiItemList GetSelection Lua entry	test mauiitemlist
+99fa20	inline	CMauiItemList GetSelection Lua binder	test mauiitemlist
+99fa80	ported	CMauiItemList GetSelection Lua method	test mauiitemlist
+99fb60	inline	CMauiItemList SetSelection Lua entry	test mauiitemlist
+99fb70	inline	CMauiItemList SetSelection Lua binder	test mauiitemlist
+99fbd0	ported	CMauiItemList SetSelection Lua method	test mauiitemlist
+99fd20	inline	CMauiItemList GetItemCount Lua entry	test mauiitemlist
+99fd30	inline	CMauiItemList GetItemCount Lua binder	test mauiitemlist
+99fd90	ported	CMauiItemList GetItemCount Lua method	test mauiitemlist
+99fe90	inline	CMauiItemList Empty Lua entry	test mauiitemlist
+99fea0	inline	CMauiItemList Empty Lua binder	test mauiitemlist
+99ff00	ported	CMauiItemList Empty Lua method	test mauiitemlist
+99fff0	inline	CMauiItemList ScrollToTop Lua entry	test mauiitemlist
+9a0000	inline	CMauiItemList ScrollToTop Lua binder	test mauiitemlist
+9a0060	ported	CMauiItemList ScrollToTop Lua method	test mauiitemlist
+9a0130	inline	CMauiItemList ScrollToBottom Lua entry	test mauiitemlist
+9a0140	inline	CMauiItemList ScrollToBottom Lua binder	test mauiitemlist
+9a01a0	ported	CMauiItemList ScrollToBottom Lua method	test mauiitemlist
+9a0260	inline	CMauiItemList ShowItem Lua entry	test mauiitemlist
+9a0270	inline	CMauiItemList ShowItem Lua binder	test mauiitemlist
+9a02d0	ported	CMauiItemList ShowItem Lua method	test mauiitemlist
+9a0400	inline	CMauiItemList GetTopRowIndex Lua entry	test mauiitemlist
+9a0410	inline	CMauiItemList GetTopRowIndex Lua binder	test mauiitemlist
+9a0470	ported	CMauiItemList GetTopRowIndex Lua method	test mauiitemlist
+9a0550	inline	CMauiItemList GetRowHeight Lua entry	test mauiitemlist
+9a0560	inline	CMauiItemList GetRowHeight Lua binder	test mauiitemlist
+9a05c0	ported	CMauiItemList GetRowHeight Lua method	test mauiitemlist
+9a06a0	inline	CMauiItemList GetStringAdvance Lua entry	test mauiitemlist
+9a06b0	inline	CMauiItemList GetStringAdvance Lua binder	test mauiitemlist
+9a0710	ported	CMauiItemList GetStringAdvance Lua method	test mauiitemlist
+9a0810	inline	CMauiItemList ShowMouseoverItem Lua entry	test mauiitemlist
+9a0820	inline	CMauiItemList ShowMouseoverItem Lua binder	test mauiitemlist
+9a0880	ported	CMauiItemList ShowMouseoverItem Lua method	test mauiitemlist
+9a0950	inline	CMauiItemList ShowSelection Lua entry	test mauiitemlist
+9a0960	inline	CMauiItemList ShowSelection Lua binder	test mauiitemlist
+9a09c0	ported	CMauiItemList ShowSelection Lua method	test mauiitemlist
+9a0a90	inline	CMauiItemList NeedsScrollBar Lua entry	test mauiitemlist
+9a0b00	ported	CMauiItemList NeedsScrollBar Lua method	test mauiitemlist
+9a0c10	inline	CMauiItemList SetMaxExternalLeading Lua entry	test mauiitemlist
+9a0c20	inline	CMauiItemList SetMaxExternalLeading Lua binder	test mauiitemlist
+9a0c80	ported	CMauiItemList SetMaxExternalLeading Lua method	test mauiitemlist
+9a0d80	runtime	CMauiItemList empty hook	test mauiitemlist
+9a0d90	runtime	CMauiItemList string vector erase and destroy tail	test mauiitemlist
+9a0de0	inline	CMauiItemList static reflection lookup	test mauiitemlist
+9a0e00	inline	CMauiItemList LuaRefMetatable construction	test mauiitemlist
+9a0e30	ported	CMauiItemList reflected control base	test mauiitemlist
+9a0e90	inline	CMauiItemList signed index maximum	test mauiitemlist
+9a0ea0	inline	CMauiItemList signed index minimum	test mauiitemlist
+9a0eb0	ported	CMauiItemList checked script control cast	test mauiitemlist
+9a0fb0	inline	CMauiItemList script factory	test mauiitemlist
 9a1020	runtime	joystick mapper base destructor	test joymapper
 9a1030	runtime	joystick mapper base deleting destructor	test joymapper
 9a1050	runtime	joystick binding tree destructor	test joymapper
@@ -38364,6 +38487,7 @@
 9b9480	inline	Moho::UserOrderContext::InBounds (focused army lookup)	test userorders
 9b94f0	inline	Moho::CameraTrackingEvent from name and tracking state	test cameramotion
 9b9550	inline	Camera radial sample from the synchronized shared random generator	test camerashake
+9b9600	ported	CameraInput::Vibrating	test camview
 9b97b0	ported	GameTimeSource::Time	test cameraclock
 9b98d0	ported	Camera shake spatial and temporal attenuation	test camerashake
 9b9980	ported	Moho::CameraShakeState::Offset near and distant tremors	test camerashake
@@ -38457,6 +38581,7 @@
 9beb30	ported	Moho::CameraImpl::UpdateFov at current zoom	test cameraframe
 9bec00	ported	CameraImpl::Advance normal and controller zoom	test cameraframe
 9bf350	adapted	Moho::CameraImpl::AdvanceTransition with frame time or supplied clock	test cameramotion
+9bfb70	ported	CameraImpl::RefreshView	test camview
 9c06a0	ported	CameraImpl::CenterCursor	test camcursor
 9c0830	ported	CameraImpl::SnapLine	test camcursor
 9c0c80	ported	WorldCursor::operator=	test worldevents
@@ -38489,7 +38614,14 @@
 9c2150	inline	Camera:Reset Lua adapter	test camregion
 9c2160	inline	Camera:Reset registration	test camregion
 9c21c0	ported	Camera:Reset world view	test camregion
+9c2280	inline	Camera:TrackEntities Lua adapter and registration	test camtrack
+9c22f0	ported	Camera:TrackEntities entity list and tracking	test camtrack
 9c2560	runtime	UserSelection destructor	test worldselect
+9c2590	runtime	Temporary UserSelection tree cleanup	test camtrack
+9c25c0	inline	Camera:TargetEntities Lua adapter and registration	test camtrack
+9c2630	ported	Camera:TargetEntities entity list and focus	test camtrack
+9c28a0	inline	Camera:NoseCam Lua adapter and registration	test camtrack
+9c2910	ported	Camera:NoseCam entity ID and bone name	test camtrack
 9c2c00	inline	Camera:HoldRotation Lua adapter	test cammethod
 9c2c10	inline	Camera:HoldRotation Lua registration	test cammethod
 9c2c70	ported	Camera:HoldRotation script method	test cammethod
@@ -47228,6 +47360,32 @@ eee0e0	ported	luaB_ipairs	test koreiter
 1086780	inline	Register SetYIncrement	test mauihistogram
 1086790	inline	Register histogram SetData	test mauihistogram
 10867a0	inline	Register CMauiHistogram metatable factory	test mauihistogram
+10867c0	inline	Register CMauiItemList reflection	test mauiitemlist
+10867e0	inline	Register moho.item_list_methods	test mauiitemlist
+1086800	inline	Register item-list control inheritance	test mauiitemlist
+1086820	inline	Register Lua CMauiItemList InternalCreateItemList	test mauiitemlist
+1086830	inline	Register Lua CMauiItemList SetNewFont	test mauiitemlist
+1086840	inline	Register Lua CMauiItemList SetNewColors	test mauiitemlist
+1086850	inline	Register Lua CMauiItemList GetItem	test mauiitemlist
+1086860	inline	Register Lua CMauiItemList AddItem	test mauiitemlist
+1086870	inline	Register Lua CMauiItemList ModifyItem	test mauiitemlist
+1086880	inline	Register Lua CMauiItemList DeleteItem	test mauiitemlist
+1086890	inline	Register Lua CMauiItemList DeleteAllItems	test mauiitemlist
+10868a0	inline	Register Lua CMauiItemList GetSelection	test mauiitemlist
+10868b0	inline	Register Lua CMauiItemList SetSelection	test mauiitemlist
+10868c0	inline	Register Lua CMauiItemList GetItemCount	test mauiitemlist
+10868d0	inline	Register Lua CMauiItemList Empty	test mauiitemlist
+10868e0	inline	Register Lua CMauiItemList ScrollToTop	test mauiitemlist
+10868f0	inline	Register Lua CMauiItemList ScrollToBottom	test mauiitemlist
+1086900	inline	Register Lua CMauiItemList ShowItem	test mauiitemlist
+1086910	inline	Register Lua CMauiItemList GetTopRowIndex	test mauiitemlist
+1086920	inline	Register Lua CMauiItemList GetRowHeight	test mauiitemlist
+1086930	inline	Register Lua CMauiItemList GetStringAdvance	test mauiitemlist
+1086940	inline	Register Lua CMauiItemList ShowMouseoverItem	test mauiitemlist
+1086950	inline	Register Lua CMauiItemList ShowSelection	test mauiitemlist
+1086960	inline	Register Lua CMauiItemList NeedsScrollBar	test mauiitemlist
+1086970	inline	Register Lua CMauiItemList SetMaxExternalLeading	test mauiitemlist
+1086980	inline	Register CMauiItemList metatable factory	test mauiitemlist
 10869a0	runtime	joystick name array startup	test joymapper
 10869d0	runtime	joystick binding table startup	test joymapper
 1086a10	ported	register joy_useJoystickInput	test joyvars
@@ -47389,6 +47547,9 @@ eee0e0	ported	luaB_ipairs	test koreiter
 1087ea0	inline	Camera:SnapTo startup	test cammethod
 1087eb0	inline	Camera:MoveTo startup	test cammethod
 1087ec0	inline	Camera:Reset startup	test camregion
+1087ed0	inline	Camera:TrackEntities startup	test camtrack
+1087ee0	inline	Camera:TargetEntities startup	test camtrack
+1087ef0	inline	Camera:NoseCam startup	test camtrack
 1087f00	inline	Camera:HoldRotation startup	test cammethod
 1087f10	inline	Camera:RevertRotation startup	test cammethod
 1087f20	inline	Camera:SetZoom startup	test cammethod
@@ -49259,6 +49420,7 @@ eee0e0	ported	luaB_ipairs	test koreiter
 10b9660	runtime	CMauiFrame reflected type teardown	test mauiframe
 10b96c0	runtime	CMauiGroup type cleanup	test mauigroup
 10b9720	runtime	CMauiHistogram reflection cleanup	test mauihistogram
+10b9780	runtime	CMauiItemList reflection cleanup	test mauiitemlist
 10b97e0	runtime	joystick name array destruction	test joymapper
 10b9800	runtime	joystick binding table destruction	test joymapper
 10b9840	runtime	joystick input variable unregister	test joyvars

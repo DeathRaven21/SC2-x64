@@ -4,6 +4,8 @@
 
 namespace Moho {
 struct WorldCursor;
+struct WorldController;
+namespace draw { struct DebugDraw; }
 class Joystick;
 
 // Values shared by a local player's cameras. The Lua default table writes
@@ -25,7 +27,9 @@ struct CameraInput {
     Joystick* joystick=nullptr;
     bool allowFocusChange=false;
     std::function<void(int,int)> movePointer;
-    std::function<void(gpg::Vector3,float,unsigned,int)> debugSphere;
+    draw::DebugDraw* debug=nullptr;
+    const WorldController* controller=nullptr;
+    bool Vibrating() const;                                                   // 0x9b9600
 };
 
 struct CameraPad {

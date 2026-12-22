@@ -25,7 +25,11 @@ VTransform UserModelView::World(int bone) const {
 }
 
 int UserModelView::FindBone(const char* name) const {
-    auto* poses=UserEntityPoses(record.object.get());
+    return FindUserBone(record.object.get(),name);
+}
+
+int FindUserBone(UserEntity* entity,const char* name) {
+    auto* poses=UserEntityPoses(entity);
     auto* pose=poses ? (*poses)[1].get() : nullptr;
     auto* skeleton=pose ? pose->Skeleton() : nullptr;
     return skeleton ? skeleton->FindBone(name) : -1;
