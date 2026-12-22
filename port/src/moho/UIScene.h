@@ -16,8 +16,15 @@ namespace Moho::ui {
 // the common control record and can participate in layout and picking.
 enum class Kind : unsigned {
     Image=0, Group=1, RadioGroup=3, Toggle=4, Label=5, Button=6, List=7, Scroll=8,
-    Movie=9, Edit=10, Frame=12, Frame9=13, Bar=14, Checkbox=15, Menu=16
+    Movie=9, Edit=10, Slider=11, Frame=12, Frame9=13, Bar=14, Checkbox=15, Menu=16
 };
+// 0xb14bf0: use the low byte of the x87 integer conversion even outside
+// the normal opacity interval. Only the three color channels are retained.
+inline unsigned SceneTint(unsigned color,float opacity) {
+    double product=-255.*opacity;
+    unsigned alpha=product>=-0x1p63 && product<0x1p63?unsigned(std::int64_t(product)):0;
+    return (color&0xffffffu)-(alpha<<24);
+}
 struct Action { std::string name,argument; };
 struct Element;
 using ActionSink=std::function<bool(Element&,const MauiEvent&,const char*,const char*)>;
@@ -47,11 +54,16 @@ struct Element : Control {
         std::string font,text;
         int horizontal=0,vertical=0;
         bool shadow=false,localize=false,barAdjustUV=false,movieLoop=false;
-        bool radioAnimate=false,wrap=false;
+        bool radioAnimate=false,wrap=false,barInteractive=false;
         int radioAxis=0,barDirection=1;
         float fill=0,barStep=10;
         SceneImage image;
-        SceneEditStorage edit;
+        SceneWidgetStorage widget;
+        struct ListStyle {
+            bool selection=false,hover=false;
+            unsigned background=0,selectedColor=0xffffffffu,selectedBackground=0;
+            unsigned hoverColor=0xffffffffu,hoverBackground=0;
+        } list;
     } style;
 };
 

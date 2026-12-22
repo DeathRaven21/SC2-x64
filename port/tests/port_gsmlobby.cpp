@@ -1,4 +1,7 @@
 #include "GSMLobby.h"
+#include "GSMUpdate.h"
+#include "GameSessionManager.h"
+#include "SteamLobbyProvider.h"
 #include "GSMConnectionAdapter.h"
 #include "GSMGameData.h"
 #include "gsmlobby_fixture.h"
@@ -101,5 +104,73 @@ struct Native {
         if (callbacks.closeLAN) callbacks.closeLAN();
     }
 };
+
+void ProviderIntegration() {
+    GSMLobby empty({});
+    Check(!empty.Steam() && !empty.StartSteam());
+    unsigned calls=0,shutdowns=0;
+    SteamLobbyProvider::Services services;
+    services.initialize=[] { return true; };
+    services.subscribed=[] { return true; };
+    services.friends.localUser=[] { return SteamConnObject::Id{4321}; };
+    services.friends.persona=[](SteamConnObject::Id user) {
+        Check(user==4321);
+        return std::string("Synthetic Host");
+    };
+    services.shutdown=[&] { ++shutdowns; };
+    services.requestLeaderboards=[&] { ++calls; };
+    GSMLobby::Factories factories;
+    factories.steam=[] { Check(false);return std::unique_ptr<Platform>{}; };
+    factories.steamForLink=SteamLobbyProvider::Factory(std::move(services));
+    GSMConnection::Lobby callbacks;
+    GSMUpdateServices update;
+    std::weak_ptr<SteamConnObject> provider;
+    std::shared_ptr<GSMConnection> link;
+    {
+        GSMLobby lobby(std::move(factories));
+        link=lobby.Link();
+        auto* adapter=dynamic_cast<SteamLobbyProvider*>(lobby.Steam());
+        Check(adapter && adapter->HasProfile() && !adapter->Ready());
+        Check(lobby.PlayerName()=="Synthetic Host");
+        lobby.Bind(callbacks);
+        adapter->Bind(update);
+        provider=adapter->Owner();
+        auto& hooks=link->Adapter().hooks;
+        Check(update.platformAvailable && update.playerName()==lobby.PlayerName());
+        Check(update.userId()==4321 && !hooks.providerReady());
+        GSMGameData game;
+        game.mUnknownD1=false;
+        GSMPlayerData player;
+        callbacks.beginSteam(game);
+        Check(calls==1 && hooks.providerReady() && hooks.validate(player));
+        callbacks.publishProvider(game);
+        callbacks.removeProvider(player);
+        callbacks.launchProvider();
+        Check(!hooks.providerReady() && provider.lock()->InGame());
+        callbacks.closeSteam();
+        Check(!provider.lock()->InGame());
+        Check(update.acceptInvite(true,0,7,12));
+        auto manager=GameSessionManager::Create(game,0);
+        hooks.joinedProvider(manager.get());
+        Check(provider.lock()->Snapshot().state==5 && !hooks.providerReady() && calls==2);
+        hooks.leaveProvider();
+        Check(!hooks.providerReady());
+        Check(!lobby.ReleaseSteam() && provider.expired() && shutdowns==1);
+        Check(!hooks.validate(player) && !update.acceptInvite(false,0,7,12));
+        Check(update.userId()==0 && update.playerName()=="Default");
+        Check(lobby.StartSteam() && !hooks.providerReady());
+        callbacks.beginSteam(game);
+        Check(!hooks.providerReady() && calls==2);
+        lobby.Bind(callbacks);
+        callbacks.beginSteam(game);
+        Check(hooks.providerReady() && calls==3);
+    }
+    Check(shutdowns==2 && !link->Adapter().hooks.providerReady());
+    callbacks.closeSteam();
+    Check(shutdowns==2);
+}
 } // namespace gsmlobby
-int main(int argc,char** argv) { return gsmlobby::Run<gsmlobby::Native>(argc,argv); }
+int main(int argc,char** argv) {
+    gsmlobby::ProviderIntegration();
+    return gsmlobby::Run<gsmlobby::Native>(argc,argv);
+}

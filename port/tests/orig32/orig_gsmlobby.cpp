@@ -10,6 +10,7 @@ using gsmadapter32::link;
 U __stdcall Steam(U self) {
     std::printf(" S");
     Word(self)=3;
+    Word(self+8)=Word(self+12)=0;
     B(self+0x359)=0;
     return self;
 }
@@ -43,7 +44,7 @@ struct Original {
         if (steam) B(steam+0x359)=profile;
         U out=0;
         Check(Call(0xae5650,{0,0,0,0,P(&out)})==P(&out) && out);
-        State(steam,lan,reinterpret_cast<const char*>(out),steam && Word(steam)==3);
+        State(steam,lan,reinterpret_cast<const char*>(out),steam && (Call(0xb0b180,{0,0,0,0,steam})&255));
         if (!steam || !profile) Call(0xefe003,{},{out});
     }
     void StartSteam() {
@@ -79,6 +80,11 @@ struct Original {
 int main(int argc,char** argv) {
     if (!LoadOriginal(OriginalPath(argc,argv))) return 2;
     gsmadapter32::Prepare();
+    unsigned provider[0x670/4]{};
+    for (unsigned state=0;state<=7;++state) {
+        provider[0]=state;
+        gsmlobby::Check((Call(0xb0b180,{0,0,0,0,P(provider)})&255)==(state==3));
+    }
     HookJump(0xaff2c0,reinterpret_cast<void*>(gsmlobby::Steam));
     HookJump(0xaf6730,reinterpret_cast<void*>(gsmlobby::LAN));
     HookJump(0xaffac0,reinterpret_cast<void*>(gsmlobby::EndSteam));

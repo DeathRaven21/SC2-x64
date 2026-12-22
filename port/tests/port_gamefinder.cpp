@@ -69,6 +69,19 @@ struct Native : gpg::LogTarget {
         finder.NumericFilter("SlotsInUse",int(t.i%5),-2);
         finder.NearFilter("Avg",int(t.i+19));
         finder.StringFilter("Name","second");
+        {
+            GameFinder detached(GameFinder::Services{});
+            GameFinder attached(Services());
+        }
+        auto key=TextKey(t.i);
+        auto value=TextValue(t.i);
+        switch (t.i%3) {
+        case 0: finder.StringFilter(key,value);break;
+        case 1: finder.NumericFilter(key,int(t.i+12),-2);break;
+        case 2: finder.NearFilter(key,int(t.i+12));break;
+        }
+        key.assign("changed");
+        value.assign("changed");
     }
     void Listen() { finder.SetFound(Record); }
     void Search() { finder.Search(t.flags(),t.distance()); }
@@ -81,7 +94,12 @@ struct Native : gpg::LogTarget {
         bool ok=finder.Find(lobby,out);
         std::printf(" lookup%d.%llx",ok,Wide(out));
     }
-    void Clear() { finder.ClearResults(); }
+    void Clear() {
+        if (t.i%2) finder.StringFilter("leftover","release");
+        GameFinder temporary(Services());
+        finder.ClearFilters();
+        finder.ClearResults();
+    }
 };
 } // namespace gamefinder
 int main(int argc,char** argv) {

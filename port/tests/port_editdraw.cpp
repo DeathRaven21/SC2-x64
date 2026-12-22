@@ -10,7 +10,7 @@ struct Native {
         e.rect={c.Left(),c.Top(),c.Right(),c.Top()+c.Height()};
         auto& s=e.style;
         s.color=c.Tint();s.text=c.Value();s.shadow=c.Shadow()!=0;s.opacity=c.Opacity();
-        auto& data=s.edit.Ensure();
+        auto& data=s.widget.Edit();
         data.selectedColor=c.Selected();data.highlight=c.Background();data.caretColor=c.Caret();
         auto& cursor=data.caret;
         cursor.alpha=c.Alpha();cursor.focused=c.Focused();cursor.cursor=c.Cursor();

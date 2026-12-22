@@ -44,7 +44,7 @@ struct Native {
         auto* item=scene.Find(7u);
         Check(item && item->kind==Kind::Edit && item->enabled);
         auto& s=item->style;
-        auto& data=s.edit.Ensure();
+        auto& data=s.widget.Edit();
         Check(s.color==c.Color() && s.shadow==bool(c.Shadow()));
         Check(data.highlight==c.Background() && data.selectedColor==c.Selected() &&
               data.caretColor==c.Caret());
@@ -61,9 +61,9 @@ struct Native {
         Check(caret.cursor==EditBox(*item).Length() && !caret.Selected());
         copy=*item;
         EditBox(copy).SetText("replaced");
-        Check(s.text==c.Input() && (&copy.style.edit.Ensure()!=&data));
+        Check(s.text==c.Input() && (&copy.style.widget.Edit()!=&data));
         Element spare;
-        Check(!spare.style.edit.Get());
+        Check(!spare.style.widget.GetEdit());
     }
     void Report() const {
         State(face.key.c_str(),face.family.c_str(),face.size,*face.font,

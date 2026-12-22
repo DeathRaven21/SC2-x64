@@ -25,6 +25,9 @@ struct Control {
     void Arrange(int width,int height,const gpg::Rect2i* viewport=nullptr);      // 0xb11eb0
     void SetRect(gpg::Rect2i,bool moveChildren);                                // 0xb12080
     void SetRotation(float value) { rotation=value; }                         // 0xb12110
+    static bool Contains(const gpg::Rect2i& r,int x,int y) {                  // 0xb11430
+        return r.x0<=x && x<=r.x1 && r.y0<=y && y<=r.y1;
+    }
     bool Hit(int x,int y) const;                                              // 0xb12120
     void SetVisible(bool);                                                    // 0xb121c0
     void SetParent(Control*);                                                 // 0xb121f0

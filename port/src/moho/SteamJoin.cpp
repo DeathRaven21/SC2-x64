@@ -19,6 +19,14 @@ void SteamConnObject::Services::BindConnection(std::weak_ptr<GSMConnection> link
         auto p=link.lock();
         return p?p->Adapter().CopyLocalPlayer():GSMPlayerData{};
     };
+    joinGame=[link,host=host](const GSMPlayerData& player,const GSMGameData& game) {
+        auto p=link.lock();
+        auto services=host.lock();
+        return p && p->JoinGame(player,game,services.get());
+    };
+    releaseLobbyHost=[link,release=releaseManager] {
+        if (auto p=link.lock()) p->ReleaseLobbyHost(release);
+    };
     createLobbyHost=[link](const GSMGameData& game,const GSMPlayerData& player) {
         auto p=link.lock();
         return p?p->CreateLobbyHost(game,player):nullptr;

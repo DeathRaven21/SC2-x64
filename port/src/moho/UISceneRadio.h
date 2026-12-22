@@ -10,9 +10,11 @@ struct SceneRadio {
     std::function<bool(Element&,const MauiEvent&)> dispatch;                   // SceneTicks::Dispatch
     std::function<void(Element&,unsigned)> texture;                            // texture slot in Style
 
+    void BindTextures(ID3DDeviceResources*,SceneTextures*);                    // 0xb1f380
     static int Maximum(const Element&);                                        // 0xb1fac0
     static Element* Find(const Element&,int index);                            // 0xb1fb80
     static Element* Selected(const Element&);                                  // 0xb1fb50
+    void EnableButton(Element&,bool enabled) const;                             // 0xb1f810
     void Enable(Element& group,bool enabled) const;                             // 0xb1faf0
     void Reset(Element& group) const;                                          // 0xb1fb20
     void Select(Element& button,bool checked,bool notify=true) const;           // 0xb1f4e0

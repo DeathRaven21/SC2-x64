@@ -128,7 +128,7 @@ void GSMConnection::Poll(float seconds,SessionExit& exit,const GSMUpdateServices
     auto connector=mConnector;
     lock.unlock();
     if (auto active=connector.lock()) active->Poll();
-    if (host.platformAvailable) {
+    if (host.isPlatformAvailable?host.isPlatformAvailable():host.platformAvailable) {
         if (host.runCallbacks) host.runCallbacks();
         if (host.refreshProvider) host.refreshProvider();
     }

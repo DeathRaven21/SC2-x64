@@ -31,6 +31,7 @@ workspace/
     SC2 Game Copy/
         bin/SupremeCommander2.exe
         gamedata/
+        movies/FMV_FRONTEND.win.usm
 ```
 
 The tested executable has SHA-256
@@ -51,20 +52,28 @@ python -B build.py -j 2
 ```
 
 The default target builds `port/build/port64_stockplay.exe` from source.
-Use the following commands for a hidden-window check or to open the lobby.
+Use these commands to run a hidden check and then open the main menu.
 They stage local resources under the ignored build directory. The interactive
 preview keeps its saves in `port/build/play-preview`. Back them up separately
 before removing any build directories.
 
 ```powershell
 python -B port/tests/check_stockplay.py
-python -B port/tests/play_skirmish.py --lobby
+python -B port/tests/play_skirmish.py --frontend
 ```
+
+Choose **Skirmish** and **Create Game**. Open the second player slot and
+choose **AI Normal**, then select **Launch**. This preview connects the local
+skirmish path. Campaign and network play are still under development. Use
+`--lobby` to open the earlier compact lobby directly, or `--ai` to start a
+match with the default settings.
 
 ## Test against the original
 
 ```powershell
 python -B build.py --tests
+python -B port/tests/check_stockmovie.py
+python -B port/tests/check_stockmenu.py
 .\port\tests\run_diff.bat
 ```
 
@@ -87,6 +96,8 @@ save compatibility, audio, campaigns and online play require further work.
 - `port/LEDGER.tsv` maps addresses to implementations, status and evidence.
   The research corpus and disassembly index used for aggregate statistics stay local.
 
+The menu movie uses a modified MIT-licensed pl_mpeg decoder. The upstream
+revision and changes are in [third_party/pl_mpeg/SOURCE.txt](third_party/pl_mpeg/SOURCE.txt).
 The bundled Lua runtime includes project changes. Its license and attribution
 are in [third_party/lua51/COPYRIGHT](third_party/lua51/COPYRIGHT).
 This is an independent project. The original game and its assets are external

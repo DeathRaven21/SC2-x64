@@ -81,7 +81,13 @@ inline stockskirmish::Match Describe(const LaunchInfoNew& launch,bool& ai) {
         seat.faction=Number(team,"Faction");
         seat.team=Number(team,"Team")-1;
         seat.color=unsigned(Number(team,"PlayerColor"));
-        seat.personality=Field(team,"AIPersonality");
+        // The PC menu includes the AI default even on a human seat.
+        // Army creation reads Human first and ignores that default.
+        auto human=LuaRawField(team,"Human");
+        Require(human.Push(),"missing team control flag");
+        bool player=lua_toboolean(L,-1)!=0;
+        lua_pop(L,1);
+        if (!player) seat.personality=Field(team,"AIPersonality");
         if (i==1 && seat.personality.empty()) ai=false;
     }
     choice.Validate(ai);

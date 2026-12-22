@@ -2,6 +2,9 @@
 #include "UISceneMovie.h"
 #include "UISceneRadio.h"
 #include "UISceneButton.h"
+#include "UISceneScrollBar.h"
+#include "UISceneSlider.h"
+#include "UIStatusBar.h"
 #include "UISceneCheckbox.h"
 #include <algorithm>
 
@@ -28,6 +31,9 @@ SceneRuntime::SceneRuntime(gpg::BdfIO& files,SceneDisplay& display)
     host.display=&display;
     host.textures=&textures;
     host.ticks=&ticks;
+    builtins.scroll=[](Element& item) -> SceneScroll* {
+        return item.kind==Kind::Scroll?&item.style.widget.Scroll():nullptr;
+    };
     ticks.actions=actions.Sink();
     ticks.handle=[this](Element& item,const MauiEvent& event) {
         auto dispatch=[this](Element& target,const MauiEvent& next) {
@@ -46,6 +52,11 @@ SceneRuntime::SceneRuntime(gpg::BdfIO& files,SceneDisplay& display)
             }
             return edits.Handle(item,event,layers,ticks.actions);
         }
+        if (item.kind==Kind::Bar) return UIStatusBar::Handle(item,event,host.capture,ticks.actions);
+        if (item.kind==Kind::Slider)
+            return item.style.widget.Slider().Handle(item,event,host.capture,host.device);
+        if (item.kind==Kind::Scroll)
+            return item.style.widget.Scroll().Handle(item,event,host.capture,host.device,host.textures);
         if (item.kind==Kind::Button) {
             SceneButton button;
             button.device=host.device;
@@ -65,6 +76,7 @@ SceneRuntime::SceneRuntime(gpg::BdfIO& files,SceneDisplay& display)
         if (item.kind!=Kind::Toggle && item.kind!=Kind::RadioGroup)
             return item.Dispatch(event,ticks.actions);
         SceneRadio radio;
+        radio.BindTextures(host.device,host.textures);
         radio.actions=ticks.actions;
         radio.dispatch=dispatch;
         return radio.Handle(item,event);

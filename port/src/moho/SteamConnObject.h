@@ -3,6 +3,7 @@
 #include "InviteAccepter.h"
 #include "SteamConnectionCallback.h"
 #include "SteamConnectionMonitor.h"
+#include <optional>
 #include <utility>
 
 class GameSessionManager;
@@ -11,6 +12,9 @@ class SteamPlayerStats;
 class GSMConnection;
 class GSMCallbacks;
 struct GSMUpdateServices;
+struct GSMHostServices;
+struct GSMPlayerScore;
+struct RankedRequest;
 class SteamConnObject {
 public:
     using Id=std::uint64_t;
@@ -60,6 +64,13 @@ public:
         std::function<GameSessionManager*(const GSMGameData&,const GSMPlayerData&)> createLobbyHost;
         std::function<void(bool,unsigned)> hostResult;
         std::function<void(const std::function<void(GameSessionManager*)>&)> withManager;
+        std::weak_ptr<const GSMHostServices> host;
+        std::function<bool(const GSMPlayerData&,const GSMGameData&)> joinGame;
+        std::function<void(GameSessionManager*)> releaseManager;
+        std::function<void()> releaseLobbyHost;
+        std::function<void(const GSMPlayerScore&,unsigned)> rankedScore;
+        std::function<void(int,bool)> requestExit;
+        std::function<std::optional<unsigned>()> currentRounds;
         void BindConnection(std::weak_ptr<GSMConnection>);
     };
     struct LobbyState {
@@ -74,6 +85,14 @@ public:
         unsigned rankedValue=0;                                               // +0x204
         unsigned faction=0,flag200=0;
         unsigned action=0;                                                   // +0x18
+        float values208[4]{};
+        bool flag218=false,flag219=false,flag21C=false;
+        float elapsed=0;                                                     // +0x2c
+        void WidenRange();
+        void NarrowRange();
+        void Offer(const Services&,SteamConnectionCallbacks&,const FrontendPlayer&,const GSMGameData&);
+        void TryJoin(const Services&,const FrontendPlayer&,const GSMGameData&);
+        void Select(std::list<GSMGameData>&,const std::set<Id>& rejected,GSMGameData&);
         bool Validate(const GSMPlayerData&);
         bool Remove(const Services&,const GSMPlayerData&);
         bool AcceptConnection(Id) const;
@@ -87,6 +106,15 @@ public:
         bool Launch(const Services&);
         void Publish(const Services&,const GSMGameData&) const;               // 0xb019b0
     };
+    bool StartRanked(const GSMGameData&,const RankedRequest&);                // 0xb01360
+    bool StartQuickMatch(const GSMGameData&,const RankedRequest&);            // 0xb01730
+    void Update(float seconds);                                               // 0xb0b200
+    void RunCallbacks() const;
+    void StopRanked();                                                        // 0xb01670
+    void StopQuickMatch();                                                    // 0xb01700
+    GSMGameData PendingMatch() const;
+    void WidenRange();
+    void NarrowRange();
     void Publish(const GSMGameData&);
     LobbyState Snapshot() const;
     static void BindJoin(GSMUpdateServices&,std::weak_ptr<SteamConnObject>);
@@ -142,6 +170,10 @@ private:
     void LeaveLocal(unsigned prefix);
     void Leave(unsigned prefix,Id);
     void Entered(Id,bool failed);                                             // 0xaffe60
+    struct Driver;
+    void StartSearch(const GSMGameData&,const RankedRequest&,bool ranked);
+    void RecoverRanking(SteamPlayerStats&);
+    void SelectMatch();
     void CompleteFind();                                                      // 0xb03ca0, 0xb03cb0
     Services mServices;
     mutable std::recursive_mutex mMutex;

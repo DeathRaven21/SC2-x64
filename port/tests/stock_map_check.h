@@ -51,10 +51,11 @@ void CheckMap(Player& p,const Launch& launch,const char* output) {
         }
     }
     auto& clients=s.client.clients;
-    int speed=match.Option("GameSpeed")=="fast"?4:0;
+    int speed=match.Option("GameSpeed")=="fast"?4:(launch.menuSpeed?1:0);
+    std::printf("Opening speed %d expected %d\n",clients.GameSpeed(),speed);
     Require(clients.GameSpeed()==speed,"Lobby speed");
     p.Key(VK_ADD);
-    Require(clients.GameSpeed()==(match.Option("GameSpeed")=="adjustable"?1:speed),"Adjustable speed");
+    Require(clients.GameSpeed()==(match.Option("GameSpeed")=="adjustable"?speed+1:speed),"Adjustable speed");
     p.Key(VK_SUBTRACT);
     Require(clients.GameSpeed()==speed,"Restore lobby speed");
     p.Render(true);

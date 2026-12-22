@@ -1,5 +1,5 @@
 #include "SCGameSessionManager.h"
-#include <list>
+#include "SCGameContainers.h"
 #include <stdexcept>
 
 namespace Moho {
@@ -14,7 +14,7 @@ bool SCGameSessionManager::RefreshMap() {
 
     // Both loops append to the same list at 0xc91545 and 0xc915b2. The
     // second list stays empty. Preserve map traversal order in each pass.
-    std::list<GSMPlayerData> ordered;
+    gsm::MapPlayers ordered;
     for (bool human:{true,false}) {
         for (const auto& item:mGame.mPlayers) {
             const auto& player=item.second;

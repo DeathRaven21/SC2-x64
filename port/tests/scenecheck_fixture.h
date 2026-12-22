@@ -23,11 +23,11 @@ struct Case : sceneimage::Case {
         if ((i+index)%23==0) return "missing";
         return names[index];
     }
-    Bytes Make() const {
+    Bytes Make(U kind=15) const {
         uiscene::Packed p;
         p.Space(152);Put(p.raw,0,1280);Put(p.raw,4,720);
         U pos=p.Space(156),rect=p.Space(28),uv=p.Space(16);
-        Put(p.raw,128,1);p.Link(132,pos);
+        Put(p.raw,8+kind*8,1);p.Link(12+kind*8,pos);
         p.Link(pos+16,rect);p.String(pos+20,"fixture");p.String(pos+24,"");
         Put(p.raw,pos+28,9);Put(p.raw,pos+32,1);
         Put(p.raw,pos+108,Bits(Opacity()));
@@ -35,6 +35,13 @@ struct Case : sceneimage::Case {
         Put(p.raw,pos+144,Checked());p.Link(pos+148,uv);Put(p.raw,pos+152,Color());
         for (U j=0;j<7;++j) Put(p.raw,rect+4*j,Bounds()[j]);
         for (U j=0;j<4;++j) Put(p.raw,uv+4*j,UV()[j]);
+        if (kind==4) {
+            U group=p.Space(120);
+            Put(p.raw,32,1);p.Link(36,group);
+            p.Link(group+16,rect);p.String(group+20,"group");p.String(group+24,"");
+            Put(p.raw,group+28,101);Put(p.raw,group+32,1);
+            Put(p.raw,group+108,i%5);Put(p.raw,group+116,i%2?9:42);
+        }
         return p.Finish();
     }
 };

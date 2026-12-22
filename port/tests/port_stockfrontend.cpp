@@ -1,25 +1,5 @@
-#include "stock_skirmish_native.h"
-#include "FrontendSkirmish.h"
-#include "CommandLine.h"
-#include "DiskBdf.h"
-#include "DoScript.h"
-#include "LanguageSettings.h"
-#include "Localization.h"
-#include "LuaGameLibraries.h"
-#include "LuaTransfer.h"
-#include "SessionExit.h"
-#include "SessionLaunch.h"
-#include "UISceneConsole.h"
-#include "UIScenePath.h"
-#include "UserDumpLua.h"
-#include "UserOptions.h"
-#include "UserPrefsLua.h"
-#include "VirtualFileSystem.h"
-#include <cstdio>
-#include <stdexcept>
-extern "C" {
-#include <lua.h>
-}
+#include "stock_frontend_native.h"
+#include "UISceneScrollBar.h"
 
 namespace {
 using namespace Moho;
@@ -35,60 +15,7 @@ struct Mount {
     }
     ~Mount() { DISK_SetFileSystem({}); }
 };
-struct Stock {
-    Mount files;
-    CommandLine command{0,nullptr};
-    CUserPrefs prefs;
-    UserPrefsLua bindings{prefs};
-    UserDumpLua dump{prefs};
-    ScriptState vm;
-    lua_State* L=vm.Get();
-    BasicBDFLoadInterface bdf;
-    ui::SceneDisplay display;
-    ui::SceneRuntime ui{bdf,display};
-    SkirmishSetup maps;
-    SessionPhase phase;
-    SessionLaunchQueue launches{phase};
-    SessionExit exit{phase};
-    void Script(const char* script) {
-        if (vm.Run(script,"@stockfrontend")) {
-            auto* msg=lua_tostring(L,-1);
-            throw std::runtime_error(msg?msg:"stock script error");
-        }
-    }
-    Stock() {
-        RegisterGameDataBindings(L);
-        RegisterUserPlatform(L);
-        LOC_RegisterLua(L);
-        RegisterUILanguage(L);
-        command.Register(L);
-        bindings.Register(L);
-        dump.Register(L);
-        Script(R"lua(
-__diskwatch={}
-__language='us'
-doscript('/lua/system/config.lua')
-doscript('/lua/system/import.lua')
-doscript('/lua/system/utils.lua')
-doscript('/lua/system/repr.lua')
-doscript('/lua/system/class.lua')
-doscript('/lua/system/Localization.lua')
-assert(type(import('/lua/ui/lobby/lobbyOptions.lua').globalOpts)=='table')
-)lua");
-        ui.host.width=1280;ui.host.height=720;
-        ui.host.resolve=[](const char* name) {
-            auto key=ui::ScenePath(name,ui::SceneWindowSuffix().c_str());
-            return DISK_GetFileSystem()->Resolve(key.c_str());
-        };
-        ui.builtins.play=[](const char*) { return true; };
-        ui.builtins.execute=[](const char*) {};
-        ui.ticks.clock=[] { return 1.; };
-        ui::SceneScriptHost scripts;
-        scripts.state=L;
-        ui.Initialize(scripts);
-    }
-};
-struct Test : Stock {
+struct Test : stockfrontend::Context {
     FrontendSkirmish frontend{ui,exit,prefs,L,maps,launches};
     MainMenu& main=frontend.main;
     SkirmishMenu& setup=frontend.setup;
@@ -96,6 +23,7 @@ struct Test : Stock {
     unsigned preloads=0;
     std::string warning;
     Test() {
+        ui.ticks.clock=[] { return 1.; };
         frontend.host.reverb=[](const char*) {};
         frontend.host.play=[](const char*,SoundHandle&) {};
         frontend.setupHost.warning=[this](const std::string& message,const std::string&) {
@@ -132,6 +60,47 @@ struct Test : Stock {
         event.type=MET_ButtonRelease;
         frontend.Dispatch(item,event);
         Update();
+    }
+    void ScrollMaps() {
+        auto& ctrl=Control(setup.menu,"mapsel_scrollbar");
+        auto& bar=ctrl.style.widget.Scroll();
+        auto& list=setup.mapList;
+        list.font=&rows;
+        list.ToStart();
+        const unsigned visible=list.Visible();
+        Check(bar.target==list.element && visible>1 && int(visible)<list.Count(),"map scroll target");
+        MauiEvent event;
+        event.x=float((ctrl.rect.x0+ctrl.rect.x1)/2);
+        event.y=float(ctrl.rect.y0+2);
+        auto* hit=ui::PickSceneControl(display.scenes,int(event.x),int(event.y),false);
+        Check(hit==&ctrl,"unreachable map scroll thumb");
+        event.type=MET_WheelRotation;
+        event.wheelRotation=-120;
+        frontend.Dispatch(ctrl,event);
+        Check(list.first==1,"wheel down");
+        event.wheelRotation=120;
+        frontend.Dispatch(*list.element,event);
+        Check(!list.first,"list wheel up");
+        event.type=MET_ButtonPress;
+        event.keyCode=1;
+        frontend.Dispatch(ctrl,event);
+        Check(ui.host.capture==&ctrl && bar.dragging,"scrollbar capture");
+        event.type=MET_MouseMotion;
+        event.y=float(ctrl.rect.y1+50);
+        frontend.Dispatch(*ui.host.capture,event);
+        Check(list.first==unsigned(list.Count())-visible,"dragged map list to bottom");
+        event.type=MET_ButtonRelease;
+        frontend.Dispatch(*ui.host.capture,event);
+        Check(!ui.host.capture && !bar.dragging,"scrollbar release");
+        list.ToStart();
+        event.type=MET_ButtonPress;
+        event.y=float(ctrl.rect.y1-5);
+        frontend.Dispatch(ctrl,event);
+        Check(list.first==visible,"map page down");
+        event.y=float(ctrl.rect.y0+2);
+        frontend.Dispatch(ctrl,event);
+        Check(!list.first,"map page up");
+        std::printf("map scroll passed %u visible of %d\n",visible,list.Count());
     }
     void Pick(ui::ListBox& list,int index) {
         Check(index>=0 && index<list.Count(),"missing list row");
@@ -170,6 +139,7 @@ struct Test : Stock {
         std::printf("panels %zu %zu\n",main.menu->Layers().size(),setup.menu->Layers().size());
         Enter();
         Check(maps.Maps().size()==26 && setup.options.size()==9,"base map and option catalog");
+        ScrollMaps();
         Pick(setup.mapList,1);
         Check(setup.map==&maps.Maps()[1],"map click");
         std::string selected=setup.map->id,path=setup.map->map;
@@ -279,6 +249,7 @@ void Play(SessionLaunch& pending,const char* assets) {
     std::puts("stockfrontend passed");
 }
 void Run(const char* assets) {
+    Mount files;
     Test test;
     auto pending=test.Exercise();
     Check(pending->mLocalIndex==0,"local client index");

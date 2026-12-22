@@ -27,8 +27,8 @@ GSMLobby::~GSMLobby() {
 
 GSMLobby::SteamProvider* GSMLobby::StartSteam() {
     std::lock_guard lock(mMutex);
-    if (!mSteam && mFactories.steam) {
-        mSteam=mFactories.steam();
+    if (!mSteam && (mFactories.steamForLink || mFactories.steam)) {
+        mSteam=mFactories.steamForLink?mFactories.steamForLink(mLink):mFactories.steam();
         if (mSteam) {
             std::weak_ptr<SteamProvider> weak=mSteam;
             auto& hooks=mLink->Adapter().hooks;

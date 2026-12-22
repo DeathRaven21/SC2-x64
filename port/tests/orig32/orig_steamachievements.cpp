@@ -31,7 +31,9 @@ struct Host {
         Service::callbacks[12]=Func(Attribute);
         std::memcpy(initial,reinterpret_cast<void*>(base),sizeof(initial));
         Word(head)=0;
-        for (U f:{0xb03ec0,0xb03f40,0xb04020}) Call(f);
+        // The CRT calls these entries in registry order. Each tail-jumps
+        // to its existing b03ec0, b03f40 or b04020 registration body.
+        for (U f:{0x108ed10,0x108ed20,0x108ed30}) Call(f);
     }
 };
 static const char* Field(U p) { return reinterpret_cast<const char*>(Word(p)); }

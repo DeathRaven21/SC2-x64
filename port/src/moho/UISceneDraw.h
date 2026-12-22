@@ -9,6 +9,7 @@ struct ID3DDeviceResources;
 class PrimBatcher;
 namespace ui {
 class SceneDisplay;
+struct ListBox;
 
 // Shared by the PC scenes of one player. The font handles are private to
 // this process and are released after their glyph caches.
@@ -23,6 +24,8 @@ public:
     bool Initialize(lua_State*);
     bool Load(Scene&,lua_State*,const char* name,int w,int h);
     bool Prepare(Element&);
+    // List metrics borrow the painter's font cache until the painter dies.
+    bool PrepareList(ListBox&);
     bool Prepare(const Element&);
     unsigned Color(const char* name,unsigned fallback) const;
     const std::string& Error() const;
@@ -32,6 +35,7 @@ public:
         const Element* pressed=nullptr;
         // A live camera or other custom surface can occupy an image slot.
         std::function<bool(const Element&)> surface;
+        std::function<ListBox*(const Element&)> list={};
     };
     bool Draw(PrimBatcher&,const SceneDisplay&,unsigned head,const State&);
     bool Draw(PrimBatcher&,const Scene&,const State&);

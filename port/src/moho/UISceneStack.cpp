@@ -3,6 +3,10 @@
 #include "UISceneCheckbox.h"
 #include "UISceneDisplay.h"
 #include "UISceneEdit.h"
+#include "UISceneScrollBar.h"
+#include "UISceneSlider.h"
+#include "UISceneSlice.h"
+#include "UIStatusBar.h"
 #include "UISceneTextures.h"
 #include "UISceneTicks.h"
 #include "../gpg/FloatMath.h"
@@ -113,8 +117,14 @@ Scene* SceneStack::Load(const char* alias,const char* name) {
         for (auto* item:scene->Layers()) {
             if (item->kind==Kind::Image && (host.device || host.textures->collecting))
                 item->style.image.Refresh(*item,host.device,host.textures,width,height);
+            if (item->kind==Kind::Bar) UIStatusBar::Refresh(*item,host.device,host.textures);
+            if (item->kind==Kind::Slider) item->style.widget.Slider().Initialize(*item,host.device);
+            if (SceneSlice::Count(item->kind))
+                item->style.widget.Slice().Refresh(*item,host.device,host.textures);
+            if (item->kind==Kind::Scroll)
+                item->style.widget.Scroll().Refresh(*item,host.device,host.textures);
             if (item->kind==Kind::Button) button.Initialize(*item);
-            if (item->kind==Kind::Checkbox) checkbox.Initialize(*item);
+            if (item->kind==Kind::Checkbox || item->kind==Kind::Toggle) checkbox.Initialize(*item);
         }
     }
     return scene;
@@ -181,7 +191,7 @@ void SceneStack::Update(float elapsed) {                                       /
     for (auto& entry:entries) if (entry.scene->active) {
         for (auto* item:entry.scene->Layers()) if (item->enabled) {
             if (item->kind==Kind::Image) item->style.image.Update(*item,elapsed);
-            if (item->kind==Kind::Edit) item->style.edit.Ensure().Tick(elapsed);
+            if (item->kind==Kind::Edit) item->style.widget.Edit().Tick(elapsed);
             if (host.update) host.update(*item,elapsed);
         }
         for (auto& animation:entry.animations.items) animation->Update(elapsed);

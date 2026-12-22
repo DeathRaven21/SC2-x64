@@ -44169,6 +44169,8 @@ af8ea0	ported	Moho::IsValidSteamId	test gamefinder
 af8f20	runtime	Moho::InviteAccepter deleting destructor	test inviteaccepter
 af8f50	ported	Moho::GameFinder::GameFinder	test gamefinder
 af9070	runtime	Moho::GameFinder deleting destructor	test gamefinder
+af9090	runtime	Moho::GameFinder filter map unwind	test gamefinder
+af90c0	runtime	Moho::GameFinder known lobby ID set unwind	test gamefinder
 af90f0	ported	Moho::GameFinder::NameThread	test gamefinder
 af9100	ported	Moho::GameFinder::ResetResults	test gamefinder
 af91a0	adapted	Moho::GameFinder::Execute through supplied matchmaking provider	test gamefinder
@@ -44184,6 +44186,9 @@ af9fc0	ported	Moho::GameFinder::Replay	test gamefinder
 afa080	ported	Moho::GameFinder::SetTerms	test gamefinder
 afa120	ported	Moho::GameFinder::ClearFilters	test gamefinder
 afa1d0	ported	Moho::GameFinder::StringFilter	test gamefinder
+afa350	runtime	Moho::GameFinder filter string cleanup	test gamefinder
+afa360	runtime	Moho::GameFinder temporary filter pair cleanup	test gamefinder
+afa380	runtime	Moho::GameFinder copied filter pair cleanup	test gamefinder
 afa3a0	ported	Moho::GameFinder::NumericFilter	test gamefinder
 afa4c0	ported	Moho::GameFinder::NearFilter	test gamefinder
 afa5d0	ported	Moho::GameFinder::SetFound	test gamefinder
@@ -44222,14 +44227,18 @@ afbd10	ported	Moho::InviteAccepter::SetReady true	test inviteaccepter
 afbd50	ported	Moho::InviteAccepter::SetReady false	test inviteaccepter
 afbd90	ported	Moho::InviteAccepter::~InviteAccepter	test inviteaccepter
 afbe90	runtime	Moho::GameFinder filter map insertion with duplicate rejection	test gamefinder
+afc000	runtime	Moho::GameFinder lobby list unwind	test gamefinder
 afc040	runtime	Moho::FriendFinder listing append	test friendfinder
 afc070	runtime	Moho::GameFinder listed game release	test gamefinder
 afc120	runtime	Moho::GameFinder known lobby ID insertion	test gamefinder
+afc1e0	runtime	Moho::SteamConnObject::StartSearch clear previous rejection tree	test steamranked
 afc210	runtime	Moho::GameFinder known lobby ID lookup	test gamefinder
 afc2d0	runtime	Moho::GameFinder list result cancellation on release	test gamefinder
 afc300	ported	Moho::GameFinder::ListResult count overload	test gamefinder
 afc320	ported	Moho::GameFinder::ListResult checked request handle	test gamefinder
 afc360	inline	Moho::GameFinder four-byte list count callback	test gamefinder
+afc370	runtime	Moho::GameFinder data callback construction	test gamefinder
+afc3b0	runtime	Moho::GameFinder data callback release	test gamefinder
 afc3e0	ported	Moho::GameFinder::DataUpdate basic callback	test gamefinder
 afc3f0	ported	Moho::GameFinder::DataUpdate extended callback	test gamefinder
 afc410	inline	Moho::GameFinder paired 64-bit IDs callback	test gamefinder
@@ -44257,6 +44266,7 @@ afdcc0	runtime	Moho::GameFinder known lobby ID tree sentinel	test gamefinder
 afdd40	runtime	Moho::GameFinder filter predecessor	test gamefinder
 afddb0	runtime	Moho::GameFinder known lobby ID predecessor	test gamefinder
 afde70	runtime	Moho::GameFinder filter pair copy for tree	test gamefinder
+afe040	runtime	Moho::GameFinder independent filter pair copy	test gamefinder
 afe380	ported	Moho::SteamCallbackQueue::Dispatch	test steamqueue
 afe470	ported	Moho::SteamCallbackQueue::Post	test steamqueue
 afe500	adapted	Moho::SteamLobbyEvents lobby entered dispatch	test steamqueue
@@ -44307,8 +44317,22 @@ b00780	adapted	Moho::SteamConnObject::Acknowledge active owner callback	test ste
 b007c0	dup	Moho::SteamConnObject::Acknowledge same lock-only success as affd00	test steamjoin
 b00840	adapted	Moho::SteamConnObject::LobbyState::Notify match status callback	test steammatch
 b00a10	runtime	Moho::SteamConnObject::MatchNotice string release	test steammatch
+b00a60	ported	Moho::SteamConnObject::LobbyState::Offer lobby creation and notice	test steamattempt
+b00ae0	dup	Moho::SteamConnObject::LobbyState::Offer ranked wrapper	test steamattempt
+b00b60	ported	Moho::SteamConnObject::LobbyState::Select ranked results and host priority	test steamchoose
+b00d00	ported	Moho::SteamConnObject::LobbyState::Select unranked results	test steamchoose
+b00e60	adapted	Moho::SteamConnObject::LobbyState::TryJoin player proposal and retry	test steamattempt
+b01080	dup	Moho::SteamConnObject::LobbyState::TryJoin ranked wrapper	test steamattempt
+b012a0	ported	Moho::SteamConnObject::LobbyState::WidenRange	test steamattempt
+b01300	ported	Moho::SteamConnObject::LobbyState::NarrowRange	test steamattempt
+b01360	adapted	Moho::SteamConnObject::StartRanked profile readiness, prior rounds and lobby settings	test steamranked
+b01670	adapted	Moho::SteamConnObject::StopRanked stop worker, clear search and exit	test steamranked
+b01700	adapted	Moho::SteamConnObject::StopQuickMatch stop worker and exit	test steamranked
+b01730	adapted	Moho::SteamConnObject::StartQuickMatch host metadata and notice	test steamranked
 b018f0	adapted	Moho::SteamConnObject::LobbyState::Create visibility and slot limits	test steamcreate
 b019b0	adapted	Moho::SteamConnObject::LobbyState::Publish host metadata and ranked ranges	test steampublish
+b02290	ported	Moho::SteamConnObject::Accept (active ranked match guard)	test inviteaccepter
+b02380	inline	Moho::SteamConnObject launch handler via InviteAccepter::Accept(Id)	test inviteaccepter
 b023c0	adapted	Moho::SteamConnObject::LobbyState::Created ranked and regular lobby outcomes	test steamcreate
 b027a0	ported	Moho::SteamLobbyEvents::OnLobbyCreated	test steamqueue
 b02820	adapted	Moho::SteamConnObject::Begin state and network lobby dispatch	test steamcreate
@@ -44418,7 +44442,12 @@ b0b070	inline	CLeaderboardHandle::Entry	test leaderhandle
 b0b0a0	ported	CLeaderboardHandle::Write	test leaderhandle
 b0b0f0	ported	CLeaderboardHandle::Increment	test leaderhandle
 b0b170	inline	CLeaderboardHandle::Name	test leaderhandle
+b0b180	ported	Moho::SteamLobbyProvider::Ready host acceptance state	test gsmlobby
+b0b200	ported	Moho::SteamConnObject::Update matchmaking dispatch by kind	test steampoll
+b0b290	adapted	Moho::matching::Advance ranked search, waiting, handoff and score state	test steampoll
+b0b830	adapted	Moho::matching::Advance quick match, bracket selection and retry	test steampoll
 b0bc50	runtime	look up the first matching player slot for the ranked opponent	test steammatchstats
+b0bd30	runtime	Moho::GameFinder::EraseListing iterator and node release	test steamchoose
 b0bdb0	ported	Moho::SteamProfileCallback::Set replaces the outstanding stats request	test steamstats
 b0be00	runtime	unregister a pending player stats result	test steamstats
 b0be30	ported	Moho::SteamProfileCallback::Run clears the pending request before dispatch	test steamstats
@@ -44605,9 +44634,11 @@ b11100	inline	ui::SceneCheckbox::Refresh virtual wrapper	test scenecheck
 b11110	ported	ui::SceneCheckbox::Handle	test scenecheck
 b112a0	ported	ui::SceneCheckbox::SetState	test scenecheck
 b112c0	ported	ui::SceneCheckbox::SetTextures	test scenecheck
+b11430	inline	ui::Control::Contains inclusive rectangle test	test sceneslider
 b11460	inline	ui::SceneTicks::Navigating	test sceneticks
 b11470	inline	ui::SceneTicks::LeftBlocked	test sceneticks
 b11480	inline	ui::SceneTicks::RightBlocked	test sceneticks
+b11490	inline	ui::SceneSlider empty deferred-refresh slot	test sceneslider
 b114b0	inline	ui::Element common default construction	test frontlayer
 b11570	runtime	ui::Element base deleting destructor	test scenestack
 b115c0	inline	ui::Scene::Load common element initialization	test scenestack
@@ -44631,6 +44662,7 @@ b121c0	ported	Moho::ui::Control::SetVisible	test uicontrol
 b121f0	ported	Moho::ui::Control::SetParent	test uicontrol
 b12220	ported	Moho::ui::Control::AddChild	test uicontrol
 b12290	ported	Moho::ui::Control::RemoveChild	test uicontrol
+b122e0	runtime	ui::Scene element vector storage unwinding	test scenestack
 b12420	inline	Insert event map key and copied actions	test sceneactions
 b124e0	inline	Find UI actions by integer event key	test listboxevents
 b12540	inline	Initialize empty action vector	test sceneactions
@@ -44744,6 +44776,30 @@ b182e0	ported	ui::SceneImage::Refresh	test sceneimage
 b18310	ported	AnimationValue::Apply image opacity	test sceneanim
 b18340	ported	ui::SceneImage::Tile during scene arrangement	test sceneimage
 b18420	ported	ui::SceneImage::SetUVPivot	test sceneimage
+b18440	inline	Frame opacity write	test sceneslice
+b18450	inline	Frame opacity read	test sceneslice
+b18460	inline	Frame color read	test sceneslice
+b18470	inline	Frame color write	test sceneslice
+b18480	inline	SceneSlice initializes the three-part frame with empty sheet references	test sceneslice
+b18510	inline	Frame deleting destructor	test sceneslice
+b18530	inline	Frame releases names, shared sheets and base state	test sceneslice
+b186b0	ported	Scene::Load and SceneStack read frame paths, opacity and color	test sceneslice
+b186f0	inline	Frame update leaves its state unchanged	test sceneslice
+b18700	ported	SceneSlice::Draw binds three sheets and preserves full end widths	test sceneslice
+b189e0	ported	SceneSlice::SetTextures replaces three frame paths and loads or queues each sheet	test sceneslice
+b18ec0	ported	SceneSlice::Refresh reuses the three stored paths	test sceneslice
+b18f20	inline	Frame9 opacity write	test sceneslice
+b18f30	inline	Frame9 opacity read	test sceneslice
+b18f40	inline	Frame9 color read	test sceneslice
+b18f50	inline	Frame9 color write	test sceneslice
+b18f60	inline	SceneSlice initializes the nine-part frame with empty sheet references	test sceneslice
+b190b0	inline	Frame9 deleting destructor	test sceneslice
+b190d0	inline	Frame9 releases names, shared sheets and base state	test sceneslice
+b194a0	ported	Scene::Load and SceneStack read nine-part frame paths, opacity and color	test sceneslice
+b19510	inline	Frame9 update leaves its state unchanged	test sceneslice
+b19520	ported	SceneSlice::Draw uses PC nine-part order, edge measurements and tint	test sceneslice
+b19c80	ported	SceneSlice::SetTextures replaces nine frame paths and loads or queues each sheet	test sceneslice
+b1aa50	ported	SceneSlice::Refresh reuses all nine stored paths	test sceneslice
 b1ab60	inline	ui::Element::Style label color	test labeltext
 b1ab70	inline	ui::Element::Style horizontal label alignment	test labeltext
 b1ab80	inline	ui::Element::Style vertical label alignment	test labeltext
@@ -44775,6 +44831,16 @@ b1c3e0	runtime	ui::Element layer deleting destructor	test frontlayer
 b1c400	runtime	ui::Element layer base destructor	test frontlayer
 b1c410	inline	ui::ListBox::Count	test listboxevents
 b1c440	inline	ui::ListBox::Selected alias	test listboxevents
+b1c450	inline	ui::Element and ui::ListBox initial state	test listdraw
+b1c510	inline	ui::Element list deleting destructor	test listdraw
+b1c530	inline	ui::ListBox list and font ownership cleanup	test listdraw
+b1c630	ported	ui::Scene list definition and font selection	test listdraw
+b1c6c0	inline	ui::SceneStack list tick (empty)	test listdraw
+b1c6d0	ported	ui::DrawList	test listdraw
+b1ccf0	inline	ui::SceneListFont::Set	test listdraw
+b1cdd0	inline	ui::SceneListFont::Resolve	test listdraw
+b1ce60	inline	ui::SceneListFont::Height	test listdraw
+b1ce80	inline	ui::SceneListFont::Ascent	test listdraw
 b1cea0	inline	ui::ListBox::Leading	test listbox
 b1cec0	inline	ui::ListBox::Assign	test listbox
 b1ced0	ported	ui::ListBox::Append	test listbox
@@ -44829,14 +44895,31 @@ b1e660	ported	ui::SceneMovie::Stop	test scenemovie
 b1e680	ported	ui::SceneMovie::Pause true	test scenemovie
 b1e6a0	ported	ui::SceneMovie::Pause false	test scenemovie
 b1e6c0	ported	ui::SceneMovie::Suspend	test scenemovie
+b1eca0	inline	ui::Element radio hit mask read	test radiodraw
+b1ecb0	inline	ui::Element radio opacity read	test radiodraw
+b1ecc0	inline	ui::Element radio enabled flag	test radiodraw
+b1ecd0	inline	ui::Element radio tint read	test radiodraw
+b1ece0	inline	ui::Element radio tint write	test radiodraw
+b1ecf0	inline	ui::Element radio defaults	test radiodraw
+b1edb0	inline	ui::Element radio deleting destructor	test radiodraw
+b1edd0	inline	ui::Element radio path and sheet ownership release	test radiodraw
+b1ee80	ported	ui::Scene radio definition and SceneCheckbox::Initialize radio paths	test radiodraw
+b1f190	inline	ui::SceneStack radio tick (empty)	test radiodraw
+b1f1a0	ported	ui::DrawButtonQuad radio render path	test radiodraw
+b1f380	ported	ui::SceneRadio::BindTextures shared SceneCheckbox::SetTexture	test radiodraw
 b1f4e0	ported	ui::SceneRadio::Select	test sceneradio
 b1f590	ported	ui::SceneRadio::Refresh and Element::ToggleTexture	test sceneradio
 b1f680	inline	ui::SceneRadio refresh forwarding	test sceneradio
 b1f690	ported	ui::SceneRadio::ButtonInput	test sceneradio
 b1f7f0	ported	ui::SceneRadio::SetState	test sceneradio
+b1f810	ported	ui::SceneRadio::EnableButton	test radiodraw
+b1f820	inline	ui::Element::Style radioAxis getter	test radiodraw
 b1f830	ported	ui::Element radio group construction	test uiscene
 b1f860	runtime	ui::Element radio group cleanup	test uiscene
+b1f880	inline	ui::Element group destructor	test radiodraw
 b1f890	ported	ui::Scene::Load packed radio group selection and hit testing	test uiscene
+b1f8f0	inline	ui::SceneStack radio group tick (empty)	test radiodraw
+b1f900	inline	ui::SceneRadio group empty virtual tail slot	test radiodraw
 b1f910	ported	ui::SceneRadio::GroupInput	test sceneradio
 b1f9e0	ported	ui::SceneRadio::Step previous choice	test sceneradio
 b1fa40	ported	ui::SceneRadio::Step next choice	test sceneradio
@@ -44868,6 +44951,7 @@ b21360	ported	SceneAnimations::Stop	test sceneanim
 b21380	ported	ui::SceneTransitions::SetVisible	test viewgestures
 b213c0	ported	ui::SceneTransitions::SetActive	test viewgestures
 b21400	ported	SceneAnimations::Find	test sceneanim
+b21470	runtime	ui::SceneAnimations vector storage unwinding	test scenestack
 b21670	runtime	ui::SceneAnimations::Insert uninitialized fill	test scenestack
 b21780	inline	ui::SceneAnimations::Insert	test scenestack
 b21940	inline	SimVectorAppendCapacity<4> animation vector length guard	test scenestack
@@ -44886,13 +44970,68 @@ b22420	inline	Sift layer through heap	test scenelayers
 b225f0	runtime	Shift layer pointers during insertion sort	test scenelayers
 b226c0	runtime	UISceneInterface deleting destructor	test scenerequest
 b226e0	ported	UISceneInterface::~UISceneInterface retire first registration	test scenerequest
+b22780	inline	ui::Element scrollbar opacity write	test scenescroll
+b22790	inline	ui::Element scrollbar opacity read	test scenescroll
+b227a0	inline	ui::SceneScroll::axis	test scenescroll
+b227b0	inline	ui::Element scrollbar color read	test scenescroll
+b227c0	inline	ui::Element scrollbar color write	test scenescroll
+b227d0	inline	ui::SceneScrollBar initial state	test scenescroll
+b22890	inline	ui::SceneScrollBar deleting destructor	test scenescroll
+b228b0	inline	ui::SceneScrollBar sheet and callback cleanup	test scenescroll
+b229e0	ported	ui::Scene scrollbar definition, ui::SceneStack track refresh and first matching target	test scenescroll
+b22a50	inline	ui::SceneStack scrollbar tick (empty)	test scenescroll
+b22a60	ported	ui::DrawScrollBar	test scenescroll
+b23520	ported	ui::SceneScrollBar::Thumb three-sheet load or deferred queue	test scenescroll
+b237c0	ported	ui::SceneScrollBar::Refresh track transfer	test scenescroll
+b238d0	ported	ui::SceneScrollBar::Thumb state-dependent paths	test scenescroll
+b23950	ported	ui::SceneScrollBar::Refresh	test scenescroll
+b23970	ported	ui::SceneScrollBar::Handle	test scenescroll
 b23df0	ported	ui::SceneScroll::Move up	test scenebuiltin
 b23e40	ported	ui::SceneScroll::Move down	test scenebuiltin
 b23e90	ported	ui::SceneScroll::Move top	test scenebuiltin
 b23f20	ported	ui::SceneScroll::Move bottom	test scenebuiltin
+b23f90	ported	ui::SceneScrollBar::SetState	test scenescroll
 b23fb0	ported	ui::SceneScroll::GetRange	test scenebuiltin
+b24040	inline	ui::SceneScrollBar::Measure linear span for a positive range	test scenescroll
+b240b0	inline	ui::Element slider opacity write	test sceneslider
+b240c0	inline	ui::Element slider opacity read	test sceneslider
+b240d0	inline	ui::SceneSlider::axis	test sceneslider
+b240e0	inline	ui::Element slider color read	test sceneslider
+b240f0	inline	ui::Element slider color write	test sceneslider
+b24100	inline	ui::SceneSlider initial state	test sceneslider
+b24160	inline	ui::SceneSlider deleting destructor	test sceneslider
+b24180	inline	ui::SceneSlider sheet cleanup	test sceneslider
+b24240	ported	ui::Scene packed slider definition and SceneSlider::Initialize	test sceneslider
+b242d0	inline	ui::SceneStack slider tick (empty)	test sceneslider
+b242e0	ported	ui::SceneSlider::Draw	test sceneslider
+b244d0	ported	ui::SceneSlider thumb transfer	test sceneslider
+b245d0	ported	ui::SceneSlider track transfer	test sceneslider
+b246d0	ported	ui::SceneSlider::Refresh	test sceneslider
+b24710	ported	ui::SceneSlider::Handle	test sceneslider
+b24910	ported	ui::SceneSlider::SetState	test sceneslider
+b24930	ported	ui::SceneSlider::HandleRect	test sceneslider
+b249e0	ported	ui::SceneSlider::Maximum	test sceneslider
+b24a40	inline	ui::Element status bar opacity read	test scenebar
+b24a50	inline	ui::Element status bar opacity write	test scenebar
+b24a60	inline	ui::Element status bar direction read	test scenebar
+b24a70	inline	ui::Element status bar direction write	test scenebar
+b24a80	inline	ui::Element status bar UV adjustment read	test scenebar
+b24a90	inline	ui::Element status bar UV adjustment write	test scenebar
+b24aa0	inline	ui::Element status bar fill read	test scenebar
+b24ab0	inline	ui::Element status bar sector step read	test scenebar
+b24ac0	inline	ui::Element status bar sector step write	test scenebar
+b24ad0	inline	ui::Element status bar tint read	test scenebar
+b24ae0	inline	ui::Element status bar tint write	test scenebar
+b24af0	inline	ui::UIStatusBar default state and full fill	test scenebar
+b24be0	inline	ui::Element status bar deleting destructor	test scenebar
+b24c00	inline	ui::Element status bar texture release	test scenebar
+b24c80	ported	ui::Scene packed status definition and UIStatusBar::Refresh	test scenebar
+b24ce0	inline	ui::SceneStack status bar tick (empty)	test scenebar
 b24cf0	ported	UIStatusBar::Draw crops four axial fills, emits an untextured sector or rotates the two clock samples	test uistatusbar
+b254f0	ported	ui::LoadSceneSheet track transfer and deferral	test scenebar
+b25600	ported	ui::UIStatusBar::Refresh	test scenebar
 b25610	ported	AnimationValue::Apply bar opacity	test sceneanim
+b25620	ported	ui::UIStatusBar::Handle	test scenebar
 b25750	ported	UIStatusBar::SetValue clamps the fill and sets separate angles, UVs and pivots for both clock halves	test uistatusbar
 b258d0	inline	LanguageSettings::SetSubtitleChannel	test uilanguage
 b258e0	inline	LanguageSettings::SetAudioTrack	test uilanguage
@@ -49131,6 +49270,7 @@ bbb6d0	runtime	allocation profile early free set node allocation	test allocprofi
 
 
 bc12d0	inline	Moho::UserFrameReceiver::UIHidden	test wldstatus
+bc1b80	ported	SCGameSessionManager::GamePayload prepends received bytes to an active in-game text log	test scgamechat
 bc2930	inline	HudCommandBar::Activate resolves the command name from the bound PC slot	test hudability
 bc69f0	ported	ActivateOrder looks up the command cap and dispatches momentary or targeted orders using the loaded Lua behavior	test hudability
 bcbfa0	ported	PC HUD command names in original priority order	test hudcaps
@@ -49180,6 +49320,7 @@ bdeda0	runtime	Construction blueprint median selection	test constructioncatalog
 bdef40	runtime	Construction blueprint insertion sort	test constructioncatalog
 bdf020	runtime	gpg::sort_detail::Median construction blueprints	test constructioncatalog
 bdf2b0	runtime	Construction blueprint insertion move backwards	test constructioncatalog
+be1fd0	ported	SCGameSessionManager::DesyncQuit checks current lobby and campaign before exiting	test scgamedesync
 be4ad0	inline	WorldViewTracking::OnEvent updates the tracking_bg control and its children	test viewtracking
 be4ce0	ported	SCGameSessionManager::DisconnectNotice formats the Lua-localized in-game disconnect notification	test scgameremoval
 be4fe0	ported	ResearchActions::HudOpenResearch consumes every event and toggles on press	test researchactions
@@ -50862,6 +51003,7 @@ c942f0	ported	SCGameSessionManager::Create allocates the game-specific session o
 c94350	ported	SCGameSessionManager construction and initial launch timer state	test scgameowner
 c943f0	runtime	SCGameSessionManager destruction and optional owner release	test scgameowner
 c94480	ported	SCGameSessionManager::CanLaunch delegates to the base connection check after the empty duplicate lookup	test scgamestarts
+c94620	inline	Release StartPlayers tree and head on scope exit	test scgamecontainers
 c94680	ported	SCGameSessionManager::PrepareLocalHost keeps the session lock around the base host setup	test scgameadmit
 c94730	ported	SCGameSessionManager::UpdateGame wraps replacement and notification	test scgameadmit
 c947e0	ported	SCGameSessionManager::PrepareJoin wraps the guest preparation	test scgameadmit
@@ -50870,6 +51012,8 @@ c94a00	ported	SCGameSessionManager::AssignColor resolves colliding army colors a
 c94ac0	ported	SCGameSessionManager::DefaultAITeam finds the lowest unused positive team	test scgameadmit
 c94c80	ported	SCGameSessionManager::AdmitPlayer blocks countdown joins then resolves team and color before admission	test scgameadmit
 c94d60	ported	SCGameSessionManager::PendingPlayer branches by active match, host, observer and launch state	test scgameremoval
+c94f10	ported	SCGameSessionManager::Payload selects the in-game log or visible postgame summary	test scgamechat
+c95020	ported	SCGameSessionManager::Desync shows ranked and unranked notices with ordered player names	test scgamedesync
 c95330	ported	SCGameSessionManager::DisconnectDetected suppresses duplicate, summary and recent warnings	test scgamedisconnect
 c95470	ported	SCGameSessionManager::DisconnectCleared hides a shown warning and clears its flags	test scgamedisconnect
 c954a0	ported	SCGameSessionManager::DisconnectDismissed records the tick of acknowledgement	test scgamedisconnect
@@ -50883,6 +51027,10 @@ c95f00	ported	SCGameSessionManager::DefaultHook70 stores challenge rounds and st
 c95f30	ported	SCGameSessionManager::DefaultHook74 records the response round count	test scgametick
 c95f40	ported	SCGameSessionManager::Observe toggles an active lobby player and republishes	test scgameadmit
 c96000	inline	Erase an occupied team from the available set	test scgameadmit
+c96080	inline	MapPlayers list teardown clears nodes, sentinel and count	test scgamecontainers
+c96130	inline	StartPlayers default constructor initializes self-linked sentinel	test scgamecontainers
+c96190	inline	StartPlayers destruction via second calling convention	test scgamecontainers
+c961d0	inline	StartPlayers exact unsigned-byte find	test scgamecontainers
 c96310	inline	Temporary map-refresh player list sentinel	test scgamemap
 c96376	runtime	Free player list header on construction failure before rethrow	test scgamemap
 c96500	inline	Team-set equal range uses signed integer ordering	test scgameadmit
@@ -50890,11 +51038,77 @@ c965a0	inline	Destroy copied player records and clear temporary list	test scgame
 c96620	inline	Copy a GSMPlayerData record into a linked list node	test scgamemap
 c966a5	runtime	Free player list node on copy failure before rethrow	test scgamemap
 c966c0	inline	SCGameSessionManager::CheckPlayerListSize preserves the 0xa4-byte x86 payload limit	test scgamemap
+c96800	inline	StartPlayers leftmost iterator	test scgamecontainers
+c96810	inline	StartPlayers range erase and whole-tree reset	test scgamecontainers
+c96900	inline	StartPlayers unsigned-byte lower bound	test scgamecontainers
+c969b0	inline	Destroy MapPlayers node value and nested storage	test scgamecontainers
+c96a10	inline	StartPlayers single erase rebalances and returns successor	test scgamecontainers
+c96d30	inline	Allocate PC StartPlayers node or sentinel	test scgamecontainers
+c96db7	runtime	StartPlayers failed node construction releases allocation and rethrows	test scgamecontainers
+c96e10	inline	StartPlayers subtree destruction	test scgamecontainers
+c96e50	inline	StartPlayers left rotation	test scgamecontainers
+c96ea0	inline	StartPlayers rightmost node	test scgamecontainers
+c96ec0	inline	StartPlayers leftmost node	test scgamecontainers
+c96ee0	inline	StartPlayers right rotation	test scgamecontainers
+c96f90	inline	StartPlayers iterator successor	test scgamecontainers
 c97010	inline	gsm::launch::CampaignSetup invokes the Lua session setup with player, difficulty and three switches	test scgamesession
+c97250	inline	MapPlayers node value cdecl destruction	test scgamecontainers
+c97350	inline	MapPlayers node value stack-cleaning destruction	test scgamecontainers
 c973a0	ported	SCGameSessionManager::ShuffleStarts uses the original forward swaps and fifteen-bit draws	test scgamestarts
+c97580	ported	GameLightFx::Sequence zeroes loop, cursor and timing state	test gamelightfx
+c975e0	ported	GameLightFx provider, Lua definitions, playback and mutex owner	test gamelightfx
+c97690	inline	Sequence destruction releases step storage	test gamelightfx
+c976f0	ported	GameLightFx destruction shuts down provider before mutex, sequence and script release	test gamelightfx
+c977e0	ported	GameLightFx::Initialize checks disable switch, provider, Lua definitions and initial color	test gamelightfx
+c979be	runtime	Initialize catch-all clears enabled and defers provider close	test gamelightfx
+c979e0	ported	GameLightFx::Shutdown resets and releases when enabled then closes a retained provider	test gamelightfx
+c97a20	ported	GameLightFx::Tick applies at most one step, wraps finite or continuing loops and restores the default	test gamelightfx
+c97b70	ported	GameLightFx::Apply sends current color to all lights before updating	test gamelightfx
+c97b90	ported	GameLightFx::SetColor swaps red and blue before packing	test gamelightfx
+c97c00	ported	GameLightFx::Unpack reads AARRGGBB into RGBA bytes	test gamelightfx
+c97c20	ported	GameLightFx::Pack uses red in both upper color channels	test gamelightfx
+c97c40	ported	GameLightFx::StartSequence reads contiguous Lua item_N rows, durations and named or default colors	test gamelightfx
+c981f0	inline	Sequence value assignment copies the step vector and playback state	test gamelightfx
+c98220	ported	GameLightFx::Reset guards the provider reset by the enabled flag	test gamelightfx
+c98230	ported	GameLightFx::Restore restores and conditionally displays the default color	test gamelightfx
+c98260	inline	LightFxEnable Lua wrapper dispatches with the current VM	test lightfxlua
+c98270	ported	GameLightFxBindings registers LightFxEnable in the Core group	test lightfxlua
+c982d0	ported	LightFxEnable truncates the first numeric argument and initializes only for one	test lightfxlua
+c98360	inline	LightFxStartSequence Lua wrapper dispatches with the current VM	test lightfxlua
+c983d0	ported	LightFxStartSequence converts the first argument to a sequence name and returns no values	test lightfxlua
+c98480	inline	Sequence step vector default construction	test lightfxsteps
+c98490	inline	Sequence step vector releases storage	test lightfxsteps
+c984c0	inline	Sequence assignment reuses capacity or allocates exact step count	test lightfxsteps
+c985c0	inline	Sequence indexed step reference	test lightfxsteps
+c985d0	ported	GameLightFx::Sequence::Append	test lightfxsteps
+c98640	inline	Sequence step capacity in eight-byte records	test lightfxsteps
+c98660	inline	Sequence step end iterator	test lightfxsteps
+c98670	inline	Sequence insertion preserves returned position across growth	test lightfxsteps
+c986b0	inline	Sequence step clear retains allocation	test lightfxsteps
+c986e0	inline	Allocate exact step assignment capacity	test lightfxsteps
+c98750	inline	Fill uninitialized steps and return the next position	test lightfxsteps
+c987b0	inline	Sequence step begin iterator	test lightfxsteps
+c987c0	inline	SimVectorCount<8> original step vector limit	test lightfxsteps
+c987d0	inline	Erase a step range and return its successor	test lightfxsteps
+c98810	ported	GameLightFx::Sequence::Insert preserves x86 half-growth and overflow limits	test lightfxsteps
+c98937	runtime	Step insertion rollback releases new storage before the shared rethrow	test lightfxsteps
+c98a10	inline	SimVectorAppendCapacity<8> raises the original length error	test lightfxsteps
+c98aa0	inline	Allocate eight bytes per step with checked extent	test lightfxsteps
+c98b10	inline	Step iterator distance	test lightfxsteps
+c98b30	inline	Original step allocator limit	test lightfxsteps
+c98b90	inline	Forward step assignment into initialized storage	test lightfxsteps
+c98bc0	inline	Construct a copied step range beyond the initialized suffix	test lightfxsteps
+c98c20	inline	Relocate steps around a new insertion	test lightfxsteps
+c98c50	inline	Fill a range of initialized steps	test lightfxsteps
+c98c80	inline	Backward overlapping shift for in-place insertion	test lightfxsteps
+c98d70	inline	Construct repeated steps in uninitialized storage	test lightfxsteps
+c98dd6	runtime	Step fill construction rethrow	test lightfxsteps
+c98ea0	inline	Construct a step range in uninitialized storage	test lightfxsteps
+c98f08	runtime	Step range construction rethrow	test lightfxsteps
 ca5210	adapted	ui::CaptureSkirmishReport take the units, resources and research subsets from army counters	test postgame
 ca6c60	adapted	ui::CaptureSkirmishReport PC local survivors, team partition and focus army result, excludes ranked and platform profile data	test postgame
 ca7520	ported	FrontendSummaryState game-ended listener	test frontlaunch
+ca7580	ported	SCGameSessionManager::ShowSummary selects score display or deferred victory acknowledgement	test scgamedesync
 ca76e0	ported	ui::PostGameReport::Keys stat categories in PC lookup order	test postgame
 ca7c20	ported	ui::PostGameView faction names for UEF, Cybran and Illuminate	test postgame
 ca83d0	adapted	ui::PostGameView::Row PC name, faction, team and color via ScenePainter, no online avatar or microphone	test postgame
@@ -50905,6 +51119,9 @@ cab250	inline	ui::PostGameView::Select PC units	test postgame
 cab2d0	inline	ui::PostGameView::Select PC resources	test postgame
 cab350	inline	ui::PostGameView::Select PC research	test postgame
 cab670	ported	SCGameSessionManager::SummaryDisconnect sends the localized player departure to summary chat	test scgameremoval
+cab7e0	ported	SCGameSessionManager::AppendSummary appends chat and scrolls the summary label	test scgamechat
+cab970	ported	SCGameSessionManager::SubmitSummaryChat sends on channel one, echoes and resets the edit field	test scgamechat
+cabb90	ported	SCGameSessionManager::SummaryPayload resolves the speaker from a game snapshot	test scgamechat
 cc6030	ported	MauiMouseEvent::ButtonDClick	test mousepick
 cc60c0	ported	MauiMouseEvent::ButtonDown	test mousepick
 cc6150	ported	MauiMouseEvent::ButtonUp	test mousepick
@@ -51127,6 +51344,26 @@ fdf5c0	runtime	WorldViewTracking listener construction exception cleanup	test vi
 10648c0	inline	Moho::LogCommands_register_Debug_Assert	test logconsole
 1064900	inline	Moho::LogCommands_register_Debug_Crash	test logconsole
 1064940	inline	Moho::LogCommands_register_Debug_Throw	test logconsole
+1064980	runtime	Startup zero flags at 18ccfec	test userglobals
+10649a0	runtime	Startup low flag mask at 18ccff4	test userglobals
+10649b0	runtime	Startup low flag mask at 1527d4c	test userglobals
+10649c0	runtime	Startup low flag mask at 1527d54	test userglobals
+10649d0	runtime	Startup low flag mask at 1527d5c	test userglobals
+1064a40	runtime	Startup zero flags at 18cd0e0	test userglobals
+1064a60	runtime	Startup low flag mask at 18cd0e8	test userglobals
+1064a70	runtime	Startup low flag mask at 1527d64	test userglobals
+1064a80	runtime	Startup low flag mask at 1527d6c	test userglobals
+1064a90	runtime	Startup low flag mask at 1527d74	test userglobals
+1064da0	runtime	Startup zero flags at 18cd0f0	test userglobals
+1064dc0	runtime	Startup low flag mask at 18cd0f8	test userglobals
+1064dd0	runtime	Startup low flag mask at 1527e3c	test userglobals
+1064de0	runtime	Startup low flag mask at 1527e44	test userglobals
+1064df0	runtime	Startup low flag mask at 1527e4c	test userglobals
+1064e00	runtime	Startup zero flags at 18cd100	test userglobals
+1064e20	runtime	Startup low flag mask at 18cd108	test userglobals
+1064e30	runtime	Startup low flag mask at 1527e54	test userglobals
+1064e40	runtime	Startup low flag mask at 1527e5c	test userglobals
+1064e50	runtime	Startup low flag mask at 1527e64	test userglobals
 1065160	inline	CParticleTextureTypeInfo startup	test particletex
 1065180	inline	CParticleTextureSaveConstruct startup	test particletex
 10651b0	inline	CParticleTextureConstruct startup	test particletex
@@ -51725,6 +51962,11 @@ fdf5c0	runtime	WorldViewTracking listener construction exception cleanup	test vi
 106a600	inline	RScaResource save helper startup	test scafactory
 106a630	inline	RScaResource load helper startup	test scafactory
 106a670	inline	RScaResource prefetch startup	test scafactory
+106a6a0	runtime	Startup zero flags at 18d35ac	test userglobals
+106a6c0	runtime	Startup low flag mask at 18d35b4	test userglobals
+106a6d0	runtime	Startup low flag mask at 15285ac	test userglobals
+106a6e0	runtime	Startup low flag mask at 15285b4	test userglobals
+106a6f0	runtime	Startup low flag mask at 15285bc	test userglobals
 106a700	ported	ClientConsole client_ReceivedBeatDelay registration	test clientcon
 106a8c0	inline	EResourceType startup	test deposits
 106a8e0	inline	EResourceType serializer startup	test deposits
@@ -53138,6 +53380,11 @@ fdf5c0	runtime	WorldViewTracking listener construction exception cleanup	test vi
 107d860	inline	Prop:GetMassValue registration	test proplua
 107d870	inline	CBuilderArmManipulator Lua class binding	test anilua
 107d890	inline	CBuilderArmManipulator base binding	test anilua
+107d8b0	runtime	Startup zero flags at 18e2de8	test userglobals
+107d8d0	runtime	Startup low flag mask at 18e2df0	test userglobals
+107d8e0	runtime	Startup low flag mask at 15291e0	test userglobals
+107d8f0	runtime	Startup low flag mask at 15291e8	test userglobals
+107d900	runtime	Startup low flag mask at 15291f0	test userglobals
 107d910	inline	Register path_ArmyBudget console alias	test simalias
 107d940	ported	Register simulation variable path_ArmyBudget	test simconsole
 107d990	inline	ResearchDef type startup	test researchmap
@@ -53757,6 +54004,11 @@ fdf5c0	runtime	WorldViewTracking listener construction exception cleanup	test vi
 10847e0	inline	vector<AiSkirmishEvent*> startup	test eventlinks
 1084800	inline	event map startup	test eventlinks
 1084820	inline	vector<AiSkirmishResponse*> startup	test eventlinks
+1084a90	runtime	Startup zero flags at 18e956c	test userglobals
+1084ab0	runtime	Startup low flag mask at 18e9574	test userglobals
+1084ac0	runtime	Startup low flag mask at 15294c4	test userglobals
+1084ad0	runtime	Startup low flag mask at 15294cc	test userglobals
+1084ae0	runtime	Startup low flag mask at 15294d4	test userglobals
 1084af0	inline	Moho::PositionQueryPositions descriptor and field startup	test aiglobal
 1084b10	inline	Moho::PositionQueryPositions descriptor and field startup	test aiglobal
 1084b50	inline	Moho::AiSkirmishGlobalUtility descriptor and field startup	test aiglobal
@@ -54423,6 +54675,11 @@ fdf5c0	runtime	WorldViewTracking listener construction exception cleanup	test vi
 108ad60	inline	Register dbg_SetTextureSetByName	test meshselect
 108ada0	inline	Register dbg_SetMeshVisible	test meshselect
 108ade0	inline	Register dbg_DumpSkeletonInfo	test skeletoninfo
+108ae90	runtime	Startup zero flags at 18ed64c	test userglobals
+108aeb0	runtime	Startup low flag mask at 18ed654	test userglobals
+108aec0	runtime	Startup low flag mask at 152a79c	test userglobals
+108aed0	runtime	Startup low flag mask at 152a7a4	test userglobals
+108aee0	runtime	Startup low flag mask at 152a7ac	test userglobals
 108aef0	runtime	Construct key names	test keymap
 108af20	runtime	Construct global action tree	test keymap
 108af60	runtime	Construct global repeat tree	test keymap
@@ -54433,6 +54690,11 @@ fdf5c0	runtime	WorldViewTracking listener construction exception cleanup	test vi
 108b0a0	inline	Register IN_AddKeyMapTable in User group	test keymap
 108b0b0	inline	Register IN_RemoveKeyMapTable in User group	test keymap
 108b0c0	inline	Register IN_ClearKeyMap in User group	test keymap
+108b120	runtime	Startup zero flags at 18ef2f4	test userglobals
+108b140	runtime	Startup low flag mask at 18ef2fc	test userglobals
+108b150	runtime	Startup low flag mask at 152a830	test userglobals
+108b160	runtime	Startup low flag mask at 152a838	test userglobals
+108b170	runtime	Startup low flag mask at 152a840	test userglobals
 108b180	inline	Register EUIState	test uistate
 108b1a0	inline	Register ConTextMatches	test uistate
 108b1b0	inline	Register EngineStartSplashScreens	test uistate
@@ -54620,6 +54882,11 @@ fdf5c0	runtime	WorldViewTracking listener construction exception cleanup	test vi
 108cbf0	inline	CUIWorldMesh Lua metatable index	test uiworldmesh
 108cc10	inline	Register optional EngineStats owner 0x18f030c for shutdown	test statstree
 108ccc0	ported	Moho::MovieDurationBinding global registration	test movieduration
+108cd20	runtime	Startup zero flags at 18f0364	test userglobals
+108cd40	runtime	Startup low flag mask at 18f036c	test userglobals
+108cd50	runtime	Startup low flag mask at 152ad20	test userglobals
+108cd60	runtime	Startup low flag mask at 152ad28	test userglobals
+108cd70	runtime	Startup low flag mask at 152ad30	test userglobals
 108cd80	ported	LaunchReplaySession user registration	test replaysession
 108cd90	adapted	Moho::ScriptedDecalLua moho.userDecal_methods table registration	test userdecal
 108cdb0	adapted	Moho::ScriptedDecal type startup via RegisterReflection	test userdecal
@@ -54629,6 +54896,11 @@ fdf5c0	runtime	WorldViewTracking listener construction exception cleanup	test vi
 108ce00	dup	ScriptedDecal:SetPositionByScreen startup thunk for a76450	test userdecal
 108ce10	dup	ScriptedDecal:SetPosition startup thunk for a76660	test userdecal
 108ce20	dup	ScriptedDecal:Destroy startup thunk for a76860	test userdecal
+108ce50	runtime	Startup zero flags at 18f04d4	test userglobals
+108ce70	runtime	Startup low flag mask at 18f04dc	test userglobals
+108ce80	runtime	Startup low flag mask at 152ad50	test userglobals
+108ce90	runtime	Startup low flag mask at 152ad58	test userglobals
+108cea0	runtime	Startup low flag mask at 152ad60	test userglobals
 108cf00	runtime	Moho::SSavedGameArmyInfo type startup	test saveheader
 108cf20	runtime	Moho::SSavedGameArmyInfo serializer startup	test saveheader
 108cf60	runtime	Moho::SSavedGameHeader type startup	test saveheader
@@ -54638,6 +54910,11 @@ fdf5c0	runtime	WorldViewTracking listener construction exception cleanup	test vi
 108cfe0	runtime	Moho::SSavedGameArmyInfo vector type startup	test saveheader
 108d0a0	inline	PrefetchSession startup registration	test wldqueue
 108d0b0	inline	Register optional EngineStats owner 0x18f0684 for shutdown	test statstree
+108d0c0	runtime	Startup zero flags at 18f068c	test userglobals
+108d0e0	runtime	Startup low flag mask at 18f0694	test userglobals
+108d0f0	runtime	Startup low flag mask at 152ad84	test userglobals
+108d100	runtime	Startup low flag mask at 152ad8c	test userglobals
+108d110	runtime	Startup low flag mask at 152ad94	test userglobals
 108d150	inline	Register wld_SkewRateAdjustBase	test userframespeed
 108d190	inline	Register wld_SkewRateAdjustMax	test userframespeed
 108d1d0	inline	LaunchSinglePlayerSession startup	test wldsessionlua
@@ -54658,6 +54935,11 @@ fdf5c0	runtime	WorldViewTracking listener construction exception cleanup	test vi
 108d490	inline	Register optional EngineStats owner 0x18f07c0 for shutdown	test statstree
 108d4f0	inline	Register optional EngineStats owner 0x18f07d8 for shutdown	test statstree
 108d500	ported	Moho::WLD_IgnorePropsWhenLoading console variable startup	test mapprops
+108d540	runtime	Startup zero flags at 18f07e0	test userglobals
+108d560	runtime	Startup low flag mask at 18f07e8	test userglobals
+108d570	runtime	Startup low flag mask at 152ae60	test userglobals
+108d580	runtime	Startup low flag mask at 152ae68	test userglobals
+108d590	runtime	Startup low flag mask at 152ae70	test userglobals
 108d5e0	inline	Register wld_RunWithTheWind	test userframespeed
 108d620	runtime	Moho::WldRulePreload default catalog lifetime	test rulepreload
 108d630	runtime	Moho::WldRulePreload mod catalog lifetime	test rulepreload
@@ -54844,6 +55126,16 @@ fdf5c0	runtime	WorldViewTracking listener construction exception cleanup	test vi
 108e520	inline	Negative infinity for live maximum range accumulation	test rangeextract
 108e540	inline	Positive infinity for live minimum range accumulation	test rangeextract
 108e560	inline	UserLuaConsole::UserLuaConsole	test userluastate
+108e600	runtime	Startup zero flags at 18f1c60	test userglobals
+108e620	runtime	Startup low flag mask at 18f1c68	test userglobals
+108e630	runtime	Startup low flag mask at 152afe0	test userglobals
+108e640	runtime	Startup low flag mask at 152afe8	test userglobals
+108e650	runtime	Startup low flag mask at 152aff0	test userglobals
+108e6b0	runtime	Startup zero flags at 18f1c84	test userglobals
+108e6d0	runtime	Startup low flag mask at 18f1c8c	test userglobals
+108e6e0	runtime	Startup low flag mask at 152aff8	test userglobals
+108e6f0	runtime	Startup low flag mask at 152b000	test userglobals
+108e700	runtime	Startup low flag mask at 152b008	test userglobals
 108e740	inline	legacy publisher component	test userdirectories
 108e760	inline	current publisher component	test userdirectories
 108e780	inline	game directory component	test userdirectories
@@ -54857,12 +55149,45 @@ fdf5c0	runtime	WorldViewTracking listener construction exception cleanup	test vi
 108e8f0	inline	replays directory name	test specialdirs
 108e910	inline	Replay suffix	test specialdirs
 108e930	inline	ReplayDLC suffix	test specialdirs
+108e9d0	runtime	Startup zero flags at 18f1f54	test userglobals
+108e9f0	runtime	Startup low flag mask at 18f1f5c	test userglobals
+108ea00	runtime	Startup low flag mask at 152b160	test userglobals
+108ea10	runtime	Startup low flag mask at 152b168	test userglobals
+108ea20	runtime	Startup low flag mask at 152b170	test userglobals
 108ea30	runtime	GSMGameData type startup	test gsmgame
 108ea50	runtime	GSMGameData serializer startup	test gsmgame
 108ea90	runtime	GSMPlayerData type startup	test gsmplayer
 108eab0	runtime	GSMPlayerData serializer startup	test gsmplayer
 108eaf0	runtime	GSMGameData string set startup	test gsmgame
+108eb10	runtime	Startup zero flags at 18f2054	test userglobals
+108eb30	runtime	Startup low flag mask at 18f205c	test userglobals
+108eb40	runtime	Startup low flag mask at 152b178	test userglobals
+108eb50	runtime	Startup low flag mask at 152b180	test userglobals
+108eb60	runtime	Startup low flag mask at 152b188	test userglobals
 108eb70	inline	Moho::GSMLobby owner startup	test gsmlobby
+108eb90	runtime	Startup zero flags at 18f2348	test userglobals
+108ebb0	runtime	Startup low flag mask at 18f2350	test userglobals
+108ebc0	runtime	Startup low flag mask at 152b190	test userglobals
+108ebd0	runtime	Startup low flag mask at 152b198	test userglobals
+108ebe0	runtime	Startup low flag mask at 152b1a0	test userglobals
+108ebf0	runtime	Startup zero flags at 18f2358	test userglobals
+108ec10	runtime	Startup low flag mask at 18f2360	test userglobals
+108ec20	runtime	Startup low flag mask at 152b1a8	test userglobals
+108ec30	runtime	Startup low flag mask at 152b1b0	test userglobals
+108ec40	runtime	Startup low flag mask at 152b1b8	test userglobals
+108ec50	runtime	Startup zero flags at 18f2368	test userglobals
+108ec70	runtime	Startup low flag mask at 18f2370	test userglobals
+108ec80	runtime	Startup low flag mask at 152b1c0	test userglobals
+108ec90	runtime	Startup low flag mask at 152b1c8	test userglobals
+108eca0	runtime	Startup low flag mask at 152b1d0	test userglobals
+108ecb0	runtime	Startup zero flags at 18f2378	test userglobals
+108ecd0	runtime	Startup low flag mask at 18f2380	test userglobals
+108ece0	runtime	Startup low flag mask at 152b1d8	test userglobals
+108ecf0	runtime	Startup low flag mask at 152b1e0	test userglobals
+108ed00	runtime	Startup low flag mask at 152b1e8	test userglobals
+108ed10	inline	Moho::SteamAchievementBindings startup for DisplayAchievementScreen	test steamachievements
+108ed20	inline	Moho::SteamAchievementBindings startup for SetOnlineAchievement	test steamachievements
+108ed30	inline	Moho::SteamAchievementBindings startup for SaveOnlineAchievements	test steamachievements
 108ed40	ported	register the voice toggle with the built-in console commands	test voice
 108ed80	inline	CD3DFont::Draw unbounded advance for edit fields	test editdraw
 108eda0	inline	CD3DFont::Draw unbounded advance quiet NaN	test labeldraw
@@ -54885,12 +55210,57 @@ fdf5c0	runtime	WorldViewTracking listener construction exception cleanup	test vi
 108f1a0	inline	Initialize positive infinity for formation bounds	test navslotfit
 108f1c0	inline	Initialize negative infinity for formation bounds	test navslotfit
 108f760	inline	path heading initialization via PathDirection and Atan2	test navgroupstep
+1090480	runtime	Startup zero flags at 18f32a8	test userglobals
+10904a0	runtime	Startup low flag mask at 18f32b0	test userglobals
+10904b0	runtime	Startup low flag mask at 152b7dc	test userglobals
+10904c0	runtime	Startup low flag mask at 152b7e4	test userglobals
+10904d0	runtime	Startup low flag mask at 152b7ec	test userglobals
+1090580	runtime	Startup zero flags at 18f3338	test userglobals
+10905a0	runtime	Startup low flag mask at 18f3340	test userglobals
+10905b0	runtime	Startup low flag mask at 152b7f4	test userglobals
+10905c0	runtime	Startup low flag mask at 152b7fc	test userglobals
+10905d0	runtime	Startup low flag mask at 152b804	test userglobals
 10907b0	adapted	ui::RegisterTooltipSettings ui_showconstructionttip default true registered on PC scene load	test hovercost
+10909a0	runtime	Startup zero flags at 18f3a6c	test userglobals
+10909c0	runtime	Startup low flag mask at 18f3a74	test userglobals
+10909d0	runtime	Startup low flag mask at 152b80c	test userglobals
+10909e0	runtime	Startup low flag mask at 152b814	test userglobals
+10909f0	runtime	Startup low flag mask at 152b81c	test userglobals
+1090bd0	runtime	Startup zero flags at 18f3d04	test userglobals
+1090bf0	runtime	Startup low flag mask at 18f3d0c	test userglobals
+1090c00	runtime	Startup low flag mask at 152b824	test userglobals
+1090c10	runtime	Startup low flag mask at 152b82c	test userglobals
+1090c20	runtime	Startup low flag mask at 152b834	test userglobals
+1090d40	runtime	Startup zero flags at 18f3d78	test userglobals
+1090d60	runtime	Startup low flag mask at 18f3d80	test userglobals
+1090d70	runtime	Startup low flag mask at 152b848	test userglobals
+1090d80	runtime	Startup low flag mask at 152b850	test userglobals
+1090d90	runtime	Startup low flag mask at 152b858	test userglobals
+1090ff0	runtime	Startup zero flags at 18f4084	test userglobals
+1091010	runtime	Startup low flag mask at 18f408c	test userglobals
+1091020	runtime	Startup low flag mask at 152b860	test userglobals
+1091030	runtime	Startup low flag mask at 152b868	test userglobals
+1091040	runtime	Startup low flag mask at 152b870	test userglobals
 1091050	runtime	Loading screen owner initialization	test loadscreen
+1091130	runtime	Startup zero flags at 18f41a0	test userglobals
+1091150	runtime	Startup low flag mask at 18f41a8	test userglobals
+1091160	runtime	Startup low flag mask at 152b878	test userglobals
+1091170	runtime	Startup low flag mask at 152b880	test userglobals
+1091180	runtime	Startup low flag mask at 152b888	test userglobals
+1091460	runtime	Startup zero flags at 18f452c	test userglobals
+1091480	runtime	Startup low flag mask at 18f4534	test userglobals
+1091490	runtime	Startup low flag mask at 152b890	test userglobals
+10914a0	runtime	Startup low flag mask at 152b898	test userglobals
+10914b0	runtime	Startup low flag mask at 152b8a0	test userglobals
 1091590	dup	UIRegisterResearchBuff startup jump to c02b90	test researchtooltip
 10915a0	dup	UIResearchLockHidden startup jump to c02d50	test researchactions
 10915b0	adapted	ResearchActions ToggleResearchMenu registration and automatic unregistration	test researchactions
 1091710	ported	ui_StretchCursorClumpRange console registration	test strategicsettings
+1091960	runtime	Startup zero flags at 18f49c0	test userglobals
+1091980	runtime	Startup low flag mask at 18f49c8	test userglobals
+1091990	runtime	Startup low flag mask at 152b8bc	test userglobals
+10919a0	runtime	Startup low flag mask at 152b8c4	test userglobals
+10919b0	runtime	Startup low flag mask at 152b8cc	test userglobals
 1091a70	ported	ui_DebugAltClick console variable startup	test worldclick
 1091ad0	ported	ui_DragSelectColor console variable	test worlddraw
 1091b20	ported	UI_SelectAnything console variable startup	test worldclick
@@ -54913,6 +55283,11 @@ fdf5c0	runtime	WorldViewTracking listener construction exception cleanup	test vi
 1091e00	ported	ui_ClumpScaleSmallNumUnits console registration	test strategicsettings
 1091e30	ported	ui_ClumpScaleLargeNumUnits console registration	test strategicsettings
 1091e60	ported	ui_ClumpFreezeWhenMouseover console registration	test strategicsettings
+1092040	runtime	Startup zero flags at 18f5090	test userglobals
+1092060	runtime	Startup low flag mask at 18f5098	test userglobals
+1092070	runtime	Startup low flag mask at 152b8d4	test userglobals
+1092080	runtime	Startup low flag mask at 152b8dc	test userglobals
+1092090	runtime	Startup low flag mask at 152b8e4	test userglobals
 1092130	ported	Register joy_cameraRotateRate with WorldViewSettings::cameraRotateRate	test worldviewvars
 1092160	ported	Register joy_cameraZoomRate with WorldViewSettings::cameraZoomRate	test worldviewvars
 1092190	ported	Register joy_invertRightYAxis with WorldViewSettings::invertRightYAxis	test worldviewvars
@@ -54984,6 +55359,11 @@ fdf5c0	runtime	WorldViewTracking listener construction exception cleanup	test vi
 1092b30	ported	CUIWorldView.SetSimIsEnding startup	test viewbindings
 1092b40	ported	CUIWorldView.IsSimEnding startup	test viewbindings
 1092b50	ported	CUIWorldView.SetMFDMovieIsPlaying startup	test viewbindings
+1092c40	runtime	Startup zero flags at 18f5a30	test userglobals
+1092c60	runtime	Startup low flag mask at 18f5a38	test userglobals
+1092c70	runtime	Startup low flag mask at 152b98c	test userglobals
+1092c80	runtime	Startup low flag mask at 152b994	test userglobals
+1092c90	runtime	Startup low flag mask at 152b99c	test userglobals
 1092ca0	ported	ui_CampaignUnlock registration	test campaignstate
 1092cd0	ported	CampaignState startup	test campaignstate
 1092cf0	runtime	Campaign preload guard registration	test campaignstate
@@ -55003,16 +55383,106 @@ fdf5c0	runtime	WorldViewTracking listener construction exception cleanup	test vi
 1092e40	runtime	Unused negative zero initialization	test customaistate
 1092e60	runtime	Unused infinity initialization	test customaistate
 1092e80	runtime	Unused NaN initialization	test customaistate
+1092ef0	runtime	Startup zero flags at 18f5cb4	test userglobals
+1092f10	runtime	Startup low flag mask at 18f5cbc	test userglobals
+1092f20	runtime	Startup low flag mask at 152b9bc	test userglobals
+1092f30	runtime	Startup low flag mask at 152b9c4	test userglobals
+1092f40	runtime	Startup low flag mask at 152b9cc	test userglobals
 1092f50	runtime	MatchmakingMenu owner construction and exit registration	test matchmenu
+1093030	runtime	Startup zero flags at 18f6014	test userglobals
+1093050	runtime	Startup low flag mask at 18f601c	test userglobals
+1093060	runtime	Startup low flag mask at 152b9d4	test userglobals
+1093070	runtime	Startup low flag mask at 152b9dc	test userglobals
+1093080	runtime	Startup low flag mask at 152b9e4	test userglobals
 1093090	runtime	UIFrontEnd owner initialization	test frontlayer
 10930b0	inline	FrontendBindings UIFrontEndInit startup	test frontlife
 10930c0	inline	FrontendBindings UIFrontEndShutdown startup	test frontlife
+1093140	runtime	Startup zero flags at 18f614c	test userglobals
+1093160	runtime	Startup low flag mask at 18f6154	test userglobals
+1093170	runtime	Startup low flag mask at 152b9ec	test userglobals
+1093180	runtime	Startup low flag mask at 152b9f4	test userglobals
+1093190	runtime	Startup low flag mask at 152b9fc	test userglobals
 10931a0	inline	GameBrowser::SortGames ascending arrow path	test browsersort
 10931c0	inline	GameBrowser::SortGames descending arrow path	test browsersort
 10931e0	inline	GameBrowserData owner startup	test browsergames
+1093270	runtime	Startup zero flags at 18f6450	test userglobals
+1093290	runtime	Startup low flag mask at 18f6458	test userglobals
+10932a0	runtime	Startup low flag mask at 152ba3c	test userglobals
+10932b0	runtime	Startup low flag mask at 152ba44	test userglobals
+10932c0	runtime	Startup low flag mask at 152ba4c	test userglobals
 10932d0	inline	LeaderboardMenu constructor and scheduled destruction	test boardmenu
+1093360	runtime	Startup zero flags at 18f6a8c	test userglobals
+1093380	runtime	Startup low flag mask at 18f6a94	test userglobals
+1093390	runtime	Startup low flag mask at 152ba54	test userglobals
+10933a0	runtime	Startup low flag mask at 152ba5c	test userglobals
+10933b0	runtime	Startup low flag mask at 152ba64	test userglobals
 10933c0	inline	LiveMenu constructor and scheduled destruction	test boardmenu
+1093450	runtime	Startup zero flags at 18f6adc	test userglobals
+1093470	runtime	Startup low flag mask at 18f6ae4	test userglobals
+1093480	runtime	Startup low flag mask at 152ba6c	test userglobals
+1093490	runtime	Startup low flag mask at 152ba74	test userglobals
+10934a0	runtime	Startup low flag mask at 152ba7c	test userglobals
+1093540	runtime	Startup zero flags at 18f6b28	test userglobals
+1093560	runtime	Startup low flag mask at 18f6b30	test userglobals
+1093570	runtime	Startup low flag mask at 152ba84	test userglobals
+1093580	runtime	Startup low flag mask at 152ba8c	test userglobals
+1093590	runtime	Startup low flag mask at 152ba94	test userglobals
+1093630	runtime	Startup zero flags at 18f6be4	test userglobals
+1093650	runtime	Startup low flag mask at 18f6bec	test userglobals
+1093660	runtime	Startup low flag mask at 152ba9c	test userglobals
+1093670	runtime	Startup low flag mask at 152baa4	test userglobals
+1093680	runtime	Startup low flag mask at 152baac	test userglobals
+1093720	runtime	Startup zero flags at 18f6ce0	test userglobals
+1093740	runtime	Startup low flag mask at 18f6ce8	test userglobals
+1093750	runtime	Startup low flag mask at 152bab4	test userglobals
+1093760	runtime	Startup low flag mask at 152babc	test userglobals
+1093770	runtime	Startup low flag mask at 152bac4	test userglobals
+1093880	runtime	Startup zero flags at 18f6dd8	test userglobals
+10938a0	runtime	Startup low flag mask at 18f6de0	test userglobals
+10938b0	runtime	Startup low flag mask at 152bacc	test userglobals
+10938c0	runtime	Startup low flag mask at 152bad4	test userglobals
+10938d0	runtime	Startup low flag mask at 152badc	test userglobals
+10939c0	runtime	Startup zero flags at 18f6ff0	test userglobals
+10939e0	runtime	Startup low flag mask at 18f6ff8	test userglobals
+10939f0	runtime	Startup low flag mask at 152bae4	test userglobals
+1093a00	runtime	Startup low flag mask at 152baec	test userglobals
+1093a10	runtime	Startup low flag mask at 152baf4	test userglobals
+1093b10	runtime	Startup zero flags at 18f70fc	test userglobals
+1093b30	runtime	Startup low flag mask at 18f7104	test userglobals
+1093b40	runtime	Startup low flag mask at 152bafc	test userglobals
+1093b50	runtime	Startup low flag mask at 152bb04	test userglobals
+1093b60	runtime	Startup low flag mask at 152bb0c	test userglobals
+1093c00	runtime	Startup zero flags at 18f71e0	test userglobals
+1093c20	runtime	Startup low flag mask at 18f71e8	test userglobals
+1093c30	runtime	Startup low flag mask at 152bb14	test userglobals
+1093c40	runtime	Startup low flag mask at 152bb1c	test userglobals
+1093c50	runtime	Startup low flag mask at 152bb24	test userglobals
 1093c70	dup	UIDialogBindings startup registration alias	test dialoglua
+1093e20	runtime	Startup zero flags at 18f7338	test userglobals
+1093e40	runtime	Startup low flag mask at 18f7340	test userglobals
+1093e50	runtime	Startup low flag mask at 152bb2c	test userglobals
+1093e60	runtime	Startup low flag mask at 152bb34	test userglobals
+1093e70	runtime	Startup low flag mask at 152bb3c	test userglobals
+1093f60	runtime	Startup zero flags at 18f73a0	test userglobals
+1093f80	runtime	Startup low flag mask at 18f73a8	test userglobals
+1093f90	runtime	Startup low flag mask at 152bb44	test userglobals
+1093fa0	runtime	Startup low flag mask at 152bb4c	test userglobals
+1093fb0	runtime	Startup low flag mask at 152bb54	test userglobals
+10940c0	runtime	Startup zero flags at 18f7430	test userglobals
+10940e0	runtime	Startup low flag mask at 18f7438	test userglobals
+10940f0	runtime	Startup low flag mask at 152bb5c	test userglobals
+1094100	runtime	Startup low flag mask at 152bb64	test userglobals
+1094110	runtime	Startup low flag mask at 152bb6c	test userglobals
+1094240	runtime	Startup zero flags at 18f7530	test userglobals
+1094260	runtime	Startup low flag mask at 18f7538	test userglobals
+1094270	runtime	Startup low flag mask at 152bb74	test userglobals
+1094280	runtime	Startup low flag mask at 152bb7c	test userglobals
+1094290	runtime	Startup low flag mask at 152bb84	test userglobals
+1094d70	runtime	Startup zero flags at 18f76e8	test userglobals
+1094d90	runtime	Startup low flag mask at 18f76f0	test userglobals
+1094da0	runtime	Startup low flag mask at 152bf00	test userglobals
+1094db0	runtime	Startup low flag mask at 152bf08	test userglobals
+1094dc0	runtime	Startup low flag mask at 152bf10	test userglobals
 1097ec0	inline	Moho::draw zero vector initialization	test geometree
 1098040	inline	Moho::draw::Pi	test luavectormath
 1098070	inline	Moho::draw::TwoPi	test luavectormath

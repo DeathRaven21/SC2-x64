@@ -21,6 +21,7 @@ struct GSMUpdateServices {
     bool flag3C=false;
     std::function<void()> updateVoice;
     std::function<void(GameSessionManager&,float)> updateManager;
+    std::function<bool()> isPlatformAvailable;
 };
 
 struct GSMConnection::PollState {

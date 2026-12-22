@@ -51,10 +51,13 @@ public:
     void ListResult(Id request,unsigned count,bool failed);                    // 0xafc320
     void ListResult(unsigned count);                                          // 0xafc300
     void DataUpdate(Id lobby,Id member);                                      // 0xafa7c0
+    static std::list<GSMGameData>::iterator EraseListing(std::list<GSMGameData>&,
+                                                         std::list<GSMGameData>::iterator);
     unsigned Listed() const;
     unsigned Pending() const;
     Id CurrentRequest() const;
 private:
+    friend class SteamConnObject;
     struct Filter {
         enum Kind { String, Numeric, Near } kind;
         std::string text;

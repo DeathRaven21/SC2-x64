@@ -1,5 +1,5 @@
 #include "SkirmishMenu.h"
-#include "gpg/Str.h"
+#include "UISceneChat.h"
 
 namespace Moho {
 namespace {
@@ -124,7 +124,7 @@ void SkirmishMenu::Signal(const Event& event) {
     case Event::PlayerNotice: break;                                          // 0xc7dd10
     case Event::Chat:                                                         // 0xc7dd20
         if (event.player && !event.player->mUnknown40.empty())
-            AppendChat(gpg::STR_Printf("[%s] %s",event.player->mUnknown40.c_str(),event.text.c_str()));
+            AppendChat(ui::ChatLine(event.player->mUnknown40,event.text));
         else AppendChat({});
         break;
     case Event::MatchStarted:                                                 // 0xc7de20
@@ -144,8 +144,7 @@ void SkirmishMenu::Signal(const Event& event) {
 
 void SkirmishMenu::Disconnected(const std::string& player) {
     std::string message=host.localize?host.localize("host_game","player_disconnected"):"player_disconnected";
-    auto suffix=gpg::STR_Utf8SubString(message.c_str(),7,int(message.size())-7);
-    AppendChat(gpg::STR_Printf("[%s %s]",player.c_str(),suffix.c_str()));
+    AppendChat(ui::ChatDeparture(player,ui::DisconnectSuffix(message)));
 }
 
 void SkirmishMenu::SendChat(const char* text) {
@@ -157,17 +156,12 @@ void SkirmishMenu::SendChat(const char* text) {
 void SkirmishMenu::SubmitChat(const std::string& line) {
     if (!Current()) return;
     const auto& local=host.session->LocalPlayer();
-    auto text=gpg::STR_Printf("[%s] %s",local.mUnknown40.c_str(),line.c_str());
+    auto text=ui::ChatLine(local.mUnknown40,line);
     SendChat(line.c_str()[0]?line.c_str():nullptr);
     AppendChat(text);
 }
 
 void SkirmishMenu::AppendChat(const std::string& line) {
-    auto* label=menu?menu->Find("label_chat_area"):nullptr;
-    if (!label) return;
-    auto& text=label->style.text;
-    if (!text.empty()) text+='\n';
-    text=gpg::STR_Printf("%s%s",text.c_str(),line.c_str());
-    if (host.scrollBottom) host.scrollBottom(*label);
+    ui::AppendChatLine(menu,line,host.scrollBottom);
 }
 } // namespace Moho

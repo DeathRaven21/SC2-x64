@@ -1,0 +1,3 @@
+pl_mpeg.h from https://github.com/phoboslab/pl_mpeg commit c871f2be022ece7ef4f64230b4fb8e1fb9eb6023 (MIT). MPEG-1 video decoder for the game's USM movies.
+SC2 changes (marked SC2:): configurable intra DC precision (plm_video_set_dc_precision) and MPEG-2 DC size codes 9-11 - CRI Sofdec MPEG-1 streams use 11-bit DC (USM VIDEO_HDRINFO mpeg_dcprec).
+The video decoder also honors the discard flag for fixed memory. Moving the unread tail on every picture prevented the last two frames from decoding and destroyed the data needed to rewind.

@@ -1,6 +1,7 @@
 #pragma once
 #include "stock_world_input.h"
 #include "../src/moho/SaveSlot.h"
+#include "../src/moho/SessionLaunch.h"
 #include "../src/moho/SimArchive.h"
 #include "../src/moho/SavedGameLaunch.h"
 #include "../src/moho/SavedGameSimulation.h"
@@ -78,7 +79,7 @@ class Session {
     bool applied=false;
     friend int Run(bool,Observer,const char*,const char*,CD3DDeviceResources*,
                    const char*,const stockskirmish::Match*,
-                   const std::function<void(LaunchInfoNew&)>&);
+                   const std::function<void(LaunchInfoNew&)>&,SessionLaunch*);
 
     void Capture(LaunchInfoNew& launch) {
         detail::Register();
@@ -243,7 +244,7 @@ public:
 inline int Run(bool ai,Observer observe,const char* gameData,const char* shaders,
                CD3DDeviceResources* devices,const char* loadFile=nullptr,
                const stockskirmish::Match* choice=nullptr,
-               const std::function<void(LaunchInfoNew&)>& recorded={}) {
+               const std::function<void(LaunchInfoNew&)>& recorded={},SessionLaunch* pending=nullptr) {
     Session session;
     auto play=[&](Sim& sim,freshproduction::LocalClient& client) { observe(sim,client,session); };
     auto capture=[&](LaunchInfoNew& launch) {
@@ -254,6 +255,35 @@ inline int Run(bool ai,Observer observe,const char* gameData,const char* shaders
     if (loadFile) resume=[&](RRuleGameRulesImpl& rules,CDiskWatchHost& watch) {
         return session.Load(loadFile,rules,watch,observe);
     };
+    // The frontend built the team tables, command sources and client
+    // manager together. Keep those exact objects for the first local beat.
+    if (pending) {
+        Require(!loadFile && pending->mLocalIndex==0 && pending->mInfo &&
+                pending->mInfo->AsNew() && pending->mClients,"invalid frontend launch");
+        resume=[&](RRuleGameRulesImpl& rules,CDiskWatchHost& watch) {
+            auto& info=*pending->mInfo->AsNew();
+            info.mMap=STIMap::LoadTerrain(pending->mName.c_str());
+            Require(info.mMap && info.mUnknown68==0,"frontend terrain or local player");
+            info.mUnknown6c="us";
+            SimBoot boot;
+            SimInit init;
+            init.mapName=pending->mName.c_str();
+            SimSessionOptions options;
+            options.watch=&watch;
+            boot.Launch(info,rules,init,options);
+            auto& sim=boot.State();
+            Require(sim.mTick==0 && sim.mArmies.size()==info.mTeamInfo.size(),"frontend armies");
+            capture(info);
+            {
+                freshproduction::LocalClient client(sim,std::move(pending->mClients));
+                client.launch=&info;
+                client.initialFrame=false;
+                play(sim,client);
+            }
+            boot.DestroySession();
+            return 0;
+        };
+    }
     return stockskirmish::Run(ai,play,gameData,shaders,devices,false,choice,capture,resume);
 }
 } // namespace stocksave

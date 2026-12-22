@@ -5,19 +5,13 @@
 #include <algorithm>
 
 namespace Moho::ui {
-// 0xb14bf0: use the low byte of the x87 integer conversion even outside
-// the normal opacity interval. Only the three color channels are retained.
-inline unsigned EditColor(unsigned color,float opacity) {
-    double product=-255.*opacity;
-    unsigned alpha=product>=-0x1p63 && product<0x1p63?unsigned(std::int64_t(product)):0;
-    return (color&0xffffffu)-(alpha<<24);
-}
+inline unsigned EditColor(unsigned color,float opacity) { return SceneTint(color,opacity); }
 
 template<class Measure,class Text,class Quad>
 void DrawEdit(const Element& e,float ascent,float descent,Measure measure,Text emit,Quad quad) {
     // 0xb14fc0. Visible and selected ranges are character indices.
     auto& s=e.style;
-    auto* edit=s.edit.Get();
+    auto* edit=s.widget.GetEdit();
     if (!edit) return;
     auto& c=edit->caret;
     float x=float(e.rect.x0),y=float(e.rect.y0),baseline=y+ascent;

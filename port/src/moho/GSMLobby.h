@@ -36,6 +36,8 @@ public:
     struct Factories {
         std::function<std::unique_ptr<SteamProvider>()> steam;
         std::function<std::unique_ptr<LANProvider>()> lan;
+        using SteamForLink=std::function<std::unique_ptr<SteamProvider>(std::weak_ptr<GSMConnection>)>;
+        SteamForLink steamForLink={};
     };
 
     explicit GSMLobby(Factories);                                           // 0xae4db0, 0x108eb70

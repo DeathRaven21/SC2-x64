@@ -1,4 +1,6 @@
 #include "UIStatusBar.h"
+#include "MauiEvent.h"
+#include "UISceneTextures.h"
 #include <algorithm>
 
 namespace Moho::ui {
@@ -35,6 +37,37 @@ void ClockHalf(PrimitiveBatch& batch,gpg::Rect2f r,const UIStatusBar::Half& half
 }
 } // namespace
 
+void UIStatusBar::Refresh(Element& e,ID3DDeviceResources* device,SceneTextures* textures) {
+    LoadSceneSheet(e.style.image.sheet,e.style.textures[0],e,device,textures);
+}
+
+bool UIStatusBar::Handle(Element& e,const MauiEvent& event,Element*& capture,const ActionSink& sink) {
+    auto& s=e.style;
+    if (s.barInteractive) {
+        const bool press=event.type==MET_ButtonPress && event.keyCode==1;
+        const bool drag=event.type==MET_MouseMotion && e.buttonPressed;
+        if (press) e.buttonPressed=true;
+        if (drag) capture=&e;
+        if (event.type==MET_ButtonRelease) {
+            e.buttonPressed=false;
+            if (capture==&e) capture=nullptr;
+        }
+        if ((press || drag) && unsigned(s.barDirection)<4) {
+            const auto& r=e.rect;
+            const bool vertical=s.barDirection>=2;
+            const float cursor=vertical?event.y:event.x;
+            const int first=vertical?r.y0:r.x0,last=vertical?r.y1:r.x1;
+            const float relative=s.barDirection&1?cursor-float(first):float(last)-cursor;
+            UIStatusBar bar;
+            bar.direction=s.barDirection;
+            bar.SetValue(relative/float(int(unsigned(last)-unsigned(first))));
+            s.fill=bar.fill;
+        }
+    }
+    // Registered actions see the new value and the current capture state.
+    return e.Dispatch(event,sink);
+}
+
 void UIStatusBar::SetValue(float value) {
     if (!(value<1.f)) value=1.f;
     if (value<0.f) value=0.f;
@@ -47,7 +80,7 @@ void UIStatusBar::SetValue(float value) {
 }
 
 void UIStatusBar::Draw(PrimitiveBatch& batch,gpg::Rect2i rect,bool textured) {
-    auto tint=(color&0xffffffu)|(unsigned(int(double(opacity)*255.))<<24);
+    const unsigned tint=SceneTint(color,opacity);
     if (!textured) {
         if (direction==4) Sector(batch,rect,fill*turn,step,tint);
         return;

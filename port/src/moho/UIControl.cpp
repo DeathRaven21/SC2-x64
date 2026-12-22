@@ -56,7 +56,7 @@ void Control::SetRect(gpg::Rect2i next,bool moveChildren) {
 }
 
 bool Control::Hit(int x,int y) const {
-    return visible && rect.x0<=x && x<=rect.x1 && rect.y0<=y && y<=rect.y1;
+    return visible && Contains(rect,x,y);
 }
 
 void Control::SetVisible(bool show) {

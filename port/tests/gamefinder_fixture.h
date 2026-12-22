@@ -69,6 +69,12 @@ struct Listing {
                     int(privateGame),int(ranked),int(dlc),double(minRating),double(maxRating),double(rating));
     }
 };
+inline std::string TextKey(U i) {
+    return "copied"+std::string((i%9)*7,'Z')+std::to_string(i);
+}
+inline std::string TextValue(U i) {
+    return std::string((i%8)*9,char('a'+i%26));
+}
 inline void Done(bool success) { std::printf(" done%d",success); }
 inline void RequestData(Id lobby) { std::printf(" request%llx",Wide(lobby)); }
 inline void List(Id request,bool active) { std::printf(" list%d.%llx",active,Wide(request)); }

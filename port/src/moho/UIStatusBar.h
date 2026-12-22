@@ -1,5 +1,6 @@
 #pragma once
 #include "QuadPrimitives.h"
+#include "UIScene.h"
 
 namespace Moho::ui {
 
@@ -17,6 +18,8 @@ struct UIStatusBar {
         draw::Point2 pivot{};
     } left,right;
 
+    static void Refresh(Element&,ID3DDeviceResources*,SceneTextures*);          // 0xb254f0,0xb25600
+    static bool Handle(Element&,const MauiEvent&,Element*&,const ActionSink&); // 0xb25620
     void SetValue(float);                                                        // 0xb25750
     // Caller selects the texture, or a solid sheet for the sector.
     void Draw(PrimitiveBatch&,gpg::Rect2i,bool textured);                          // 0xb24cf0

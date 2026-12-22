@@ -12,6 +12,9 @@ struct Launch {
     int start=1,enemyStart=2;
     Moho::SkirmishSetup::Map map;
     bool inspect=false;
+    // The SC session sends game speed on the connection separately from
+    // the scenario table. Direct command-line launches use their own speed.
+    bool menuSpeed=false;
 
     static int Faction(const std::string& name) {
         if (name=="uef") return 1;
@@ -55,6 +58,9 @@ struct Launch {
     void Recover(stockskirmish::Match resolved) {
         Moho::SkirmishSetup catalog;
         catalog.Load();
+        Recover(std::move(resolved),catalog);
+    }
+    void Recover(stockskirmish::Match resolved,const Moho::SkirmishSetup& catalog) {
         auto* selected=catalog.FindMap(resolved.id);
         if (!selected) throw std::runtime_error("Unrecognized saved skirmish map");
         auto index=[&](const std::string& army) {

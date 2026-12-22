@@ -34,5 +34,8 @@ public:
     std::size_t WidgetCount() const { return widgets.size(); }
     std::size_t SheetCount() const { return sheets.size(); }
 };
+// Load a widget's sheet now or request a refresh when collection ends.
+void LoadSceneSheet(std::shared_ptr<ID3DTextureSheet>&,const std::string&,
+                    Element&,ID3DDeviceResources*,SceneTextures*);
 } // namespace ui
 } // namespace Moho

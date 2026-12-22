@@ -1,4 +1,5 @@
 #include "UISceneRadio.h"
+#include "UISceneCheckbox.h"
 #include <algorithm>
 #include <cmath>
 #include <limits>
@@ -48,6 +49,16 @@ void SceneRadio::Send(Element& e,const MauiEvent& event) const {
     else e.Dispatch(event,actions);
 }
 
+void SceneRadio::BindTextures(ID3DDeviceResources* device,SceneTextures* queue) {
+    texture=[device,queue](Element& e,unsigned index) {
+        // The radio and checkbox bind the same sheet and cached path slots.
+        SceneCheckbox sheet;
+        sheet.device=device;
+        sheet.textures=queue;
+        sheet.SetTexture(e,e.style.textures[index].c_str());
+    };
+}
+
 void SceneRadio::Refresh(Element& e) const {
     if (texture && (!e.enabled || unsigned(e.buttonState)<=2))
         texture(e,e.ToggleTexture(unsigned(e.buttonState)));
@@ -58,13 +69,15 @@ void SceneRadio::SetState(Element& e,int state) const {
     Refresh(e);
 }
 
+void SceneRadio::EnableButton(Element& e,bool enabled) const {
+    e.enabled=enabled;
+    Refresh(e);
+}
+
 void SceneRadio::Enable(Element& group,bool enabled) const {
     for (auto* child:group.children) {
         auto& e=*static_cast<Element*>(child);
-        if (e.kind==Kind::Toggle) {
-            e.enabled=enabled;
-            Refresh(e);
-        }
+        if (e.kind==Kind::Toggle) EnableButton(e,enabled);
     }
 }
 void SceneRadio::Reset(Element& group) const {

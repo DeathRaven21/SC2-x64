@@ -4,6 +4,10 @@
 #include "UISceneConsole.h"
 #include "UISceneButton.h"
 #include "UISceneCheckbox.h"
+#include "UISceneRadio.h"
+#include "UISceneScrollBar.h"
+#include "UISceneSlice.h"
+#include "UIStatusBar.h"
 #include "UserPrefs.h"
 
 namespace Moho {
@@ -46,7 +50,17 @@ void FrontendSkirmish::BindActions() {
             checkbox.device=ui.host.device;
             checkbox.textures=&ui.textures;
             checkbox.Refresh(item);
-        } else if (item.kind==ui::Kind::Image)
+        } else if (item.kind==ui::Kind::Toggle) {
+            ui::SceneRadio radio;
+            radio.BindTextures(ui.host.device,&ui.textures);
+            radio.Refresh(item);
+        } else if (item.kind==ui::Kind::Scroll)
+            item.style.widget.Scroll().Refresh(item,ui.host.device,&ui.textures);
+        else if (item.kind==ui::Kind::Bar)
+            ui::UIStatusBar::Refresh(item,ui.host.device,&ui.textures);
+        else if (ui::SceneSlice::Count(item.kind))
+            item.style.widget.Slice().Refresh(item,ui.host.device,&ui.textures);
+        else if (item.kind==ui::Kind::Image)
             item.style.image.Refresh(item,ui.host.device,&ui.textures,
                                       unsigned(ui.host.width),unsigned(ui.host.height));
     };
@@ -81,6 +95,11 @@ void FrontendSkirmish::BindActions() {
         setupHost.backdrop=front.rings;
         setup.SetSession(front.sessions->Current());
         setup.Open(mode,extra);
+        if (setup.menu) for (auto* item:setup.menu->Layers()) {
+            if (item->kind!=ui::Kind::Scroll) continue;
+            auto& bar=item->style.widget.Scroll();
+            if (auto* list=bar.target?List(*bar.target):nullptr) bar.Bind(*list);
+        }
     };
     mainHost.activateMods=[this] { LoadOfficialSessionMods(host.state); };
     mainHost.setDLC=[this](bool value) {
@@ -132,16 +151,24 @@ void FrontendSkirmish::Reload(bool,bool) {
     mainHost.catalogReady=true;
 }
 
+ui::ListBox* FrontendSkirmish::List(const ui::Element& target) {
+    if (!setup.active || target.kind!=ui::Kind::List) return nullptr;
+    for (auto* list:{&setup.mapList,&setup.optionList,&setup.playerList}) {
+        if (list->element==&target) {
+            list->trackHover=target.style.list.hover;
+            return list;
+        }
+    }
+    return nullptr;
+}
+
 bool FrontendSkirmish::Dispatch(ui::Element& target,const MauiEvent& event) {
     auto& ui=host.runtime;
     if (!initialized || ui.disabled) return false;
-    if (setup.active && target.kind==ui::Kind::List) {
-        for (auto* list:{&setup.mapList,&setup.optionList,&setup.playerList}) {
-            if (list->element!=&target) continue;
-            if (list->Handle(event,ui.ticks.actions)) return true;
-            auto* parent=static_cast<ui::Element*>(target.parent);
-            return parent && ui.ticks.Dispatch(*parent,event);
-        }
+    if (auto* list=List(target)) {
+        if (list->Handle(event,ui.ticks.actions)) return true;
+        auto* parent=static_cast<ui::Element*>(target.parent);
+        return parent && ui.ticks.Dispatch(*parent,event);
     }
     return ui.ticks.Dispatch(target,event);
 }

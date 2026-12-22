@@ -1,7 +1,9 @@
 #include "SCGameSessionManager.h"
+#include "SCGameContainers.h"
 #include "GSMConnection.h"
 #include "gpg/ByteString.h"
 #include "gpg/Log.h"
+#include "gpg/Str.h"
 #include <algorithm>
 #include <cstdlib>
 #include <numeric>
@@ -10,6 +12,14 @@ namespace Moho {
 bool SCGameSessionManager::CanLaunch(std::string& reason) const {
     // 0xc94480 probes a fresh start-position tree without inserting
     // anything. It then overwrites the reason before the connection check.
+    std::lock_guard lock(mMutex);
+    const gsm::StartPlayers starts;
+    for (const auto& entry:mGame.mPlayers) {
+        const auto& player=entry.second;
+        auto it=starts.find(player.mUnknown35);
+        if (it!=starts.end())
+            reason=gpg::STR_Printf("%u is in the same start spot as %u\n",player.mUnknown10,it->second);
+    }
     return GameSessionManager::CanLaunch(reason);
 }
 

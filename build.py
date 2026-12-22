@@ -64,7 +64,8 @@ def build(args):
         run(["cmd.exe", "/d", "/c", name])
     out = BUILD / "preview-objects"
     out.mkdir(exist_ok=True)
-    flags = ["-std=c++17", "-O1", "-Wall", "-Wextra", "-static", "-Iinclude", "-I"+str(LUA)]
+    flags = ["-std=c++17", "-O1", "-Wall", "-Wextra", "-static", "-Iinclude", "-I"+str(LUA),
+             "-I"+str(ROOT / "third_party" / "pl_mpeg")]
     units = sorted((PORT / "src").glob("*/*.cpp"))
     if not units:
         raise RuntimeError("No engine sources found")

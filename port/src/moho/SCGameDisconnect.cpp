@@ -50,6 +50,11 @@ void SCGameSessionManager::DisconnectDismissed() {
 void SCGameSessionManager::DisconnectQuit() {
     mDisconnectShown=false;
     mDisconnectDismissed=false;
+    QuitDriver();
+    if (!mGame.mUnknown1A5) ShowSummary();
+}
+
+void SCGameSessionManager::QuitDriver() {
     auto services=mHost.services;
     if (!services) return;
     if (auto* driver=services->driver) {
@@ -59,7 +64,6 @@ void SCGameSessionManager::DisconnectQuit() {
             driver->QuitGame();
         } else driver->EjectOthers();
     }
-    if (!mGame.mUnknown1A5 && services->showSummary) services->showSummary();
 }
 
 void SCGameSessionManager::DefaultHook6C() {

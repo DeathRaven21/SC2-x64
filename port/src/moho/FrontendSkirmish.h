@@ -22,6 +22,7 @@ public:
     void Shutdown();
     // Dispatch coordinates after hit testing. Scene actions on a list need
     // the current mouse row before their registered callback runs.
+    ui::ListBox* List(const ui::Element&);
     bool Dispatch(ui::Element&,const MauiEvent&);
     // For a standalone shell, pump the session and the foreground UI once.
     void Update(float elapsed);

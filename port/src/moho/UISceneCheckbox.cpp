@@ -17,7 +17,9 @@ void SceneCheckbox::SetTextures(Element& e,const std::array<const char*,8>& name
 
 void SceneCheckbox::Initialize(Element& e) const {
     auto& paths=e.style.textures;
-    SetTexture(e,paths[e.checked?3:0].c_str());
+    // The radio definition chooses a path before converting its checked
+    // word to a strict bool. Scene::Load saved that first path in slot 8.
+    SetTexture(e,paths[e.kind==Kind::Toggle?8:e.checked?3:0].c_str());
     if (textures)
         for (unsigned slot:slots)
             if (slot<6) textures->Queue(paths[slot]);

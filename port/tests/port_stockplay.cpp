@@ -3,7 +3,7 @@
 #include "stock_production_check.h"
 #include "stock_cursor.h"
 #include "stock_map_check.h"
-#include "stock_play_lobby.h"
+#include "stock_play_frontend.h"
 #include "stock_replay_session.h"
 #include "../src/moho/SimulationTime.h"
 #include "../src/moho/UserPanel.h"
@@ -1157,13 +1157,81 @@ struct Player final : draw::SceneGeometry {
     }
 };
 
+// Start from a menu launch, restart via the stock confirmation and
+// load the first match again. These paths own different client managers
+// and must each publish a valid first frame for the same local player.
+struct MenuSessionCheck {
+    bool enabled=false;
+    unsigned phase=0;
+    std::string saved;
+    std::vector<std::string> teams;
+    std::string scenario;
+
+    void Run(Player& player,stocksave::Session& slot) {
+        auto& session=player.s;
+        auto& data=slot.Original();
+        auto* commander=session.receiver.FindUnit({0});
+        Require(!IsWindowVisible(player.host.window),"Menu test became visible");
+        Require(commander && commander->mBlueprint->mBlueprintId=="uul0001" && ai &&
+                launch.map.id=="sc2_mp_105" && launch.match.sides.size()==2 &&
+                launch.match.sides[0].personality.empty() && launch.match.sides[1].personality=="Normal",
+                "Menu seats after session transition");
+        auto& change=player.panels.files.change;
+        if (phase==0) {
+            Require(!slot.Loaded() && data.mRandomSeed==1234,"Fresh menu seed");
+            teams=data.mTeamInfo;
+            scenario=data.mScenarioInfo;
+            CheckMap(player,launch,output);
+            commander->AddSelectionSet("menu");
+            saved="Menu_"+std::to_string(GetCurrentProcessId())+".sav";
+            if (!slot.Save(saved.c_str(),session)) throw std::runtime_error("Menu save "+slot.LastError());
+            std::printf("Menu saved %s tick %d\n",saved.c_str(),session.sim.mTick);
+            player.PanelClick("menu");
+            player.PanelClick("b_restart");
+            Require(player.panels.hud.ConfirmingExit(),"Menu restart confirmation");
+            player.PanelClick("b_1_2");
+            Require(change.kind==SessionChange::Kind::Restart && !player.host.quit,"Menu restart request");
+        } else {
+            Require(data.mTeamInfo==teams && data.mScenarioInfo==scenario,"Menu launch tables changed");
+            player.Update(0);
+            player.Render(true);
+            if (phase==1) {
+                Require(!slot.Loaded() && session.sim.mTick==10 &&
+                        !commander->mSelectionSets.count("menu"),"Menu restart state");
+                for (int i=0;i<10;++i) player.Beat();
+                player.Update(0);
+                std::printf("Menu restarted tick %d\n",session.sim.mTick);
+                change={SessionChange::Kind::Load,saved};
+            } else {
+                Require(phase==2 && slot.Loaded() && data.mRandomSeed==1234 && session.sim.mTick==30 &&
+                        commander->mSelectionSets.count("menu"),"Menu restore state");
+                player.PanelClick("btn_acu");
+                Require(session.driver.mSelection.Contains(0),"Restored commander selection");
+                auto goal=commander->mPosition;
+                goal.x+=8;
+                player.Click(goal,true);
+                for (int i=0;i<90;++i) player.Beat();
+                player.Update(0);
+                auto position=commander->mPosition;
+                Require(session.sim.mTick==120 && std::hypot(position.x-goal.x,position.z-goal.z)<1.f,
+                        "Resumed commander movement");
+                player.CapturePanel(".resumed.png");
+                std::printf("Menu resumed tick 30 to %d move %.2f %.2f\n",session.sim.mTick,position.x,position.z);
+                player.host.quit=true;
+            }
+        }
+        ++phase;
+    }
+} menuCheck;
+
 void Observe(Sim& sim,freshproduction::LocalClient& client,stocksave::Session& slot) {
     if (slot.Loaded()) launch.Recover(stockreplay::detail::Describe(slot.Original(),ai));
     VisionDB vision(float(sim.mMap->Width()),float(sim.mMap->Height()));
     stockworld::Session s(sim,client);
     s.receiver.vision=&vision;
     Player p(*window,s,&slot);
-    if (checkTeam) team.Verify(p);
+    if (menuCheck.enabled) menuCheck.Run(p,slot);
+    else if (checkTeam) team.Verify(p);
     else if (checkFiles) p.CheckFiles(slot);
     else if (launch.inspect) CheckMap(p,launch,output);
     else if (exercise) p.Exercise();
@@ -1181,19 +1249,28 @@ int main(int argc,char** argv) {
     std::string mode=argv[3];
     const bool fixed=mode=="--exercise" || mode=="--exercise-ai";
     const bool testLobby=mode=="--test-lobby" || mode=="--test-team" || mode=="--test-solo";
+    menuCheck.enabled=mode=="--test-frontend-files";
+    const bool testFrontend=menuCheck.enabled || mode=="--test-frontend";
+    const bool frontend=testFrontend || mode=="--frontend";
     const bool setup=testLobby || mode=="--lobby";
     checkFiles=mode=="--check-load";
     checkTeam=mode=="--check-team-load";
-    exercise=fixed || testLobby || checkFiles || checkTeam;
+    exercise=fixed || testFrontend || testLobby || checkFiles || checkTeam;
     ai=checkTeam || mode=="--ai" || mode=="--exercise-ai";
-    if ((exercise && argc>5) || (mode=="--lobby" && argc!=4)) return 2;
+    if ((exercise && argc>5) || ((mode=="--lobby" || mode=="--frontend") && argc!=4)) return 2;
     if (argc==5 && exercise) output=argv[4];
     std::setvbuf(stdout,nullptr,_IONBF,0);
     try {
-        if (!fixed && !setup && !checkFiles && !checkTeam) launch.Read(argc,argv,ai,output);
+        if (!fixed && !setup && !frontend && !checkFiles && !checkTeam) launch.Read(argc,argv,ai,output);
         exercise=exercise || launch.inspect;
         Window host(!exercise);
         window=&host;
+        std::unique_ptr<MenuLaunchState> menu;
+        if (frontend) {
+            menu=std::make_unique<MenuLaunchState>(argv[1],argv[2]);
+            FrontendWindow screens(host,*menu,output);
+            if (!screens.Run(launch,ai,testFrontend)) return testFrontend?1:0;
+        }
         if (setup && !Setup(host,launch,ai,argv[1],argv[2],output,testLobby,mode)) return 0;
         UI_RegisterActionType();
         UserUnit::RegisterReflection();
@@ -1225,13 +1302,22 @@ int main(int argc,char** argv) {
             device=&resources;
             const auto* choice=fixed?nullptr:&launch.match;
             int rc=stocksave::Run(ai,Observe,argv[1],argv[2],device,
-                                  loadFile.empty()?nullptr:loadFile.c_str(),choice);
+                                  loadFile.empty()?nullptr:loadFile.c_str(),choice,{},
+                                  menu?menu->pending.get():nullptr);
             device=nullptr;
             if (rc) return rc;
+            if (menu) {
+                menu->pending.reset();
+                if (nextSession.kind==SessionChange::Kind::Restart && !host.quit) {
+                    Require(menu->restart.Begin(menu->context.launches),"Restart menu session");
+                    menu->Prepare(launch,ai);
+                } else if (nextSession.kind==SessionChange::Kind::Load) menu.reset();
+            }
             loadFile=nextSession.kind==SessionChange::Kind::Load?nextSession.file:std::string{};
         } while (nextSession && !host.quit);
         if (checkTeam) Require(team.index==team.times.size(),"Incomplete team save checks");
         if (checkFiles) Require(checkPhase==3,"Missing save transitions");
+        if (menuCheck.enabled) Require(menuCheck.phase==3,"Missing menu game transitions");
         return 0;
     } catch (const std::exception& e) {
         std::fprintf(stderr,"Skirmish window failed at %s\n",e.what());

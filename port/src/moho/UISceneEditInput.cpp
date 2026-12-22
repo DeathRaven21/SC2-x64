@@ -19,10 +19,10 @@ Element* SceneEditInput::Current() const {
 void SceneEditInput::Acquire(Element& e,bool keys) {
     keyboard=keys;
     auto* old=Current();
-    auto& data=e.style.edit.Ensure();
+    auto& data=e.style.widget.Edit();
     if (!data.focus) data.focus=std::make_shared<SceneEditFocus>(SceneEditFocus{&e});
     current=data.focus;
-    if (old) old->style.edit.Ensure().caret.LoseFocus();
+    if (old) old->style.widget.Edit().caret.LoseFocus();
     data.caret.GainFocus();
 }
 
@@ -31,7 +31,7 @@ void SceneEditInput::Release(Element& e) {
         current.reset();
         keyboard=true;
     }
-    e.style.edit.Ensure().caret.LoseFocus();
+    e.style.widget.Edit().caret.LoseFocus();
 }
 
 void SceneEditInput::Tab(Element& e,const LayerList& list) {

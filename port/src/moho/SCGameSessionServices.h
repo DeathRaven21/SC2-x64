@@ -4,9 +4,11 @@
 #include <string>
 
 namespace Moho {
+namespace ui { class Scene;struct Element; }
 struct UserFrameServices;
 class UserFrameReceiver;
 class CSimDriver;
+class SessionExit;
 struct MatchmakingInbox;
 
 // Session objects are borrowed from the host while a game is active.
@@ -22,5 +24,13 @@ struct SCGameSessionServices {
     std::function<void()> showSummary,shutdownVoice,afterSave;
     unsigned disconnectedPlayer=0;                                            // 0x18f409c
     std::function<void(const std::string&)> summaryLine;
+    bool syncLog=false;                                                        // /synclog
+    SessionExit* sessionExit=nullptr;
+    std::function<void()> initializeSummary,populateSummary;
+    std::function<void(bool)> toggleSummary;
+    std::string* chatLog=nullptr;                                              // 0x18f3360 if 0x18f3348
+    ui::Scene* summary=nullptr;                                                // 0x18f77bc
+    std::function<void(ui::Element&)> scrollBottom;
+    std::function<void(unsigned char,const char*)> sendChat;
 };
 } // namespace Moho

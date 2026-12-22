@@ -19,7 +19,7 @@ rem The object list exceeds cmd.exe's 8191-character limit. Give llvm-ar
 rem a fresh response file with one quoted path per successful compilation.
 type nul > build\port-objects.rsp || exit /b 1
 for %%S in (src\moho\*.cpp src\gpg\*.cpp src\plat\*.cpp) do (
-  "%CXX64%" %FLAGS% -fms-extensions -Iinclude -I"%SC2_LUA51%" -c -o "build\%%~nS.o" "%%S" || exit /b 1
+  "%CXX64%" %FLAGS% -fms-extensions -Iinclude -I../third_party/pl_mpeg -I"%SC2_LUA51%" -c -o "build\%%~nS.o" "%%S" || exit /b 1
   >> build\port-objects.rsp echo "build/%%~nS.o"
 )
 if exist build\libport.a del build\libport.a
@@ -45,6 +45,7 @@ rem Uses a private stock skirmish, player input and hidden graphics device.
 "%CXX64%" %FLAGS% -Iinclude -I"%SC2_LUA51%" -o build\port64_orderframe.exe tests\port_orderframe.cpp build\libport.a build\liblua51.a build\libport.a build\libz.dll.a -lxinput1_3 -lgdi32 -luser32 -ld3d9 -ld3dx9_42 || exit /b 1
 "%CXX64%" %FLAGS% -Iinclude -I"%SC2_LUA51%" -o build\port64_stockplay.exe tests\port_stockplay.cpp build\libport.a build\liblua51.a build\libport.a build\libz.dll.a -lxinput1_3 -lgdi32 -luser32 -ld3d9 -ld3dx9_42 || exit /b 1
 "%CXX64%" %FLAGS% -Iinclude -iquote src/moho -I"%SC2_LUA51%" -o build\port64_stockfrontend.exe tests\port_stockfrontend.cpp build\libport.a build\liblua51.a build\libport.a build\libz.dll.a -lxinput1_3 -lgdi32 -luser32 -ld3d9 -ld3dx9_42 || exit /b 1
+"%CXX64%" %FLAGS% -Iinclude -I"%SC2_LUA51%" -o build\port64_stockmovie.exe tests\port_stockmovie.cpp build\libport.a build\liblua51.a build\libport.a build\libz.dll.a -lxinput1_3 -lgdi32 -luser32 -ld3d9 -ld3dx9_42 || exit /b 1
 "%CXX64%" %FLAGS% -Iinclude -I"%SC2_LUA51%" -o build\port64_stockreplay.exe tests\port_stockreplay.cpp build\libport.a build\liblua51.a build\libport.a build\libz.dll.a -lxinput1_3 -lgdi32 -luser32 -ld3d9 -ld3dx9_42 || exit /b 1
 "%CXX64%" %FLAGS% -Iinclude -I"%SC2_LUA51%" -o build\port64_stockpeer.exe tests\port_stockpeer.cpp build\libport.a build\liblua51.a build\libport.a build\libz.dll.a -lxinput1_3 -lgdi32 -luser32 -ld3d9 -ld3dx9_42 || exit /b 1
 "%CXX64%" %FLAGS% -Iinclude -I"%SC2_LUA51%" -o build\port64_stockloop.exe tests\port_stockloop.cpp build\libport.a build\liblua51.a build\libport.a build\libz.dll.a -lxinput1_3 -lgdi32 -luser32 -ld3d9 -ld3dx9_42 -lws2_32 || exit /b 1

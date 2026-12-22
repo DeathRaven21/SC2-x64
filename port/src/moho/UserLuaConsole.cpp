@@ -1,6 +1,9 @@
 #include "UserLuaConsole.h"
+#include "GameLightFx.h"
+#include "GameLightFxLua.h"
 #include "ScrDiskWatcher.h"
 #include <memory>
+#include <utility>
 
 namespace Moho {
 namespace {
@@ -17,6 +20,23 @@ void LuaCommand(const ConsoleArgs& args) {                                     /
     TryLuaChunk(UserLuaConsole::Current().Get(),chunk.c_str());
 }
 }
+
+struct UserLuaState::Lights {
+    GameLightFx owner;
+    GameLightFxBindings bindings;
+    Lights(LuaInitGroups& groups,GameLightFxHost host)
+        : owner(std::move(host)),bindings(groups,owner) {}
+};
+
+UserLuaState::UserLuaState(CDiskWatchHost* watch):UserLuaState(watch,{}) {}
+UserLuaState::UserLuaState(CDiskWatchHost* watch,GameLightFxHost lighting)
+    : mWatch(watch),mLights(std::make_unique<Lights>(groups,std::move(lighting))) {}
+UserLuaState::~UserLuaState() {
+    // Stop scripts first, then unlink the forms and release their owner's
+    // imported table while the user VM is still alive.
+    mTasks.reset();
+}
+GameLightFx& UserLuaState::Lighting() { return mLights->owner; }
 
 ScriptState& UserLuaState::VM() {
     if (!mState) mState.emplace();

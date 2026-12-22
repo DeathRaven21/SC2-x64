@@ -6,6 +6,10 @@
 #include "UISceneLabel.h"
 #include "UISceneEditDraw.h"
 #include "UISceneLabelFont.h"
+#include "UISceneListDraw.h"
+#include "UISceneScrollBarDraw.h"
+#include "UISceneSlider.h"
+#include "UISceneSlice.h"
 #include "UISceneDisplay.h"
 #include "UIStatusBar.h"
 #include "BatchCache.h"
@@ -66,6 +70,11 @@ struct ScenePainter::Graphics {
     CD3DFont::Cache cache;
     SceneFonts families;
     std::map<std::string,CD3DFont::Ptr> fonts;
+    struct ListFace {
+        SceneListFont<CD3DFont::Ptr> face;
+        ListBox::Font metrics;
+    };
+    std::map<std::string,ListFace> listFonts;
     std::map<std::string,PrimBatcher::Sheet> textures;
     std::map<std::string,unsigned> colors;
     std::string error;
@@ -97,6 +106,16 @@ struct ScenePainter::Graphics {
     }
     bool Prepare(const Element& e) {
         auto& style=e.style;
+        if (e.kind==Kind::List && !listFonts.count(style.font)) {
+            auto& entry=listFonts[style.font];
+            entry.face.Resolve(style.font,families,[this](int size,const char* name) {
+                return cache.Get(size,name);
+            });
+            if (entry.face.font) {
+                entry.metrics=entry.face.Metrics();
+                fonts.emplace(style.font,entry.face.font);
+            }
+        }
         if (e.kind==Kind::Label && !fonts.count(style.font)) {
             SceneLabelFont<CD3DFont::Ptr> face;
             auto fetch=[this](int size,const char* family) {
@@ -107,13 +126,47 @@ struct ScenePainter::Graphics {
             if (!face.font || face.font->Metrics().height<=0) return Fail("Missing font "+face.family);
             fonts.emplace(style.font,std::move(face.font));
         }
-        if ((e.kind==Kind::Image || e.kind==Kind::Button || e.kind==Kind::Checkbox) && style.image.sheet) return true;
+        if (SceneSlice::Count(e.kind) && style.widget.GetSlice()) return true;
+        if (e.kind==Kind::Slider || (e.kind==Kind::Bar && style.image.sheet)) return true;
+        if (style.image.sheet && (e.kind==Kind::Image || e.kind==Kind::Button ||
+                                  e.kind==Kind::Checkbox || e.kind==Kind::Toggle)) return true;
         for (auto& name:style.textures) if (!name.empty() && !textures.count(name)) {
             auto sheet=device.LoadTexture(name.c_str(),nullptr,false);
+            if (!sheet && SceneSlice::Count(e.kind)) continue;
             if (!sheet) return Fail("HUD texture "+name);
-            if (e.kind==Kind::Image) sheet->GetTexture();
+            if (e.kind==Kind::Image || SceneSlice::Count(e.kind)) sheet->GetTexture();
             textures.emplace(name,std::move(sheet));
         }
+        return true;
+    }
+    bool BindList(ListBox& list) {
+        auto* item=list.element;
+        if (!item || item->kind!=Kind::List || !Prepare(*item)) return false;
+        auto& entry=listFonts.at(item->style.font);
+        list.trackHover=item->style.list.hover;
+        list.font=entry.face.font?&entry.metrics:nullptr;
+        return list.font!=nullptr;
+    }
+    bool List(PrimBatcher& batch,const Element& e,const State& state) {
+        auto found=listFonts.find(e.style.font);
+        if (found==listFonts.end()) return Fail("Unprepared list font "+e.style.font);
+        auto& entry=found->second;
+        if (!entry.face.font) return true;
+        auto* active=state.list?state.list(e):nullptr;
+        ListBox empty;
+        auto& list=active && active->element==&e?*active:empty;
+        list.font=&entry.metrics;
+        list.trackHover=e.style.list.hover;
+        DrawList(e,list,entry.face.Ascent(),
+            [&](const char* text,float x,float y,unsigned color,float width) {
+                entry.face.font->Draw(text,batch,{x,y,0},{1,0,0},{0,-1,0},color,width);
+                ++labels;
+            },
+            [&](unsigned texture,const TextureVertex& a,const TextureVertex& b,
+                const TextureVertex& c,const TextureVertex& d) {
+                batch.SetTexture(BatchTextureCache::Get().Solid(texture));
+                batch.DrawQuad(a,b,c,d);
+            });
         return true;
     }
     bool Label(PrimBatcher& batch,const Element& e) {
@@ -140,12 +193,35 @@ struct ScenePainter::Graphics {
         return true;
     }
     bool Paint(PrimBatcher& batch,const Element& e,const State& state) {
+        if (auto n=SceneSlice::Count(e.kind)) {
+            if (auto* slice=e.style.widget.GetSlice()) images+=slice->Draw(batch,e);
+            else {
+                // Const dynamic controls borrow the painter's cached sheets.
+                SceneSlice cached;
+                for (unsigned i=0;i<n;++i) {
+                    auto it=textures.find(e.style.textures[i]);
+                    if (it==textures.end()) return true;
+                    cached.sheets[i]=it->second;
+                }
+                images+=cached.Draw(batch,e);
+            }
+            return true;
+        }
         auto r=Bounds(e);
         if (r.x0>=r.x1 || r.y0>=r.y1) return true;
         auto& s=e.style;
         if (e.kind==Kind::Label) return Label(batch,e);
+        if (e.kind==Kind::List) return List(batch,e,state);
+        if (e.kind==Kind::Slider) {
+            if (auto* slider=s.widget.GetSlider()) slider->Draw(batch,e);
+            return true;
+        }
+        if (e.kind==Kind::Scroll) {
+            if (auto* bar=s.widget.GetScroll()) DrawScrollBar(batch,e,*bar);
+            return true;
+        }
         if (e.kind==Kind::Edit) {
-            auto* data=s.edit.Get();
+            auto* data=s.widget.GetEdit();
             if (!data || !data->face.font) return true;
             auto& font=*data->face.font;
             DrawEdit(e,font.Metrics().ascent,font.Metrics().descent,
@@ -170,11 +246,14 @@ struct ScenePainter::Graphics {
             ++images;
             return true;
         }
-        if (e.kind==Kind::Checkbox) {
+        if (e.kind==Kind::Checkbox || e.kind==Kind::Toggle) {
             auto sheet=s.image.sheet;
             if (!sheet) {
-                auto index=e.checked?3u:0u;
-                if (state.hover==&e) index+=state.pressed==&e?2u:1u;
+                unsigned base=e.checked?3u:0u,index=base;
+                if (e.kind==Kind::Toggle) {
+                    index=e.ToggleTexture(state.hover!=&e?0u:state.pressed==&e?2u:1u);
+                    if (s.textures[index].empty()) index=base;
+                } else if (state.hover==&e) index+=state.pressed==&e?2u:1u;
                 else if (unsigned(e.buttonState)<=2) index+=unsigned(e.buttonState);
                 const auto& name=s.textures[index];
                 if (!name.empty()) {
@@ -183,7 +262,7 @@ struct ScenePainter::Graphics {
                     sheet=it->second;
                 }
             }
-            DrawCheckbox(batch,e,sheet);
+            DrawButtonQuad(batch,e,sheet);                                     // 0xb10b90,0xb1f1a0
             if (sheet) ++images;
             return true;
         }
@@ -215,49 +294,15 @@ struct ScenePainter::Graphics {
             return true;
         };
         switch (e.kind) {
-        case Kind::Toggle: {
-            unsigned base=e.checked?3u:0u;
-            unsigned index=e.ToggleTexture(state.hover!=&e?0u:state.pressed==&e?2u:1u);
-            if (s.textures[index].empty()) index=base;
-            return image(index,r,s.uv);
-        }
         case Kind::Button: {
             unsigned index=!e.enabled?3u:state.hover!=&e?0u:state.pressed==&e?2u:1u;
             if (s.textures[index].empty()) index=0;
             return image(index,r,s.uv);
         }
-        case Kind::Frame: {
-            auto width=[&](unsigned i) {
-                auto it=textures.find(s.textures[i]);
-                return it==textures.end()?0.f:it->second->GetSize().x;
-            };
-            float middle=(r.x0+r.x1)*.5f;
-            float left=std::min(middle,r.x0+width(0)),right=std::max(middle,r.x1-width(2));
-            return image(0,{r.x0,r.y0,left,r.y1},s.uv) &&
-                   image(1,{left,r.y0,right,r.y1},s.uv) &&
-                   image(2,{right,r.y0,r.x1,r.y1},s.uv);
-        }
-        case Kind::Frame9: {
-            // Keep the corners at their own texel size. Stretch the edge
-            // and center sections to the current dimensions of the box.
-            auto size=[&](unsigned i) {
-                auto it=textures.find(s.textures[i]);
-                if (it==textures.end()) return draw::Point2{};
-                auto d=it->second->GetSize();
-                return draw::Point2{float(d.x),float(d.y)};
-            };
-            auto tl=size(0),br=size(8);
-            const float midX=(r.x0+r.x1)*.5f,midY=(r.y0+r.y1)*.5f;
-            const float x[]={r.x0,std::min(midX,r.x0+tl.x),std::max(midX,r.x1-br.x),r.x1};
-            const float y[]={r.y0,std::min(midY,r.y0+tl.y),std::max(midY,r.y1-br.y),r.y1};
-            for (unsigned j=0;j<3;++j) for (unsigned i=0;i<3;++i)
-                if (x[i+1]>x[i] && y[j+1]>y[j] &&
-                    !image(3*j+i,{x[i],y[j],x[i+1],y[j+1]},s.uv)) return false;
-            return true;
-        }
         case Kind::Bar: {
-            bool textured=!s.textures[0].empty();
-            if (textured) {
+            bool textured=s.image.sheet || !s.textures[0].empty();
+            if (s.image.sheet) batch.SetSheet(s.image.sheet);
+            else if (textured) {
                 auto it=textures.find(s.textures[0]);
                 if (it==textures.end()) return Fail("Unprepared status bar "+s.textures[0]);
                 batch.SetSheet(it->second);
@@ -305,6 +350,8 @@ bool ScenePainter::Load(Scene& scene,lua_State* L,const char* name,int w,int h) 
                 if (end!=std::string::npos) s.erase(0,end+1);
             }
         }
+        if (e->kind==Kind::Slider) e->style.widget.Slider().Initialize(*e,&g->device);
+        if (e->kind==Kind::Scroll) e->style.widget.Scroll().Refresh(*e,&g->device,nullptr);
         if (!Prepare(*e)) return false;
         if (e->kind==Kind::Image && e->style.image.tiled) {
             auto it=g->textures.find(e->style.textures[0]);
@@ -314,10 +361,14 @@ bool ScenePainter::Load(Scene& scene,lua_State* L,const char* name,int w,int h) 
     scene=std::move(next);
     return true;
 }
+bool ScenePainter::PrepareList(ListBox& list) { return g->BindList(list); }
+
 bool ScenePainter::Prepare(Element& e) {
+    if (SceneSlice::Count(e.kind) && !e.style.widget.GetSlice())
+        e.style.widget.Slice().Refresh(e,&g->device);
     if (e.kind==Kind::Edit) {
         auto fetch=[this](int size,const char* family) { return g->cache.Get(size,family); };
-        e.style.edit.Ensure().Prepare(e,g->families,fetch);
+        e.style.widget.Edit().Prepare(e,g->families,fetch);
     }
     return g->Prepare(e);
 }

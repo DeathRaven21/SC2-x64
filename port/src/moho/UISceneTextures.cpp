@@ -14,6 +14,16 @@ void Insert(Set& entries,const typename Set::value_type& value,std::size_t limit
 }
 } // namespace
 
+void LoadSceneSheet(std::shared_ptr<ID3DTextureSheet>& sheet,const std::string& path,Element& e,
+                    ID3DDeviceResources* device,SceneTextures* textures) {
+    if (path.empty()) sheet.reset();
+    else if (textures && textures->collecting) textures->Queue(path,e);
+    else {
+        sheet=device?device->LoadTexture(path.c_str(),nullptr,false):nullptr;
+        if (sheet) sheet->GetTexture();
+    }
+}
+
 void SceneTextures::Queue(const std::string& name) {
     if (name.empty()) return;
     if (names.size()==0xffffffffu/28) throw std::length_error("vector<T> too long");

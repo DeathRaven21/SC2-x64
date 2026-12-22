@@ -3,15 +3,15 @@
 #include <array>
 #include <vector>
 
-// Native window for the local x64 play test. Only the explicit --play or
-// --ai modes show it. The automated path posts messages to this HWND alone.
+// Native window for the local x64 play test. Only interactive modes show it.
+// The automated path posts messages to this HWND alone.
 namespace stockplay {
 using namespace terrainframe;
 
 struct Window {
     struct Input { UINT type; WPARAM key; LPARAM point; };
     std::vector<Input> events;
-    bool quit=false,minimized=false,watching=false,overflow=false;
+    bool quit=false,minimized=false,watching=false,overflow=false,nativeCursor=false;
     HWND window;
     Display display;
     gal::DeviceD3D9& renderer;
@@ -48,7 +48,7 @@ struct Window {
         switch (msg) {
         case WM_SETCURSOR:
             // The rendered Maui cursor owns only this window's client area.
-            if (LOWORD(l)==HTCLIENT && IsWindowVisible(hwnd)) {
+            if (!self->nativeCursor && LOWORD(l)==HTCLIENT && IsWindowVisible(hwnd)) {
                 SetCursor(nullptr);
                 return TRUE;
             }

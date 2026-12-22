@@ -1,6 +1,8 @@
 #include "UIScene.h"
 #include "UISceneMenu.h"
 #include "UISceneEdit.h"
+#include "UISceneScrollBar.h"
+#include "UISceneSlider.h"
 #include "GameSort.h"
 #include "MauiEvent.h"
 #include "SimVectorCount.h"
@@ -67,8 +69,9 @@ struct Section {
             return true;
         case Kind::Checkbox:
         case Kind::Toggle:
-            s.opacity=e.kind==Kind::Checkbox?gpg::LoadX87(Real(p+108)):Real(p+108);
+            s.opacity=gpg::LoadX87(Real(p+108));
             for (unsigned j=0;j<8;++j) if (!String(p+112+4*j,s.textures[j])) return false;
+            if (e.kind==Kind::Toggle) s.textures[8]=s.textures[Read(p+144)?3:0]; // 0xb1ee80
             e.checked=Read(p+144)==1;
             s.color=Read(p+152);
             return UV(p+148,s.uv);
@@ -86,12 +89,38 @@ struct Section {
             s.horizontal=int(Read(p+128));
             s.vertical=int(Read(p+132));
             return String(p+108,s.font) && String(p+112,s.text);
-        case Kind::List:
+        case Kind::Slider: {                                                   // 0xb24240
+            auto& slider=s.widget.Slider();
+            for (unsigned j=0;j<4;++j) if (!String(p+108+4*j,s.textures[j])) return false;
+            s.opacity=gpg::LoadX87(Real(p+124));
+            slider.axis=int(Read(p+128));
+            slider.step=int(Read(p+132));
+            s.color=Read(p+136);
+            return true;
+        }
+        case Kind::Scroll: {                                                   // 0xb229e0
+            auto& bar=s.widget.Scroll();
+            bar.targetId=Read(p+108);
+            s.opacity=gpg::LoadX87(Real(p+116));
+            s.color=Read(p+160);
+            if (!String(p+112,bar.background)) return false;
+            for (unsigned j=0;j<9;++j)
+                if (!String(p+124+4*j,bar.paths[j])) return false;
+            return true;
+        }
+        case Kind::List:                                                       // 0xb1c630
+            s.list.selection=Read(p+112)!=0;
+            s.list.hover=Read(p+116)!=0;
             s.color=Read(p+120);
+            s.list.background=Read(p+124);
+            s.list.selectedColor=Read(p+128);
+            s.list.selectedBackground=Read(p+132);
+            s.list.hoverColor=Read(p+136);
+            s.list.hoverBackground=Read(p+140);
             return String(p+108,s.font);
         case Kind::Edit: {                                                    // 0xb14e10
             if (!String(p+112,s.font) || !String(p+132,s.text)) return false;
-            auto& box=s.edit.Ensure();
+            auto& box=s.widget.Edit();
             s.color=Read(p+116);
             box.selectedColor=Read(p+120);
             box.highlight=Read(p+124);
@@ -118,11 +147,13 @@ struct Section {
             for (unsigned j=0;j<9;++j) if (!String(p+112+4*j,s.textures[j])) return false;
             s.color=Read(p+148);
             return true;
-        case Kind::Bar:
-            s.opacity=Real(p+108);
+        case Kind::Bar:                                                       // 0xb24c80
+            s.fill=1.f;
+            s.opacity=gpg::LoadX87(Real(p+108));
             s.barDirection=int(Read(p+116));
             s.barAdjustUV=Read(p+120)!=0;
-            s.barStep=Real(p+124);
+            s.barStep=gpg::LoadX87(Real(p+124));
+            s.barInteractive=Read(p+132)==1;
             s.color=Read(p+128);
             return String(p+112,s.textures[0]);
         default:
@@ -207,6 +238,10 @@ bool Scene::Load(const gpg::Bdf& file,int w,int h,const gpg::Rect2i* viewport) {
             // A malformed cycle cannot be laid out recursively.
             for (Control* p=parent;p;p=p->parent) if (p==child) return false;
             child->SetParent(parent);
+        }
+        if (parent->kind==Kind::Scroll) {
+            auto& bar=parent->style.widget.Scroll();
+            bar.target=next.Find(bar.targetId);
         }
         if (parent->kind==Kind::RadioGroup)
             if (auto* target=next.Find(Read(def+116))) parent->radioSelection=target->selectionIndex;

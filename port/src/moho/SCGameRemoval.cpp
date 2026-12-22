@@ -3,6 +3,7 @@
 #include "GSMConnection.h"
 #include "Localization.h"
 #include "UIDialog.h"
+#include "UISceneChat.h"
 #include "gpg/Log.h"
 #include "gpg/Str.h"
 
@@ -15,15 +16,11 @@ void SCGameSessionManager::DisconnectNotice(const std::string& name) const {
 }
 
 std::string SCGameSessionManager::DisconnectText() const {
-    auto message=Label("host_game","player_disconnected");
-    // The PC passes a byte length as the count, with a seven-character prefix.
-    return gpg::STR_Utf8SubString(message.c_str(),7,int(message.size())-7);
+    return ui::DisconnectSuffix(Label("host_game","player_disconnected"));
 }
 
 void SCGameSessionManager::SummaryDisconnect(const std::string& name) const {
-    auto text=gpg::STR_Printf("[%s %s]",name.c_str(),DisconnectText().c_str());
-    auto services=mHost.services;
-    if (services && services->summaryLine) services->summaryLine(text);
+    AppendSummary(ui::ChatDeparture(name,DisconnectText()));
 }
 
 void SCGameSessionManager::PendingPlayer(unsigned id) {
