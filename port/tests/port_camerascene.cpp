@@ -20,7 +20,8 @@ struct Scene : Driver {
         c.tracking.clock=[this] { return now; };
         player.armies={armies,armies+1};
         tree.Resize(side,side);
-        updates.useClock=t.n&1;
+        updates.useClock=t.n%4==1;
+        c.gameClock=t.n%4==3;
         updates.clock=[this] { return now; };
         updates.lastTime=now;
     }
@@ -42,7 +43,7 @@ struct Scene : Driver {
     void Frame(float elapsed,U focus,bool present) {
         now+=elapsed;
         CameraScene scene{tree,player,focus};
-        cameras.Advance(terrain,.375f,updates.useClock ? .0625f : elapsed,present?&scene:nullptr);
+        cameras.Advance(terrain,.375f,(updates.useClock || c.gameClock==1) ? .0625f : elapsed,present?&scene:nullptr);
         Print(updates.lastTime);Print(updates.visibilityTime);Print(updates.lastRange);
         Print(c.shake.Sign());Print(c.EyeRange());Print(c.View().pose);
         Show(updates.Entities());Show(updates.Units());Show(updates.FocusUnits());

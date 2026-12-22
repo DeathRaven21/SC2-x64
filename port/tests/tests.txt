@@ -1410,3 +1410,11 @@ mauidraworder 4096
 joystick 1024
 mauijoystick 1024
 joyvars 1024
+mauiwheelvec 512
+mauiwheelbits 512
+mauitreewheel 512
+mauiframe 512
+mauidraglua 1024
+camref 512
+cameracoords 4096
+mauimesh 1024

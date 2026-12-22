@@ -1,4 +1,5 @@
 #include "MauiControl.h"
+#include "MauiControlLua.h"
 #include "SerializedEnum.h"
 #include "gpg/Log.h"
 #include <algorithm>
@@ -173,6 +174,7 @@ void CMauiControl::Destroy() {
     if (mDestroyed) return;
     mDirty=mDestroyed=true;
     SetParent(nullptr);
+    MauiControlLua::QueueDestroyed(*this);
     Notify(*this,"OnDestroy");
     ClearChildren();
 }

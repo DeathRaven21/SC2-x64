@@ -24,6 +24,10 @@ public:
         mObjects.emplace_back(std::move(control));
         return result;
     }
+    // An imported frame transfers ownership to its shared native owner.
+    std::unique_ptr<CMauiControl> Release(CMauiControl&);
+    static void QueueDestroyed(CMauiControl&);
+    static void CollectFrame(CMauiControl&);
     void Collect();
 private:
     lua_State* mState;

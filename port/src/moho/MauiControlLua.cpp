@@ -221,12 +221,51 @@ MauiControlLua::MauiControlLua(lua_State* L,AppWindowServices* windows)
     lua_pushlightuserdata(L,this);
     lua_rawset(L,LUA_REGISTRYINDEX);
 }
+std::unique_ptr<CMauiControl> MauiControlLua::Release(CMauiControl& control) {
+    auto it=std::find_if(mObjects.begin(),mObjects.end(),[&](const auto& c){ return c.get()==&control; });
+    if (it==mObjects.end()) return {};
+    auto out=std::move(*it);
+    mObjects.erase(it);
+    return out;
+}
+void MauiControlLua::QueueDestroyed(CMauiControl& control) {
+    if (!control.mRootFrame || control.mRootFrame==&control) return;
+    auto* L=control.Table().State();
+    auto* owner=L ? Session(L):nullptr;
+    if (!owner) return;
+    // 0x983dc0 inserts at the front of the root's pending list before
+    // OnDestroy. Maintain the same order at the back of the owner array.
+    auto& objects=owner->mObjects;
+    auto it=std::find_if(objects.begin(),objects.end(),[&](const auto& c){ return c.get()==&control; });
+    if (it!=objects.end()) std::rotate(it,it+1,objects.end());
+}
+void MauiControlLua::CollectFrame(CMauiControl& root) {
+    auto* L=root.Table().State();
+    auto* owner=L ? Session(L):nullptr;
+    if (!owner) return;
+    auto& objects=owner->mObjects;
+    for (;;) {
+        auto it=std::find_if(objects.rbegin(),objects.rend(),[&](const auto& c) {
+            return c.get()!=&root && c->mDestroyed && c->mRootFrame==&root;
+        });
+        if (it==objects.rend()) break;
+        auto pending=std::move(*it);
+        objects.erase(it.base()-1);
+    }
+}
 void MauiControlLua::Collect() {
-    mObjects.erase(std::remove_if(mObjects.begin(),mObjects.end(),
-        [](const auto& c) { return c->mDestroyed; }),mObjects.end());
+    for (;;) {
+        auto it=std::find_if(mObjects.rbegin(),mObjects.rend(),[](const auto& c){ return c->mDestroyed; });
+        if (it==mObjects.rend()) break;
+        auto pending=std::move(*it);
+        mObjects.erase(it.base()-1);
+    }
 }
 MauiControlLua::~MauiControlLua() {
-    while (!mObjects.empty()) mObjects.pop_back();
+    while (!mObjects.empty()) {
+        auto pending=std::move(mObjects.back());
+        mObjects.pop_back();
+    }
     lua_pushlightuserdata(mState,&key);
     lua_pushnil(mState);
     lua_rawset(mState,LUA_REGISTRYINDEX);

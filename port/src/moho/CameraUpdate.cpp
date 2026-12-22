@@ -14,8 +14,9 @@ template<class T> void Append(gpg::managed_fastvector<ScopedWeakPtr<T>>& list,T*
 
 void CameraUpdate::Advance(CameraImpl& camera,const STIMap& map,float fraction,float seconds,
                            const CameraScene* scene,bool cinematic,SharedRandom* random) {
-    const auto& source=useClock && camera.tracking.clock ? camera.tracking.clock : clock;
-    if (useClock && source) seconds=source()-lastTime;
+    const bool gameTime=camera.gameClock==1 || useClock;
+    const auto& source=gameTime && camera.tracking.clock ? camera.tracking.clock : clock;
+    if (gameTime && source) seconds=source()-lastTime;
     camera.Advance(map,fraction,seconds);
     camera.RefreshView(cinematic,random);
     if (scene) RefreshVisibility(camera,seconds,*scene);

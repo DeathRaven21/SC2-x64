@@ -6,7 +6,7 @@ class CMauiControl;
 class IMauiDragger : public WeakObject {
 public:
     virtual ~IMauiDragger()=default;
-    virtual void OnMove(float,float) {}                                       // 0x98d330
+    virtual void OnMove(int,int) {}                                           // 0x98d330
     virtual void OnMove(const MauiEvent&) {}                                  // 0x98d320
     // A host can lend stack storage. Drop capture links on the default
     // release path and let the owner reclaim the native object.

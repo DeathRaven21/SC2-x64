@@ -32,7 +32,7 @@ struct Original {
         drag[0]=0x138e244;
         drag[1]=P(external);
         Call(0x98d580,{0,0,0,0,P(drag),0},{P(event)});
-        Call(0x98d330,{0,P(drag)},{Bits(1),Bits(2)});
+        Call(0x98d330,{0,P(drag)},{1,2});
         Call(0x98d320,{0,P(drag)},{P(event)});
         Call(0x98d340,{0,P(drag)},{P(event)});
         Check(!external[0] && !external[1]);

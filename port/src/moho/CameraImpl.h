@@ -1,6 +1,7 @@
 #pragma once
 #include "Camera.h"
 #include "CameraShake.h"
+#include "ScriptEvent.h"
 #include "UserWorldInput.h"
 #include <functional>
 #include <string>
@@ -22,6 +23,7 @@ struct CameraKey {
 // The host owns the terrain and any resources captured by callbacks.
 // Without an explicit clock the camera uses elapsed frame time.
 struct CameraTracking {
+    explicit CameraTracking(CTaskEvent& event) : complete(event) {}
     std::string name="WorldCamera";
     const STIMap* terrain=nullptr;
     std::function<bool(const UserUnit&,draw::Box3f&)> bounds;
@@ -42,7 +44,7 @@ struct CameraTracking {
     float duration=0,rotationDuration=0,startTime=0;
     float targetFov=0;
     float turnsPerSecond=0,distancePerSecond=0;
-    CTaskEvent complete;                                                    // +0x0c
+    CTaskEvent& complete;                                                     // CameraImpl event at +0x0c
     float pitchOffset=0;                                                      // +0xc50
     int easing=0;                                                              // +0xcdc
 };
@@ -60,9 +62,20 @@ struct CameraSettings {
 
 // RCamCamera mouse operations and the two camera views of CameraImpl.
 // Target distance and the currently displayed distance advance separately.
-class CameraImpl final : public WorldCamera {
+class CameraImpl final : public WorldCamera, public CScriptEvent {
 public:
     explicit CameraImpl(int width,int height);
+    static void RegisterReflection();                                         // 0x9c1580
+    gpg::RType* GetClass() const override;                                     // 0x9b9b70
+    gpg::RRef GetDerivedObjectRef() override;                                  // 0x9b9b90
+    const char* Name() const { return tracking.name.c_str(); }                 // 0x9b9bb0
+    void SetOrthographic(bool v) { orthographic=v; }                           // 0x9b9be0
+    bool IsOrthographic() const { return orthographic; }                       // 0x9b9bf0
+    gpg::Vector3 ScreenToWorld(draw::Point2,bool includePlane) const;          // 0x9b9e10
+    void SetAbsoluteCoords(bool);                                              // 0x9ba0f0
+    void SetAccMode(const char*);                                              // 0x9baa20
+    gpg::Vector3 Target() const;                                               // 0x9bb3d0
+    gpg::AxisAlignedBox TargetBounds() const;                                  // 0x9bb400
     draw::Camera& View() { return mCamera; }                                   // 0x9b9bd0
     const draw::Camera& View() const { return mCamera; }
     const draw::Camera& OtherView() const { return mOther; }
@@ -157,6 +170,9 @@ private:
     float aspect=1,targetDistance=0,pitch=0,yaw=0;
     bool rotated=false,expanded=false;
 public:
-    CameraTracking tracking;
+    CameraTracking tracking{*this};
+    bool joyStickDead=false,reticleDrift=false;                                // +0xb8c, +0xc01
+    int gameClock=0;                                                           // +0xc3c
+    bool orthographic=false,destroyed=false;                                   // +0xb54, +0x10e4
 };
 } // namespace Moho

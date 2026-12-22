@@ -16,9 +16,11 @@ MauiEvent MAUI_MakePointerEvent() {
 IMauiDragger* MAUI_GetDragger() { return active.Get(); }
 void MAUI_SetDragger(CMauiControl* frame,IMauiDragger* dragger,const MauiEvent* event) {
     if (dragger==active.Get()) return;
+    // The previous dragger can destroy its replacement from OnCancel.
+    ScopedWeakPtr<IMauiDragger> incoming(dragger);
     if (auto* previous=active.Get()) previous->OnCancel();
-    active.Set(dragger);
-    if (frame) frame->CapturePointer(dragger!=nullptr);
+    active.Set(incoming.Get());
+    if (frame) frame->CapturePointer(active.Get()!=nullptr);
     key=active.Get() && event?event->keyCode:0;
 }
 int MAUI_DragKey() { return key; }
