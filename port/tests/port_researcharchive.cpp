@@ -118,6 +118,9 @@ struct Native : Root {
             dbType->mSerSave(&a,&db,0,nullptr);
         } else if (mode==6) a.Write(cmdType,first,nullptr);
         else cmdType->mSerSave(&a,first,0,nullptr);
+        // Check the unowned reference before the duplicate owner below
+        // resets the write archive's tracked identities.
+        if (mode<6) a.WritePointer(REF_MakeDynamic(first),kTrackUnowned,&owner);
         if (mode<6 && first) Require(&WriteOwnedResearchCommand(a,first,&owner)==&a);
         Require(&WriteOwnedResearchCommand(a,nullptr,&owner)==&a);
         auto event=EResearchCommandEvent(s.Seed(1));
@@ -190,6 +193,10 @@ struct Native : Root {
             }
             Require(!link);
             ++i;
+        }
+        if (mode<6) {
+            auto* reference=a.ReadPointer(&owner);
+            Require(reference->mObj==first && (!first || reference->mType==cmdType));
         }
         CResearchCommand* found=first;
         if (mode<6 && first) Require(&ReadOwnedResearchCommand(a,found,&owner)==&a && found==first);

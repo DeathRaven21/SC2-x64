@@ -13,6 +13,7 @@
 #include "ScmResource.h"
 #include "Sim.h"
 #include "SimSession.h"
+#include "SimVectorCount.h"
 #include "UnitBlueprint.h"
 #include <algorithm>
 #include <chrono>
@@ -151,7 +152,7 @@ void SessionAssets::Preload(Sim& sim,const SimSessionOptions& host) {
         // As above, the outstanding requests still need to finish.
     }
     wait();
-    mMeshes.reserve(groups[4].names.size());
+    mMeshes.reserve(SimVectorCount<8>(groups[4].names.size()));               // 0x8804a0
     for (auto& name:groups[4].names) {
         auto& manager=host.resources ? *host.resources:ResourceManager::Get();
         if (auto mesh=manager.Get(name.c_str(),nullptr,Type<RScmResource>()))

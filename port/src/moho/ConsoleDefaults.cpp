@@ -7,6 +7,7 @@
 #include "D3DTextureConsole.h"
 #include "ConsoleVariables.h"
 #include "ClientConsole.h"
+#include "SimDriverConsole.h"
 #include "SelectionConsole.h"
 #include "SelectionBox.h"
 #include "CommandFeedback.h"
@@ -38,6 +39,7 @@ auto& GetDefaults() {
         ConsoleCommands commands{registry};
         TestConsoleVariables variables{registry};
         ClientConsole clients{registry};
+        SimDriverConsole driver{registry};
         SimConsoleCommands simCommands{registry};
         SelectionConsole groups{registry,simCommands.context};
         EmitterConsole emitters{registry,simCommands.context};

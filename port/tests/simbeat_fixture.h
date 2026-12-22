@@ -40,6 +40,11 @@ template<class System> int Cases(int argc,char** argv) {
     U cases=argc>1 ? unsigned(std::atoi(argv[1])):1024;
     for (U i=0;i<cases;++i) {
         Trial v(i);
+        // A session can close before the next beat drains the queue.
+        if (i%4==1) {
+            System pending(v);
+            pending.TraceHeap();
+        }
         System world(v);
         for (U step:{0u,1u,3u,~0u}) {
             std::putchar('|');

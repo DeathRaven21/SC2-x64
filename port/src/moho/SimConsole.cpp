@@ -6,6 +6,7 @@
 #include "SimDebugCommands.h"
 #include "SimOverlayCommand.h"
 #include "Sim.h"
+#include "SimVectorCount.h"
 #include "Entity.h"
 #include "EntityDB.h"
 #include "EntityRuntime.h"
@@ -147,7 +148,7 @@ CSimConVarBase::CSimConVarBase(const char* name,bool unrestricted)
 
 CSimConVarInstanceBase& CSimConVarBase::Instance(Sim& sim) const {
     auto& slots=sim.mConsole.mValues;
-    if (mIndex>=slots.size()) slots.resize(Commands().next);                  // 0x8802e0
+    if (mIndex>=slots.size()) slots.resize(SimVectorCount<4>(Commands().next)); // 0x8802e0, 0x884030
     auto& slot=slots[mIndex];
     if (!slot) slot=Create();
     return *slot;

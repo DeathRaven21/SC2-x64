@@ -1,7 +1,19 @@
 #include "debug_draw.h"
+#include <new>
 
 namespace debugdraw {
 using floats::Bits;
+
+template<class T> static auto& Storage() {
+    struct Block { T items[2]; };
+    void* p=std::malloc(sizeof(Block));
+    if (!p) std::abort();
+    return (::new(p) Block{})->items;
+}
+template<class T> static void Release(U address,Vector<T>& items) {
+    Call(address,{0,0,0,0,P(&items)});
+    if (items.begin || items.end || items.cap) std::abort();
+}
 
 void Test(const Case& t,int i) {
     struct Ref { U vt; int count; } first{0,1},second{0,1};
@@ -50,8 +62,8 @@ void Test(const Case& t,int i) {
     dump('p');
     Call(0x457000,{x,z,0,0,0,p},{a,y});
     Dump('P',q.lines.begin,q.lines.end);
-    Label labels[2]{};
-    World world[2]{};
+    auto& labels=Storage<Label>();
+    auto& world=Storage<World>();
     Screen screen[1]{};
     Quad quads[1]{};
     stats32::Init(labels[0].text,"short");
@@ -74,7 +86,17 @@ void Test(const Case& t,int i) {
     AfterClear(U(q.lines.end-q.lines.begin),U(q.labels.end-labels),U(q.world.end-world),
                U(q.screen.end-screen),U(q.quads.end-quads));
     stats32::Take(screen[0].text);
-    std::free(q.lines.begin);
+    if (i%3) {
+        stats32::Init(labels[0].text,"short");
+        stats32::Init(labels[1].text,"second long projected label");
+        stats32::Init(world[0].text,"a long world-space string");
+        stats32::Init(world[1].text,"last");
+        Init(q.labels,labels);
+        Init(q.world,world);
+    }
+    Release(0x880670,q.world);
+    Release(0x880620,q.labels);
+    Release(0x8805e0,q.lines);
 }
 }
 int main(int argc,char** argv) {

@@ -166,6 +166,9 @@ struct Original : Root {
         else if (mode==7) Call(0x8b7c00,{},{w,first,0,0});
         else if (mode==8) Call(0x8bb700,{w},{first});
         else Call(0x8b9ff0,{first},{w});
+        // Check the unowned reference before the duplicate owner below
+        // resets the write archive's tracked identities.
+        if (mode<6) Check(Call(0x8bb490,{P(owner),first},{w})==w);
         if (mode<6 && first) Check(Call(0x8bda90,{P(owner),first},{w})==w);
         Check(Call(0x8bdac0,{P(owner),w})==w);
         U event=s.Seed(1);
@@ -238,6 +241,10 @@ struct Original : Root {
             }
             Check(link==c+0x34);
             ++i;
+        }
+        if (mode<6) {
+            U reference=Call(0xb66610,{},{r,P(owner)});
+            Check(Word(reference)==first && (!first || Word(reference+4)==cmdType));
         }
         U found=~0u;
         if (mode<6 && first)

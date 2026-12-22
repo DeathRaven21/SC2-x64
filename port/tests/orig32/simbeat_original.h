@@ -83,7 +83,7 @@ struct Original {
     U listenVT[4]{},listen[3][4]{};
     U varVT[3]{},var[2]{},values[1]{P(var)};
     U previous[3]{0,2,1},next[3]{0,2,1};
-    U proxy=sim+0xac8,blocks[20]{},page[20][4]{};
+    U proxy=sim+0xac8;
     U tasks[4][7]{},taskVT[2]{};
     struct Delivery {
         U* vt;
@@ -154,15 +154,28 @@ struct Original {
             for (U k=0;k<9;++k) Word(p+0x3a8+k*4)=floats::Bits(float(j*10+k+1));
         }
         for (U j=0;j<v.changed;++j) Append(dirty,db.nodes[v.order[j]].entity+0x60);
-        for (U j=0;j<20;++j) blocks[j]=P(page[j]);
-        Word(proxy)=P(&proxy);Word(proxy+0x10)=P(blocks);Word(proxy+0x14)=20;
-        Word(proxy+0x18)=v.offset;Word(proxy+0x1c)=v.destroyed;
-        for (U j=0;j<v.destroyed;++j) {
-            U offset=(v.offset+j)%80;
-            page[offset/4][offset%4]=db.nodes[v.order[j]].entity;
+        Call(0x880380,{0,0,0,0,proxy});
+        Check(Word(Word(proxy))==proxy && !Word(proxy+0x1c));
+        if (v.destroyed) {
+            U blocks=Call(0xefe00e,{},{20*4});
+            for (U j=0;j<20;++j) Word(blocks+j*4)=0;
+            Word(proxy+0x10)=blocks;Word(proxy+0x14)=20;
+            Word(proxy+0x18)=v.offset;Word(proxy+0x1c)=v.destroyed;
+            for (U j=0;j<v.destroyed;++j) {
+                U offset=(v.offset+j)%80;
+                U& page=Word(blocks+(offset/4)*4);
+                if (!page) page=Call(0xefe00e,{},{16});
+                U item=page+4*(offset%4);
+                Word(item)=db.nodes[v.order[j]].entity;
+                U cursor[]{Word(proxy),v.offset+j};
+                Check(Call(0x8842b0,{0,0,P(cursor)})==item);
+            }
+            Check(Word(Call(0x880410,{proxy}))==db.nodes[v.order[0]].entity);
         }
     }
     ~Original() {
+        Call(0x8803c0,{proxy});
+        Check(!Word(proxy+0x10) && !Word(proxy+0x14) && !Word(proxy+0x18) && !Word(proxy+0x1c));
         Call(0x7ee440,{},{P(clients.decode)});
         for (U j=0;j<4;++j) {
             Call(0x408150,{0,P(tasks[j])});
@@ -170,6 +183,15 @@ struct Original {
         }
     }
     void Advance(U delta) { Call(0x7f2190,{0,P(clients.send)},{delta}); }
+    void TraceHeap() {
+        U first=Word(proxy+0x18),last=first+Word(proxy+0x1c);
+        // A zero partition budget takes the heap path for ranges above 32.
+        Call(0x8891b0,{},{0,0,Word(proxy),first,Word(proxy),last});
+        for (U i=first;i<last;++i) {
+            U cursor[]{Word(proxy),i};
+            Show(Word(Word(Call(0x8842b0,{0,0,P(cursor)}))+0x190));
+        }
+    }
     void Trace() {
         std::putchar('/');
         RecordFlags(Word(sim+0x920),Word(sim+0x9a8),Byte(sim+0x91c),Byte(sim+0x905),Byte(sim+0x904));

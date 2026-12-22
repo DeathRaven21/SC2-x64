@@ -29764,6 +29764,7 @@
 8696c0	inline	SimFrameQueue destructor wrapper	test framequeue
 8696d0	inline	InputSnapshot selection and camera vector destruction	test driverinput
 869930	ported	CSimDriver::EjectOthers and first pending wake	test driverframes
+869c20	ported	SimSaveDriver::RunIssue and Issue queue pacing, advance and wait	test driverissue
 86a120	ported	Moho::SimSaveDriver::Poll	test driversave
 86a320	inline	Moho::SimSaveResult copy constructor	test driversave
 86a350	ported	Moho::SimSaveDriver::Hold	test driversave
@@ -29797,6 +29798,7 @@
 86b9a0	ported	Moho::CSimDriver::ExecuteLua	test driverorders
 86ba70	ported	Moho::CSimDriver::SimCallback	test driverorders
 86bb50	ported	CSimDriver::DoSimCommand first pending timestamp, wake and beat	test simalias
+86c110	adapted	SimSaveDriver::Step dispatch, publish, speed limit and Lua pressure response	test driverstep
 86c3c0	ported	SimSaveDriver::PublishFrame snapshot, checksum and pause transitions	test driverframes
 86c5d0	inline	InputSnapshot copy focus, cameras, flag and selection	test driverinput
 86c600	ported	Moho::SimSaveDriver::Write	test driversave
@@ -29814,6 +29816,7 @@
 86e7b0	inline	Destroy queued frames before releasing storage	test framequeue
 86e800	inline	SimFrameQueue::Size	test framequeue
 86e810	inline	SimFrameQueue::Empty	test framequeue
+86e820	ported	NetLatencyWindow::Maximum on driver timing samples	test driverstep
 86e8b0	inline	Release a SimFrame owner	test framequeue
 86e8e0	inline	SimFrame owner take	test framequeue
 86e8f0	inline	Release a SimFrame temporary	test framequeue
@@ -29839,15 +29842,44 @@
 870950	inline	Camera copy construction adapter	test driverinput
 870ad0	dup	Camera copy construction adapter duplicate of 870950	test driverinput
 870b20	inline	CopyCameras copy construction	test driverinput
+870dd0	runtime	checked iterator parent equality	test frameownership
 870df0	inline	Camera frustum planes and equation assignment	test driverinput
+870e60	runtime	destroy vector of scene requests and owned names	test framevectors
+870ea0	dup	unwind vector of scene requests	test framevectors
+870ee0	runtime	shared debug draw owner release	test frameownership
+870f20	runtime	shared frame resource owner release	test frameownership
+870f60	runtime	shared frame map owner release	test frameownership
+870fd0	unused	isolated return with no direct caller	test frameownership
 870ff0	runtime	destroy ArmyScoreTable nodes and contained scores	test armyscore
+8710e0	inline	ArmyScoreTable rightmost descendant	test framemaps
 871100	runtime	left rotation of the player score tree	test armyscore
 871160	runtime	right rotation of the player score tree	test armyscore
+8711c0	runtime	release temporary index and ArmyScore pair	test framemaps
 8712c0	runtime	erase and rebalance one ArmyScoreTable entry	test armyscore
+8715b0	inline	ArmyScoreTable leftmost descendant	test framemaps
 8715e0	runtime	advance an ArmyScoreTable iterator	test armyscore
 871660	runtime	erase a range or clear the entire player score table	test armyscore
 8717d0	runtime	destroy ArmyScoreTable including its header	test armyscore
+871800	dup	ArmyScoreTable release including header	test framemaps
+871830	dup	ArmyScoreTable unwind including header	test framemaps
+8718f0	runtime	destroy vector of SimSyncDiscrepancy records	test framevectors
+871920	dup	unwind vector of SimSyncDiscrepancy records	test framevectors
+871970	runtime	destroy vector of entity ids and CAniPose owners	test framevectors
+8719b0	dup	unwind entity pose vector	test framevectors
+871a10	runtime	destroy vector of removed light ids	test framevectors
+871a40	dup	unwind removed light vector	test framevectors
+871a90	runtime	destroy vector of unit upgrade pairs	test framevectors
+871ac0	dup	unwind unit upgrade pairs	test framevectors
+871b10	runtime	destroy vector of ProjectileCameraFollow	test framevectors
+871b40	dup	unwind projectile camera requests	test framevectors
+871b90	runtime	destroy vector of CameraShake	test framevectors
+871bc0	dup	unwind camera shakes	test framevectors
+871c90	runtime	destroy SDecalInfo type and both texture strings	test framevectors
 871cd0	runtime	std::vector<Moho::SDecalInfo> destroy range	test decal
+871d60	runtime	destroy trailing SDecalInfo range	test framevectors
+871d90	runtime	destroy vector of SDecalInfo	test framevectors
+871dd0	dup	unwind SDecalInfo vector	test framevectors
+871e10	runtime	shared world particle owner release	test frameownership
 871ed0	dup	ResearchChanges destruction alias of 81d880	test researchvec
 871f00	runtime	ResearchChanges range destruction	test researchvec
 871f70	runtime	ResearchChanges vector partial construction unwind	test researchvec
@@ -29857,11 +29889,34 @@
 8724e0	inline	STIResearchDefinitions leftmost descendant	test armyframe
 872500	inline	STIResearchDefinitions successor	test armyframe
 872580	runtime	STIResearchDefinitions erase range	test armyframe
+872670	runtime	destroy STIResearchDefinitions including header	test framemaps
+8726d0	dup	destroy STIResearchDefinitions including header	test framemaps
+872760	dup	destroy STIResearchDefinitions including header	test framemaps
 872790	runtime	SimFrame research definition maps destruction	test framequeue
+872800	runtime	release a partially constructed range of STIResearchDefinitions	test framemaps
+872870	runtime	unwind frame vector of STIResearchDefinitions	test framemaps
+872940	runtime	destroy research command id vector	test framevectors
+872970	dup	unwind hidden and removed research command ids	test framevectors
+8729f0	runtime	unwind STIResearchUpdate vector	test framevectors
+872ae0	runtime	unwind SSTIResearchCommandConstantData vector	test framevectors
+872b70	runtime	unwind STICommandUpdate vector	test framevectors
+872c10	runtime	unwind SSTICommandConstantData vector	test framevectors
+872ca0	runtime	unwind hidden entity and killed prop id vectors	test framevectors
 872cf0	runtime	SimFrame unit updates destruction	test framequeue
+872d40	runtime	unwind STIUnitUpdate vector	test framevectors
 872d70	runtime	SimFrame entity updates destruction	test framequeue
+872dc0	runtime	unwind STIEntityUpdate vector	test framevectors
+872e30	runtime	unwind STIUnitCreation vector and statistics owners	test framevectors
+872ec0	runtime	unwind SSTIEntityConstantData vector	test framevectors
 872f10	runtime	SimFrame army updates destruction	test framequeue
+872f60	runtime	unwind SSTIArmyVariableData vector	test framevectors
+873010	runtime	release trailing SSTIArmyConstantData range	test framevectors
 873040	runtime	SimFrame new army data destruction	test framequeue
+873090	runtime	unwind SSTIArmyConstantData vector	test framevectors
+8730c0	runtime	destroy STISoundRequest vector	test framevectors
+873100	dup	unwind sound requests	test framevectors
+873150	inline	DriverTimer elapsed milliseconds and atomic addition	test driverstep
+873170	inline	DriverTimer start and item capture	test driverstep
 873220	inline	CopyCameras camera count length check	test driverinput
 873290	runtime	Camera array storage allocation	test driverinput
 873300	runtime	Camera array capacity initialization	test driverinput
@@ -29876,6 +29931,7 @@
 873540	inline	EqualMatrix row comparison	test driverinput
 873590	inline	EqualMatrix row index	test driverinput
 8735a0	ported	EqualMatrix ordered comparison	test driverinput
+8736f0	runtime	shared_ptr copy construction for frame publication	test frameownership
 8737f0	ported	SimTypeInfo registration	test cmddbser
 873850	inline	SimTypeInfo Init, version and GetName	test cmddbser
 873870	inline	SimTypeInfo Init, version and GetName	test cmddbser
@@ -29889,6 +29945,10 @@
 8742f8	inline	Moho::SimBoot::InitializeMap saveload script	test siminit
 874340	runtime	lua_RuntimeError handler for saveload.lua	test siminit
 874350	inline	Moho::SimBoot::InitializeMap terrain, managers, grids, solvers and game rules checksum	test siminit
+8746a0	runtime	shared simulation resource owner release	test frameownership
+8746e0	runtime	shared pending debug owner release	test frameownership
+874720	dup	gpg::DListNode::Unlink simulation +9f0	test frameownership
+874740	dup	gpg::DListNode::Unlink simulation +ae8	test frameownership
 874760	ported	Moho::SessionAssets unit mesh, texture and animation dependency collection	test simsession
 874c90	adapted	Moho::SimBoot::SetupSession	test simsession
 875258	ported	Moho::SimBoot setup script error continuation	test simsession
@@ -29939,6 +29999,7 @@
 87a2c0	ported	Check control of every unit participating in the command	test orderflow
 87a370	ported	CSimConVarBase::Instance	test simconsole
 87a3c0	ported	SimFramePublisher::Publish input snapshot, retained focus and full refresh decision	test simframeinput
+87b6c0	runtime	shared_ptr assignment with aliased pointer and self guards	test frameownership
 87b750	ported	SIM_ReadChecksum read previously published beat	test framequeue
 87b7a0	ported	Set command source or use spectator sentinel	test orderflow
 87b7f0	ported	SimulationCommandSink::CommandSourceTerminated	test simcontrols
@@ -29981,6 +30042,7 @@
 87f1b0	inline	EndGame Lua stack adapter	test armystatus
 87f1d0	inline	EndGame simulation registration	test armystatus
 87f230	ported	EndGame Lua method	test armystatus
+87f7d0	runtime	shared_ptr reset on particle transfer	test frameownership
 87f860	inline	Moho::ReadMapAreas rectangle vector resize	test mapareas
 87f980	runtime	obtain or create the ArmyScore for a zero based army index	test armyscore
 87fe20	runtime	owned navigation path manager destruction	test siminit
@@ -29998,7 +30060,13 @@
 880290	runtime	simulation console variable slots vector teardown	test simconsole
 8802e0	runtime	Grow simulation variable instance array	test simconsole
 880360	runtime	simulation physics constants owner destruction	test simsession
+8803c0	runtime	destroyed entity deque destructor	test simbeat
+880410	runtime	destroyed entity deque front	test simbeat
 8804a0	runtime	Moho::SessionAssets secondary SCM handle vector reserve	test simsession
+880585	runtime	secondary mesh handle reserve exception cleanup	test simreserve
+8805e0	dup	debug line vector teardown (same release sequence as 880290)	test debugdraw
+880620	runtime	debug projected label vector destructor	test debugdraw
+880670	runtime	debug world text vector destructor	test debugdraw
 8806c0	runtime	ScreenText vector destructor	test neuraltext
 880780	inline	gpg::RTYPE_Of<Moho::Shield>	test shieldlist
 8807a0	inline	gpg::RTYPE_Of<Moho::AiConstructionUtility>	test constructionser
@@ -30015,11 +30083,33 @@
 880a80	ported	gpg::RListType<Moho::Shield*>::GetLexical	test shieldlist
 880b20	runtime	owning simulation pointer destruction	test siminit
 880b80	ported	Moho::SimBoot protected void script call	test simsession
+880c30	ported	gpg::RScopedPointerType<Moho::AiSkirmishGlobalUtility> GetName	test simscoped
+880cd0	inline	gpg::RScopedPointerType<Moho::AiSkirmishGlobalUtility> Init	test simscoped
+880ce0	ported	gpg::RScopedPointerType<Moho::AiSkirmishGlobalUtility> GetLexical	test simscoped
+880e60	inline	gpg::RScopedPointerType<Moho::AiSkirmishGlobalUtility> IsIndexed	test simscoped
+880e70	inline	gpg::RScopedPointerType<Moho::AiSkirmishGlobalUtility> IsPointer	test simscoped
+880e80	inline	gpg::RScopedPointerType<Moho::AiSkirmishGlobalUtility> GetCount	test simscoped
+880e90	inline	gpg::RScopedPointerType<Moho::AiSkirmishGlobalUtility> SubscriptIndex	test simscoped
+880ed0	ported	gpg::RScopedPointerType<Moho::AiConstructionUtility> GetName	test simscoped
+880f70	inline	gpg::RScopedPointerType<Moho::AiConstructionUtility> Init	test simscoped
+880f80	ported	gpg::RScopedPointerType<Moho::AiConstructionUtility> GetLexical	test simscoped
+881100	inline	gpg::RScopedPointerType<Moho::AiConstructionUtility> IsIndexed	test simscoped
+881110	inline	gpg::RScopedPointerType<Moho::AiConstructionUtility> IsPointer	test simscoped
+881120	inline	gpg::RScopedPointerType<Moho::AiConstructionUtility> GetCount	test simscoped
+881130	inline	gpg::RScopedPointerType<Moho::AiConstructionUtility> SubscriptIndex	test simscoped
+881170	ported	gpg::RScopedPointerType<Moho::AiMarkerUtility> GetName	test simscoped
+881210	inline	gpg::RScopedPointerType<Moho::AiMarkerUtility> Init	test simscoped
+881220	ported	gpg::RScopedPointerType<Moho::AiMarkerUtility> GetLexical	test simscoped
+8813a0	inline	gpg::RScopedPointerType<Moho::AiMarkerUtility> IsIndexed	test simscoped
+8813b0	inline	gpg::RScopedPointerType<Moho::AiMarkerUtility> IsPointer	test simscoped
+8813c0	inline	gpg::RScopedPointerType<Moho::AiMarkerUtility> GetCount	test simscoped
+8813d0	inline	gpg::RScopedPointerType<Moho::AiMarkerUtility> SubscriptIndex	test simscoped
 881410	runtime	Moho::Sim archive registration base	test simfields
 881440	ported	Moho::Sim archive field installation	test simfields
 881520	ported	Moho::SIM_SaveGameRecord operation-ended predicate	test simresume
 881820	ported	ResizeResearchChanges	test researchvec
 881a40	runtime	insert an army score with an iterator hint	test armyscore
+881e50	runtime	destroyed entity deque page and map release	test simbeat
 882170	runtime	ScreenText initial empty allocation	test neuraltext
 8821c0	runtime	ScreenText vector rollback destructor	test neuraltext
 8822f0	ported	gpg::RVectorType<SimArmy*> load	test aiglobal
@@ -30035,9 +30125,12 @@
 8839e0	runtime	insert an army index and score with duplicate detection	test armyscore
 883aa0	runtime	link and balance a new army score entry	test armyscore
 883c90	runtime	SimArmy* vector reserve on load	test aiglobal
+883d5b	runtime	SimArmy pointer reserve exception cleanup	test simreserve
 883d90	runtime	Simulation army vector erase range	test simarmies
 883df0	inline	simulation console variable pointer vector erase	test simconser
 883e50	runtime	Insert simulation variable instance slots	test simconsole
+884030	ported	simulation variable slot count length error	test simreserve
+8842b0	runtime	destroyed entity deque iterator dereference	test simbeat
 8843c0	inline	Moho::SimArmy* type name	test aiglobal
 8844b0	inline	Moho::SimArmy* registration	test aiglobal
 884520	inline	Moho::SimArmy* lifetime callbacks	test aiglobal
@@ -30102,12 +30195,19 @@
 886c60	inline	gpg::RPointerType<Moho::Shield>::MakeRef forwarding wrapper	test shieldlist
 886c90	inline	gpg::RPointerType<Moho::Shield>::FromRef forwarding wrapper	test shieldlist
 887030	runtime	SimFramePublisher::Publish swap pending unit upgrades	test vendorscene
+887290	runtime	SimArmy pointer vector swap	test simreserve
 887320	inline	gpg::RVectorType<SimArmy*> registration	test aiglobal
 887390	ported	gpg::RListType<Moho::Shield*>::RListType	test shieldlist
+887430	ported	gpg::RScopedPointerType<Moho::AiSkirmishGlobalUtility> registration	test simscoped
+8874a0	ported	gpg::RScopedPointerType<Moho::AiConstructionUtility> registration	test simscoped
+887510	ported	gpg::RScopedPointerType<Moho::AiMarkerUtility> registration	test simscoped
 887590	inline	Moho::ReadArchive simulation forwarding	test simfields
 8875c0	inline	Moho::WriteArchive simulation forwarding	test simfields
 887630	runtime	gpg::RVectorType<SimArmy*> type release	test aiglobal
 887690	runtime	gpg::RListType<Moho::Shield*> deleting destructor	test shieldlist
+8876f0	runtime	gpg::RScopedPointerType<Moho::AiSkirmishGlobalUtility> deleting destructor	test simscoped
+887750	runtime	gpg::RScopedPointerType<Moho::AiConstructionUtility> deleting destructor	test simscoped
+8877b0	runtime	gpg::RScopedPointerType<Moho::AiMarkerUtility> deleting destructor	test simscoped
 8880d0	ported	CopyDynamicLights	test lightqueue
 888191	runtime	DynamicLight vector copy rollback	test lightqueue
 8890d0	inline	Moho::Sim read fields forwarding alternate	test simfields
@@ -30149,12 +30249,18 @@
 88dbb0	inline	gpg::WriteArchive::Write Moho::BuildOccupancy field	test occupancyser
 88dde0	runtime	CDebugCanvas checked delete	test armydebug
 88de20	runtime	std::sort pivot selection for pending destruction entries	test simbeat
+88df90	runtime	std::make_heap for pending entity destruction	test simbeat
+88e020	runtime	std::sort_heap for pending entity destruction	test simbeat
 88e060	runtime	std::sort short-range insertion for pending destruction entries	test simbeat
 88e600	inline	DynamicLight range construction with x87 conversions	test lightqueue
 88e8a0	runtime	command source record copy	test siminit
 88e970	runtime	Moho::draw::DebugDraw destructor	test armydebug
 88ec90	inline	Moho::archive_fields::Field<Moho::BuildOccupancy> read	test occupancyser
 88ecc0	inline	Moho::archive_fields::Field<Moho::BuildOccupancy> write	test occupancyser
+88f0c0	runtime	median of three pending destruction entries	test simbeat
+88f210	runtime	adjust heap for pending entity destruction	test simbeat
+88f4b0	runtime	secondary mesh shared handle vector relocation	test simreserve
+88f640	runtime	SimArmy pointer vector relocation	test simreserve
 88f6d0	ported	Moho::Sim archive read owned CRandomStream	test simowners
 88f740	ported	Moho::Sim archive write owned CRandomStream	test simowners
 88f770	ported	Moho::ReadPhysConstants owned	test physconst
@@ -30179,6 +30285,8 @@
 88fe90	ported	Moho::Sim archive write owned EntityDB	test simowners
 88fec0	runtime	Moho::Sim archive shared ISimResources assignment	test simowners
 88fef0	runtime	Moho::Sim archive shared ISimResources release	test simowners
+88ffb0	runtime	sift pending destruction entry upward	test simbeat
+890140	runtime	std::pop_heap for pending entity destruction	test simbeat
 890300	inline	Moho::AsConstants upcast	test physconst
 890340	inline	Moho::Sim archive reference cast to ISimResources	test simowners
 890380	runtime	Moho::Sim archive alias shared ISimResources reference	test simowners
@@ -31373,19 +31481,27 @@
 8b8120	inline	Broadcaster<EResearchCommandEvent> type init	test researchdb
 8b8140	inline	WeakPtr<CResearchCommand> type name	test researchdb
 8b81e0	inline	WeakPtr<CResearchCommand> type init	test researchdb
+8b8200	inline	RWeakPtrType<CResearchCommand>::GetLexical for live or null link	test researchdb
 8b8380	inline	WeakPtr<CResearchCommand> indexed interface	test researchdb
 8b8390	inline	WeakPtr<CResearchCommand> pointer interface	test researchdb
 8b83a0	inline	WeakPtr<CResearchCommand> count	test researchdb
+8b83d0	inline	weak research command pointer indexed access	test researchdb
 8b8410	inline	ResearchCommandList type name	test researchdb
 8b84b0	inline	ResearchCommandList type init	test researchdb
+8b84d0	inline	ResearchCommandList lexical description and size	test researchdb
 8b8560	inline	ResearchCommandList indexed interface	test researchdb
 8b8570	inline	ResearchCommandList count	test researchdb
+8b8580	inline	RVectorType<ScopedWeakPtr<CResearchCommand>>::SetCount	test researchdb
+8b85b0	inline	ResearchCommandList indexed element reference	test researchdb
 8b8630	inline	CResearchCommand load constructor helper alias	test researcharchive
 8b8660	ported	CResearchCommand load constructor binding	test researcharchive
 8b8690	inline	CResearchCommand field helper alias	test researcharchive
 8b86c0	ported	CResearchCommand field binding	test researcharchive
 8b8740	inline	Research constant snapshot insert position	test researchdb
+8b87a0	runtime	uninitialized fill of research constants during insertion	test researchdb
+8b8800	runtime	uninitialized fill of variable research updates	test researchdb
 8b8960	ported	CResearchCommand instance statistics	test researchdb
+8b8a30	inline	ResearchCommandList resize alias	test researchdb
 8b8a70	inline	ResearchCommandList insertion and growth	test researchdb
 8b8be4	runtime	ResearchCommandList insertion cleanup	test researchdb
 8b8cae	runtime	ResearchCommandList in-place insertion cleanup	test researchdb
@@ -31405,21 +31521,36 @@
 8b98de	runtime	Research ID vector grow cleanup	test researchdb
 8b9a20	inline	ResearchCommandList reserve before loading	test researchgraph
 8b9afc	runtime	ResearchCommandList reserve exception cleanup	test researchgraph
+8b9b40	inline	adjust research command list length with new empty links or unlinked old tail	test researchdb
 8b9be0	inline	ResearchCommandList append weak pointer	test researchqueue
 8b9c50	inline	ResearchCommandList fill construct	test researchdb
 8b9cb0	inline	WeakPtr<CResearchCommand> restore target	test researchgraph
 8b9e60	inline	CResearchCommand add CScriptObject base	test researchdb
 8b9ec0	inline	CResearchCommand add broadcaster base	test researchdb
 8b9f20	ported	CResearchCommand Lua prototype	test researchdb
+8b9f40	inline	append one research word to the simulation checksum	test researchdb
 8b9f80	runtime	CResearchCommand archive delete	test researcharchive
 8b9fa0	inline	CResearchCommand load constructor alias	test researcharchive
 8b9fb0	inline	CResearchCommand dynamic reference wrapper	test researcharchive
 8b9fe0	inline	CResearchCommand load alias	test researcharchive
 8b9ff0	inline	CResearchCommand save alias	test researcharchive
+8ba010	inline	make a reflected weak research command reference	test researchdb
+8ba0a0	runtime	copy research weak links into uninitialized vector storage	test researchdb
+8ba0d0	runtime	move research weak links backwards to make room	test researchdb
 8ba100	ported	Listener<EResearchCommandEvent> pointer input	test researchgraph
 8ba160	ported	Listener<EResearchCommandEvent> pointer output	test researchgraph
 8ba190	inline	CResearchCommand pointer input alias	test researchgraph
 8ba1a0	inline	CResearchCommand pointer output from slot	test researchgraph
+8ba210	runtime	swap research snapshot vector storage	test researchdb
+8ba2a0	runtime	move research constant data into uninitialized storage	test researchdb
+8ba2d0	runtime	fill research command constants	test researchdb
+8ba300	runtime	copy research constants backwards	test researchdb
+8ba330	runtime	move research variable data into uninitialized storage	test researchdb
+8ba370	runtime	copy research variable data backwards adapter	test researchdb
+8ba3a0	runtime	move research IDs into uninitialized storage	test researchdb
+8ba3d0	runtime	fill research IDs	test researchdb
+8ba3f0	runtime	copy research IDs backwards	test researchdb
+8ba530	dup	swap vector storage as at 8ba210	test researchdb
 8ba580	inline	Research event broadcaster registration	test researchdb
 8ba5e0	inline	Research weak command registration	test researchdb
 8ba650	inline	ResearchCommandList registration	test researchdb
@@ -31433,15 +31564,21 @@
 8ba9a0	runtime	ResearchCommandList copy assignment	test researchqueue
 8baaf0	inline	ResearchCommandList find by command pointer	test researchqueue
 8bab30	ported	CResearchCommand dynamic reference	test researcharchive
+8bad00	inline	dynamic reflected type and object for a weak research command slot	test researchdb
 8baea0	inline	Research constant snapshot fill	test researchdb
 8baed0	inline	Research variable snapshot fill	test researchdb
 8baf10	inline	Research ID fill	test researchdb
+8baf60	runtime	fill existing weak research command links	test researchdb
 8bb030	inline	Listener<EResearchCommandEvent> dynamic reference	test researchgraph
+8bb2a0	runtime	fill research variable updates	test researchdb
 8bb3d0	inline	Research weak pointer fill	test researchdb
 8bb420	ported	CResearchCommand pointer input	test researchgraph
+8bb490	inline	write a nonowning dynamic research command pointer	test researcharchive
 8bb4f0	inline	ResearchCommandList uninitialized copy wrapper	test researchqueue
 8bb5e0	ported	CResearchCommand archive load	test researcharchive
 8bb700	ported	CResearchCommand archive save	test researcharchive
+8bb870	runtime	unlink and relink weak research references in reverse order	test researchdb
+8bb940	runtime	copy variable research updates backwards	test researchdb
 8bbd10	inline	Research weak-link range copy	test researchqueue
 8bbd60	inline	Research weak pointer range copy	test researchdb
 8bbe00	inline	SSTIResearchCommandConstantData read	test researcharchive
@@ -31451,6 +31588,7 @@
 8bbee0	inline	Research constant snapshot transfer	test researchdb
 8bbf10	inline	Research variable snapshot transfer	test researchdb
 8bbf50	inline	Research ID transfer	test researchdb
+8bbf90	runtime	copy weak research links while reserving the vector	test researchdb
 8bc040	ported	CResearchCmdDB type registration	test researcharchive
 8bc0a0	ported	CResearchCmdDB type init	test researcharchive
 8bc0b0	inline	CResearchCmdDB type name	test researcharchive
@@ -31722,12 +31860,29 @@
 8c3ff0	inline	EResearchResult reference	test researchgraph
 8c4190	ported	EResearchResult pointer input	test researchgraph
 8c41f0	ported	EResearchResult pointer output	test researchgraph
+8c4280	inline	PlatoonAirAttackTask blank constructor	test airplan
 8c42f0	ported	PlatoonAirAttackTask construction	test airattack
 8c4370	ported	PlatoonAirAttackTask weak target and priority storage release	test airattack
 8c43e0	ported	PlatoonAirAttackTask deleting destructor	test airattack
+8c4400	inline	PlatoonAirAttackTask type registration	test airplan
+8c4460	inline	PlatoonAirAttackTask type setup	test airplan
+8c44a0	inline	PlatoonAirAttackTask type name	test airplan
+8c44b0	inline	PlatoonAirAttackTask type release	test airplan
+8c4580	inline	PlatoonAirAttackTask load adapter	test airplan
+8c4590	inline	PlatoonAirAttackTask save adapter	test airplan
 8c4640	ported	PlatoonAirAttackTask target priorities and range	test airattack
 8c4880	ported	PlatoonAirAttackTask::Execute schedule, recon, merge, carrier and route selection	test airattack
 8c4fc0	ported	RootPlatoonTask AirAttack factory	test airattack
+8c5070	inline	PlatoonAirAttackTask helper binding	test airplan
+8c50e0	inline	PlatoonAirAttackTask new	test airplan
+8c5160	inline	PlatoonAirAttackTask delete	test airplan
+8c5180	inline	PlatoonAirAttackTask placement new	test airplan
+8c51e0	inline	PlatoonAirAttackTask in-place destructor	test airplan
+8c51f0	inline	PlatoonAirAttackTask PlatoonTask base	test airplan
+8c5270	inline	PlatoonAirAttackTask placement reference	test airplan
+8c52e0	inline	PlatoonAirAttackTask reflected allocation reference	test airplan
+8c5490	ported	PlatoonAirAttackTask read fields	test airplan
+8c55f0	ported	PlatoonAirAttackTask write fields	test airplan
 8c58c0	ported	PlatoonBaseGuardTask air guard constructor and attachment	test guardbase
 8c5950	ported	PlatoonBaseGuardTask air guard deleting destructor	test guardbase
 8c5990	inline	PlatoonAirGuardBaseTask type registration	test guardplan
@@ -31752,8 +31907,24 @@
 8c6750	ported	PlatoonCarrierBuildTask::PlatoonCarrierBuildTask	test carrierbuild
 8c67a0	ported	PlatoonCarrierBuildTask::~PlatoonCarrierBuildTask	test carrierbuild
 8c6810	ported	PlatoonCarrierBuildTask deleting destructor	test carrierbuild
+8c6830	inline	PlatoonCarrierBuildTask type registration	test airplan
+8c6890	inline	PlatoonCarrierBuildTask type setup	test airplan
+8c68d0	inline	PlatoonCarrierBuildTask type name	test airplan
+8c68e0	inline	PlatoonCarrierBuildTask type release	test airplan
+8c69b0	inline	PlatoonCarrierBuildTask load adapter	test airplan
+8c69c0	inline	PlatoonCarrierBuildTask save adapter	test airplan
 8c6a70	ported	PlatoonCarrierBuildTask::Execute	test carrierbuild
 8c6e70	ported	PlatoonCarrierBuildTask attached allocation	test carrierbuild
+8c6f20	inline	PlatoonCarrierBuildTask helper binding	test airplan
+8c6f90	inline	PlatoonCarrierBuildTask new	test airplan
+8c7040	inline	PlatoonCarrierBuildTask delete	test airplan
+8c7060	inline	PlatoonCarrierBuildTask placement new	test airplan
+8c70f0	inline	PlatoonCarrierBuildTask in-place destructor	test airplan
+8c7100	inline	PlatoonCarrierBuildTask PlatoonTask base	test airplan
+8c7180	inline	PlatoonCarrierBuildTask placement reference	test airplan
+8c71d0	inline	PlatoonCarrierBuildTask reflected allocation reference	test airplan
+8c7380	ported	PlatoonCarrierBuildTask read fields	test airplan
+8c7400	ported	PlatoonCarrierBuildTask write fields	test airplan
 8c7510	inline	Moho::PlatoonCommanderTask blank constructor	test commandplan
 8c7580	ported	PlatoonCommanderTask(PlatoonTask&)	test cmdractive
 8c7630	ported	PlatoonCommanderTask destruction	test cmdractive
@@ -40929,6 +41100,7 @@ ecd870	ported	ipairsaux	test koreiter
 ecd8e0	ported	luaB_next	test koreiter
 ecd940	ported	kpairsaux	test koreiter
 ecf4c0	adapted	Recursive optimization of loaded prototypes for enabled getfield	test simlibs
+ed05c0	ported	LuaCollectionLimit compare allocation to scaled low dword	test driverstep
 ed08c0	inline	checked empty argument	test gamelibs
 ed0910	inline	empty table wrapper	test gamelibs
 ed0920	inline	checked resize-and-clear table arguments	test gamelibs
@@ -43213,6 +43385,10 @@ eee0e0	ported	luaB_ipairs	test koreiter
 107f900	inline	Lua KnockbackScaledByRadius startup	test damageactions
 107f910	inline	Moho::DamageMethods factory index	test damagetype
 107f940	inline	Moho::CDamage amount NaN	test damagetype
+107f960	ported	Register sim_Interlocked	test drivercon
+107f9a0	ported	Register sim_IssueThreadDebugLevel	test drivercon
+107f9e0	ported	Register net_Lag	test drivercon
+107fa20	ported	Register sim_DebugDelay	test drivercon
 107fa90	inline	CBuilderArmManipulator Lua class binding	test anilua
 107fab0	inline	CBuilderArmManipulator base binding	test anilua
 107fbd0	inline	Register path_BackgroundUpdate console alias	test simalias
@@ -43229,6 +43405,9 @@ eee0e0	ported	luaB_ipairs	test koreiter
 107ff60	inline	EndGame registration startup	test armystatus
 107ffc0	inline	gpg::RVectorType<SimArmy*> startup	test aiglobal
 107ffe0	ported	Moho::SHIELD_RegisterListArchive	test shieldlist
+1080000	inline	gpg::RScopedPointerType<Moho::AiSkirmishGlobalUtility> startup	test simscoped
+1080020	inline	gpg::RScopedPointerType<Moho::AiConstructionUtility> startup	test simscoped
+1080040	inline	gpg::RScopedPointerType<Moho::AiMarkerUtility> startup	test simscoped
 1080070	inline	Sim IsXbox static init	test uilanguage
 1080080	inline	SourceAndDestPathableAmphibious startup	test skirmopen
 1080090	inline	SourceAndDestPathableLand startup	test skirmopen
@@ -43357,6 +43536,10 @@ eee0e0	ported	luaB_ipairs	test koreiter
 1081cc0	ported	EResearchResult serializer startup	test researchtask
 1081d00	ported	CResearchTask startup	test researchtask
 1081d20	inline	CResearchTask field helper startup	test researchgraph
+1081d70	inline	PlatoonAirAttackTask register descriptor on startup	test airplan
+1081d90	inline	PlatoonAirAttackTask register save helper on startup	test airplan
+1081e50	inline	PlatoonCarrierBuildTask register descriptor on startup	test airplan
+1081e70	inline	PlatoonCarrierBuildTask register save helper on startup	test airplan
 1081ee0	inline	Moho::PlatoonCommanderTask descriptor startup	test commandplan
 1081f00	inline	Moho::PlatoonCommanderTask construction helper startup	test commandplan
 1081f40	inline	Moho::PlatoonCommanderTask field helper startup	test commandplan
@@ -44992,6 +45175,10 @@ eee0e0	ported	luaB_ipairs	test koreiter
 10b18a0	runtime	Unregister SimCrash simulation command	test simdiagnostic
 10b18e0	runtime	Moho::CDamageTypeInfo destruction	test damagetype
 10b1940	runtime	Moho::CDamageEMethodTypeInfo destruction	test damagetype
+10b1970	inline	Unregister sim_Interlocked	test drivercon
+10b19a0	inline	Unregister sim_IssueThreadDebugLevel	test drivercon
+10b19d0	inline	Unregister net_Lag	test drivercon
+10b1a00	inline	Unregister sim_DebugDelay	test drivercon
 10b1b10	inline	Unregister path_BackgroundUpdate console alias	test simalias
 10b1b70	runtime	Unregister simulation variable path_BackgroundUpdate	test simconsole
 10b1b80	inline	Unregister path_BackgroundBudget console alias	test simalias
@@ -45002,12 +45189,18 @@ eee0e0	ported	luaB_ipairs	test koreiter
 10b1cc0	runtime	Unregister simulation variable sim_SyncLogCount	test simconsole
 10b1cd0	runtime	SimTypeInfo cleanup	test cmddbser
 10b1d30	runtime	Moho::Sim archive field teardown	test simfields
+10b1e40	runtime	gpg::RScopedPointerType<Moho::AiMarkerUtility> cached name release	test simscoped
+10b1e70	runtime	gpg::RScopedPointerType<Moho::AiConstructionUtility> cached name release	test simscoped
+10b1ea0	runtime	gpg::RScopedPointerType<Moho::AiSkirmishGlobalUtility> cached name release	test simscoped
 10b1ed0	runtime	gpg::RListType<Moho::Shield*> cached name teardown	test shieldlist
 10b1f00	runtime	gpg::RVectorType<SimArmy*> shutdown	test aiglobal
 10b1f30	runtime	gpg::RPointerType<Moho::Shield> static teardown	test shieldlist
 10b1f90	runtime	Moho::SimArmy* shutdown	test aiglobal
 10b1ff0	runtime	gpg::RPointerType<Moho::Shield> cached name teardown	test shieldlist
 10b2020	runtime	Moho::SimArmy* shutdown	test aiglobal
+10b2050	runtime	gpg::RScopedPointerType<Moho::AiMarkerUtility> shutdown	test simscoped
+10b20b0	runtime	gpg::RScopedPointerType<Moho::AiConstructionUtility> shutdown	test simscoped
+10b2110	runtime	gpg::RScopedPointerType<Moho::AiSkirmishGlobalUtility> shutdown	test simscoped
 10b2170	runtime	gpg::RListType<Moho::Shield*> static teardown	test shieldlist
 10b21d0	runtime	gpg::RVectorType<SimArmy*> shutdown	test aiglobal
 10b2330	runtime	release DebugDumpArmyStats user console alias	test simalias
@@ -45103,6 +45296,10 @@ eee0e0	ported	luaB_ipairs	test koreiter
 10b3e20	runtime	EResearchResult serializer shutdown	test researchtask
 10b3e50	runtime	CResearchTask type shutdown	test researchtask
 10b3eb0	runtime	CResearchTask field helper shutdown	test researchgraph
+10b3f00	inline	PlatoonAirAttackTask release descriptor on shutdown	test airplan
+10b3f60	inline	PlatoonAirAttackTask release save helper on shutdown	test airplan
+10b4060	inline	PlatoonCarrierBuildTask release descriptor on shutdown	test airplan
+10b40c0	inline	PlatoonCarrierBuildTask release save helper on shutdown	test airplan
 10b4110	runtime	Moho::PlatoonCommanderTask descriptor shutdown	test commandplan
 10b4170	runtime	Moho::PlatoonCommanderTask construction helper shutdown	test commandplan
 10b41a0	runtime	Moho::PlatoonCommanderTask field helper shutdown	test commandplan

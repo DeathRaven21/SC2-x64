@@ -1,6 +1,8 @@
 #include "research_db.h"
 #include "../researchdb_fixture.h"
 
+#include "../researcharchive_fixture.h"
+
 namespace researchdb {
 using bvser32::Word;
 using research32::World;
@@ -51,6 +53,45 @@ struct Original : World {
         *reinterpret_cast<unsigned char*>(p+0x5d)=1;
     }
     void Detach(U j,U army) { Call(0x8b79c0,{Find(ids[j]),P(lists+army)}); }
+    void InspectList(U target) {
+        research32::List links;
+        U type=bvser32::Lookup(0x155fbd8),weak=bvser32::Lookup(0x155fb60);
+        Call(0x8b7900,{0,0,P(&links)},{target,entries[0]});
+        for (U n:{4u,1u,3u,7u,8u,6u,8u,2u,2u,1u,0u}) {
+            if (n%2) Call(0x8b8a30,{0,n,P(&links)});
+            else Call(0x8b8580,{0,type+100},{P(&links),n});
+            Check(links.Size()==n);
+            bptest::Lexical(type,P(&links));
+            Show((links.cap-links.first)/8);
+            for (U i=0;i<n;++i) {
+                U link=links.first+8*i,slot[2]{},ref[2]{};
+                U want=i?0:target;
+                Call(0x8b85b0,{0,type+100},{P(slot),P(&links),i});
+                Check(slot[0]==link && slot[1]==weak);
+                Call(0x8ba010,{link,0,0,0,P(ref)});
+                Check(ref[0]==link && ref[1]==weak);
+                Call(0x8b83d0,{0,weak+100},{P(ref),link,i});
+                Check(ref[0]==want && ref[1]==commandType);
+                reftest::Text result{};
+                Call(0x8b8200,{0,weak},{P(&result),P(slot)});
+                researcharchive::CheckText(std::string(reftest::Data(result),result.size),want);
+                Call(0x4034a0,{0,P(&result)});
+                Show(Call(0x8b83a0,{0,weak+100},{link}));
+            }
+        }
+        Check(!Word(target+4));
+        Call(0x8b7900,{0,0,P(&links)},{target,entries[0]});
+        Call(0x8b8580,{0,type+100},{P(&links),5});
+        Call(0x8b9a20,{0,P(&links)},{16});
+        Check(links.cap-links.first==16*8);
+        Call(0x8b8a70,{},{P(&links),links.first+8,2,links.first});
+        Call(0x8b8a70,{},{P(&links),links.first+48,4,links.first});
+        for (U i=0;i<links.Size();++i) Show(links.Get(i)==target);
+        Call(0x8b8580,{0,type+100},{P(&links),0});
+        Check(!Word(target+4));
+        if (links.first) Call(0xbbc8a0,{},{links.first});
+        Call(0x8b9f40,{target+0x40,sim});
+    }
     void Blank() {
         U blank[24]{},c=P(blank);
         Check(Call(0x8b75c0,{},{c})==c);
@@ -63,6 +104,7 @@ struct Original : World {
         Word(c+0x3c)=sim;
         Call(0x8bcba0,{db+4},{P(inserted),P(entry)});
         Check(Find(entry[0])==c);
+        InspectList(c);
         Call(0x8b7840,{},{c});
         Check(!Find(entry[0]));
     }
@@ -96,7 +138,27 @@ struct Original : World {
             for (;start!=end;start+=4) Show(Word(start));
         }
     }
+    void Inserts(U insert,U size,U swap) {
+        U values[4]{},other[4]{};
+        for (U i=0;i<17;++i) {
+            U key=ids[1]+i*0x13af82cdu;
+            auto pos=i%4==0 ? i : key%(i+1);
+            U words[]{key,key^0x71ef42u,i%2,key>>7};
+            U value=i && i%3==1 ? values[1]+size*(key%i):P(words);
+            if (size==4) Call(insert,{0,P(values)},{values[1]+pos*size,value});
+            else Call(insert,{},{P(values),values[1]+pos*size,value});
+            Check(values[2]-values[1]==(i+1)*size);
+        }
+        Call(swap,{P(values),0,P(other)});
+        Check(!values[1] && other[1]);
+        Show((other[2]-other[1])/4);Show((other[3]-other[1])/4);
+        for (U p=other[1];p!=other[2];p+=4) Show(Word(p));
+        Call(0xbbc8a0,{},{other[1]});
+    }
     void End() {
+        Inserts(0x8b92f0,12,0x8ba210);
+        Inserts(0x8b9560,16,0x8ba530);
+        Inserts(0x8b9790,4,0x8ba210);
         U counter=0;
         Check(Call(0x8b7f20,{},{P(&counter)})==P(&counter));
         Show(taskcounts32::Count(0x8b8960));

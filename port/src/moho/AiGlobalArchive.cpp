@@ -10,6 +10,7 @@
 #include "SimArmy.h"
 #include "SimArmyReflect.h"
 #include "SimReflect.h"
+#include "SimVectorCount.h"
 #include "Unit.h"
 #include "gpg/RVectorType.h"
 
@@ -22,7 +23,7 @@ template<> inline constexpr const char* PointerDescriptor<Moho::CPlatoon> = ".PA
 template<class T> static void ReadLinks(ReadArchive* a,void* p) {
     unsigned n;
     a->ReadUInt(&n);
-    std::vector<T*> list(n);
+    std::vector<T*> list(Moho::SimVectorCount<4>(n));                        // 0x883c90, 0x942a10
     for (auto*& item:list) Moho::archive_fields::TransferUnowned(*a,item);
     list.swap(*static_cast<std::vector<T*>*>(p));
 }

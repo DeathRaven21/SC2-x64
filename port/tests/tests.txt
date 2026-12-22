@@ -1329,3 +1329,12 @@ platoonprioritylua 4096
 decalcopy 1024
 simframeinput 4096
 driverframes 512
+frameownership 512
+drivercon 64
+framemaps 512
+framevectors 512
+simreserve 512
+driverstep 512
+simscoped 256
+airplan 768
+driverissue 4096

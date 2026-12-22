@@ -2,8 +2,17 @@
 #include "ClientManager.h"
 #include "MohoApp.h"
 #include "SimChecksum.h"
+#include "SimDriverConsole.h"
+#include "SimulationTime.h"
 #include "StatValues.h"
 #include "TimeBar.h"
+#include <chrono>
+#include <thread>
+extern "C" {
+#include <lua.h>
+#include <lstate.h>
+#include <lgc.h>
+}
 
 namespace Moho {
 namespace {
@@ -91,6 +100,92 @@ void* SimSaveDriver::FrameEvent() const {
 unsigned SimSaveDriver::PresentedBeat() const {
     Lock lock(mDriver.mCommandLock);
     return mPresentedBeat;
+}
+
+bool LuaCollectionLimit(unsigned current,unsigned baseline,float multiplier) {
+    // FISTP truncates to a signed qword. The comparison uses only its low
+    // dword, even when the product crosses the 32-bit allocation boundary.
+    const double bytes=double(baseline)*multiplier;
+    const auto threshold=bytes>=-0x1p63 && bytes<0x1p63 ? unsigned(std::int64_t(bytes)):0u;
+    return current>=threshold;
+}
+unsigned LuaAllocatedBytes(lua_State* state) {
+    const auto kib=unsigned(lua_gc(state,LUA_GCCOUNT,0));
+    return (kib<<10)+unsigned(lua_gc(state,LUA_GCCOUNTB,0));
+}
+void SimSaveDriver::CheckCollection(Lock& lock) {
+    TimeBarScope scope("Sim - STW GC");
+    auto* L=mSim.mLua;
+    if (!L) return;
+    const auto bytes=LuaAllocatedBytes(L);
+    if (L!=mCollectionState) {
+        mCollectionState=L;
+        mCollectionBase=bytes;
+    }
+    // LuaPlus lowers its recorded minimum on completion of an automatic
+    // cycle. The native host observes a completed collector between beats.
+    if (G(L)->gcstate==GCSpause && bytes<mCollectionBase) mCollectionBase=bytes;
+    if (!LuaCollectionLimit(bytes,mCollectionBase,3.f)) return;
+    lock.unlock();
+    // LuaPlus option 11 completes an in-progress cycle. Option 2 starts
+    // one full collection even if the collector was already idle.
+    if (G(L)->gcstate!=GCSpause) {
+        while (!lua_gc(L,LUA_GCSTEP,0)) {}
+    }
+    lua_gc(L,LUA_GCCOLLECT,1);
+    mCollectionBase=LuaAllocatedBytes(L);
+    lock.lock();
+}
+
+SimStepTiming SimSaveDriver::Timing() const {
+    Lock lock(mDriver.mCommandLock);
+    return mTiming;
+}
+unsigned SimSaveDriver::NextBeat() const {
+    Lock lock(mDriver.mCommandLock);
+    return mNextBeat;
+}
+void SimSaveDriver::Poll(SimFramePublisher& publisher,const Delay& delay) {
+    PollLocked(SimDriverConsole::Interlocked,[&](Lock& lock) { Step(lock,publisher,delay); });
+}
+void SimSaveDriver::Step(SimFramePublisher& publisher,const Delay& delay) {
+    Lock lock(mDriver.mCommandLock);
+    Step(lock,publisher,delay);
+}
+void SimSaveDriver::Step(Lock& lock,SimFramePublisher& publisher,const Delay& delay) {
+    if (mSim.mLua!=mCollectionState) {
+        mCollectionState=mSim.mLua;
+        mCollectionBase=mCollectionState ? LuaAllocatedBytes(mCollectionState):0;
+    }
+    const auto start=mClock();
+    const auto beat=mNextBeat++;
+    lock.unlock();
+    {
+        DriverTimer timer("Sim - Dispatch","Sim_Dispatch",mClock);
+        mDriver.Clients().DispatchBeat(beat);
+        if (unsigned ms=unsigned(SimDriverConsole::DebugDelay)) {
+            if (delay) delay(ms);
+            else std::this_thread::sleep_for(std::chrono::milliseconds(ms));
+        }
+    }
+    lock.lock();
+    PublishFrame(lock,publisher);
+    if (!mPaused) {
+        auto ticks=std::int64_t(std::uint64_t(mClock())-std::uint64_t(start));
+        auto duration=gpg::time::TicksToMilliseconds(ticks);
+        float sample=float(duration);
+        // Only the first comparison sees the unrounded x87 result.
+        if (duration>100.) ++mTiming.over100;
+        if (sample>500.f) ++mTiming.over500;
+        if (sample>1000.f) ++mTiming.over1000;
+        mTiming.samples.Push(sample);
+        int limit=GameSpeedFromMultiplier(1000.f/mTiming.samples.Median()*SecondsPerTick);
+        if (limit!=mTiming.speedLimit) {
+            mTiming.speedLimit=limit;
+            mDriver.Clients().SetSpeedLimit(limit);
+        }
+    }
+    CheckCollection(lock);
 }
 
 void SimSaveDriver::PublishFrame(SimFramePublisher& publisher) {

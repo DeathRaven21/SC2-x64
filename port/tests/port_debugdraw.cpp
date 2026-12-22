@@ -71,6 +71,12 @@ void Test(const Case& t,int i) {
     if (flat.lines.size()>20 || HeightField{nullptr,0,0}.Sample(0,0)!=0) std::abort();
     AfterClear(unsigned(q.lines.size()),unsigned(q.labels.size()),unsigned(q.worldText.size()),
                unsigned(q.screenText.size()),unsigned(q.quads.size()));
+    if (i%3) {
+        q.labels.push_back({t.origin,"short",12,t.color});
+        q.labels.push_back({t.z,"second long projected label",10,t.other});
+        q.worldText.push_back({t.x,t.y,t.z,"a long world-space string",15,t.color});
+        q.worldText.push_back({t.z,t.y,t.x,"last",18,t.other});
+    }
 }
 }
 int main(int argc,char** argv) { return debugdraw::Run(argc,argv); }

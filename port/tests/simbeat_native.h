@@ -103,8 +103,17 @@ struct Native final : SimBeatServices,NavigationGroupPlanner,SimSkirmishUpdates 
         }
         for (U j=0;j<v.changed;++j) entries[v.order[j]]->mDirty.MoveToTailOf(&sim.mDirty);
         for (U j=0;j<v.destroyed;++j) sim.mDestroyed.push_back(entries[v.order[j]]);
+        for (U j=0;j<v.destroyed;++j) Check(sim.mDestroyed[j]==entries[v.order[j]]);
+        if (v.destroyed) Check(sim.mDestroyed.front()==entries[v.order[0]]);
     }
     void Advance(U delta) { send.Advance(delta); }
+    void TraceHeap() {
+        auto& q=sim.mDestroyed;
+        auto before=[](Entity* a,Entity* b){ return a->mConstant.mEntity.value<b->mConstant.mEntity.value; };
+        std::make_heap(q.begin(),q.end(),before);
+        std::sort_heap(q.begin(),q.end(),before);
+        for (auto* e:q) Show(e->mConstant.mEntity.value);
+    }
     void Trace() {
         std::putchar('/');
         RecordFlags(U(sim.mTick),U(sim.mRequestState),sim.mBeatComplete,sim.mTickComplete,sim.mSingleStep);

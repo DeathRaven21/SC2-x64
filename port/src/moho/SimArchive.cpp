@@ -1,6 +1,7 @@
 #include "SimArchive.h"
 #include "AiConstructionUtility.h"
 #include "AiGlobalArchive.h"
+#include "AiSkirmishGlobalUtility.h"
 #include "AiMarker.h"
 #include "AimManipulatorReflect.h"
 #include "ArmyImpl.h"
@@ -50,6 +51,7 @@
 #include "SimResources.h"
 #include "SimulationControl.h"
 #include "StatReflect.h"
+#include "gpg/RScopedPointerType.h"
 #include <stdexcept>
 
 namespace Moho {
@@ -183,6 +185,12 @@ void SIM_RegisterArchive() {
     SKIRMISH_RegisterGlobalArchive();
     AiConstructionUtility::RegisterArchive();
     AiMarkerUtility::RegisterArchive();
+    gpg::RTYPE_RegisterScopedPointer<AiSkirmishGlobalUtility>(                // 0x887430
+        ".?AV?$scoped_ptr@VAiSkirmishGlobalUtility@Moho@@@boost@@");
+    gpg::RTYPE_RegisterScopedPointer<AiConstructionUtility>(                  // 0x8874a0
+        ".?AV?$scoped_ptr@VAiConstructionUtility@Moho@@@boost@@");
+    gpg::RTYPE_RegisterScopedPointer<AiMarkerUtility>(                        // 0x887510
+        ".?AV?$scoped_ptr@VAiMarkerUtility@Moho@@@boost@@");
     ENTITYDB_RegisterArchive();
     AIM_RegisterReflection();
     COMMAND_RegisterReflection();

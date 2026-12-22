@@ -25,6 +25,7 @@ void Register(const char* name,const char* descriptor,
     static gpg::SerSaveLoadHelper<T> transfer(load,save);
 }
 
+void RegisterAir();
 void RegisterCommander();
 void RegisterScouts();
 void RegisterNeural();

@@ -91,6 +91,14 @@ bool SimSaveDriver::SavePending() {
 }
 
 void SimSaveDriver::Poll(bool synchronous,const std::function<void()>& step) {
+    PollLocked(synchronous,[&](Lock& lock) {
+        lock.unlock();
+        step();
+        lock.lock();
+    });
+}
+
+void SimSaveDriver::PollLocked(bool synchronous,const std::function<void(Lock&)>& step) {
     Lock lock(mDriver.mCommandLock);
     if (mCompleted) {
         auto result=mResult;                                                   // 0x86a320
@@ -109,10 +117,7 @@ void SimSaveDriver::Poll(bool synchronous,const std::function<void()>& step) {
     while (mSynchronous && !mFramePending && mFrames.Empty() && !mWriting) {
         if (ReadyToSave()) Write(lock);
         else if (mPhase==Ready) {
-            // The dispatch and frame builder are supplied by the host.
-            lock.unlock();
-            step();
-            lock.lock();
+            step(lock);
             mPhase=Idle;
             mChanged.notify_all();
         } else break;

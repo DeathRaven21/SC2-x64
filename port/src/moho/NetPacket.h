@@ -1,6 +1,7 @@
 #pragma once
 #include <algorithm>
 #include <array>
+#include <cfloat>
 #include <cmath>
 #include <cstdint>
 #include <cstring>
@@ -72,6 +73,12 @@ public:
         if (mNext==mFirst) mFirst=Next(mFirst);
     }
     float Median() const { return Select(false,0.f); }
+    float Maximum() const {                                                   // 0x86e820
+        float maximum=-FLT_MAX;
+        for (unsigned i=mFirst;i!=mNext;i=Next(i))
+            if (mValues[i]>maximum) maximum=mValues[i];
+        return maximum;
+    }
     float Jitter(float median) const { return Select(true,median); }
     unsigned Size() const { return (mNext+25-mFirst)%25; }
     unsigned BeginIndex() const { return mFirst; }

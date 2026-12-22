@@ -1,4 +1,5 @@
 #pragma once
+#include "NetPacket.h"
 #include "SimDriver.h"
 #include "SimDriverInput.h"
 #include "SimFrameQueue.h"
@@ -22,7 +23,24 @@ protected:
     ~ISimSaveRequest()=default;
 };
 
-// The save and frame handoff portion of CSimDriver. The host owns one of these per
+// Wait uses the same auto-reset wake signal as CSimDriver::mSignal.
+struct SimIssueHost {
+    virtual void SetupWorker(const char* name,int priority)=0;
+    virtual void Wait(unsigned milliseconds)=0;
+protected:
+    ~SimIssueHost()=default;
+};
+
+struct SimStepTiming {
+    NetLatencyWindow samples;                                                  // +0x170
+    unsigned over100=0,over500=0,over1000=0;                                  // +0x1e0..+0x1e8
+    int speedLimit=10;                                                         // +0x1ec
+};
+
+bool LuaCollectionLimit(unsigned current,unsigned baseline,float multiplier);  // 0xed05c0
+unsigned LuaAllocatedBytes(lua_State*);
+
+// The host owns one save and frame handoff object per simulation
 // driver and supplies the existing command mutex and wake event. A request
 // remains borrowed until its completion callback begins on the host thread.
 class SimSaveDriver {
@@ -37,6 +55,9 @@ public:
     Sim& AcquireSim();                                                          // 0x86c700
     Sim& AcquireSim(MohoAppHost&);
     void ReleaseSim();                                                          // 0x86c820
+    Phase State() const;
+    void RunIssue(SimIssueHost&);                                              // 0x869c20
+    void StopIssue();
     void SetPhase(Phase);                                                       // 0x86c6e0
     bool CheckAvailable(unsigned next,unsigned available);                       // 0x86a440
     // The host owns the manual-reset event. Its callback runs under the
@@ -44,6 +65,11 @@ public:
     using FrameEventCallback=std::function<void(void*,bool)>;
     void BindFrameEvent(void* event,FrameEventCallback);
     void* FrameEvent() const;                                                  // 0x868f50
+    using Delay=std::function<void(unsigned)>;
+    void Step(SimFramePublisher&,const Delay& delay={});                        // 0x86c110
+    void Poll(SimFramePublisher&,const Delay& delay={});
+    SimStepTiming Timing() const;
+    unsigned NextBeat() const;
     void PublishFrame(SimFramePublisher&);                                     // 0x86c3c0
     SimFrameQueue::Frame TakeFrame(MohoAppHost&);                              // 0x86a4f0
     SimFrameQueue::Frame TryTakeFrame();
@@ -58,8 +84,12 @@ public:
     std::int64_t LastRelease() const;
 private:
     using Lock=std::unique_lock<gpg::TimedMutex>;
+    unsigned Issue(std::int64_t now);
     void MarkRelease();
     void DropHold();
+    void PollLocked(bool synchronous,const std::function<void(Lock&)>& step);
+    void Step(Lock&,SimFramePublisher&,const Delay&);
+    void CheckCollection(Lock&);
     void PublishFrame(Lock&,SimFramePublisher&);
     SimFrameQueue::Frame PopFrame();
     bool ReadyToSave() const;
@@ -84,5 +114,10 @@ private:
     void* mFrameEvent=nullptr;                                                 // +0xbc
     FrameEventCallback mSetFrameEvent;
     InputSnapshot mInput;                                                      // +0x108
+    unsigned mNextBeat=1;                                                      // +0x20
+    SimStepTiming mTiming;
+    unsigned mCollectionBase=0;
+    lua_State* mCollectionState=nullptr;
+    bool mStopIssue=false;                                                     // +0x58
 };
 } // namespace Moho

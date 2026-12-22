@@ -5,6 +5,8 @@ extern "C" {
 #include "lua.h"
 }
 
+#include "researcharchive_fixture.h"
+
 namespace researchdb {
 using namespace research64;
 static lua_State* vm;
@@ -50,6 +52,38 @@ struct Native : World {
         c->mDirty=true;
     }
     void Detach(U j,U army) { db.Find(ids[j])->Detach(lists[army]); }
+    void InspectList(CResearchCommand& target) {
+        ResearchCommandList links;
+        target.Attach(armies,links,0);
+        auto* type=gpg::RTYPE_Of<ResearchCommandList>();
+        auto* weak=gpg::RTYPE_Of<WeakPtr<CResearchCommand>>();
+        for (U n:{4u,1u,3u,7u,8u,6u,8u,2u,2u,1u,0u}) {
+            type->IsIndexed()->SetCount(&links,n);
+            Check(links.size()==n);
+            bptest::Lexical(type,&links);
+            Show(U(links.capacity()));
+            for (U i=0;i<n;++i) {
+                auto* link=&links[i];
+                auto* want=i ? nullptr:&target;
+                auto slot=type->IsIndexed()->SubscriptIndex(&links,int(i));
+                Check(slot.mObj==link && slot.mType==weak);
+                auto ref=gpg::REF_Make(link);
+                Check(ref.mObj==link && ref.mType==weak);
+                auto object=weak->IsIndexed()->SubscriptIndex(link,int(i));
+                Check(object.mObj==want && object.mType==commandType);
+                researcharchive::CheckText(weak->GetLexical(slot),reinterpret_cast<std::uintptr_t>(want));
+                Show(weak->IsIndexed()->GetCount(link));
+            }
+        }
+        target.Attach(armies,links,0);
+        type->IsIndexed()->SetCount(&links,5);
+        links.reserve(16);
+        InsertWeak(links,1,2,links.front());
+        InsertWeak(links,6,4,links.front());
+        for (auto& link:links) Show(link.Get()==&target);
+        links.clear();
+        sim.mSync.Update(&target.mConstant.mId.value,4);
+    }
     void Blank() {
         CResearchCommand blank;
         bptest::CheckObject(&blank,commandType);
@@ -59,6 +93,7 @@ struct Native : World {
         blank.mSim=&sim;
         blank.mConstant.mId.value=0x40000000;
         db.mCommands.emplace(blank.Id().value,&blank);
+        InspectList(blank);
     }
     void Drain() {
         for (auto& list:lists)
@@ -96,7 +131,28 @@ struct Native : World {
         Dump(frame.mHiddenResearchIds);
         Dump(frame.mRemovedResearchIds);
     }
+    template<class T> void Inserts() {
+        std::vector<T> values,other;
+        for (U i=0;i<17;++i) {
+            U key=ids[1].value+i*0x13af82cdu;
+            auto pos=i%4==0 ? i : key%(i+1);
+            U words[]{key,key^0x71ef42u,i%2,key>>7};
+            static_assert(sizeof(T)<=sizeof(words) && std::is_trivially_copyable_v<T>);
+            T value;
+            std::memcpy(&value,words,sizeof value);
+            if (i && i%3==1) value=values[key%i];
+            if (values.size()==values.capacity())
+                values.reserve(i+std::max(1u,i/2));
+            values.insert(values.begin()+pos,value);
+        }
+        values.swap(other);
+        Check(values.empty());
+        Dump(other);
+    }
     void End() {
+        Inserts<SSTIResearchCommandConstantData>();
+        Inserts<STIResearchUpdate>();
+        Inserts<ResearchCmdId>();
         {
             CResearchCommand blank;
             Show(CResearchCommand::InstanceCount());
