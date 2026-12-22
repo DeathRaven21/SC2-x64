@@ -9,6 +9,7 @@
 namespace Moho {
 struct SavedGameManager;
 class GSMConnection;
+class IClientManager;
 struct GSMHostServices;
 class SessionLaunchQueue;
 }
@@ -40,6 +41,8 @@ public:
     bool CheckListener(int kind,const Listener&) const;                         // 0xad5090
     ListenerList Listeners(int kind) const;                                   // 0xad5170
     bool Notify(const Event&) const;
+    bool SendChat(unsigned char channel,const char* text,
+                  const std::function<Moho::IClientManager*()>& clients={});   // 0xad8420
     void NotifyChat(const GSMPlayerData&,unsigned channel,const char* text) const; // 0xadb660
     void NotifyGameEnded() const;                                              // 0xad7fe0
     void NotifyJoin(bool success,unsigned reason,const GSMGameData&,

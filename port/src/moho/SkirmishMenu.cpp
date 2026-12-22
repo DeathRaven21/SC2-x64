@@ -57,6 +57,7 @@ void SkirmishMenu::Shutdown() {
     contextY=nullptr;
     playerList=ui::ListBox{};
     mapList=ui::ListBox{};
+    optionList=ui::ListBox{};
 }
 
 void SkirmishMenu::LoadOptions() {
@@ -115,11 +116,7 @@ void SkirmishMenu::LoadOptions() {
         if (contextY) contextY->SetVisible(false);
     } else if (menu) {
         playerList.element=menu->Find("lb_name_dropdown");
-        if (playerList.element) {
-            auto remove=host.localize?host.localize("skirmish_menu","player_remove"):"player_remove";
-            playerList.Append(remove.c_str());
-            if (host.catalog) for (const auto& ai:host.catalog->AI()) playerList.Append(ai.name.c_str());
-        }
+        if (playerList.element) AppendAIChoices(true);
     }
     loaded=true;
 }

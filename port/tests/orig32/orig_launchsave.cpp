@@ -96,6 +96,7 @@ static void LoadCallbacks(const std::string& path,U i) {
     script32::State state;
     Word(0x18ca654)=P(state.wrapper);
     auto form=Word(0x1528298);
+    Check(Word(form+0x14)==0xa78440 && Word(form+0x18)==0);
     Check(form==0x18f05e4 && !std::strcmp(reinterpret_cast<char*>(Word(form+4)),"LoadSavedGame"));
     Check(!std::strcmp(reinterpret_cast<char*>(Word(form+12)),"bool LoadSavedGame(filename)"));
     Call(Slot(form,0),{0,form},{P(state.wrapper)});

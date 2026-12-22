@@ -3,10 +3,12 @@
 #include <atomic>
 #include <cstdint>
 #include <functional>
+#include <memory>
 #include <mutex>
 
 struct GSMGameData;
 namespace Moho {
+class GSMConnection;
 
 // The shell keeps one outstanding request. Later requests replace the reason
 // and advance a 16-bit sequence, even before the previous one is processed.
@@ -25,6 +27,9 @@ public:
     void SubscribeGame(GameHandler);                                          // 0xaf0580
     void UnsubscribeGame(GameHandler);                                        // 0xaf05c0
     GameHandler GameCallback() const;                                         // 0x18f2098
+
+    // Installs weak links so a previous session cannot keep a lobby alive.
+    void Bind(const std::shared_ptr<GSMConnection>&);
 
     // Borrowed from the platform session. Disconnect is present only while
     // the manager is attached. Reset releases the platform state.

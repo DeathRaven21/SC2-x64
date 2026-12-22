@@ -45,12 +45,12 @@ void SkirmishMenu::Update(float elapsed) {
         return;
     }
     if (refreshSlots || refreshMap) {
-        if (host.refreshPlayers) host.refreshPlayers();
+        RefreshPlayers();
         SyncMap();
         if (!Current()) return;
         GSMGameData game;
         host.session->ReadGame(game);
-        if (host.displayOptions) host.displayOptions(game);
+        DisplayOptions(game);
         refreshSlots=false;
         ShowExclusionsMark();
         refreshMap=false;

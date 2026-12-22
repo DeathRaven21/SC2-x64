@@ -11,7 +11,9 @@ static U __cdecl Exit(U fn) { Check(fn==0x10c07c0);cleanup=fn;return 0; }
 static void __thiscall PausePlayer(U,U flag) { sample->Pause(flag!=0); }
 struct Original {
     frontend32::Control control;
-    frontend32::Scene scene;
+    frontend32::Scene scene,rings;
+    frontend32::Control group,child;
+    U children[1]{};
     scenemovie::Sample data;
     U table[5]{},player=P(table);
     U index;
@@ -24,6 +26,15 @@ struct Original {
               Byte(self+0x78) && !Byte(self+0x79) && !Byte(self+0x7a));
         Check(!Word(self+0x7c) && !Word(self+0x94) && !Word(self+0x98) &&
               !Word(self+0xb0) && !Word(self+0xb8) && !Word(self+0xbc) && !Word(self+0xc0));
+        rings.Reset(true,true);
+        if (i&64) Word(self+0xbc)=rings.Address();
+        group.Init(i&128?"g_rings":"other");
+        group.Flag(0x78)=bool(i&256);
+        child.Flag(0x78)=!group.Flag(0x78);
+        children[0]=child.Address();
+        Word(group.Address()+0x28)=P(children);
+        Word(group.Address()+0x2c)=P(children+1);
+        rings.Add(group);
         scene.Reset(true,true);
         Word(self+0xb8)=scene.Address();
         control.Init(i&2?"movie":"other");
@@ -59,6 +70,10 @@ struct Original {
         Check(!(Call(bvser32::Slot(self,5),{0,self},{P(event)})&255));
         Call(0xc4ade0);
         Call(0xc4a8f0,{},{P(event)});
+    }
+    void ShowRings(bool value) {
+        Call(0xc4c180,{},{value});
+        std::printf(" %d%d",group.Flag(0x78),child.Flag(0x78));
     }
     void Pause(bool value) { Call(value?0xc4ae10:0xc4ae40); }
 };

@@ -6,7 +6,13 @@
 
 namespace Moho {
 class UIFrontEnd;
+class SessionExit;
 namespace ui { struct Element; }
+
+struct FrontendSummaryState {
+    bool gameEnded=false;                                                     // 0x18f77c5
+    bool pending=false;                                                       // 0x18f785c
+};
 
 // The shell retains the catalog and current connection. GameSessionManager
 // owns the transport after the factory has built a manager.
@@ -19,6 +25,8 @@ struct FrontendHostingServices {
     std::function<bool(GameSessionManager&,const GSMGameData&,GSMPlayerData&)> begin;
     std::function<void(ui::Element*)> focus;
     bool controller=false;
+    std::function<void(bool)> activateMain;
+    std::shared_ptr<FrontendSummaryState> summary=std::make_shared<FrontendSummaryState>();
 };
 
 class FrontendHosting {
@@ -33,7 +41,11 @@ public:
     bool OpenNamed(const std::string& id,const std::string& scenario);        // 0xc4b4a0
     bool OpenSinglePlayer(const std::string& id,const std::string& scenario); // 0xc4bac0
     bool OpenSession(const FrontendSessionArgs&,int mode);                     // 0xc4bff0
+    bool StartPrepared(SessionExit&,std::shared_ptr<GameSessionManager>);      // 0xc4b5d0
+    bool StartOffline(SessionExit&,const std::string& id,const std::string& scenario,
+                      std::shared_ptr<GameSessionManager> manager={});         // 0xc4b710
 private:
+    bool Launch(std::shared_ptr<GameSessionManager>,unsigned flags);
     UIFrontEnd& front;
     FrontendHostingServices& host;
     unsigned Ticks() const;

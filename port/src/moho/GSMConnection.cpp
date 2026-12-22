@@ -20,9 +20,8 @@ bool GSMConnection::IsCurrent(const GameSessionManager* manager) const {
 bool GSMConnection::Detach(GameSessionManager* manager) {
     std::lock_guard lock(mMutex);
     if (manager!=mCurrent) return false;
-    if (close) close(false);
-    mCurrent=nullptr;
-    if (reset) reset();
+    Close(false);
+    Reset();
     return true;
 }
 } // namespace Moho

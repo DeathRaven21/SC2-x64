@@ -1,4 +1,5 @@
 #pragma once
+#include <cstdint>
 #include <functional>
 #include <map>
 #include <memory>
@@ -17,6 +18,8 @@ class INetConnector;
 class INetConnection;
 class IClientManager;
 class GSMConnectionAdapter;
+class SessionExit;
+struct GSMUpdateServices;
 struct NetConnectorFactory;
 // The lobby borrows one game session at a time. Destruction of a stale
 // manager must not close a newer host's connection.
@@ -26,6 +29,23 @@ public:
     bool HasSession() const;                                                  // 0xaea7f0
     bool IsCurrent(const GameSessionManager*) const;                           // 0xaea870
     bool Detach(GameSessionManager*);                                         // 0xaeaa70
+    void Close(bool immediate);                                              // 0xaea910
+    void Reset();                                                            // 0xaea9c0
+    void ProcessQueuedClose();
+    bool ReadGame(GSMGameData&) const;                                        // 0xaeea40
+    void QueueInvite(std::uint64_t id228,std::uint64_t id230,unsigned value238,
+                     const GSMPlayerData&,bool platform);                    // 0xaef090
+    void AcceptInvitation(const GSMUpdateServices&);                         // 0xaeee90
+    bool InviteQueued() const;
+    GSMPlayerData InvitationPlayer() const;
+    GSMPlayerData JoiningPlayer() const;
+    void QueueProviderLoss();
+    void HandleProviderLoss(SessionExit&);                                    // 0xaf0ef0
+    void RequestDisconnect(SessionExit&);                                     // 0xaf0de0
+    void QueuePlayer(unsigned id);                                            // 0xaf1010
+    void ProcessEvents(SessionExit&,const GSMUpdateServices&);
+    void Poll(float seconds,SessionExit&,const GSMUpdateServices&);            // 0xaef0f0
+    // Observer hooks retained for the host boundary.
     std::function<void(bool)> close;
     std::function<void()> reset;
     struct Lobby {
@@ -41,6 +61,8 @@ public:
         std::function<void(const GSMPlayerData&)> removeProvider;
         std::function<void(unsigned)> removeVoice;
         std::function<void(const GSMGameData&)> publishProvider;
+        std::function<void()> closeSteam,closeLAN;
+        std::function<void(unsigned)> waitMilliseconds;
     };
     // Connectors own the concrete endpoints. A null peer removes the mapping.
     GSMConnectionAdapter& Adapter();
@@ -69,9 +91,15 @@ public:
     bool CanLaunch(std::string& reason) const;                                // 0xaec1f0
     bool SendMove(const GSMPlayerData&,unsigned char slot);                   // 0xaeb740
     bool SendObserve(const GSMPlayerData&);                                   // 0xaeb8b0
+    bool SendChat(const char* text,unsigned char channel,
+                  const std::function<IClientManager*()>& clients={});         // 0xaec880
+    bool SendChatTo(unsigned id,const char* text);                            // 0xaecbe0
     bool AnnounceLaunch();                                                    // 0xaec610
 private:
     friend class GSMConnectionAdapter;
+    friend class GSMCallbacks;
+    friend class SessionExit;
+    void CloseConnector(std::unique_lock<std::recursive_mutex>&);              // 0xaf0280
     bool OpenSteamConnector(const GSMGameData&);                             // 0xaeed50
     bool SendRequest(const GSMPlayerData&,unsigned char type,const void*,unsigned);
     bool CheckPlayers(std::string& reason,bool finalized) const;
@@ -82,5 +110,9 @@ private:
     std::weak_ptr<INetConnector> mConnector;                                  // 0x18f208c
     Peers mPeers;                                                             // 0x18f20a8
     std::shared_ptr<GSMConnectionAdapter> mAdapter;
+    unsigned mPendingPlayer=~0u;                                             // 0x18f20fc
+    bool mProviderLost=false;                                                // 0x18f2104
+    struct PollState;
+    std::shared_ptr<PollState> mPoll;
 };
 } // namespace Moho

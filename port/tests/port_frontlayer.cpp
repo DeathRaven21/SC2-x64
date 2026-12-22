@@ -8,7 +8,8 @@ namespace frontlayer {
 using namespace Moho;
 struct Native {
     UIFrontEnd menu;
-    ui::Scene background;
+    ui::Scene background,rings;
+    ui::Element group,child;
     ui::Element control;
     scenemovie::Sample sample;
     ui::SceneMovie movie{control,nullptr};
@@ -19,6 +20,12 @@ struct Native {
               layer.name.empty() && layer.userData==0 && !layer.secondary && !layer.skipHit);
         Check(!menu.sessions->sessionResult && !menu.sessions->Stored() && !menu.sound.event && menu.sound.name.empty() &&
               !menu.background && !menu.rings && !menu.profileChanged && !menu.networkLost && !menu.dlcEnabled);
+        if (i&64) menu.rings=&rings;
+        group.name=i&128?"g_rings":"other";
+        group.visible=i&256;
+        child.visible=!group.visible;
+        group.AddChild(&child);
+        rings.AddLayer(group);
         menu.background=&background;
         menu.movie=[this](ui::Element& node) { Check(&node==&control);return &movie; };
         control.name=i&2?"movie":"other";
@@ -34,6 +41,10 @@ struct Native {
         Check(!menu.Handle(event));
         menu.Update();
         menu.GameChanged(GSMGameData{});
+    }
+    void ShowRings(bool value) {
+        menu.ShowRings(value);
+        std::printf(" %d%d",group.visible,child.visible);
     }
     void Pause(bool value) { menu.PauseMovie(value); }
 };

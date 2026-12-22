@@ -12,6 +12,7 @@
 namespace Moho {
 struct DialogRequest;
 class SkirmishPlayerMenu;
+namespace ui { struct SceneRadio; }
 namespace UICustomAI { struct Menu; }
 enum class SkirmishAction {
     Analog,Button,CancelDropdown,Launch,AIToggle,AISelect,TeamToggle,TeamSelect,
@@ -73,6 +74,10 @@ struct SkirmishMenuHost : FrontendMenuHost<SkirmishAction> {
     std::function<void(bool)> toggleDialog;
     std::function<void()> closeSelector,closeExclusions;
     std::function<void(const std::string&,const std::string&)> warning;
+    int viewWidth=0,viewHeight=0;
+    std::function<float(const ui::Element&,const char*)> measureText;
+    ui::SceneRadio* readyToggle=nullptr;
+    std::function<bool(ui::Element&,long long)> applyAvatar;
 };
 
 // This controller retains the unfiltered Lua options and the editable
@@ -106,6 +111,7 @@ public:
     void ApplyMap();                                                          // 0xc71280
     void Resize();                                                            // 0xc713d0
     void ShowStarts(unsigned selected);                                       // 0xc71400
+    void RefreshPlayers();                                                    // 0xc71850
     void ApplyPlayer(const GSMPlayerData&);                                   // 0xc75710
     bool ReadPlayer(int seat,GSMPlayerData&) const;                           // 0xc758d0
     void ClearReady(GSMGameData&);                                            // 0xc75880
@@ -113,7 +119,17 @@ public:
     void SelectSetting(int index);                                            // 0xc75b20..0xc75c40
     void SelectSeat(int row);                                                 // 0xc75d40
     void OpenPlayer(int seat);                                                // 0xc76a20
+    void DisplayOptions(const GSMGameData&);                                  // 0xc76cc0
+    void DisplayOption(const std::string& key,const std::string& value,
+                       const std::string& control);                           // 0xc77af0
     void ShowExclusionsMark();                                                // 0xc77370
+    void ApplyOptions(GSMGameData&,bool initial);                             // 0xc77430
+    void AnnounceOption(const std::string& label,const std::string& value);    // 0xc7c060
+    Option* FindOption(const std::string& key);                               // 0xc77dd0
+    std::string OptionKey(int index) const;                                   // 0xc77e20
+    void FillOptionList(int index);                                           // 0xc77ec0
+    void SetOption(int selected);                                             // 0xc77f90
+    void CycleOption(const std::string& key,bool next);                       // 0xc78080,0xc78160
     void SyncMap();                                                           // 0xc78240
     void CycleMap(bool next);                                                 // 0xc784c0,0xc78640
     void SetAI(int seat,int choice);                                          // 0xc787d0
@@ -121,6 +137,10 @@ public:
     void SetColor(int seat,int color);                                        // 0xc78da0
     void SetFaction(int seat,int faction);                                    // 0xc78ff0
     void CloseDropdowns();                                                    // 0xc791b0
+    std::string ColorFlag(int faction,int index) const;                        // 0xc799a0
+    std::vector<std::string> ColorFlags(int faction) const;                   // 0xc79d10
+    bool HostRow(int row) const;                                              // 0xc7a2a0
+    static std::string FactionName(int faction);                              // 0xc7a390
     bool RequestLaunch();                                                     // 0xc7c6f0
     void StepStart(int index,bool next);                                      // 0xc7d090,0xc7d220
     std::string PositionName(unsigned char index) const;                       // 0xc7d3b0
@@ -149,12 +169,13 @@ public:
     std::string name;
     int mode=0,extra=0;
     ui::Element* dropdownSource=nullptr;                                       // +0xc0
-    ui::ListBox playerList,mapList;
+    ui::ListBox playerList,mapList,optionList;
     const SkirmishSetup::Map* map=nullptr;
     bool multiplayer=false,voice=false,changed=false,refreshMap=false,refreshSlots=false;
     bool launchPending=false,connectionLost=false,kicked=false;
     float voiceElapsed=0,pingElapsed=0;
     unsigned localIndex=0;
+    bool triggerBlocked=false;                                                // +0x3c
 private:
     struct Listeners {
         std::recursive_mutex lock;
@@ -166,9 +187,21 @@ private:
     void Microphone(const GSMPlayerData&,bool speaking);
     bool MapAvailable(const SkirmishSetup::Map&) const;
     void SubmitMap(bool clearReady);
+    void SubmitGame(const GSMGameData&);
     void SubmitPlayer(const GSMPlayerData&);
     void RemovePlayer(const GSMPlayerData&);
     bool InsertAI(GSMPlayerData&);
+    void AppendAIChoices(bool includeChoices);
+    void PlayerDropdown(SkirmishAction,ui::Element&,const std::string&);
+    void AIDropdown(ui::Element&,const std::string&);                         // 0xc7eaf0
+    void PlaceDropdown(ui::Element&,const ui::Element&,int);
+    void DropdownArrows(const char*,const std::string&,bool);
+    void RefreshOptions();
+    void ShowGameOption(ui::Element&,const std::string&);                     // 0xc80460
+    void GameOptionSelect(ui::Element&);                                      // 0xc805e0
+    void PadAnalog(const MauiEvent&);                                         // 0xc7dec0
+    bool PadButton(const MauiEvent&);                                         // 0xc7e660
+    void RemoveSeat();
     void SelectFlag(const ui::Element&);                                      // 0xc7d460
     void MuteToggle(const ui::Element&);                                      // 0xc7d640
     void ToggleVoice();                                                       // 0xc7d810
@@ -180,6 +213,11 @@ private:
     LuaObject ControllerUI() const;
     void SetPositionTexture(ui::Element&,const LuaObject&,bool selected);
     void SetSeatTexture(ui::Element&,bool selected);
+    void ControllerRoster(const GSMGameData&);
+    void DesktopRoster(const GSMGameData&);
+    void RosterTexture(ui::Element*,const char* path);
+    void RosterLabel(ui::Element&,const std::string&,bool truncate);
+    std::string PlayerLabel(const GSMPlayerData&) const;
     void HidePositions(int first);
     void ConfirmLeave();
     void StartPreload();

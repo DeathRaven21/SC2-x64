@@ -25,6 +25,7 @@ struct Original {
         slots[4]=P(reinterpret_cast<void*>(Send));
         slots[6]=P(reinterpret_cast<void*>(Address));
         slots[7]=P(reinterpret_cast<void*>(Disconnect));
+        U nodes[3]{};
         for (U n:{2,0,1}) {
             const U id=23+n;
             gsmgame::PlayerPair pair{n,{}};
@@ -34,14 +35,25 @@ struct Original {
             Word(data+36)=n+1;
             U result[2]{};
             Check(Call(0xadd560,{P(&game)+0x18,0,0,0,P(result)},{P(&pair)})==P(result));
+            nodes[n]=result[0];
             peers[n][0]=P(slots);
             peers[n][1]=id;
             adapter.SetPeer(id,P(peers[n]));
+        }
+        // The standalone selection helper uses the same unsigned comparison
+        // as the failed-connect handler, including its first-on-tie rule.
+        for (U a:nodes) for (U b:nodes) {
+            U chosen=0;
+            Check(Call(0xae78c0,{P(&chosen)},{a,b})==P(&chosen));
+            Check(chosen==(Word(a+32)>=Word(b+32)?a:b));
         }
         manager=Call(0xad5420,{},{P(&game),23});
         Check(manager);
         if (t.Attached()) Field(0x28)=manager;
         Field(0x88)=t.Host();
+        U local=Call(0xaf0040,{0,0,0,0,link});
+        Check(local==(t.Attached()?Call(0xad81d0,{0,0,0,0,0,manager}):link+0xd0));
+        Check(Word(local+0x10)==(t.Attached()?23u:~0u));
     }
     ~Original() {
         Field(0x28)=0;

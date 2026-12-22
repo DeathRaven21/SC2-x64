@@ -4,14 +4,16 @@
 namespace wldowners {
 using bvser32::Word;
 struct Original {
+    U pass=0;
     void Begin() {
+        ++pass;
         Require(Call(0xa7ecf0)==0x18f967c && Word(0x18f967c)==0x139d1fc);
         Require(watch32::Empty());
     }
     void Rules(bool present) {
         U rules=present?runtime32::Make("__blueprints={}"):0;
         std::printf("R%d%u",!watch32::Empty(),Word(Call(0x5d62d0)+0x24));
-        Call(0xa80260,{P(&rules)});
+        Call((pass&16)?0xa8f8b0:0xa80260,{P(&rules)});
         Require(watch32::Empty() && !Word(Call(0x5d62d0)+0x24));
     }
     void Map(bool present) {
@@ -21,7 +23,7 @@ struct Original {
             Require(Call(0xa84d90,{},{map})==map);
         }
         std::printf("M%d",!watch32::Empty());
-        Call(0xa802f0,{P(&map)});
+        Call((pass&16)?0xa8f8e0:0xa802f0,{P(&map)});
         Require(watch32::Empty());
     }
     void Task(bool present,bool bind) {
@@ -43,8 +45,8 @@ struct Original {
             ring[i][0]=P(ring[(i+5)%6]);
             ring[i][1]=P(ring[(i+1)%6]);
         }
-        Call(0xa7ed30,{P(ring[first])});
-        Call(0xa80360,{P(ring[second])});
+        Call((pass&16)?0xa8f720:0xa7ed30,{P(ring[first])});
+        Call((pass&16)?0xa8f880:0xa80360,{P(ring[second])});
         for (auto& node:ring) {
             Require(Word(node[0]+4)==P(node) && Word(node[1])==P(node));
             std::printf("%u",(node[1]-P(ring))/8);

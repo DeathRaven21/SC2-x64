@@ -22,6 +22,9 @@ public:
     bool Receive(const CMessage&,INetConnection*);
     struct Hooks {
         std::function<bool()> providerReady;
+        // The host owns a newly created session. This adapter only borrows it.
+        std::function<GameSessionManager*()> createManager;
+        std::function<void(GameSessionManager*)> joinedProvider;
         std::function<void(bool,unsigned,GameSessionManager*)> joinResult;
         std::function<void()> leaveProvider;
         std::function<bool(const GSMPlayerData&)> validate;
@@ -49,7 +52,10 @@ public:
     void BeginNetworkTest(float duration,float messagesPerSecond);           // 0xaf0d20
     NetworkTest TestSettings() const;
 private:
+    friend class GSMConnection;
     const GSMPlayerData& LocalPlayer() const;
+    bool Joined(const CMessage&,INetConnection&);
+    bool Advertised(const CMessage&);
     bool JoinRequest(const CMessage&,INetConnection&);
     bool PendingMessage(const CMessage&,INetConnection&);
     void ErasePending(INetConnection&,bool eraseId);

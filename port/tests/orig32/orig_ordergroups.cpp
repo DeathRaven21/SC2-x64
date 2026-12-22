@@ -19,7 +19,12 @@ struct Original {
         for (U i=0;i<8;++i) if (mask&(1u<<i))
             Call(0x9c5d70,{0,0,0,0,P(out)},{Set(0),P(actors[i])});
     }
+    U step=0;
     void Copy(U dst,U src) {
+        if (step++%4>=2) {
+            Check(Call(0xa8fea0,{Set(dst)},{Set(src)})==Set(dst));
+            return;
+        }
         Call(dst==1 ? 0xa8c890:0xa8c8d0,{P(view)},{Set(src)});
     }
     void Trace() {

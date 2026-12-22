@@ -31,6 +31,7 @@ public:
     bool Handle(const MauiEvent&) const { return false; }                      // 0xc4ae00
     static void Update() {}                                                   // 0xc4ade0
     static void GameChanged(const GSMGameData&) {}                            // 0xc4a8f0
+    void ShowRings(bool);                                                      // 0xc4c180
     void PauseMovie(bool);                                                    // 0xc4ae10, 0xc4ae40
 private:
     bool active=false;

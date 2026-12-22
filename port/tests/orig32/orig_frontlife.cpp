@@ -9,6 +9,8 @@ using frontend32::Word;
 using frontend32::Byte;
 constexpr U self=0x18f6020,menu=0x18f6ae8,options=0x18f6d10;
 static U movie,movieControl,rings,focus,exitFn,gameFn,updateFn,stage,device;
+static bool enabled;
+static U __thiscall UseNewFrontend(U value) { Check(value==device);return enabled; }
 static U __stdcall LoadScene(const char* alias,const char* name) {
     Check(!std::strcmp(alias,name));
     if (!std::strcmp(alias,"frontend_movie")) return movie;
@@ -122,6 +124,7 @@ struct Original : scenemovie::MovieHost {
         methods[0x38/4]=P(reinterpret_cast<void*>(&GetStage));
         methods[0xf8/4]=P(reinterpret_cast<void*>(&Begin));
         methods[0xfc/4]=P(reinterpret_cast<void*>(&Finish));
+        methods[0x6c/4]=P(reinterpret_cast<void*>(&UseNewFrontend));
         device=Word(0x18ca5d0)=P(services);
         stage=P(input);
         Byte(stage+0x5c)=1;
@@ -156,7 +159,19 @@ struct Original : scenemovie::MovieHost {
     }
     void Initialize() {
         Word(self+0x94)=P(manager);
-        Call(0xc49ff0,{0,self});
+        if (!trial) for (U form=Word(0x1528298);form;form=Word(form+16)) {
+            auto field=[&](U offset) { return reinterpret_cast<const char*>(Word(form+offset)); };
+            std::printf(" %s:%s:%s",field(4),field(8),field(12));
+        }
+        Call(0x500e80,{0x1528294,0,0,0,0,P(vm.wrapper)});
+        enabled=false;
+        Check(!vm.Run("if UIFrontEndInit('sentinel')~='sentinel' or UIFrontEndShutdown()~=UIFrontEndShutdown then fail() end","@noop") && !vm.Top());
+        Check(Word(self+0x94)==P(manager) && !Byte(self+0x90));
+        enabled=true;
+        if (trial%3==0) {
+            Check(!vm.Run("UIFrontEndInit()","@init") && !vm.Top());
+        } else if (trial%3==1) Check(Call(0xc4cc90)==1);
+        else Check(Call(0xc4cc00)==1);
         Check(!Word(self+0x94) && !Word(0x18f40a0));
     }
     void Exit(int reason) {
@@ -169,7 +184,12 @@ struct Original : scenemovie::MovieHost {
         Call(exitFn,{},{U(reason)});
     }
     void End() {
-        Call(0xc4ab40,{0,self});
+        enabled=false;
+        Check(!vm.Run("UIFrontEndShutdown('sentinel')","@noop") && !vm.Top() && gameFn);
+        enabled=true;
+        if (trial%3==0) Check(!vm.Run("UIFrontEndShutdown()","@shutdown") && !vm.Top());
+        else if (trial%3==1) Check(Call(0xc4cd50)==1);
+        else Check(Call(0xc4ccc0)==1);
         Check(!Byte(0x18f6a46));
     }
     void Show() {
@@ -250,5 +270,8 @@ int main(int argc,char** argv) {
     SetImport(0x10c5588,reinterpret_cast<void*>(GetCurrentThreadId));
     scenemovie::MovieHost::Setup();
     frontlife::Redirect();
+    Call(0x1066560);
+    Call(0x10930b0);
+    Call(0x10930c0);
     return frontlife::Run<frontlife::Original>(argc,argv);
 }

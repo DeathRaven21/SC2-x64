@@ -157,12 +157,12 @@ void SkirmishMenu::Activate(bool show,int nextMode,int nextExtra,const FrontendS
         DisplayMap();
         FillMapList();
     }
-    if (host.refreshPlayers) host.refreshPlayers();
+    RefreshPlayers();
     GSMGameData game;
     if (!Current()) return;
     host.session->ReadGame(game);
-    if (!extra && host.applyOptions) host.applyOptions(game,true);
-    if (host.displayOptions) host.displayOptions(game);
+    if (!extra) ApplyOptions(game,true);
+    DisplayOptions(game);
     host.transitions.SetVisible(*menu,true);
     if (!host.controller && host.catalog && !host.catalog->Maps().empty()) {
         Visible("lb_mapsel_dropdown",Current() && host.session->Active());

@@ -1,3 +1,4 @@
+#include <process.h>
 #include "gsm_game.h"
 #include "script_state.h"
 #include "vector_unwind.h"
@@ -115,6 +116,19 @@ struct Original {
         Check(!Call(Slot(ptr[1],3),{0,ptr[1]},{0x15701fc}));
         Check(Call(0xad8500,{P(other),P(ptr)})==P(other));
         Check(other[0]==ptr[0] && Word(ptr[1]+4)==2);
+        U extra[2]{},empty[2]{};
+        Check(Call(0xad8460,{},{p,P(extra)})==P(extra));
+        auto assign=[](U* dst,const U* src) {
+            Check(Call(0xa78410,{P(src),0,0,0,P(dst)})==P(dst));
+        };
+        assign(extra,extra);
+        Check(extra[0]!=ptr[0] && Word(extra[1]+4)==1);
+        assign(extra,other);
+        Check(extra[0]==ptr[0] && extra[1]==ptr[1] && Word(ptr[1]+4)==3);
+        assign(extra,ptr);
+        Check(Word(ptr[1]+4)==3);
+        assign(extra,empty);
+        Check(!extra[0] && !extra[1] && Word(ptr[1]+4)==2);
         Verify(ptr[0],i);
         Runtime(ptr[0],true);
         Call(0xa79830,{P(other)});
@@ -237,5 +251,5 @@ struct Original {
 
 int main(int argc,char** argv) {
     if (!LoadOriginal(OriginalPath(argc,argv))) return 2;
-    return anires::Run<gsmgame::Original>(argc>1 ? std::atoi(argv[1]):128,"gsmgame32.tmp");
+    return anires::Run<gsmgame::Original>(argc>1 ? std::atoi(argv[1]):128,("gsmgame32-"+std::to_string(_getpid())+".tmp").c_str());
 }

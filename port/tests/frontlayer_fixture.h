@@ -14,7 +14,10 @@ template<class Probe> int Run(int argc,char** argv) {
             host.SetActive(i&1);
             host.NoAction(i);
             std::printf(" %d",host.Active());
-            for (bool value:{true,bool(i&16),false}) host.Pause(value);
+            for (bool value:{true,bool(i&16),false}) {
+                host.Pause(value);
+                host.ShowRings(value);
+            }
             host.SetActive(!(i&1));
             std::printf(" %d",host.Active());
         }

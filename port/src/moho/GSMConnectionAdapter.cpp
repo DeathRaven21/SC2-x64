@@ -21,6 +21,10 @@ void GSMConnectionAdapter::Receive(CMessage& message,CMessageDispatcher& dispatc
 
 bool GSMConnectionAdapter::Receive(const CMessage& message,INetConnection* from) {
     switch (message.Type()) {
+    case 0x84:
+        return from && Joined(message,*from);
+    case 0x85:
+        return Advertised(message);
     case 0x82:
         return from && JoinRequest(message,*from);
     case 0x6f: case 0x70: case 0x71: case 0x83: case 0x86: case 0x87:
@@ -33,7 +37,11 @@ bool GSMConnectionAdapter::Receive(const CMessage& message,INetConnection* from)
         return Request(message,from);
     case 0x95: case 0x96: case 0x97: case 0x98:
         return Finalize(message,from);
+    case 0x9d:
+        return true;
     default:
+        gpg::LOG_Printf("ConnectionAdapter: Ignoring unrecognized connection message w/ type %d",
+                        int(message.Type()));
         return false;
     }
 }

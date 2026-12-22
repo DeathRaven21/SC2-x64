@@ -33,6 +33,10 @@ void SkirmishMenu::SubmitMap(bool clearReady) {
     game.mUnknown48=map->id.c_str();
     game.mUnknown64=map->scenario.c_str();
     if (clearReady && multiplayer && Current() && host.session->Active() && Current()) ClearReady(game);
+    SubmitGame(game);
+}
+
+void SkirmishMenu::SubmitGame(const GSMGameData& game) {
     if (!Current()) return;
     const auto player=host.session->LocalPlayer().mUnknown10;
     if (host.submitGame) host.submitGame(game,player);

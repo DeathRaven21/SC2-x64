@@ -150,6 +150,8 @@ bool GSMConnectionAdapter::PendingMessage(const CMessage& message,INetConnection
 
     // 0xae88e0. Both introduction opcodes attempt the same transition.
     // The initial opcode also replies when no pending row was found.
+    gpg::LOG_Printf(message.Type()==0x86?"LOBMSG_Introduction: 0x%08x":"LOBMSG_IntroductionResponse: 0x%08x",
+                    unsigned(reinterpret_cast<std::uintptr_t>(&peer)));
     if (pending) {
         GSMPlayerData player;
         if (!ReadGSMPlayerData(stream,player)) return false;

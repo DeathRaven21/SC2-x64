@@ -60,6 +60,11 @@ bool SkirmishMenu::Dispatch(SkirmishAction action,ui::Element& source,const Maui
     using Action=SkirmishAction;
     const bool click=event.keyCode==1;
     switch (action) {
+    case Action::Analog:
+        PadAnalog(event);
+        return true;
+    case Action::Button:
+        return PadButton(event);
     case Action::CancelDropdown:                                              // 0xc7e9e0
         if (click) {
             if (dropdownSource==&source) return true;
@@ -72,6 +77,14 @@ bool SkirmishMenu::Dispatch(SkirmishAction action,ui::Element& source,const Maui
             if (host.requestLaunch) host.requestLaunch();
             else RequestLaunch();
         }
+        return true;
+    case Action::AIToggle:                                                    // 0xc7eaf0
+        if (click && menu) AIDropdown(source,argument);
+        return true;
+    case Action::TeamToggle:                                                  // 0xc7f120
+    case Action::ColorToggle:                                                 // 0xc7f590
+    case Action::FactionToggle:                                               // 0xc7fb60
+        if (click && menu) PlayerDropdown(action,source,argument);
         return true;
     case Action::AISelect:                                                    // 0xc7f060
     case Action::TeamSelect:                                                  // 0xc7f4e0
@@ -127,6 +140,12 @@ bool SkirmishMenu::Dispatch(SkirmishAction action,ui::Element& source,const Maui
         return true;
     case Action::GameTypeOptions:                                             // 0xc803e0
         if (click) CloseDropdowns();
+        return true;
+    case Action::ShowGameOption:                                              // 0xc80460
+        if (click) ShowGameOption(source,argument);
+        return true;
+    case Action::GameOptionSelect:                                            // 0xc805e0
+        if (click) GameOptionSelect(source);
         return true;
     case Action::SelectFlag:                                                  // 0xc80670
         if (click) SelectFlag(source);

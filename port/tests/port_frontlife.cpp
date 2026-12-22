@@ -1,3 +1,4 @@
+#include "FrontendBindings.h"
 #include "FrontendLifecycle.h"
 #include "UIFrontEnd.h"
 #include "LoadingScreen.h"
@@ -49,6 +50,9 @@ struct Native {
     std::unique_ptr<ui::SceneMovie> playback;
     bool leaderboard=true,main=false,changed=false,options=false,ready=false;
     FrontendLifecycle manager{front,host};
+    LuaInitGroups groups;
+    FrontendBindings bindings{groups,front,manager};
+    bool enabled=false;
 
     void Panel(FrontendPanel& panel,int index) {
         panel.initialize=[index] { Init(index); };
@@ -166,7 +170,15 @@ struct Native {
     }
     void Initialize() {
         front.sessions->Set(GameSessionManager::Create());
-        manager.Initialize();
+        bindings.useNewFrontend=[this] { return enabled; };
+        if (!trial) for (auto* form=groups.user.First();form;form=form->Next())
+            std::printf(" %s:%s:%s",form->Name(),form->Category(),form->Help());
+        groups.user.Apply(vm.Get());
+        Check(!vm.Run("if UIFrontEndInit('sentinel')~='sentinel' or UIFrontEndShutdown()~=UIFrontEndShutdown then fail() end","@noop"));
+        Check(front.sessions->Stored() && !front.Active());
+        enabled=true;
+        if (trial%3==0) Check(!vm.Run("UIFrontEndInit()","@init"));
+        else bindings.Activate(true);
         Check(!front.sessions->Stored());
     }
     void Exit(int reason) {
@@ -187,7 +199,11 @@ struct Native {
         session.Request(reason,true);
     }
     void End() {
-        manager.Shutdown();
+        enabled=false;
+        Check(!vm.Run("UIFrontEndShutdown('sentinel')","@noop") && session.GameCallback());
+        enabled=true;
+        if (trial%3==0) Check(!vm.Run("UIFrontEndShutdown()","@shutdown"));
+        else bindings.Activate(false);
         Check(!session.GameCallback() && runtime.stack.Entries().empty() && !leaderboard);
         session.Request(4,true);
     }

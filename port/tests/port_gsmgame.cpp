@@ -1,3 +1,4 @@
+#include <process.h>
 #include "gsmgame_native.h"
 #include "../src/moho/GameSessionManager.h"
 #include "../src/moho/SavedGameFile.h"
@@ -82,6 +83,17 @@ struct Native {
         Check(ptr && ptr.use_count()==1);
         auto other=ptr;
         Check(other==ptr && ptr.use_count()==2);
+        auto extra=p->CopyGame();
+        std::weak_ptr<GSMGameData> original=extra;
+        auto assign=[](auto& dst,const auto& src) { Check(&(dst=src)==&dst); };
+        assign(extra,extra);
+        Check(extra!=ptr && extra.use_count()==1);
+        assign(extra,other);
+        Check(original.expired() && extra==ptr && ptr.use_count()==3);
+        assign(extra,ptr);
+        Check(ptr.use_count()==3);
+        assign(extra,std::shared_ptr<GSMGameData>{});
+        Check(!extra && ptr.use_count()==2);
         Verify(*ptr,i);
         Runtime(*ptr,true);
         other.reset();
@@ -184,5 +196,5 @@ struct Native {
 } // namespace gsmgame
 
 int main(int argc,char** argv) {
-    return anires::Run<gsmgame::Native>(argc>1 ? std::atoi(argv[1]):128,"gsmgame64.tmp");
+    return anires::Run<gsmgame::Native>(argc>1 ? std::atoi(argv[1]):128,("gsmgame64-"+std::to_string(_getpid())+".tmp").c_str());
 }
