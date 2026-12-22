@@ -8,7 +8,7 @@ using namespace userorders;
 constexpr const char* script=R"lua(
 result='-'
 local function start(mode,data)
-    result=mode..'/'..data.name..'/'..data.AbilityId
+    result=mode..'/'..data.name..'/'..(data.AbilityId or '-')
 end
 function import(path)
     assert(path=='/lua/ui/game/commandmode.lua')
@@ -23,6 +23,27 @@ struct Trial {
     U Source() const { return i/9%17; }
     bool Button() const { return (i&16)!=0; }
     bool Primary() const { return !(i&32); }
+    std::string Action() const {
+        constexpr const char* names[]={"RULEUCC_Reclaim","RULEUCC_Capture","RULEUCC_Repair",
+            "RULEUCC_Dive","RULEUCC_SiloBuildNuke","RULEUCC_SiloBuildEMP","RULEUCC_SiloBuildAntiNuke",
+            "RULEUCC_SiloBuildRedirectNuke","RULEUCC_Attack","RULEUCC_Move","RULEUCC_Stop","RULEUCC_Transport",
+            "RULEUCC_Teleport","RULEUCC_Nuke","RULEUCC_Jump","RULEUCC_Ferry","RULEUCC_Patrol",
+            "RULEUCC_Guard","RULEUCC_EMP","RULEUCC_Ability","RULEUCC_Invalid","unknown","RULEUCC_KillSelf"};
+        return names[i%(sizeof(names)/sizeof(*names))];
+    }
+    std::string Behavior() const {
+        switch (i/23%5) {
+        case 0:return "StandardOrderBehavior";
+        case 1:case 2:return "MomentaryOrderBehavior";
+        case 3:return "AlternativeBehavior";
+        default:return {};
+        }
+    }
+    std::string Setup() const {
+        auto command="result='-' UIOrdersTable={"+Action()+"={";
+        if (!Behavior().empty()) command+="behavior='"+Behavior()+"'";
+        return command+"}}";
+    }
     std::string Id() const {
         constexpr const char* names[]={"acu_hunker","overcharge","radaroverdrivexp","point_defense_hunker",
                                        "escapepod","teleport","","charge"};
@@ -36,6 +57,7 @@ template<class Runner> int RunTrials(int argc,char** argv) {
         Trial t{i};
         Runner session(t);
         session.Test(t);
+        session.Order(t);
     }
     return 0;
 }

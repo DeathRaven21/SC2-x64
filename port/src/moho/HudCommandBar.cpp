@@ -6,8 +6,7 @@
 #include "Localization.h"
 #include "LuaTable.h"
 #include "UISceneDraw.h"
-#include "UserCommandMode.h"
-#include "UserWorldView.h"
+#include "UserOrder.h"
 #include "gpg/Str.h"
 #include <algorithm>
 #include <vector>
@@ -97,7 +96,7 @@ bool HudCommandBar::Load(lua_State* L,Scene& panel) {
             cmd.name=name;
             cmd.title=Title(L,String(L,-1,"name"));
             cmd.bitmap=String(L,-1,"bitmapId");
-            cmd.momentary=String(L,-1,"behavior")=="MomentaryOrderBehavior";
+            cmd.behavior=String(L,-1,"behavior");
             lua_getfield(L,-1,"preferredSlot");
             cmd.slot=int(lua_tointeger(L,-1))-7;                               // 0xbc753c
             lua_pop(L,1);
@@ -214,20 +213,8 @@ void HudCommandBar::Hover(Scene& scene,const Element* hover) const {
 void HudCommandBar::Activate(UserOrderContext& orders,const Element& button) const {
     if (!button.enabled || !button.visible) return;
     for (auto& slot:slots) if (slot.button==&button && slot.entry) {
-        if (slot.ability) return ActivateAbility(orders,*slot.ability);
         auto& def=*slot.entry;
-        if (def.momentary) {
-            auto selected=orders.Selected();
-            auto command=CommandForAction(HudCommandCap(def.name));
-            if (command!=UNITCOMMAND_None) orders.Issue(selected,SUnitCommand(command),true,false);
-        } else if (auto* L=orders.view.lua) {
-            lua_newtable(L);
-            lua_pushstring(L,def.name.c_str());
-            lua_setfield(L,-2,"name");
-            LuaObject data(L,-1);
-            lua_pop(L,1);
-            StartUserCommandMode(L,{"order",data});
-        }
+        CommandXtra(orders,1,slot.ability,def.name,def.behavior);
         return;
     }
 }

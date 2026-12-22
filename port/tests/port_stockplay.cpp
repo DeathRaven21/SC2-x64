@@ -118,6 +118,7 @@ struct Player final : draw::SceneGeometry {
             Require(effects.Apply(f),"Particle updates");
             Require(decals.Apply(f),"Map decal geometry");
         });
+        controls.BindKeys();
         user=std::make_unique<UserPanel>(s.L,s.orders);
         if (!pointer.Attach(s.widget,s.input,s.world,s.services,s.cursorState,stockcursor::setup,&s.orders))
             throw std::runtime_error(pointer.Error());
@@ -846,6 +847,16 @@ struct Player final : draw::SceneGeometry {
     }
     void Exercise() {
         Require(!IsWindowVisible(host.window),"Visibility at startup");
+        host.Post(WM_KEYDOWN,VK_SHIFT);
+        host.Post(WM_KEYDOWN,VK_CONTROL);
+        controls.Poll();
+        stockskirmish::Script(s.L,
+            "assert(IsKeyDown('Shift') and IsKeyDown('Control') and not IsKeyDown('Escape')) "
+            "assert(KeycodeMSWToMaui(16)==306 and KeycodeMauiToMSW(308)==17)");
+        host.Post(WM_KILLFOCUS);
+        controls.Poll();
+        stockskirmish::Script(s.L,"assert(not IsKeyDown('Shift') and not IsKeyDown('Control'))");
+        std::puts("Maui key modifiers, translation and focus loss passed");
         Render(true);
         Require(fog.Enabled(),"Expected player fog");
         std::printf("Player fog enabled at tick %d\n",s.sim.mTick);

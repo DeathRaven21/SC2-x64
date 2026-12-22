@@ -25,6 +25,16 @@ struct Original {
             Require(Word(slot+4)==slot+4 && Word(slot+8)==slot+4);
         }
         strategy32::budgets::Register();
+        // Reinstall through each concrete serializer helper and check
+        // the callbacks used by the subsequent archive operations.
+        for (U p:{0x18e9a34u,0x18e9aacu,0x18e9b24u}) {
+            U install=Word(Word(p));
+            Require(install==(p==0x18e9a34 ? 0x957430u:p==0x18e9aac ? 0x957490u:0x957aa0u));
+            Call(install,{0,p});
+        }
+        Require(Word(budget+0x18)==0x953200 && Word(budget+0x50)==0x95b7c0);
+        Require(Word(budget+0x1c)==0x953290 && Word(budget+0x14)==0x9532a0);
+        Require(Word(reservation+0x1c)==0x956830 && Word(reservation+0x14)==0x956840);
         bptest::Describe(0x1566c38,52);
         bptest::Describe(0x1566c64,20);
         bptest::Describe(0x1566c90,4);
@@ -61,6 +71,10 @@ struct Original {
         for (U j=0;j<d.Links();++j) map.Budget(j)=targets[d.Pick(j)];
         U r[]={d.Reservation(),Bits(d.Value(42)),Bits(d.Value(43)),Bits(d.Value(44)),Bits(d.Value(45))};
         U owner[2]{},ref[2]{};
+        Require(Call(0x95b840,{P(r),0,0,0,P(ref)})==P(ref));
+        Require(ref[0]==P(r) && ref[1]==Lookup(0x1538ffc));
+        Require(Call(0x95bb40,{P(r),0,0,0,P(ref)})==P(ref));
+        Require(ref[0]==P(r) && ref[1]==reservation);
         Call(0x95b7f0,{P(second),0,0,0,P(ref)});
         Require(ref[0]==P(second) && ref[1]==budget);
         {

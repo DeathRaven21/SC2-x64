@@ -1,6 +1,8 @@
 #pragma once
 #include "SkirmishTypes.h"
 #include "Task.h"
+#include "SimVectorCount.h"
+#include <algorithm>
 #include <functional>
 #include <memory>
 
@@ -9,6 +11,18 @@ class CAiBrain;
 class AiConstructionUtility;
 class RAiSkirmishItemBlueprint;
 class Unit;
+
+// Both the reflected pointer array and the task's owning array use four-byte
+// slots in the original. Preserve its insertion limit and growth at 0x92c050.
+template<class Pointer>
+void ReserveConditionSlots(std::vector<Pointer>& slots,std::size_t extra) {
+    auto n=SimVectorCount<4>(slots.size()+SimVectorCount<4>(extra));
+    if (n<=slots.capacity()) return;
+    auto growth=slots.capacity()+slots.capacity()/2;
+    slots.reserve(growth<=0x3fffffffu ? std::max(growth,n):n);
+}
+
+bool NextConditionUnitId(const std::string& ids,std::size_t& offset,std::string& token);
 
 struct AiSkirmishConditionStatus {
     gpg::RType* GetClass() const { return gpg::RTYPE_Of<AiSkirmishConditionStatus>(); }

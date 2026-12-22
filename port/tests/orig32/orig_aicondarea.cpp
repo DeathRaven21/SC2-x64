@@ -24,6 +24,11 @@ struct Original {
     Trial t{};
     static inline Original* current;
     skirmish32::Condition& Spec() { return *reinterpret_cast<skirmish32::Condition*>(status+2); }
+    U plan[0xcc/4]{},replyPlan=0;
+    static U __thiscall Lookup(void*,const stats32::Text* id) {
+        std::printf("[%s]",id->c_str());
+        return current->replyPlan;
+    }
     static U __thiscall Parse(void* rules,category32::Category* cat,const char* name) {
         Check(!std::strcmp(name,"STRUCTURE"));
         cat->Init();cat->helper=P(rules);
@@ -43,6 +48,7 @@ struct Original {
     Original() {
         current=this;
         sim.data[0x928/4]=P(&space);
+        sim.rules.vt[0x98/4]=P(reinterpret_cast<void*>(Lookup));
         sim.rules.vt[51]=P(reinterpret_cast<void*>(Parse));
         brain.At(0xd4)=P(strategy);
         strategy[0x4c/4]=P(&brain);
@@ -77,6 +83,20 @@ struct Original {
         Call(0x927b40,{P(status)});
         brain.At(0xd4)=0;
         current=nullptr;
+    }
+    void Select(const char* name,bool found) {
+        replyPlan=found ? P(plan):0;
+        stats32::Text text{};
+        stats32::Init(text,name);
+        U a[7];
+        std::memcpy(a,&text,sizeof(a));
+        // The original entry consumes the by-value string.
+        Call(0x9635e0,{0,0,0,0,P(strategy)},{a[0],a[1],a[2],a[3],a[4],a[5],a[6]});
+        Check(strategy[0x50/4]==replyPlan);
+    }
+    U Structures(Trial t,U index) {
+        auto center=t.Center();
+        return CallSSE(0x965840,{0,P(strategy)},{P(&center),floats::Bits(t.Radius()),index});
     }
     void Prepare(Trial trial) {
         t=trial;

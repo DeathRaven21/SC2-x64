@@ -17,7 +17,8 @@ struct Original {
     U items[count]{};
     Original() {
         U first=Word(0x152933c);
-        for (U f:{0x10801e0,0x10801f0,0x1080200,0x1080310,0x1080540,0x1080550,0x1080560,0x10806c0}) Call(f);
+        for (U f:{0x10801e0,0x10801f0,0x1080200,0x1080310,0x1080540,0x1080550,0x1080560,0x10806c0,
+                  0x10806d0,0x10806e0}) Call(f);
         for (U p=Word(0x152933c);p!=first;p=Word(p+16)) {
             std::printf("%s [%s] [%s]\n",reinterpret_cast<const char*>(Word(p+4)),
                 reinterpret_cast<const char*>(Word(p+8)),reinterpret_cast<const char*>(Word(p+12)));

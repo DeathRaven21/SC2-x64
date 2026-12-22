@@ -1,12 +1,15 @@
 #include "AiSkirmishResourceManager.h"
+#include "AiResourceStorage.h"
+#include "CAiBrain.h"
 #include "EntityDB.h"
-#include "GameSort.h"
+#include "NeuralDebug.h"
 #include "RefDigest.h"
+#include "SimArmy.h"
 #include "Sim.h"
 #include "Unit.h"
 #include "gpg/Log.h"
+#include "gpg/Str.h"
 #include <cmath>
-#include <vector>
 
 namespace Moho {
 namespace {
@@ -31,13 +34,10 @@ float SpendAll(AiResourceTypeManager& budget,float amount,float& fromSlush) {
     float paid=slush,remaining=amount-slush;
     fromSlush+=slush;
     slush=0.f;
-    std::vector<Type> keys;
-    for (auto& item:budget.mStored) if (item.first!=Slush) keys.push_back(item.first);
-    auto order=[&] {
-        GameSort(keys.begin(),keys.end(),int(keys.size()),[&](Type a,Type b) {  // 0x95c220
-            return budget.MoreStored(a,b);
-        });
-    };
+    resource::Keys keys;
+    for (auto& item:budget.mStored)
+        if (item.first!=Slush) resource::Insert(keys,keys.size(),item.first);
+    auto order=[&] { resource::Sort(keys,budget,int(keys.size())); };
 
     // Pass one apportions the post-slush remainder by the fraction of
     // each cap currently filled. Then sort again and draw largest-first.
@@ -300,12 +300,15 @@ float Manager::Reserved(const Unit& unit,Resource r) const {
 void Manager::Prune() {
     auto* db=mSim ? mSim->mEntities:nullptr;
     if (!db) return;
-    std::vector<EntId> expired;
+    std::deque<EntId> expired;
     for (auto& item:mReservations) {
         auto* e=db->Find({item.first});
-        if (!e || e->mVariable.mUnknown115) expired.push_back({item.first});
+        if (!e || e->mVariable.mUnknown115) resource::Append(expired,{item.first});
     }
-    for (auto id:expired) Release(id);
+    while (!expired.empty()) {
+        Release(expired.front());
+        expired.pop_front();
+    }
 }
 
 void Manager::PrintResourceData() const {
@@ -319,6 +322,37 @@ void Manager::PrintResourceData() const {
             gpg::LOG_Printf("*AI DEBUG: %s - %s percent = %1.4f",label,name.c_str(),b.mPercent.at(key));
             gpg::LOG_Printf("*AI DEBUG: %s - %s cap = %1.4f",label,name.c_str(),b.mCaps.at(key));
             gpg::LOG_Printf("*AI DEBUG: %s - %s stored = %4.2f",label,name.c_str(),value);
+        }
+    }
+}
+
+void Manager::DrawResourceData(const CAiBrain& brain) {                       // 0x955d60
+    auto* sim=brain.mArmy ? brain.mArmy->GetSim():nullptr;
+    if (!sim) return;
+    auto& canvas=sim->PendingDraw();
+    float y=100.f;
+    auto line=[&](const std::string& text) {
+        draw::AddScreenText(canvas,{10.f,y},text.c_str(),12,0xffffffff);
+        y+=12.f;
+    };
+    // The original CRT rounds exact decimal ties away from zero.
+    auto two=[](float v) { return std::round(double(v)*100.)/100.; };
+    line("********Econ Totals********");
+    line(gpg::STR_Printf("Mass Total: %6.2f",two(Available(All,ECON_MASS))));
+    line(gpg::STR_Printf("Energy Total: %6.2f",two(Available(All,ECON_ENERGY))));
+    line(gpg::STR_Printf("Mass Reservation Total: %6.2f",two(Reserved(ECON_MASS))));
+    line(gpg::STR_Printf("Energy Reservation Total: %6.2f",two(Reserved(ECON_ENERGY))));
+    for (auto r:{ECON_MASS,ECON_ENERGY}) {
+        auto* label=r==ECON_MASS ? "Mass":"Energy";
+        line(gpg::STR_Printf("********%s********",label));
+        auto& budget=*mBudgets.at(r);
+        for (auto& [key,value]:budget.mStored) {
+            const auto name=Name(key);
+            auto percent=std::round(double(budget.mPercent[key])*100.);
+            auto cap=std::round(double(budget.mCaps[key])*10000.)/10000.;
+            line(gpg::STR_Printf("%s - %s percent: %2.0f%%",label,name.c_str(),percent));
+            line(gpg::STR_Printf("%s - %s cap: %1.4f",label,name.c_str(),cap));
+            line(gpg::STR_Printf("%s - %s stored: %4.2f",label,name.c_str(),two(value)));
         }
     }
 }

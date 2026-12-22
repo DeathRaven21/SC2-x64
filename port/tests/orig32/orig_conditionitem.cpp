@@ -133,7 +133,8 @@ struct Original {
         a.Read(links,list.v);
         Require(list.Size()==d.Count());
         for (U n=0;n<d.Count();++n) Require(list.At(n)==p[d.Pick(n)]);
-        Call(i&1?0x92dfa0:0x92d640,{P(owner),0,0,0,P(&a),P(&slot)});
+        if (i%3==0) Require(Call(0x92cef0,{P(owner),P(&a),0,0,0,P(&slot)})==P(&a));
+        else Call(i&1?0x92dfa0:0x92d640,{P(owner),0,0,0,P(&a),P(&slot)});
         Call(i%3==0?0x92eb10:i%3==1?0x92e8a0:0x92ea30,{P(owner),P(&a),0,0,P(&a),P(&bp)});
         Require(slot==p[d.Pick(4)] && bp==Word(local.p+0x10c));
         Call(0x92c500,{},{owned});

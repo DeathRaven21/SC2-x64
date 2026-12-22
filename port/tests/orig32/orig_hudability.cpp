@@ -54,6 +54,35 @@ struct Original {
             if (!(Call(0xbceb10,{},{P(widget),P(event),0,0,0,0,0,0,15})&255)) std::abort();
         } else Call(0xbccb70,{0,P(bp)});
         id->~Text();
+        Result();
+    }
+    void Order(Trial t) {
+        if (ui.Run(t.Setup().c_str())) std::abort();
+        Call(0x46f8c0,{},{ui.Get(),P("UIOrdersTable")});
+        Call(0x46f450,{0,0x18f3528},{P(ui.wrapper),U(-1)});
+        Call(0x426690,{},{ui.Get(),1});
+        auto name=t.Action();
+        if (t.Button()) {
+            U widget[32]{},style[32]{},event[12]{};
+            U slot=t.i%8;
+            auto* id=new(reinterpret_cast<void*>(0x18f3418u+28*slot)) reftest::Text();
+            id->assign(name.data(),name.size());
+            widget[0x48/4]=P(style);
+            widget[0x50/4]=t.i&1;
+            style[0x5c/4]=slot;
+            event[0x18/4]=t.Primary()?1:2;
+            if (!(Call(0xbceb10,{},{P(widget),P(event),0,0,0,0,0,0,15})&255)) std::abort();
+            id->~Text();
+        } else {
+            // The PC callback takes ownership of the by-value string.
+            U s[7]={0,0,0,0,0,0,15};
+            Call(0x405770,{0,P(s)},{P(name.data()),U(name.size())});
+            Call(0xbc69f0,{},{s[0],s[1],s[2],s[3],s[4],s[5],s[6]});
+        }
+        Call(0x41f710,{0,0x18f3528});
+        Result();
+    }
+    void Result() {
         if (ui.Top()) std::abort();
         Call(0x46f8c0,{},{ui.Get(),P("result")});
         auto* text=reinterpret_cast<const char*>(Call(0x41b060,{},{ui.Get(),U(-1)}));
@@ -71,6 +100,7 @@ int main(int argc,char** argv) {
     spatial32::Prepare();
     clients::Init();
     Call(0x10671e0);
+    cmd32::RegisterCommand();
     HookJump(0xa3d350,reinterpret_cast<void*>(&hudability::Original::Observe));
     return hudability::RunTrials<hudability::Original>(argc,argv);
 }

@@ -18,6 +18,7 @@ void Entries(ReadArchive& a,Conditions& task) {
     for (unsigned i=0;i<count;++i) {
         std::unique_ptr<AiConditionItem> item;
         TransferOwned(a,item);
+        ReserveConditionSlots(task.mEntries,1);
         task.mEntries.push_back(std::move(item));
     }
 }

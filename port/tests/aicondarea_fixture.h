@@ -1,6 +1,7 @@
 #pragma once
 #include <cstdio>
 #include <cstdlib>
+#include "float_fixture.h"
 namespace aicondarea {
 using U=unsigned;
 constexpr U N=12;
@@ -36,6 +37,10 @@ int Cases(int argc,char** argv) {
     for (U n=0;n<count;++n) {
         Trial t{n};
         d.Prepare(t);
+        const char* plan[]={"","AIR","AI\\Experimental\\LongPlanName","Mixed/Case","Plan\\x"};
+        d.Select(plan[n%5],n%3!=1);
+        for (U army:{0u,1u,2u,~0u}) std::printf(" %08x",d.Structures(t,army));
+        std::putchar(' ');
         for (int k:{13,21,22,31,32,33,34,35}) std::putchar(d.Evaluate(k,t) ? '1':'0');
         std::putchar('\n');
     }

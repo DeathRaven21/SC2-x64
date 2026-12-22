@@ -1,11 +1,19 @@
 #pragma once
+#include <string>
 
 namespace Moho {
 class RAbilityBlueprint;
 class UserOrderContext;
 
 namespace ui {
+// The behavior string is taken from UIOrdersTable when loading the scene.
+void ActivateOrder(UserOrderContext&,const std::string& name,
+                   const std::string& behavior);                               // 0xbc69f0
+
 // PC CommandXtra on a button backed by an ability blueprint.
 void ActivateAbility(UserOrderContext&,const RAbilityBlueprint&);              // 0xbccb70
+// PC scene event 5. Only the primary pointer button executes an order.
+bool CommandXtra(UserOrderContext&,int button,const RAbilityBlueprint*,
+                 const std::string& name,const std::string& behavior);          // 0xbceb10
 } // namespace ui
 } // namespace Moho

@@ -52,6 +52,10 @@ AiSkirmishBase* AiSkirmishStrategicManager::BaseNeedingDefenses() const {
     return nullptr;
 }
 
+void AiSkirmishStrategicManager::SetArchetype(const std::string& name) {
+    mArchetype=mBrain->mSim->mRules->FindSkirmishArchetype(RResId(name.c_str()));
+}
+
 const char* AiSkirmishStrategicManager::PickStartingBase() const {
     return PickBase(*mBrain,mArchetype->mStartingBases);
 }

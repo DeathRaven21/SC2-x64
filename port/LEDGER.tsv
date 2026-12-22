@@ -30785,6 +30785,9 @@
 899cd0	ported	DumpUnits group unit blueprint pointers and log descending counts	test unitstats
 899ed0	inline	SortEntitiesByDistanceXZ Lua entry adapter	test simrect
 899f40	ported	SortEntitiesByDistanceXZ table iteration and entity filtering	test simrect
+89a240	inline	GetDeadReckonWithSpeed Lua adapter	test flightlua
+89a2b0	adapted	GetDeadReckonWithSpeed with deterministic zero displacement in place of a released Lua address	test flightlua
+89a980	ported	GetFiringVelocityWithHeight Lua trajectory solver	test flightlua
 89af30	runtime	Empty a unit-count vector	test unitstats
 89b040	ported	STIMap::SetTerrainTypeRect clipped half-open cell fill	test terrainlua
 89b250	ported	InsertUnitCount preserves x86 growth and insertion order	test unitstats
@@ -34534,6 +34537,7 @@
 928460	ported	AiSkirmishConditions::Append named base status	test aicondreg
 928530	adapted	AiSkirmishConditionStatus::Matches (bounds-check stored ID vector)	test aicondreg
 928c50	ported	AiSkirmishConditionStatus::EvaluateRule (68 conditions)	test aicondposition aicondrules aicondbase aicondarea aicondthreat aicondplan aicondfactory aicondreclaim
+92b010	inline	Skirmish unit ID tokenizer separator cleanup adapter	test conditionslots
 92b020	inline	Skirmish unit ID token iterator destruction	test aicondbase
 92b050	inline	Skirmish unit ID token iterator copy	test aicondbase
 92b0d0	inline	Skirmish unit ID separator destruction	test aicondbase
@@ -34572,6 +34576,9 @@
 92b910	inline	AiConditionItem serializer helper	test conditionitem
 92b940	inline	AiConditionItem serializer install	test conditionitem
 92b980	runtime	vector<AiConditionItem*> capacity	test conditionitem
+92ba50	runtime	AiConditionItem pointer array checked allocation	test conditionslots
+92ba90	runtime	AiConditionItem pointer storage release and reset	test conditionslots
+92bac0	runtime	AiConditionItem pointer insertion fill	test conditionslots
 92bb20	inline	vector<AiConditionItem*> unowned pointer read	test conditionitem
 92bc70	inline	vector<AiConditionItem*> unowned pointer write	test conditionitem
 92bcd0	inline	AiSkirmishConditions constructor callbacks	test conditiontask
@@ -34581,7 +34588,9 @@
 92be00	inline	AiConditionItem destructor callbacks	test conditionitem
 92be10	inline	RTYPE_Of<AiConditionItem*>	test conditionitem
 92bed0	runtime	vector<AiConditionItem*> reserve	test conditionitem
+92bf9b	runtime	AiConditionItem pointer reserve unwind cleanup	test conditionslots
 92c050	inline	AiSkirmishConditionStatus pointer vector insert	test aicondreg
+92c230	ported	Moho::ReserveConditionSlots and reflected x86 pointer length check	test conditionslots
 92c300	inline	AiSkirmishConditions heap construction	test conditiontask
 92c380	inline	AiSkirmishConditions heap deletion	test conditiontask
 92c3a0	inline	AiSkirmishConditions placement construction	test conditiontask
@@ -34614,26 +34623,39 @@
 92cdc0	inline	Skirmish unit ID tokenizer construction	test aicondbase
 92ce00	inline	Skirmish unit ID iterator comparison	test aicondbase
 92ce70	inline	AiConditionItem pointer slot reference	test conditionitem
+92cef0	inline	Unowned AiConditionItem read and archive return	test conditionitem
+92cf80	runtime	AiConditionItem pointer insertion tail copy	test conditionslots
+92cfb0	runtime	AiConditionItem pointer insertion existing-slot fill	test conditionslots
+92cfd0	runtime	AiConditionItem pointer insertion backward move	test conditionslots
 92d000	runtime	vector<AiConditionItem*> allocation	test conditionitem
 92d050	inline	REF_MakeDynamic<AiSkirmishConditions>	test conditiontask
 92d080	ported	Skirmish unit ID tokens with default space and punctuation separators	test aicondbase
 92d2c0	inline	REF_MakeDynamic<AiConditionItem>	test conditionitem
+92d310	runtime	AiConditionItem pointer assignment prefix copy	test conditionslots
 92d390	runtime	vector<AiConditionItem*> swap on read	test conditionitem
 92d400	inline	vector<AiConditionItem*> type registration	test conditionitem
 92d510	inline	Skirmish unit ID default separator setup	test aicondbase
+92d610	ported	Moho::NextConditionUnitId iterator increment and validity	test conditionslots
 92d640	inline	read unowned AiConditionItem	test conditionitem
 92d650	inline	write unowned AiConditionItem	test conditionitem
 92d670	runtime	vector<AiConditionItem*> type teardown	test conditionitem
+92d6d0	runtime	AiConditionItem pointer array copy constructor	test conditionslots
+92d779	runtime	AiConditionItem pointer copy unwind cleanup	test conditionslots
+92d790	runtime	AiConditionItem pointer array copy assignment	test conditionslots
+92d890	inline	AiConditionItem pointer array end iterator	test conditionslots
+92d8a0	runtime	AiConditionItem pointer array assignment from empty	test conditionslots
 92d8e0	inline	ESkirmishConditionType dynamic reference	test skirmchoice
 92da80	inline	AiSkirmishConditions load adapters	test conditiontask
 92da90	inline	AiSkirmishConditions save adapters	test conditiontask
 92dad0	inline	AiConditionItem read adapters	test conditionitem
 92dae0	inline	AiConditionItem write adapters	test conditionitem
 92daf0	inline	AiConditionItem pointer slot reference	test conditionitem
+92dd10	runtime	AiConditionItem pointer range fill	test conditionslots
 92dd80	inline	REF_MakeDynamic<AiConditionItem>	test conditionitem
 92df50	inline	AiConditionItem pointer cast	test conditionitem
 92dfa0	inline	read unowned AiConditionItem	test conditionitem
 92e000	inline	write unowned AiConditionItem	test conditionitem
+92e060	runtime	AiConditionItem pointer assignment tail copy	test conditionslots
 92e090	ported	AiSkirmishConditions load	test conditiontask
 92e270	ported	AiSkirmishConditions save	test conditiontask
 92e440	ported	AiConditionItem read	test conditionitem
@@ -34645,6 +34667,7 @@
 92e860	inline	vector<int> condition index write	test conditiontask
 92e8a0	inline	read unowned RAiSkirmishItemBlueprint	test conditionitem
 92e8b0	inline	write unowned RAiSkirmishItemBlueprint	test conditionitem
+92e950	runtime	AiConditionItem pointer uninitialized copy	test conditionslots
 92e9c0	inline	vector<int> condition index read	test conditiontask
 92e9f0	inline	vector<int> condition index write	test conditiontask
 92ea30	inline	read unowned RAiSkirmishItemBlueprint	test conditionitem
@@ -34656,6 +34679,7 @@
 92eba0	inline	REF_UpcastStatic<RAiSkirmishItemBlueprint>	test conditionitem
 92ebe0	inline	REF_MakeDynamic<RAiSkirmishItemBlueprint>	test conditionitem
 92ebf0	inline	RTYPE_Of<RAiSkirmishItemBlueprint>	test conditionitem
+92ec20	runtime	std::string end iterator for short and allocated strings	test conditionslots
 92ec80	ported	ESkirmishConditionType type registration	test skirmishenum
 92ece0	inline	ESkirmishConditionType Init	test skirmishenum
 92ed00	inline	ESkirmishConditionType GetName	test skirmishenum
@@ -35927,6 +35951,7 @@
 955b80	ported	AiSkirmishResourceManager::Production	test skirmdemand
 955bd0	ported	AiSkirmishResourceManager::Available	test skirmres
 955d00	ported	AiSkirmishResourceManager::Reserved total	test skirmres
+955d60	ported	AiSkirmishResourceManager::DrawResourceData economy totals, reservations and categories	test resdraw
 9566b0	inline	AiResourceReservation registration	test strategybudget
 956710	inline	AiResourceReservation initialization	test strategybudget
 956750	inline	AiResourceReservation reflected name	test strategybudget
@@ -35970,13 +35995,18 @@
 957010	runtime	unit reservation index operator[]	test skirmres
 9570e0	runtime	unit reservation index erase	test skirmres
 9573a0	runtime	unit reservation index find	test skirmres
+957430	inline	SerConstructHelper for AiResourceTypeManager load construction and deletion	test strategybudget
+957490	inline	SerSaveLoadHelper for AiResourceTypeManager fields	test strategybudget
 9574c0	inline	map<ESkirmishResourceType,float> reflected name	test strategybudget
 957580	inline	map<ESkirmishResourceType,float> initialization	test strategybudget
 9575a0	inline	map<ESkirmishResourceType,float> lexical count	test strategybudget
 957630	inline	AiResourceLinks reflected name	test strategybudget
 9576e0	inline	AiResourceLinks initialization	test strategybudget
 957700	inline	AiResourceLinks lexical count	test strategybudget
+957850	runtime	Release SpendAll category keys	test reskeys
 9578c0	runtime	SpendAll category vector append	test skirmres
+9579c0	inline	Prune pending ID deque front	test reskeys
+957aa0	inline	SerSaveLoadHelper for AiResourceReservation fields	test strategybudget
 957ad0	inline	AiSkirmishResourceManager fields helper	test strategyres
 957b00	inline	AiSkirmishResourceManager field helper install	test strategyres
 957b30	inline	AiSkirmishResourceManager save arguments helper	test strategyres
@@ -35986,10 +36016,16 @@
 957d30	runtime	category float map hinted insert	test skirmres
 957f80	runtime	resource type manager index hinted insert	test skirmres
 9581e0	runtime	unit reservation index hinted insert	test skirmres
+958340	runtime	Reservation map rotate left	test budgettree
+958390	runtime	Reservation map maximum node	test budgettree
+9583b0	runtime	Reservation map minimum node	test budgettree
+9583f0	runtime	Reservation map rotate right	test budgettree
 9584b0	ported	map<ESkirmishResourceType,float> load	test strategybudget
 9585c0	ported	map<ESkirmishResourceType,float> save	test strategybudget
 958690	ported	AiResourceLinks load	test strategybudget
 9587e0	ported	AiResourceLinks save	test strategybudget
+958b00	inline	Reservation iterator pair access	test budgettree
+958b90	dup	Prune pending ID deque front	test reskeys
 958bf0	runtime	Prune pending ID append	test skirmres
 958c70	runtime	Prune pending ID storage release	test skirmres
 958ce0	inline	AiResourceReservation constructor and destructor callbacks	test strategybudget
@@ -35998,13 +36034,18 @@
 958e40	runtime	map<ESkirmishResourceType,float> insert	test strategybudget
 958f00	runtime	category float map erase range	test skirmres
 959020	runtime	category float map node insertion	test skirmres
+959310	runtime	AiResourceLinks unique insertion	test budgettree
 9593d0	runtime	resource type manager index erase range	test skirmres
 9594f0	runtime	resource type manager index node insertion	test skirmres
+959750	runtime	Reservation map unique insertion	test budgettree
 959810	runtime	unit reservation index erase range	test skirmres
 959900	runtime	unit reservation index node insertion	test skirmres
+959b00	inline	Empty helper RET	test reskeys
 959b30	runtime	category float map iteration	test skirmres
 959bd0	runtime	resource type manager index iteration	test skirmres
 959c40	runtime	SpendAll category vector growth	test skirmres
+959d8e	runtime	SpendAll vector insertion exception cleanup	test reskeys
+959e50	ported	SpendAll vector length error	test reskeys
 959f30	runtime	unit reservation index iteration	test skirmres
 959fb0	runtime	Prune pending ID storage growth	test skirmres
 95a170	inline	AiResourceReservation heap construction	test strategybudget
@@ -36021,14 +36062,30 @@
 95a550	inline	AiResourceTypeManager* subscript	test strategybudget
 95a590	inline	AiResourceTypeManager* assignment	test strategybudget
 95a5e0	runtime	AiResourceTypeManager* descriptor destruction	test strategybudget
+95a670	runtime	AiResourceValues erase iterator	test budgettree
 95a930	runtime	category float map subtree destruction	test skirmres
+95a970	runtime	AiResourceValues rotate left	test budgettree
+95a9c0	runtime	AiResourceValues minimum node	test budgettree
+95a9f0	runtime	AiResourceValues rotate right	test budgettree
 95aa40	runtime	category float map sentinel	test skirmres
 95aa80	runtime	category float map node allocation	test skirmres
+95ab10	runtime	AiResourceLinks erase iterator	test budgettree
 95add0	runtime	resource type manager index subtree destruction	test skirmres
+95ae10	runtime	AiResourceLinks rotate left	test budgettree
+95ae60	runtime	AiResourceLinks minimum node	test budgettree
+95ae90	runtime	AiResourceLinks rotate right	test budgettree
 95aee0	runtime	resource type manager index sentinel	test skirmres
 95af20	runtime	resource type manager index node allocation	test skirmres
 95afb0	runtime	unit reservation index sentinel	test skirmres
 95aff0	runtime	unit reservation index node allocation	test skirmres
+95b060	runtime	AiResourceValues previous iterator	test budgettree
+95b0e0	runtime	AiResourceLinks previous iterator	test budgettree
+95b160	runtime	Reservation map previous iterator	test budgettree
+95b1e0	ported	Prune pending ID deque length error	test reskeys
+95b2e0	runtime	Prune deque iterator block and offset access	test reskeys
+95b360	runtime	AiResourceValues maximum node	test budgettree
+95b3d0	runtime	AiResourceLinks maximum node	test budgettree
+95b440	runtime	Reservation map subtree release	test budgettree
 95b5c0	runtime	AiResourceTypeManager* deletion	test strategybudget
 95b5d0	inline	AiResourceTypeManager* constructor callbacks	test strategybudget
 95b5e0	inline	AiResourceTypeManager* constructor callbacks	test strategybudget
@@ -36041,6 +36098,7 @@
 95b7f0	inline	AiResourceTypeManager dynamic reference	test strategybudget
 95b820	inline	AiResourceTypeManager load adapter	test strategybudget
 95b830	inline	AiResourceTypeManager save adapter	test strategybudget
+95b840	inline	ESkirmishResourceType REF_MakeDynamic adapter	test strategybudget
 95b8a0	inline	AiResourceReservation save adapter	test strategybudget
 95b8b0	inline	AiSkirmishResourceManager load adapter	test strategyres
 95b8c0	inline	AiSkirmishResourceManager save adapter	test strategyres
@@ -36049,6 +36107,15 @@
 95b900	inline	AiSkirmishResourceManager dynamic reference	test strategyres
 95b960	inline	AiResourceTypeManager borrowed pointer read	test strategybudget
 95b970	inline	AiResourceTypeManager borrowed pointer write	test strategybudget
+95b9d0	runtime	Allocate SpendAll category key storage	test reskeys
+95ba50	runtime	SpendAll category key uninitialized copy wrapper	test reskeys
+95ba80	runtime	SpendAll category key range fill	test reskeys
+95baa0	runtime	SpendAll category key backward shift for insertion	test reskeys
+95bb40	inline	AiResourceReservation REF_MakeDynamic adapter	test strategybudget
+95bbd0	runtime	Allocate Prune deque block map	test reskeys
+95bc30	runtime	AiResourceValues node storage	test budgettree
+95bcc0	runtime	AiResourceLinks node storage	test budgettree
+95bd50	runtime	Reservation map node storage	test budgettree
 95bdd0	inline	AiResourceTypeManager* slot reference	test strategybudget
 95be90	inline	map<ESkirmishResourceType,float> registration	test strategybudget
 95bef0	inline	AiResourceLinks registration	test strategybudget
@@ -36058,6 +36125,7 @@
 95bff0	runtime	AiResourceLinks descriptor destruction	test strategybudget
 95c050	inline	AiResourceTypeManager dynamic reference	test strategybudget
 95c220	ported	SpendAll GameSort category balances	test skirmres
+95c380	runtime	Construct repeated SpendAll category keys	test reskeys
 95c4b0	inline	AiResourceReservation dynamic reference	test strategybudget
 95c650	inline	AiResourceTypeManager* slot reference	test strategybudget
 95c7d0	inline	AiResourceTypeManager* upcast	test strategybudget
@@ -36065,12 +36133,16 @@
 95c860	inline	AiResourceTypeManager borrowed pointer write	test strategybudget
 95c8b0	ported	AiResourceTypeManager load	test strategybudget
 95c9b0	ported	AiResourceTypeManager save	test strategybudget
+95cad0	inline	GameSorter::Partition SpendAll category balances	test reskeys
 95d000	ported	AiResourceReservation load	test strategybudget
 95d080	ported	AiResourceReservation save	test strategybudget
 95d110	ported	AiSkirmishResourceManager load fields	test strategyres
 95d420	ported	AiSkirmishResourceManager save fields	test strategyres
 95d950	inline	map<ESkirmishResourceType,float> typed read	test strategybudget
 95d990	inline	map<ESkirmishResourceType,float> typed write	test strategybudget
+95d9d0	inline	GameSorter::Median SpendAll category balances	test reskeys
+95dac0	inline	GameSorter::HeapSort SpendAll construction	test reskeys
+95db10	inline	GameSorter::HeapSort SpendAll extraction loop	test reskeys
 95db70	inline	SpendAll insertion sort for category balances	test skirmres
 95dcc0	inline	AiResourceTypeManager owned pointer read	test strategybudget
 95dd30	inline	AiResourceReservation typed read	test strategybudget
@@ -36081,6 +36153,11 @@
 95dea0	inline	AiResourceReservation typed read	test strategybudget
 95ded0	inline	AiResourceReservation typed write	test strategybudget
 95df10	inline	RTYPE_Of<map<ESkirmishResourceType,float>>	test strategybudget
+95df30	inline	GameSorter::Median3 SpendAll category balances	test reskeys
+95dfc0	inline	GameSorter::Sift SpendAll downward pass	test reskeys
+95e120	runtime	SpendAll uninitialized category key copy	test reskeys
+95e170	inline	GameSorter::Sift SpendAll upward pass	test reskeys
+95e280	runtime	SpendAll category key backward shift in insertion sort	test reskeys
 95e380	inline	RTYPE_Of<AiSkirmishDefensivePoint>	test strategydefense
 95e3a0	ported	AiSkirmishDefensivePoint::GetClass	test strategydefense
 95e3c0	ported	AiSkirmishDefensivePoint::GetDerivedObjectRef	test strategydefense
@@ -36166,6 +36243,7 @@
 9633c0	ported	AiSkirmishStrategicManager::BaseNeedingEngineer	test aicondplan
 963400	inline	AiSkirmishStrategicManager needs defenses	test aicondplan
 9634f0	ported	AiSkirmishStrategicManager::BaseNeedingDefenses	test aicondplan
+9635e0	ported	AiSkirmishStrategicManager::SetArchetype normalized lookup and replacement	test aicondarea
 963690	ported	AiSkirmishStrategicManager::PickStartingBase	test aibasepick
 963700	ported	AiSkirmishStrategicManager::PickExpansionBase	test aibasepick
 963770	ported	Moho::NearestSafeBase active-base search excluding threats except INITIAL	test neuralretreat
@@ -36176,6 +36254,7 @@
 9652f0	ported	PlatoonBombardmentTask::Select tactical missile influence and economy targeting	test bombardment
 965590	ported	FindBombardmentTarget ordered enemy recon and defense economy score	test bombardment
 965700	ported	AiSkirmishStrategicManager::StructureMass	test aicondarea
+965840	ported	AiSkirmishStrategicManager::ArmyStructureMass for exact army index	test aicondarea
 965990	ported	EarlierObservation scout point comparator	test platoonscout
 965ab0	ported	Moho::SelectScoutPoint	test platoonscout
 965bb0	ported	AiSkirmishStrategicManager::NeedScouting	test aiintel
@@ -36670,13 +36749,177 @@
 97b470	inline	RTYPE_Of<vector<TeamDistressPointEval>>	test strategyteam
 97b4a0	runtime	EnemyPick reserve relocation	test teamvector
 97b4f0	runtime	team alert reserve relocation	test teamvector
+97b620	ported	CMauiControl::GetName	test mauicontrol
+97b650	ported	CMauiControl::SetName	test mauicontrol
 980160	ported	MauiLazyVar create through lazyvar.Create	test mauilazy
 980340	ported	MauiLazyVar cached or callable numeric value	test mauilazy
 9804e0	ported	MauiLazyVar::Set through SetValue	test mauilazy
+980680	ported	Require a live CMauiControl script object	test mauictrllua
+982f60	ported	CMauiControl::SetAlpha	test mauicontrol
+982fc0	ported	CMauiControl::SetFadeAlpha	test mauicontrol
+983120	ported	Initialize pointer event including the off-screen coordinates	test mauidrag
+9831a0	ported	EMauiScrollAxis descriptor registration	test mauicontrol
+983200	ported	EMauiScrollAxis descriptor initialization	test mauicontrol
+983220	inline	EMauiScrollAxis descriptor name	test mauicontrol
+983230	runtime	EMauiScrollAxis descriptor deletion	test mauicontrol
+983260	ported	MSA_Vert and MSA_Horz lexical entries	test mauicontrol
+983350	ported	CMauiControl descriptor registration	test mauicontrol
+9833b0	ported	CMauiControl descriptor initialization	test mauicontrol
+9833d0	inline	CMauiControl descriptor name	test mauicontrol
+9833e0	runtime	CMauiControl descriptor deletion	test mauicontrol
+983490	ported	CMauiControl constructor with Lua layout variables	test mauicontrol
+983760	runtime	CMauiControl deleting destructor	test mauicontrol
+983780	adapted	Unlink a child from its control list	test mauicontrol
+9837a0	ported	CMauiControl::Invalidate	test mauicontrol
+9837d0	ported	CMauiControl::SetParent	test mauicontrol
+983840	ported	CMauiControl::Dump	test mauicontrol
+983a10	adapted	CMauiControl::~CMauiControl with native child lifetimes	test mauicontrol
+983d60	ported	CMauiControl::OnInit	test mauicontrol
+983d70	ported	CMauiControl::Next	test mauicontrol
+983dc0	adapted	CMauiControl::Destroy and deferred frame reclamation flag	test mauicontrol
+983e30	ported	CMauiControl::ClearChildren	test mauicontrol
+984050	inline	CMauiControl base draw	test mauicontrol
+984060	ported	CMauiControl::SetHidden	test mauicontrol
+9840c0	inline	CMauiControl::IsHidden	test mauicontrol
+984110	ported	CMauiControl::SetHitTestDisabled	test mauicontrol
+984160	inline	CMauiControl::IsHitTestDisabled	test mauicontrol
+984170	ported	CMauiControl::HitTest	test mauicontrol
+9841e0	ported	CMauiControl::Pick	test mauicontrol
+984270	ported	CMauiControl::Dispatch	test mauicontrol
+9842a0	ported	CMauiControl::MigrateRepeater	test mauicontrol
 9842e0	ported	HandleMauiEvent	test mauievent
+984410	ported	CMauiControl::OnFrame	test mauicontrol
+984430	ported	CMauiControl::OnLoseJoystickFocus	test mauicontrol
+9844d0	ported	CMauiControl::AcquireJoystickFocus	test mauicontrol
+984550	ported	CMauiControl::AbandonJoystickFocus	test mauicontrol
+984630	ported	CMauiControl::OnLoseKeyboardFocus	test mauicontrol
+984640	ported	CMauiControl::OnKeyboardFocusChange	test mauicontrol
+984650	ported	CMauiControl::AcquireKeyboardFocus	test mauicontrol
+984670	ported	CMauiControl::AbandonKeyboardFocus	test mauicontrol
+9846a0	ported	CMauiControl::GetScrollValues	test mauicontrol
+984920	ported	CMauiControl::IsScrollable	test mauicontrol
+9849d0	ported	CMauiControl::ScrollLines	test mauicontrol
+984a80	ported	CMauiControl::ScrollPages dispatches ScrollLines	test mauicontrol
+984b30	ported	CMauiControl::ScrollSetTop	test mauicontrol
+984c10	ported	Apply Lua function to control and direct children	test mauictrllua
+984d50	inline	CMauiControl.SetUsingRepeater Lua trampoline	test mauictrllua
+984d60	ported	Register CMauiControl.SetUsingRepeater	test mauictrllua
+984dc0	ported	CMauiControl.SetUsingRepeater Lua callback	test mauictrllua
+984e90	inline	CMauiControl.Destroy Lua trampoline	test mauictrllua
+984ea0	ported	Register CMauiControl.Destroy	test mauictrllua
+984f00	ported	CMauiControl.Destroy Lua callback	test mauictrllua
+984fd0	inline	CMauiControl.GetParent Lua trampoline	test mauictrllua
+984fe0	ported	Register CMauiControl.GetParent	test mauictrllua
+985040	ported	CMauiControl.GetParent Lua callback	test mauictrllua
+985120	inline	CMauiControl.ClearChildren Lua trampoline	test mauictrllua
+985130	ported	Register CMauiControl.ClearChildren	test mauictrllua
+985190	ported	CMauiControl.ClearChildren Lua callback	test mauictrllua
+985270	inline	CMauiControl.SetParent Lua trampoline	test mauictrllua
+985280	ported	Register CMauiControl.SetParent	test mauictrllua
+9852e0	ported	CMauiControl.SetParent Lua callback	test mauictrllua
+985450	inline	CMauiControl.DisableHitTest Lua trampoline	test mauictrllua
+985460	ported	Register CMauiControl.DisableHitTest	test mauictrllua
+9854c0	ported	CMauiControl.DisableHitTest Lua callback	test mauictrllua
+9855f0	ported	Register CMauiControl.EnableHitTest	test mauictrllua
+985650	ported	CMauiControl.EnableHitTest Lua callback	test mauictrllua
+985770	inline	CMauiControl.IsHitTestDisabled Lua trampoline	test mauictrllua
+985780	ported	Register CMauiControl.IsHitTestDisabled	test mauictrllua
+9857e0	ported	CMauiControl.IsHitTestDisabled Lua callback	test mauictrllua
+9858c0	inline	CMauiControl.Hide Lua trampoline	test mauictrllua
+9858d0	ported	Register CMauiControl.Hide	test mauictrllua
+985930	ported	CMauiControl.Hide Lua callback	test mauictrllua
+9859f0	inline	CMauiControl.Show Lua trampoline	test mauictrllua
+985a00	ported	Register CMauiControl.Show	test mauictrllua
+985a60	ported	CMauiControl.Show Lua callback	test mauictrllua
+985b20	inline	CMauiControl.SetHidden Lua trampoline	test mauictrllua
+985b30	ported	Register CMauiControl.SetHidden	test mauictrllua
+985b90	ported	CMauiControl.SetHidden Lua callback	test mauictrllua
+985c70	inline	CMauiControl.IsHidden Lua trampoline	test mauictrllua
+985c80	ported	Register CMauiControl.IsHidden	test mauictrllua
+985ce0	ported	CMauiControl.IsHidden Lua callback	test mauictrllua
+985dc0	inline	CMauiControl.GetRenderPass Lua trampoline	test mauictrllua
+985dd0	ported	Register CMauiControl.GetRenderPass	test mauictrllua
+985e30	ported	CMauiControl.GetRenderPass Lua callback	test mauictrllua
+985f10	inline	CMauiControl.SetRenderPass Lua trampoline	test mauictrllua
+985f20	ported	Register CMauiControl.SetRenderPass	test mauictrllua
+985f80	ported	CMauiControl.SetRenderPass Lua callback	test mauictrllua
+9860b0	inline	CMauiControl.GetName Lua trampoline	test mauictrllua
+986120	ported	CMauiControl.GetName Lua callback	test mauictrllua
+986220	inline	CMauiControl.SetName Lua trampoline	test mauictrllua
+986230	ported	Register CMauiControl.SetName	test mauictrllua
+986290	ported	CMauiControl.SetName Lua callback	test mauictrllua
+9863c0	inline	CMauiControl.Dump Lua trampoline	test mauictrllua
+9863d0	ported	Register CMauiControl.Dump	test mauictrllua
+986420	ported	CMauiControl.Dump Lua callback	test mauictrllua
+986510	inline	CMauiControl.GetCurrentFocusControl Lua trampoline	test mauictrllua
+986520	ported	Register CMauiControl.GetCurrentFocusControl	test mauictrllua
+986580	ported	CMauiControl.GetCurrentFocusControl Lua callback	test mauictrllua
+9865d0	inline	CMauiControl.AcquireKeyboardFocus Lua trampoline	test mauictrllua
+9865e0	ported	Register CMauiControl.AcquireKeyboardFocus	test mauictrllua
+986640	ported	CMauiControl.AcquireKeyboardFocus Lua callback	test mauictrllua
+986750	inline	CMauiControl.AbandonKeyboardFocus Lua trampoline	test mauictrllua
+986760	ported	Register CMauiControl.AbandonKeyboardFocus	test mauictrllua
+9867c0	ported	CMauiControl.AbandonKeyboardFocus Lua callback	test mauictrllua
+9868b0	inline	CMauiControl.TakeJoystickFocus Lua trampoline	test mauictrllua
+986920	ported	CMauiControl.TakeJoystickFocus Lua callback	test mauictrllua
+986ae0	inline	CMauiControl.NeedsFrameUpdate Lua trampoline	test mauictrllua
+986af0	ported	Register CMauiControl.NeedsFrameUpdate	test mauictrllua
+986b50	ported	CMauiControl.NeedsFrameUpdate Lua callback	test mauictrllua
+986c20	inline	CMauiControl.SetNeedsFrameUpdate Lua trampoline	test mauictrllua
+986c30	ported	Register CMauiControl.SetNeedsFrameUpdate	test mauictrllua
+986c90	ported	CMauiControl.SetNeedsFrameUpdate Lua callback	test mauictrllua
+986d70	inline	CMauiControl.GetRootFrame Lua trampoline	test mauictrllua
+986d80	ported	Register CMauiControl.GetRootFrame	test mauictrllua
+986de0	ported	CMauiControl.GetRootFrame Lua callback	test mauictrllua
+986eb0	inline	CMauiControl.SetAlpha Lua trampoline	test mauictrllua
+986ec0	ported	Register CMauiControl.SetAlpha	test mauictrllua
+986f20	ported	CMauiControl.SetAlpha Lua callback	test mauictrllua
+987100	inline	CMauiControl.SetFadeAlpha Lua trampoline	test mauictrllua
+987110	ported	Register CMauiControl.SetFadeAlpha	test mauictrllua
+987170	ported	CMauiControl.SetFadeAlpha Lua callback	test mauictrllua
+987370	inline	CMauiControl.GetAlpha Lua trampoline	test mauictrllua
+987380	ported	Register CMauiControl.GetAlpha	test mauictrllua
+9873e0	ported	CMauiControl.GetAlpha Lua callback	test mauictrllua
+9874b0	inline	CMauiControl.GetFadeAlpha Lua trampoline	test mauictrllua
+9874c0	ported	Register CMauiControl.GetFadeAlpha	test mauictrllua
+987520	ported	CMauiControl.GetFadeAlpha Lua callback	test mauictrllua
+9875f0	inline	CMauiControl.SetRotation Lua trampoline	test mauictrllua
+987600	ported	Register CMauiControl.SetRotation	test mauictrllua
+987660	ported	CMauiControl.SetRotation Lua callback	test mauictrllua
+987880	inline	CMauiControl.GetRotationAngle Lua trampoline	test mauictrllua
+987890	ported	Register CMauiControl.GetRotationAngle	test mauictrllua
+9878f0	ported	CMauiControl.GetRotationAngle Lua callback	test mauictrllua
+9879d0	inline	CMauiControl.ApplyFunction Lua trampoline	test mauictrllua
+9879e0	ported	Register CMauiControl.ApplyFunction	test mauictrllua
+987a40	ported	CMauiControl.ApplyFunction Lua callback	test mauictrllua
+987b80	ported	Register CMauiControl.HitTest	test mauictrllua
+987be0	ported	CMauiControl.HitTest Lua callback	test mauictrllua
+987d30	inline	CMauiControl.HasJoystickFocus Lua trampoline	test mauictrllua
+987d40	ported	Register CMauiControl.HasJoystickFocus	test mauictrllua
+987da0	ported	CMauiControl.HasJoystickFocus Lua callback	test mauictrllua
+987e80	inline	GetJoystickFocus Lua trampoline	test mauictrllua
+987e90	ported	Register GetJoystickFocus	test mauictrllua
+987ef0	ported	GetJoystickFocus Lua callback	test mauictrllua
+988010	adapted	Unlink most recent control when clearing children	test mauicontrol
+9881a0	runtime	Scroll result LuaObject array teardown	test mauicontrol
+988710	ported	CMauiControl reflected CScriptObject base	test mauicontrol
+988790	ported	Lookup OnHide and pass requested Boolean	test mauicontrol
+988996	runtime	OnHide exception continuation	test mauicontrol
 9889b0	ported	Invoke Maui control event handler	test mauievent
 988be6	runtime	Maui control event exception continuation	test mauievent
+988c00	ported	Lookup and dispatch OnFrame	test mauicontrol
+988e04	runtime	OnFrame exception continuation	test mauicontrol
+988e20	inline	EMauiScrollAxis reference adapter	test mauicontrol
+988e50	ported	Lookup IsScrollable by lexical axis	test mauicontrol
+989056	runtime	IsScrollable exception continuation	test mauicontrol
+989070	ported	Dispatch scroll with axis and displacement	test mauicontrol
+989274	runtime	Scroll callback exception continuation	test mauicontrol
+989290	ported	Resolve CMauiControl allowing released native holder	test mauictrllua
+989560	ported	Invoke OnHide and convert its result by Lua truth	test mauicontrol
 989680	ported	Call Lua event handler with self and event	test mauievent
+9897f0	ported	Reflected scroll axis reference	test mauicontrol
+989990	ported	Invoke IsScrollable and convert its result by Lua truth	test mauicontrol
+989ab0	ported	Invoke scroll handler with lexical axis and number	test mauicontrol
 98b3f0	ported	gpg::RTYPE_Of<Moho::CMauiCursor> cache	test mauicursor
 98b410	ported	Moho::CMauiCursor::GetClass	test mauicursor
 98b430	ported	Moho::CMauiCursor::GetDerivedObjectRef	test mauicursor
@@ -36752,13 +36995,84 @@
 98d280	adapted	Moho::CMauiCursor Lua class metatable factory via MauiCursorLua	test mauicursor
 98d2a0	adapted	gpg::REF_UpcastStatic for Moho::CMauiCursor	test mauicursor
 98d2f0	adapted	IMauiDragger detach on release via scoped selection capture	test worlddrag
+98d320	inline	IMauiDragger base event movement	test mauidrag
+98d330	inline	IMauiDragger base axis movement	test mauidrag
+98d340	adapted	Release default drag and clear captured links	test mauidrag
 98d360	adapted	IMauiDragger cancel via UserWorldInput::CancelSelection	test worlddrag
+98d370	adapted	IMauiDragger weak-link teardown and owned deletion	test mauidrag
 98d560	inline	UserWorldInput::SelectionDrag	test worlddrag
 98d570	inline	UserWorldInput::SelectionKey (zero on empty capture)	test worlddrag
 98d580	adapted	Replace or cancel a selection gesture, per-view pointer capture hook	test worlddrag
 98d6b0	runtime	IMauiDragger empty weak head via native handle	test worlddrag
 98ddf0	adapted	Captured dragger link via native per-view handle	test worlddrag
+98e360	inline	REF_Make for EMauiKeyCode including the null value	test mauikey
+98e810	ported	Moho::CMauiControl::TextColor fade and alpha masking	test mauieditdraw
+98e860	inline	gpg::RTYPE_Of<Moho::CMauiEdit>	test mauiedit
+98e880	inline	Moho::CMauiEdit::GetClass	test mauiedit
+98e8a0	inline	Moho::CMauiEdit::GetDerivedObjectRef	test mauiedit
+98e8c0	inline	CMauiEdit drop shadow flag	test mauiedit
+98e8d0	inline	CMauiEdit maximum character count	test mauiedit
+98e8e0	ported	Moho::CMauiEdit::GetStringAdvance and GetFontHeight	test mauiedit
+98e920	inline	CMauiEdit set foreground color	test mauiedit
+98e930	inline	CMauiEdit foreground color	test mauiedit
+98e940	inline	CMauiEdit background visibility flag	test mauiedit
+98e950	inline	CMauiEdit background visibility query	test mauiedit
+98e960	inline	Moho::CMauiEdit::SetBackgroundColor	test mauiedit
+98e970	inline	CMauiEdit background color	test mauiedit
+98e980	inline	CMauiEdit set highlight foreground	test mauiedit
+98e990	inline	CMauiEdit highlight foreground	test mauiedit
+98e9a0	inline	CMauiEdit set highlight background	test mauiedit
+98e9b0	inline	CMauiEdit highlight background	test mauiedit
+98e9c0	inline	Moho::CMauiEdit::GetText	test mauiedit
+98e9f0	inline	CMauiEdit caret position	test mauiedit
+98ea00	inline	CMauiEdit set caret visibility	test mauiedit
+98ea10	inline	CMauiEdit caret visibility	test mauiedit
+98ea20	inline	Moho::CMauiEdit::SetCaretColor	test mauiedit
+98ea30	inline	CMauiEdit RGB caret color	test mauiedit
+98ea40	inline	CMauiEdit input enabled	test mauiedit
+98ea50	inline	Moho::CMauiEdit::ClearSelection	test mauiedit
+98ea60	inline	Moho::CMauiEdit::HasSelection	test mauiedit
+98ea80	ported	CMauiEdit reflected type registration	test mauiedit
+98eae0	ported	CMauiEdit reflected size and base	test mauiedit
+98eb00	inline	CMauiEdit type name	test mauiedit
+98eb10	runtime	CMauiEdit type descriptor deleting destructor	test mauiedit
+98eb70	runtime	CMauiEdit type descriptor destruction	test mauiedit
+98ebc0	ported	Moho::CMauiEdit::CMauiEdit	test mauiedit
+98ed70	runtime	CMauiEdit deleting destructor	test mauiedit
+98ed90	runtime	Moho::CMauiEdit::~CMauiEdit	test mauiedit
+98ee50	ported	Moho::CMauiEdit::Dump	test mauiedit
+98eee0	ported	Moho::CMauiEdit::AcquireFocus	test mauiedit
+98ef00	ported	Moho::CMauiEdit::AbandonKeyboardFocus	test mauiedit
+98ef30	ported	Moho::CMauiEdit::AcquireJoystickFocus	test mauiedit
+98ef50	ported	Moho::CMauiEdit::AbandonJoystickFocus	test mauiedit
+98efb0	inline	Moho::CMauiEdit::OnLoseJoystickFocus	test mauiedit
+98efc0	ported	Moho::CMauiEdit::EnableInput	test mauiedit
+98efe0	ported	Moho::CMauiEdit::SetText	test mauiedit
+98f150	ported	Moho::CMauiEdit::ClearText	test mauiedit
+98f200	ported	Moho::CMauiEdit::SetMaxChars	test mauiedit
+98f2d0	ported	Moho::CMauiEdit::SetFont	test mauiedit
+98f3d0	ported	Moho::CMauiEdit::OnFrame	test mauiedit
+98f4d0	ported	Moho::CMauiEdit::Draw text, shadows, highlight, background and caret	test mauieditdraw
+990280	ported	Moho::CMauiEdit::DeleteSelection	test mauiedit
+9903d0	ported	Moho::CMauiEdit::GetSelectedText	test mauiedit
+990490	ported	Moho::CMauiEdit::Insert wide character	test mauiedit
+990510	ported	Moho::CMauiEdit::Insert UTF-8 text	test mauiedit
+990830	ported	Moho::CMauiEdit::DeleteChar	test mauiedit
+990a00	ported	Moho::CMauiEdit::ShowEnding	test mauiedit
+990c40	adapted	Moho::CMauiEdit::ShowStarting bounded right edge	test mauiedit
+990e30	ported	Moho::CMauiEdit::SetCaretPosition	test mauiedit
+990ed0	ported	Moho::CMauiEdit::MoveLeft	test mauiedit
+990ef0	ported	Moho::CMauiEdit::MoveRight	test mauiedit
+990f10	ported	Moho::CMauiEdit::SelectLeft	test mauiedit
+990f90	ported	Moho::CMauiEdit::SelectRight	test mauiedit
+990ff0	ported	Moho::CMauiEdit::SetCaretCycle	test mauiedit
+991210	ported	Moho::CMauiEdit::OnLoseKeyboardFocus	test mauiedit
+995000	inline	CMauiEdit class type lookup	test mauiedit
+995080	inline	CMauiEdit CMauiControl base descriptor	test mauiedit
+9950e0	ported	Moho::CMauiEdit::TextChanged Lua callback	test mauiedit
 995dd0	inline	LuaTableInsert protected table, index and value call	test entityset
+996040	inline	CMauiEdit reflected reference cast	test mauiedit
+996090	runtime	CMauiEdit IMauiDragger deleting destructor thunk	test mauiedit
 9960c0	ported	EMauiEventType type registration	test mauievent
 996120	ported	EMauiEventType TypeInfo::Init	test mauievent
 996140	ported	EMauiEventType TypeInfo::GetName	test mauievent
@@ -36787,6 +37101,24 @@
 997e10	ported	RTYPE_Of<EMauiJoystickAxis>	test mauievent
 997e30	ported	REF_MakeDynamic<EMauiEventType>	test mauievent
 997fd0	ported	RTYPE_Of<EMauiEventType>	test mauievent
+9a4d80	adapted	Reassign weak control focus link	test mauicontrol
+9a57c0	ported	MauiKeyInput::IsForeground matches frame or view handle across active windows	test mauikey
+9a5820	ported	MauiKeyInput::IsKeyDown honors keyboard focus and sign of the mapped key state	test mauikey
+9a58d0	ported	MAUI_SetKeyboardFocus and prior-control notification	test mauicontrol
+9a59c0	ported	MAUI_RegisterKeyCode installs the EMauiKeyCode descriptor	test mauikey
+9a5a20	ported	SerializedEnumInfo::Init sets key size and completes the enumeration	test mauikey
+9a5a40	inline	EMauiKeyCode descriptor name	test mauikey
+9a5a50	runtime	EMauiKeyCode descriptor destruction	test mauikey
+9a5a80	ported	EMauiKeyCode registers 103 ordered tokens with the MKEY_ prefix	test mauikey
+9a8150	inline	IsKeyDown Lua state forwarding	test mauikey
+9a8160	ported	MauiKeyInput::Bind registers IsKeyDown	test mauikey
+9a81c0	ported	IsKeyDown converts reflected key names and returns a Lua boolean	test mauikey
+9a8230	inline	KeycodeMauiToMSW Lua state forwarding	test mauikey
+9a8240	ported	MauiKeyInput::Bind registers KeycodeMauiToMSW	test mauikey
+9a82a0	ported	ToWindows converts a numeric Maui key and pushes its MSW code	test mauikey
+9a8310	inline	KeycodeMSWToMaui Lua state forwarding	test mauikey
+9a8320	ported	MauiKeyInput::Bind registers KeycodeMSWToMaui	test mauikey
+9a8380	ported	FromWindows returns the Maui code for Windows key input	test mauikey
 9ad120	runtime	gpg::fastvector<Moho::draw::Point2>::InsertRange overflow	test resicons
 9b9480	inline	Moho::UserOrderContext::InBounds (focused army lookup)	test userorders
 9b94f0	inline	Moho::CameraTrackingEvent from name and tracking state	test cameramotion
@@ -42015,9 +42347,12 @@ bbb660	runtime	allocation profile live map node allocation	test allocprofile
 bbb6d0	runtime	allocation profile early free set node allocation	test allocprofile
 
 
+bc2930	inline	HudCommandBar::Activate resolves the command name from the bound PC slot	test hudability
+bc69f0	ported	ActivateOrder looks up the command cap and dispatches momentary or targeted orders using the loaded Lua behavior	test hudability
 bcbfa0	ported	PC HUD command names in original priority order	test hudcaps
 bcc8e0	ported	PC HUD command name to capability including Dock	test hudcaps
 bccb70	ported	PC command HUD route immediate, toggle and targeted ability orders	test hudability
+bceb10	ported	CommandXtra consumes the PC button event and selects a command or blueprint ability for primary clicks	test hudability
 bcf1e0	adapted	UICommandsHasFocus Lua entry	test cursororder
 bcf220	adapted	Moho::WorldCursorLua registers UICommandsHasFocus	test cursororder
 bcf280	dup	UICommandsHasFocus direct callback as at bcf1e0	test cursororder
@@ -42301,6 +42636,8 @@ cab250	inline	ui::PostGameView::Select PC units	test postgame
 cab2d0	inline	ui::PostGameView::Select PC resources	test postgame
 cab350	inline	ui::PostGameView::Select PC research	test postgame
 cd1510	ported	Moho::WD3DViewport::Refresh inherited wxWindow dispatch	test cd3dwindow
+cd3d60	ported	KeycodeMSWToMaui handles special keys and punctuation	test mauikey
+cd4170	ported	KeycodeMauiToMSW reports mapped keys and passes other values through	test mauikey
 d95fe0	ported	Moho::draw::IntrBox3Sphere3 constructor	test boxsphere
 d96060	inline	Moho::draw::IntrBox3Sphere3::GetBox	test boxsphere
 d96080	inline	Moho::draw::IntrBox3Sphere3::GetSphere	test boxsphere
@@ -44806,6 +45143,8 @@ eee0e0	ported	luaB_ipairs	test koreiter
 1080650	inline	Add DumpUnits alias to the user console	test simalias
 1080680	inline	DumpUnits restricted command registration	test unitstats
 10806c0	inline	SortEntitiesByDistanceXZ global registration	test simrect
+10806d0	inline	GetDeadReckonWithSpeed global registration	test flightlua
+10806e0	inline	GetFiringVelocityWithHeight global registration	test flightlua
 1080720	ported	Moho::CIntel registration	test intelhandleser
 1080740	inline	gpg::SerSaveLoadHelper<CIntel> registration	test intelhandleser
 1080780	runtime	intel statistics teardown	test intelhandleser
@@ -45180,6 +45519,45 @@ eee0e0	ported	luaB_ipairs	test koreiter
 1085910	inline	AiSkirmishTeamManager serializer startup	test strategyteam
 1085950	inline	vector<EnemyPick> startup	test strategyteam
 1085970	inline	vector<TeamDistressPointEval> startup	test strategyteam
+1085c40	inline	Initialize EMauiScrollAxis	test mauicontrol
+1085c60	inline	Initialize CMauiControl	test mauicontrol
+1085c80	ported	Register moho.control_methods	test mauictrllua
+1085ca0	dup	CMauiControl.SetUsingRepeater startup jump to 984d60	test mauictrllua
+1085cb0	dup	CMauiControl.Destroy startup jump to 984ea0	test mauictrllua
+1085cc0	dup	CMauiControl.GetParent startup jump to 984fe0	test mauictrllua
+1085cd0	dup	CMauiControl.ClearChildren startup jump to 985130	test mauictrllua
+1085ce0	dup	CMauiControl.SetParent startup jump to 985280	test mauictrllua
+1085cf0	dup	CMauiControl.DisableHitTest startup jump to 985460	test mauictrllua
+1085d00	dup	CMauiControl.EnableHitTest startup jump to 9855f0	test mauictrllua
+1085d10	dup	CMauiControl.IsHitTestDisabled startup jump to 985780	test mauictrllua
+1085d20	dup	CMauiControl.Hide startup jump to 9858d0	test mauictrllua
+1085d30	dup	CMauiControl.Show startup jump to 985a00	test mauictrllua
+1085d40	dup	CMauiControl.SetHidden startup jump to 985b30	test mauictrllua
+1085d50	dup	CMauiControl.IsHidden startup jump to 985c80	test mauictrllua
+1085d60	dup	CMauiControl.GetRenderPass startup jump to 985dd0	test mauictrllua
+1085d70	dup	CMauiControl.SetRenderPass startup jump to 985f20	test mauictrllua
+1085d80	inline	CMauiControl.GetName startup jump to 9860c0	test mauictrllua
+1085d90	dup	CMauiControl.SetName startup jump to 986230	test mauictrllua
+1085da0	dup	CMauiControl.Dump startup jump to 9863d0	test mauictrllua
+1085db0	dup	CMauiControl.GetCurrentFocusControl startup jump to 986520	test mauictrllua
+1085dc0	dup	CMauiControl.AcquireKeyboardFocus startup jump to 9865e0	test mauictrllua
+1085dd0	dup	CMauiControl.AbandonKeyboardFocus startup jump to 986760	test mauictrllua
+1085de0	inline	CMauiControl.TakeJoystickFocus startup jump to 9868c0	test mauictrllua
+1085df0	dup	CMauiControl.NeedsFrameUpdate startup jump to 986af0	test mauictrllua
+1085e00	dup	CMauiControl.SetNeedsFrameUpdate startup jump to 986c30	test mauictrllua
+1085e10	dup	CMauiControl.GetRootFrame startup jump to 986d80	test mauictrllua
+1085e20	dup	CMauiControl.SetAlpha startup jump to 986ec0	test mauictrllua
+1085e30	dup	CMauiControl.SetFadeAlpha startup jump to 987110	test mauictrllua
+1085e40	dup	CMauiControl.GetAlpha startup jump to 987380	test mauictrllua
+1085e50	dup	CMauiControl.GetFadeAlpha startup jump to 9874c0	test mauictrllua
+1085e60	dup	CMauiControl.SetRotation startup jump to 987600	test mauictrllua
+1085e70	dup	CMauiControl.GetRotationAngle startup jump to 987890	test mauictrllua
+1085e80	dup	CMauiControl.ApplyFunction startup jump to 9879e0	test mauictrllua
+1085e90	dup	CMauiControl.HitTest startup jump to 987b80	test mauictrllua
+1085ea0	dup	CMauiControl.HasJoystickFocus startup jump to 987d40	test mauictrllua
+1085eb0	dup	GetJoystickFocus startup jump to 987e90	test mauictrllua
+1085ec0	inline	Negative depth threshold for control hit testing	test mauicontrol
+1085ee0	inline	Initialize positive infinity before the depth threshold	test mauicontrol
 1085f40	adapted	Moho::CMauiCursor type startup via RegisterReflection	test mauicursor
 1085f60	adapted	Moho::MauiCursorLua moho.cursor_methods class binder	test mauicursor
 1085f80	dup	_c_CreateCursor startup thunk for 98bd10	test mauicursor
@@ -45197,9 +45575,15 @@ eee0e0	ported	luaB_ipairs	test koreiter
 1086040	dup	CMauiCursor:Show startup thunk for 98ce50	test mauicursor
 1086050	dup	UI_ShowCursor startup thunk for 98cf90	test mauicursor
 1086060	dup	UI_HideCursor startup thunk for 98d030	test mauicursor
+1086130	inline	Moho::CMauiEdit::RegisterReflection	test mauiedit
+10863b0	inline	CMauiEdit unrestricted font draw limit	test mauieditdraw
 10863d0	runtime	EMauiEventType startup	test mauievent
 10863f0	runtime	EMauiJoystickAxis startup	test mauievent
 1086410	runtime	EMauiJoystickButton startup	test mauievent
+1086bc0	inline	MAUI_RegisterKeyCode startup	test mauikey
+1086be0	inline	IsKeyDown global registration thunk	test mauikey
+1086bf0	inline	KeycodeMauiToMSW global registration thunk	test mauikey
+1086c00	inline	KeycodeMSWToMaui global registration thunk	test mauikey
 1087a20	inline	Moho::draw::CameraCommands register cam_FPSFOV	test camera
 1089db0	ported	ren_SelectionMeshes console registration	test indicatorvars
 1089df0	ported	ren_CullVolume console registration	test indicatorvars
@@ -47026,9 +47410,13 @@ eee0e0	ported	luaB_ipairs	test koreiter
 10b9210	runtime	vector<EnemyPick> name teardown	test strategyteam
 10b9240	runtime	vector<TeamDistressPointEval> type exit	test strategyteam
 10b92a0	runtime	vector<EnemyPick> type exit	test strategyteam
+10b93e0	runtime	EMauiScrollAxis startup cleanup	test mauicontrol
+10b93f0	runtime	CMauiControl startup cleanup	test mauicontrol
+10b9570	runtime	CMauiEdit reflected type teardown	test mauiedit
 10b95d0	runtime	EMauiEventType shutdown	test mauievent
 10b95e0	runtime	EMauiJoystickAxis shutdown	test mauievent
 10b95f0	runtime	EMauiJoystickButton shutdown	test mauievent
+10b9980	runtime	EMauiKeyCode descriptor teardown	test mauikey
 10ba170	inline	Moho::draw::CameraCommands unregister cam_FPSFOV	test camera
 10bbb30	ported	ren_SelectionMeshes console deregistration	test indicatorvars
 10bbb60	ported	ren_CullVolume console deregistration	test indicatorvars

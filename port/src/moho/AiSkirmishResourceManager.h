@@ -8,6 +8,7 @@
 
 namespace Moho {
 class Sim;
+class CAiBrain;
 
 struct AiResourceTypeManager {                                                // 0x952ee0
     EEconResource mType=ECON_ENERGY;                                         // +0x04
@@ -49,6 +50,7 @@ public:
     void Release(EntId);                                                      // 0x954e70
     float Reserved(const Unit&,Resource) const;                                // 0x954f00
     void Prune();                                                             // 0x954f60
+    void DrawResourceData(const CAiBrain&);                                   // 0x955d60
     void PrintResourceData() const;                                           // 0x955100
     void AddFactory(Unit&);                                                   // 0x955660
     void RemoveFactory(Unit&);                                                // 0x955680

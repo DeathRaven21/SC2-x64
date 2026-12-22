@@ -32,16 +32,27 @@ int CPlatoon::CountUnitsNear(const EntityCategory& filter,const gpg::Vector3& ce
     return count;
 }
 
-float AiSkirmishStrategicManager::StructureMass(const gpg::Vector3& center,float radius,
-                                                EAlliance alliance) const {
-    auto structures=mBrain->mSim->mRules->ParseCategory("STRUCTURE");
-    auto selected=mBrain->GetUnitsAroundPoint(structures,center,radius,alliance);
+namespace {
+float LiveStructureMass(const CommandUnits& selected) {
     float total=0;
     for (auto* entity:selected.mMembers) {
         auto* u=entity ? entity->AsUnit():nullptr;
         if (u && !u->IsDead()) total+=u->GetUnitBlueprint()->mEconomy.mMassValue;
     }
     return total;
+}
+} // namespace
+
+float AiSkirmishStrategicManager::StructureMass(const gpg::Vector3& center,float radius,
+                                                EAlliance alliance) const {
+    auto structures=mBrain->mSim->mRules->ParseCategory("STRUCTURE");
+    return LiveStructureMass(mBrain->GetUnitsAroundPoint(structures,center,radius,alliance));
+}
+
+float AiSkirmishStrategicManager::ArmyStructureMass(const gpg::Vector3& center,float radius,
+                                                    unsigned armyIndex) const {
+    auto structures=mBrain->mSim->mRules->ParseCategory("STRUCTURE");
+    return LiveStructureMass(mBrain->GetArmyUnitsAroundPoint(structures,center,radius,armyIndex));
 }
 
 bool AiSkirmishConditionStatus::EvaluateArea(CAiBrain& brain,Unit* unit) const {

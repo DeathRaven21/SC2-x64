@@ -93,6 +93,7 @@ unsigned AiSkirmishConditions::Append(const char* base,const RAiSkirmishConditio
     entry->mEvaluate=std::move(evaluator);
     if (!entry->mOnDemand) entry->Evaluate(*mBrain,nullptr);
     auto index=unsigned(mEntries.size());
+    ReserveConditionSlots(mEntries,1);
     mEntries.push_back(std::move(entry));
     if (!mEntries.back()->mOnDemand) mCached.push_back(index);
     if (Query(mEntries.back()->mType)) mQueries.push_back(index);

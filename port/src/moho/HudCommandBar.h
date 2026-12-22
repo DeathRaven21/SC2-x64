@@ -16,9 +16,8 @@ struct Element;
 // blueprint abilities. Their slot preferences come from UIOrdersTable.
 class HudCommandBar {
     struct Entry {
-        std::string name,title,bitmap;
+        std::string name,title,bitmap,behavior;
         int slot=-1;
-        bool momentary=false;
     };
     struct Slot {
         Element* button=nullptr;

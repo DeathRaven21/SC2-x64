@@ -1384,3 +1384,14 @@ mauilazy 512
 unitstats 512
 queryslots 512
 uistatusbar 2048
+conditionslots 512
+flightlua 4096
+mauicontrol 512
+resdraw 256
+budgettree 512
+mauictrllua 512
+reskeys 512
+mauidrag 512
+mauiedit 512
+mauieditdraw 512
+mauikey 4096

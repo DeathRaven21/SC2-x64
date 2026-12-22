@@ -51,7 +51,19 @@ struct Native {
     void Test(Trial t) {
         RAbilityBlueprint bp(t.Id(),&rules);
         bp.mCommandType=EAbilityCommandType(t.Type());
-        if (!t.Button() || t.Primary()) ui::ActivateAbility(orders,bp);
+        if (t.Button()) {
+            if (!ui::CommandXtra(orders,t.Primary()?1:2,&bp,{},{})) std::abort();
+        } else ui::ActivateAbility(orders,bp);
+        Result();
+    }
+    void Order(Trial t) {
+        if (uiState.Run(t.Setup().c_str(),"@fixture")) std::abort();
+        if (t.Button()) {
+            if (!ui::CommandXtra(orders,t.Primary()?1:2,nullptr,t.Action(),t.Behavior())) std::abort();
+        } else ui::ActivateOrder(orders,t.Action(),t.Behavior());
+        Result();
+    }
+    void Result() {
         if (lua_gettop(view.lua)) std::abort();
         lua_getglobal(view.lua,"result");
         auto* text=lua_tostring(view.lua,-1);

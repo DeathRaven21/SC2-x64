@@ -2,6 +2,7 @@
 #include "../src/moho/DiskBootstrap.h"
 #include "stock_skirmish_native.h"
 #include "../src/moho/Camera.h"
+#include "../src/moho/MauiKeyCode.h"
 #include "../src/moho/SimArmy.h"
 #include "../src/moho/CategoryLua.h"
 #include "../src/moho/LuaGameLibraries.h"
@@ -90,6 +91,7 @@ struct Widget final : CScriptObject {
 struct Session {
     Sim& sim;
     freshproduction::LocalClient& client;
+    MauiKeyInput keyboard;
     ScriptState state;
     lua_State* L=state.Get();
     CSimDriver driver{client.send};

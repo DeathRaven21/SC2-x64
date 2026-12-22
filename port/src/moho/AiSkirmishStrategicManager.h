@@ -31,6 +31,8 @@ public:
     AiSkirmishBase* AddBase(const std::string&,gpg::Vector3,float radius);      // 0x9609d0
     gpg::Vector3 FindDefensePosition(const RAiSkirmishEngineerBlueprint&,gpg::Vector3); // 0x966750
     bool CanPlaceDefense(const RAiSkirmishEngineerBlueprint&);                 // 0x966e50
+    void SetArchetype(const std::string&);                                    // 0x9635e0
+    float ArmyStructureMass(const gpg::Vector3&,float radius,unsigned armyIndex) const; // 0x965840
     float StructureMass(const gpg::Vector3&,float radius,EAlliance) const;     // 0x965700
     long double UnitCapRatio() const;                                         // 0x9676c0
     IResources::List LocalDeposits(const gpg::Vector3&,float radius) const;     // 0x962b80

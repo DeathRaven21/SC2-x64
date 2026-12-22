@@ -17,6 +17,7 @@ def check(root, ai):
     mode = "--exercise-ai" if ai else "--exercise"
     report = launch(root, "stockplay", [mode, image])
     for pattern in (
+        r"Maui key modifiers, translation and focus loss passed",
         r"Player shadows [1-9]\d* casters [1-9]\d* draws 2048 texture",
         r"Box selection 3 units 2 groups, selected 2 engineers then excluded them",
         r"Order blocked by selectbar_bg at \d+ \d+",

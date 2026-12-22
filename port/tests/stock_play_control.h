@@ -37,10 +37,22 @@ struct Controls {
     stockworld::Session& s;
     stockframe::View& v;
     std::array<bool,256> keys{};
-    bool middle=false,paused=false,shift=false;
+    bool middle=false,paused=false;
     int x=int(width)/2,y=int(height)/2;
     const char* choice=nullptr;
     std::function<bool(Window::Input)> intercept{};
+
+    void BindKeys() {
+        auto handle=reinterpret_cast<MauiKeyInput::Handle>(host.window);
+        auto& input=s.keyboard;
+        input.windows={{handle,handle}};
+        input.foreground=handle;
+        input.keyState=[this](int key) -> std::int16_t {
+            return unsigned(key)<keys.size() && keys[key]?-32768:0;
+        };
+        input.Bind(s.L);
+    }
+    ~Controls() { s.keyboard.keyState={}; }
 
     void Home() {
         auto* commander=s.receiver.FindUnit({0});
@@ -70,10 +82,7 @@ struct Controls {
             rate*(int(keys[VK_DOWN])-int(keys[VK_UP])));
     }
     void Shift(bool down) {
-        if (down==shift) return;
-        shift=down;
-        lua_pushboolean(s.L,shift);
-        lua_setglobal(s.L,"shift");
+        keys[VK_SHIFT]=down;
     }
     void CancelDrag() {
         s.input.CancelSelection();
@@ -92,7 +101,6 @@ struct Controls {
     void Key(WPARAM key,bool down) {
         if (key>=keys.size() || keys[key]==down) return;
         keys[key]=down;
-        if (key==VK_SHIFT) Shift(down);
         if (key==VK_SPACE) {
             s.input.mouse.space=down;
             if (!down) Pointer(MET_MouseMotion,0,0,0);
@@ -142,6 +150,7 @@ struct Controls {
         e.wheelRotation=wheel;
         e.wheelDelta=wheel?WHEEL_DELTA:0;
         Shift(bool(e.modifiers&1));
+        keys[VK_CONTROL]=bool(e.modifiers&2);
         s.input.Handle(e,s.cursorState);
     }
     void Handle(Window::Input m) {
@@ -180,6 +189,8 @@ struct Controls {
     }
     void Poll() {
         host.Poll();
+        if (IsWindowVisible(host.window))
+            s.keyboard.foreground=reinterpret_cast<MauiKeyInput::Handle>(GetForegroundWindow());
         std::vector<Window::Input> pending;
         pending.swap(host.events);
         for (auto m:pending) {

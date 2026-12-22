@@ -66,12 +66,9 @@ bool Delimiter(unsigned char c) {
 }
 int CountIds(const AiSkirmishBase& base,const std::string& ids) {
     unsigned count=0;
-    for (std::size_t p=0;p<ids.size();) {
-        if (Delimiter(ids[p])) { ++p;continue; }
-        auto first=p++;
-        while (p<ids.size() && !Delimiter(ids[p])) ++p;
-        count+=unsigned(base.Count(ids.substr(first,p-first)));
-    }
+    std::size_t pos=0;
+    std::string token;
+    while (NextConditionUnitId(ids,pos,token)) count+=unsigned(base.Count(token));
     return int(count);
 }
 
@@ -80,6 +77,14 @@ AiSkirmishGlobalUtility& Global(CAiBrain& brain) {
     return *brain.mSim->mSkirmish;
 }
 } // namespace
+
+bool NextConditionUnitId(const std::string& ids,std::size_t& offset,std::string& token) { // 0x92d610
+    while (offset<ids.size() && Delimiter(ids[offset])) ++offset;
+    auto first=offset;
+    while (offset<ids.size() && !Delimiter(ids[offset])) ++offset;
+    token.assign(ids,first,offset-first);
+    return offset!=first;
+}
 
 long double AiSkirmishStrategicManager::UnitCapRatio() const {
     auto& army=*mBrain->mArmy;

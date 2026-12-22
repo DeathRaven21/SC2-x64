@@ -11,6 +11,9 @@
 #include "SimArmy.h"
 #include "SimLuaContext.h"
 #include "Unit.h"
+#include <algorithm>
+#include <cmath>
+#include <limits>
 
 namespace Moho {
 void SortEntitiesByDistanceXZ(Entity** first,Entity** last,gpg::Vector3 position,int budget) {
@@ -117,6 +120,78 @@ int SortEntities(lua_State* L) {                                             // 
     return 1;
 }
 
+float Gravity(lua_State* L) {
+    // Both bindings read the override from argument five. The height
+    // binding's help string lists it as the fourth argument.
+    LuaArgument arg(L,5);
+    float g=arg.IsPresent() && !arg.IsNil() ? arg.ToNumber()
+                                            : RequireLuaSimulation(L).mPhysConstants->mGravity.y;
+    return -std::fabs(g);
+}
+
+bool FlightTime(float a,float b,float c,float& time) {
+    float discriminant=b*b-(c*a)*4.f;
+    if (discriminant<0.f) return false;
+    float root=float(draw::Sqrt(discriminant));
+    float first=(root-b)/(a*2.f);
+    float second=(-b-root)/(a*2.f);
+    if (std::fabs(first)<=.001f && std::fabs(second)<=.001f) return false;
+    time=(first<=0.f || first<second) ? second:first;
+    return true;
+}
+
+int PushVelocity(lua_State* L,gpg::Vector3 v,bool valid) {
+    SCR_VectorObject(L,v).PushArgument(L);
+    lua_pushboolean(L,valid);
+    return 2;
+}
+
+int GetDeadReckonWithSpeed(lua_State* L) {                                   // 0x89a2b0
+    float speed=LuaArgument(L,1).ToNumber();
+    auto launch=SCR_ReadVector3(LuaObject(L,2));
+    auto target=SCR_ReadVector3(LuaObject(L,3));
+    auto d=target-launch;
+    float a=-(speed*speed),b=0;
+    gpg::Vector3 velocity{};
+    bool moving=lua_gettop(L)>=4 && !LuaArgument(L,4).IsNil();
+    if (moving) {
+        velocity=SCR_ReadVector3(LuaObject(L,4));
+        a=velocity.x*velocity.x+velocity.z*velocity.z-speed*speed;
+        b=(velocity.z*d.z+d.x*velocity.x)*2.f;
+    }
+    float time;
+    if (!FlightTime(a,b,d.x*d.x+d.z*d.z,time)) return PushVelocity(L,{},false);
+    // At 0x89a72c the game reuses a released Lua reference as the
+    // prediction vector. Its X is zero and its Z is the table address
+    // interpreted as a float. Keep the zero displacement without exposing
+    // host address bits. Zero multiplied by infinite time still yields NaN.
+    if (moving) d=(gpg::Vector3{}*time+target)-launch;
+    auto limit=std::numeric_limits<float>::max();
+    auto v=time==0.f ? gpg::Vector3{limit,limit,limit}:d*(1.f/time);
+    v.y=((target.y-launch.y)-time*time*Gravity(L)*.5f)/time;
+    return PushVelocity(L,v,true);
+}
+
+int GetFiringVelocityWithHeight(lua_State* L) {                              // 0x89a980
+    auto launch=SCR_ReadVector3(LuaObject(L,1));
+    auto target=SCR_ReadVector3(LuaObject(L,2));
+    auto d=target-launch;
+    float height=LuaArgument(L,3).ToNumber();
+    // Full 3-D range, followed by a horizontal unit vector.
+    float range=float(draw::Sqrt(d.DotReverse(d)));
+    float rise=(std::max(target.y,launch.y)+height)-launch.y;
+    float g=Gravity(L);
+    // Preserve x87's post-multiply sign change, including the NaN sign.
+    volatile long double down=std::sqrt((static_cast<long double>(rise)/g)*-2.L)*g;
+    volatile float vertical=float(-down);
+    float time;
+    if (!FlightTime(g*.5f,vertical,launch.y-target.y,time)) return PushVelocity(L,{},false);
+    float speed=range/time;
+    d.y=0;
+    draw::Normalize(d);
+    return PushVelocity(L,{d.x*speed,vertical,d.z*speed},true);
+}
+
 const LuaBinding globals[]={
     {"GetEntitiesInRect","Return the enitities inside the given rectangle",Invoke<InRect<0xf00>>},
     {"GetUnitsInRect","Return the units inside the given rectangle",Invoke<InRect<0x100>>},
@@ -127,6 +202,10 @@ const LuaBinding globals[]={
         Invoke<DrawLine<true>>},
     {"DrawCircle","Draw a 3d circle at a with size s and color c",Invoke<DrawCircle>},
     {"SortEntitiesByDistanceXZ","SortEntitiesByDistanceXZ(pos,entList)",Invoke<SortEntities>},
+    {"GetDeadReckonWithSpeed","GetDeadReckonWithSpeed(speed, launchPos, targetPos, [targetVelocity], [gravity])",
+        Invoke<GetDeadReckonWithSpeed>},
+    {"GetFiringVelocityWithHeight","GetFiringVelocityWithHeight(launchPos, targetPos, targetHeight, [gravity])",
+        Invoke<GetFiringVelocityWithHeight>},
 };
 } // namespace
 

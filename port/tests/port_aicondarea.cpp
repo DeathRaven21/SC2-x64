@@ -17,6 +17,11 @@ namespace aicondarea {
 using namespace aibrain64;
 gpg::Vector3 V(Point p) { return {p.x,p.y,p.z}; }
 struct Rules : Catalog {
+    RAiSkirmishArchetypeBlueprint* replyPlan=nullptr;
+    RAiSkirmishArchetypeBlueprint* FindSkirmishArchetype(const RResId& id) override {
+        std::printf("[%s]",id.mName.c_str());
+        return replyPlan;
+    }
     EntityCategory ParseCategory(const char* text) override {
         Check(!std::strcmp(text,"STRUCTURE"));
         EntityCategory result;
@@ -80,6 +85,14 @@ struct Native {
     ~Native() {
         army.mPlatoons.clear();
         brain.mCommandSpending=nullptr;
+    }
+    void Select(const char* name,bool found) {
+        rules.replyPlan=found ? &plan:nullptr;
+        strategy.SetArchetype(name);
+        Check(strategy.mArchetype==rules.replyPlan);
+    }
+    U Structures(Trial t,U army) {
+        return floats::Bits(strategy.ArmyStructureMass(V(t.Center()),t.Radius(),army));
     }
     void Prepare(Trial t) {
         auto& rule=status.mSpec;

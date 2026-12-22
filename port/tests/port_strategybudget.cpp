@@ -15,7 +15,9 @@ struct Native {
         STRATEGY_RegisterBudgets();
         SER_RunHelpers();
         auto* type=bptest::Describe<Budget>();
-        bptest::Describe<Reservation>();
+        auto* reservation=bptest::Describe<Reservation>();
+        Require(type->mSerLoadConstruct && type->mFuncs[2] && type->mSerLoad && type->mSerSave);
+        Require(reservation->mSerLoad && reservation->mSerSave);
         Budget records[3];
         auto ref=REF_MakeDynamic(&records[1]);
         Require(ref.mObj==records+1 && ref.mType==type);
@@ -60,6 +62,10 @@ struct Native {
         AiResourceLinks links;
         for (U j=0;j<d.Links();++j) links.emplace(EEconResource(j),targets[d.Pick(j)]);
         Reservation r{ESkirmishResourceType(d.Reservation()),d.Value(42),d.Value(43),d.Value(44),d.Value(45)};
+        auto kind=REF_MakeDynamic(&r.mType);
+        Require(kind.mObj==&r.mType && kind.mType==RTYPE_Of<ESkirmishResourceType>());
+        auto entry=REF_MakeDynamic(&r);
+        Require(entry.mObj==&r && entry.mType==RTYPE_Of<Reservation>());
         BinaryWriteArchive a(std::shared_ptr<FILE>(std::shared_ptr<FILE>{},f));
         a.PreRegisterOwned(REF_MakeDynamic(&first));
         if (i%3==0) Field(a,first);
