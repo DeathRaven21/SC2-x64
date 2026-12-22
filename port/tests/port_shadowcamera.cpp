@@ -20,10 +20,19 @@ struct Native {
         settings.quality=shadow::Quality::Select(test.fidelity);
         settings.clip=test.clip;
         settings.fitPercent=test.fit;
+        settings.overrideDepth=test.overrideDepth;
         settings.depthOverride=test.span;
         bool result=view.Fit(camera,test.depth,test.distance,test.maximum,settings,casters,out);
         for (auto i:out.indices) Print(i);
         Print(U(result));
+        if (result && out.indices.empty() && out.render.row[0][0]==1.f) {
+            for (auto* matrix:{&out.render,&out.sample,&out.ortho,&out.compare})
+                for (unsigned i=0;i<4;++i)
+                    for (unsigned j=0;j<4;++j)
+                        if (matrix->row[i][j]!=float(i==j)) std::abort();
+            std::printf("singular ");
+            return;
+        }
         Print(out.render);
         Print(out.sample);
         Print(out.ortho);

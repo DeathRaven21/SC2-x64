@@ -1474,3 +1474,12 @@ sceneoverride 512
 meshpaths 1024
 scenehud 4096
 pathdebugger 512
+sceneview 1024
+rangedraw 512
+meshcache 512
+debugmenu 1024
+unitatmouse 2048
+meshlods 512
+rangelayers 512
+meshbatch 1024
+unitcopy 1024

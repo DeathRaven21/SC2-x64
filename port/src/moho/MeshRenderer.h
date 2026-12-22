@@ -1,4 +1,5 @@
 #pragma once
+#include "MeshCache.h"
 #include "UnitQueue.h"
 #include "gpg/DListNode.h"
 
@@ -29,6 +30,7 @@ public:
     void Reset(bool full);                                                    // 0x9e2980, 0x9e2a60
     void ReleaseStreams();                                                    // 0x9e28d0
     bool Empty() const { return owners.Empty(); }
+    MeshCache& Meshes() { return meshes; }
 
     using LightPaths=std::array<std::string,4>;
     void SetLighting(CVirtualFileSystem&,const LightPaths&);                   // 0x9e2d90
@@ -41,6 +43,7 @@ private:
     void ResetOwners(bool release);
     gpg::DListNode owners;
     LightPaths lighting;
+    MeshCache meshes;
 };
 
 } // namespace Moho::draw

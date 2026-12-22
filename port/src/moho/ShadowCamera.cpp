@@ -28,7 +28,7 @@ Matrix4 Slice(const Camera& camera,float nearZ,float farZ) {
 }
 
 struct Extent {
-    Vector3 low{inf,inf,inf},high{-inf,-inf,-inf};
+    Vector3 low{FLT_MAX,FLT_MAX,FLT_MAX},high{-FLT_MAX,-FLT_MAX,-FLT_MAX};
     void Add(Vector3 p,float radius=0) {
         for (int i=0;i<3;++i) {
             low[i]=std::min(low[i],p[i]-radius);
@@ -117,9 +117,11 @@ bool LightView::Fit(const Camera& camera,float depth,float distance,float maximu
 
     auto& q=settings.quality;
     using Wide=long double;
-    float span=settings.depthOverride>0 ? settings.depthOverride :
+    float span=settings.overrideDepth ? settings.depthOverride :
                float(q.nearSpan+(Wide(q.farSpan)-q.nearSpan)*(Wide(distance)/maximum));
     farthest=std::max(nearest,std::min(farthest,std::max(span,span+nearest)));
+    // The caster bounds start at signed FLT_MAX (0xa0dd0f), even if
+    // the depth cut rejects every object from the broad phase.
     Extent bounds;
     float minimum=inf,maximumZ=-inf;
     for (auto i:candidates) {
@@ -137,7 +139,6 @@ bool LightView::Fit(const Camera& camera,float depth,float distance,float maximu
         maximumZ=std::max(maximumZ,limit+radius);
         out.indices.push_back(i);
     }
-    if (out.indices.empty() || !(span>0)) return false;
 
     float nearZ=-std::max(-ProjectPoint(camera.inverseProjection,{0,0,0}).z,
                           minimum-std::max(0.f,facing)*depth);
@@ -147,11 +148,16 @@ bool LightView::Fit(const Camera& camera,float depth,float distance,float maximu
     Extent fit=bounds;
     if (trapezoid) {
         Matrix4 inv;
-        if (!gpg::gal::InvertMatrix(slice.row,inv.row)) return false;
-        fit=Extent{};
+        // With no surviving caster the slice has no valid inverse.
+        // 0xa0e277 discards the failure and still submits an empty pass.
+        // Leave the initialized matrices intact in this case.
+        if (!gpg::gal::InvertMatrix(slice.row,inv.row)) return out.indices.empty();
+        fit=Extent{{inf,inf,inf},{-inf,-inf,-inf}};
         for (auto p:corners) fit.Add(ProjectPoint(light,ProjectPoint(inv,p)));
     }
-    if (!(fit.high.x>fit.low.x && fit.high.y>fit.low.y)) return false;
+    if (!out.indices.empty() && !(fit.high.x>fit.low.x && fit.high.y>fit.low.y)) return false;
+    // The override is separate from its value. Zero still reaches the
+    // original floating-point division and produces a nonfinite bias.
     float bias=float(std::fabs(Wide(bounds.high.z)-bounds.low.z)/span*q.slope+q.bias);
     out.ortho=MultiplyMatrices(light,fit.Ortho(-bounds.high.z,depth-bounds.low.z));
     out.compare=MultiplyMatrices(light,fit.Ortho(bias-bounds.high.z,bias-bounds.low.z+depth));

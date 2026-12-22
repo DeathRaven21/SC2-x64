@@ -138,5 +138,35 @@ private:
         "Override fog of war visualization settings",Depth};
     CConFunc shadow{registry,"shadowDepthOverride",                            // 0x1089a80
         "Override shadow depth settings",Shadow};
+    TConVar<float> fogOffsetMultiplier{registry,"fog_OffsetMultiplier",      // 0x1089ac0
+        "amount to fudge offset by to make fog go away as we zoom out",SceneRenderSettings::fogOffsetMultiplier};
+    TConVar<float> sizeFudge{registry,"ren_SelectionSizeFudge",              // 0x1089b10
+        "How much selection box extents are fudged (multiplier)",SceneRenderSettings::selection.params.sizeFudge};
+    TConVar<float> heightFudge{registry,"ren_SelectionHeightFudge",          // 0x1089b50
+        "How far off the ground selection boxes are fudged",SceneRenderSettings::selection.params.heightFudge};
+    TConVar<float> unitScale{registry,"ren_UnitSelectionScale",              // 0x1089b90
+        "How much unit selection box extents are scaled (multiplier)",SceneRenderSettings::selection.params.unitScale};
+    TConVar<float> minPixels{registry,"ren_SelectBracketMinPixelSize",       // 0x1089bd0
+        "Minimum selection bracket thickness in pixels.",SceneRenderSettings::selection.params.minPixels};
+    TConVar<float> bracketSize{registry,"ren_SelectBracketSize",             // 0x1089c10
+        "Default selection bracket thickness",SceneRenderSettings::selection.params.bracketSize};
+    TConVar<unsigned> color{registry,"ren_SelectColor",                      // 0x1089c50
+        "What color do we want the selection box?",SceneRenderSettings::selection.params.color};
+    TConVar<bool> selectBrackets{registry,"ren_SelectBrackets",              // 0x1089c90
+        "Toggle selection box rendering",SceneRenderSettings::selectBrackets};
+    TConVar<bool> circular{registry,"ren_CircularSelectionBrackets",         // 0x1089cd0
+        "Draw circular instead of square selection brackets",SceneRenderSettings::selection.params.circular};
+    TConVar<float> rotateSpeed{registry,"ren_SelectBracketRotateSpeed",      // 0x1089d10
+        "Default selection bracket rotation speed",SceneRenderSettings::selection.params.rotateSpeed};
+    TConVar<std::string> technique{registry,"ren_SelectionTechnique",        // 0x1089d70
+        "Default render technique for selection decal",SceneRenderSettings::selection.technique};
+    TConVar<float> highlightScale{registry,"ren_HighlightScaleMultiplier",   // 0x1089ef0
+        "Multiplies the highlight render selection with additional extent scale",SceneRenderSettings::selection.params.highlightScale};
+    TConVar<bool> extraHighlight{registry,"ren_RenderExtraHighlightSelection",// 0x1089f30
+        "Renders a sepearate indicator for the highlighted entity",SceneRenderSettings::selection.params.extraHighlight};
+    TConVar<float> shadowFitPercent{registry,"ren_ShadowFitPercent",         // 0x1089ff0
+        "",SceneRenderSettings::shadowFitPercent};
+    TConVar<bool> shadowUseClippingBox{registry,"ren_ShadowUseClippingBox",  // 0x108a030
+        "",SceneRenderSettings::shadowUseClippingBox};
 };
 } // namespace Moho::draw

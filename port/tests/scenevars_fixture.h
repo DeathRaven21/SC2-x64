@@ -8,7 +8,7 @@
 namespace scenevars {
 using Value=std::uint32_t;
 struct Variable {
-    enum Type { Boolean,Integer,Word,Number };
+    enum Type { Boolean,Integer,Word,Number,Text };
     const char* name;
     Type type;
 };
@@ -72,6 +72,21 @@ inline constexpr Variable variables[]{
     {"ren_FrameTimeSeconds",Variable::Number},
     {"ren_ShowNetworkStats",Variable::Boolean},
     {"ren_ShowBandwidthUsage",Variable::Boolean},
+    {"fog_OffsetMultiplier",Variable::Number},
+    {"ren_SelectionSizeFudge",Variable::Number},
+    {"ren_SelectionHeightFudge",Variable::Number},
+    {"ren_UnitSelectionScale",Variable::Number},
+    {"ren_SelectBracketMinPixelSize",Variable::Number},
+    {"ren_SelectBracketSize",Variable::Number},
+    {"ren_SelectColor",Variable::Word},
+    {"ren_SelectBrackets",Variable::Boolean},
+    {"ren_CircularSelectionBrackets",Variable::Boolean},
+    {"ren_SelectBracketRotateSpeed",Variable::Number},
+    {"ren_SelectionTechnique",Variable::Text},
+    {"ren_HighlightScaleMultiplier",Variable::Number},
+    {"ren_RenderExtraHighlightSelection",Variable::Boolean},
+    {"ren_ShadowFitPercent",Variable::Number},
+    {"ren_ShadowUseClippingBox",Variable::Boolean},
 };
 template<class Host> int Run(int argc,char** argv) {
     unsigned count=argc>1?std::atoi(argv[1]):512;
@@ -96,6 +111,10 @@ template<class Host> int Run(int argc,char** argv) {
         }
         case Variable::Integer:std::snprintf(text,sizeof text,"%s %d",var.name,int(seed%15)-4);break;
         case Variable::Word:std::snprintf(text,sizeof text,"%s 0x%08x",var.name,seed);break;
+        case Variable::Text:
+            std::snprintf(text,sizeof text,"%s %s%u",var.name,
+                          seed&0x10000?"Alpha":"TSelectionOverlayTechnique",seed%1000);
+            break;
         case Variable::Number:std::snprintf(text,sizeof text,"%s %d.125",var.name,int(seed%23)-7);break;
         }
         host.Execute(text);

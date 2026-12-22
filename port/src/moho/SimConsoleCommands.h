@@ -7,6 +7,8 @@
 
 namespace Moho {
 class UserWorldInput;
+class AppWindowServices;
+class UserFrameReceiver;
 
 // The owner of the UI session updates these fields on the console thread.
 struct SimConsoleContext {
@@ -16,6 +18,9 @@ struct SimConsoleContext {
     std::map<unsigned,ScopedWeakPtr<UserEntity>> selected;                      // +0x4cc
     gpg::Vector3 cursor{};                                                     // +0x510
     UserWorldInput* world=nullptr;                                            // active player view
+    float pointerX=0,pointerY=0;                                              // +0x528,+0x52c
+    const UserFrameReceiver* frames=nullptr;                                  // current published transforms
+    AppWindowServices* windows=nullptr;                                       // host clipboard service
 };
 
 class SimConsoleCommands {

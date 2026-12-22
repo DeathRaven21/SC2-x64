@@ -34,6 +34,8 @@ struct SelectionPass {
     Set highlighted;                                                          // player +0x4e4
     std::list<SelectionFlash> flashes;                                         // 0x152a4a0
 
+    void DrawConfigured(SelectionTarget&,const Camera&,const UserOrderContext&,float fraction,
+                        float seconds);
     void Draw(SelectionTarget&,const Camera&,const UserOrderContext&,float fraction,
               float seconds);                                                 // 0xa07f90
 };

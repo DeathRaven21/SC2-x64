@@ -8,6 +8,7 @@
 #include "../src/moho/LuaGameLibraries.h"
 #include "../src/moho/UserOrderLua.h"
 #include "../src/moho/PathDebugger.h"
+#include "../src/moho/UnitPlacementLua.h"
 #include "../src/moho/UserFrame.h"
 #include "../src/moho/UserCommandMode.h"
 #include "../src/moho/UserWorldInput.h"
@@ -104,6 +105,7 @@ struct Session {
     CategoryLuaBindings categories{groups};
     UserOrderLuaBindings bindings{groups,orders};
     PathDebuggerLuaBindings debugger{groups};
+    UnitPlacementLua placement{groups,orders,*sim.mMap};
     Widget widget;
     draw::Camera camera;
     UserWorldView world{orders};

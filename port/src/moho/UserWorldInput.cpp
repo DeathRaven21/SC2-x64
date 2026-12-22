@@ -460,7 +460,7 @@ bool UserWorldInput::DispatchInput(const MauiEvent& event,const WorldCursor& cur
     if (state && !mouse.captured && !state->freeze && !mServices.controller)
         UpdateCursor(*state,{float(event.x),float(event.y)});
     else
-        mOrders.SetWorldCursor(cursor.position,cursor.target.Get());
+        mOrders.SetWorldCursor(cursor.position,cursor.target.Get(),cursor.feedback);
     if (mDrag && HandleSelection(event)) return true;
     if (mBuild && HandleBuild(event,cursor)) return true;
     if (mEdit && HandleEdit(event,cursor)) return true;

@@ -1,4 +1,5 @@
 #include "SelectionPass.h"
+#include "SceneRender.h"
 #include "UserOrder.h"
 #include "UserResearch.h"
 
@@ -29,6 +30,13 @@ bool Has(const SelectionPass::Set& set,const UserEntity* entity) {
     return it!=set.end() && it->second.Get()==entity;
 }
 } // namespace
+
+void SelectionPass::DrawConfigured(SelectionTarget& batch,const Camera& camera,
+                                   const UserOrderContext& orders,float fraction,float seconds) {
+    enabled=SceneRenderSettings::selectBrackets;
+    style=SceneRenderSettings::selection;
+    Draw(batch,camera,orders,fraction,seconds);
+}
 
 void SelectionPass::Draw(SelectionTarget& batch,const Camera& camera,
                          const UserOrderContext& orders,float fraction,float seconds) {

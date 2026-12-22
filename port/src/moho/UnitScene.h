@@ -31,6 +31,7 @@ public:
 
     bool ProjectDecals(const Camera&,unsigned,TerrainTargets&) override { return false; }
     void Depth(const Camera&,gpg::gal::RenderTarget* fogIntel,bool water,unsigned mask) override;
+    void DrawLayer(const Camera&,const TerrainTargets&,bool water,unsigned layers,unsigned waterMask);
     void Opaque(const Camera&,const TerrainTargets&) override;
     void Reflected(const Camera&,const TerrainTargets&,unsigned layers,unsigned waterMask);
     void Blended(const Camera&,const TerrainTargets&) override;

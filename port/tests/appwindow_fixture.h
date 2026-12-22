@@ -77,7 +77,7 @@ static void Bind(bool);
 static std::string Read();
 static bool Write(const wchar_t*);
 static bool Show(const char*,const char*,bool);
-static int Run(unsigned count) {
+inline int Run(unsigned count) {
     Start();
     for (trial=0;trial<count;++trial) {
         Bind((trial/8)%2);

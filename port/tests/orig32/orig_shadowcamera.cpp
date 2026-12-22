@@ -13,6 +13,14 @@ __attribute__((naked)) void QueryBridge() {
 
 struct Original {
     static inline const Sample* sample;
+    static inline U submitted=0,singular=0;
+    using Inverse=Matrix4* (__stdcall*)(Matrix4*,float*,const Matrix4*);
+    static inline Inverse inverse;
+    static Matrix4* __stdcall ObserveInverse(Matrix4* out,float* determinant,const Matrix4* in) {
+        auto* result=inverse(out,determinant,in);
+        if (!result) ++singular;
+        return result;
+    }
     static inline Camera* camera;
     static inline U provider[1]{},vtable[24]{},list[32][128]{};
     static inline U renderer[1],calls[44],cleared=0;
@@ -32,13 +40,15 @@ struct Original {
     static void __thiscall Submit(U items,U,U,U pass,U) {
         if (pass!=1) std::abort();
         for (U p=Word(items);p<Word(items+4);p+=4) {
+            ++submitted;
             Print((Word(p)-P(list))/U(sizeof(list[0])));
         }
     }
     Original() {
         Float(0x15a050c)=1.f;
-        Word(0x18ed4d8)=0x7f800000;
-        Word(0x18ed4dc)=0xff800000;
+        Call(0x108a0a0);
+        Call(0x108a080);
+        if (Word(0x18ed4d8)!=0x7f800000u || Word(0x18ed4dc)!=0xff800000u) std::abort();
         Word(0x18ca55c)=0;
         Word(0x18f3238)=P(renderer);
         *renderer=P(calls);
@@ -68,7 +78,7 @@ struct Original {
         *(unsigned char*)(base+9)=test.stencil;
         *(unsigned char*)(base+10)=test.hardware;
         Float(0x152686c)=test.fit;
-        Word(0x18ca5b4)=test.span>0;
+        Word(0x18ca5b4)=test.overrideDepth;
         Float(0x18ca5b8)=test.span;
         Word(base+0x14)=512<<test.fidelity;
         Float(base+0x18)=100+50*test.fidelity;
@@ -77,10 +87,16 @@ struct Original {
         Float(base+0x20)=bias[test.fidelity-1];
         Float(base+0x24)=slope[test.fidelity-1];
         *reinterpret_cast<unsigned char*>(0x1526870)=test.clip;
-        cleared=0;
+        cleared=submitted=singular=0;
         bool result=Call(0xa0d150,{0,P(&test.sun)},{base,P(provider),Bits(test.depth)})&255;
         if (cleared!=U(!result)) std::abort();
         Print(U(result));
+        // A failed slice inverse followed by the two failed warp inverses
+        // leaves stack-dependent matrices. The submission is still valid.
+        if (result && !submitted && singular==3) {
+            std::printf("singular ");
+            return;
+        }
         for (U offset:{0x68,0xa8,0xe8,0x128})
             Print(*reinterpret_cast<Matrix4*>(base+offset));
     }
@@ -113,7 +129,11 @@ int main(int argc,char** argv) {
                            {0x10c5a6c,"D3DXMatrixLookAtRH"},{0x10c5a78,"D3DXMatrixInverse"}}) {
         auto fn=GetProcAddress(dll,name);
         if (!fn) return 4;
-        SetImport(slot,reinterpret_cast<void*>(fn));
+        if (slot==0x10c5a78) {
+            using Source=camera_case::Original;
+            Source::inverse=reinterpret_cast<Source::Inverse>(fn);
+            SetImport(slot,reinterpret_cast<void*>(Source::ObserveInverse));
+        } else SetImport(slot,reinterpret_cast<void*>(fn));
     }
     int result=camera_case::Exercise<camera_case::Original>(argc>1 ? std::atoi(argv[1]) : 256);
     FreeLibrary(dll);

@@ -83,6 +83,21 @@ struct Native {
         Field(SceneRenderSettings::frameTimeSeconds);
         Field(SceneRenderSettings::showNetworkStats);
         Field(SceneRenderSettings::showBandwidthUsage);
+        Field(SceneRenderSettings::fogOffsetMultiplier);
+        Field(SceneRenderSettings::selection.params.sizeFudge);
+        Field(SceneRenderSettings::selection.params.heightFudge);
+        Field(SceneRenderSettings::selection.params.unitScale);
+        Field(SceneRenderSettings::selection.params.minPixels);
+        Field(SceneRenderSettings::selection.params.bracketSize);
+        Field(SceneRenderSettings::selection.params.color);
+        Field(SceneRenderSettings::selectBrackets);
+        Field(SceneRenderSettings::selection.params.circular);
+        Field(SceneRenderSettings::selection.params.rotateSpeed);
+        std::printf(" %s",SceneRenderSettings::selection.technique.c_str());
+        Field(SceneRenderSettings::selection.params.highlightScale);
+        Field(SceneRenderSettings::selection.params.extraHighlight);
+        Field(SceneRenderSettings::shadowFitPercent);
+        Field(SceneRenderSettings::shadowUseClippingBox);
         std::puts("");
     }
 };

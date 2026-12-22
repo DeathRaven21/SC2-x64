@@ -2,6 +2,7 @@
 #include "cd3dlife_fixture.h"
 #include "../src/moho/CommandLine.h"
 #include "../src/moho/Console.h"
+#include "../src/moho/D3DDeviceConsole.h"
 #include "../src/moho/D3DTargets.h"
 #include "../src/moho/EngineStats.h"
 #include "gpg/MeshFormatter.h"
@@ -103,6 +104,19 @@ static void Setup() {
         Check(cmd);
         std::printf("%s %s\n",cmd->Name(),cmd->Help());
     }
+    Console local;
+    {
+        D3DDeviceCommands commands(local);
+        CheckVariables([&](const char* line) { local.Execute(line); },[](U i) {
+            using D=CD3DDevice;
+            U values[]{U(D::graphicsFidelity),U(D::graphicsFidelitySupported),
+                       U(D::shadowFidelity),U(D::shadowFidelitySupported),
+                       U(D::waterFidelity),U(D::waterFidelitySupported),
+                       D::useRefRast,D::forceSoftwareVP,D::noPureDevice,D::forceDebug,D::windowsCursor};
+            return values[i];
+        });
+    }
+    for (auto* name:declarations) Check(!local.Find(name));
     for (U i=0; i<4; ++i) {
         CD3DDevice::forceSoftwareVP = i&1;
         CD3DDevice::forceDebug = i&2;

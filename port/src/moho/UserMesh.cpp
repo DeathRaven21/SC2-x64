@@ -6,7 +6,7 @@
 #include "EffectVisibility.h"
 #include "ScmFactory.h"
 #include <algorithm>
-#include <cstring>
+#include "ScmBoneMap.h"
 
 namespace Moho {
 namespace {
@@ -57,26 +57,11 @@ bool Sections(const RScmResource& scm,const RMeshBlueprintLOD& lod,int set,
 
 void Palette(CAniPose& pose,const RScmResource& scm,float scale,
              std::vector<SkinMatrix>& result) {
-    const auto& used=scm.UsedBones();
-    result.assign(used.size(),SkinMatrix{});
-    bool remap=pose.mMesh.get()!=&scm;
-    std::vector<const char*> names,primary;
-    if (remap) {
-        names=scm.BoneNames();
-        primary=pose.mMesh->BoneNames();
-    }
-    for (std::size_t i=0;i<used.size();++i) {
-        unsigned bone=used[i];
-        if (remap) {                                                         // 0x9ec83b, 0x9ee330
-            auto match=std::find_if(primary.begin(),primary.end(),[name=names[bone]](const char* p) {
-                return std::strcmp(p,name)==0;
-            });
-            bone=match==primary.end() ? 0 : unsigned(match-primary.begin());
-        }
-        // Hidden bones retain their all-zero rows. SCM upload compacts bone
-        // indices in this same first-use order.
+    result.assign(scm.UsedBones().size(),SkinMatrix{});
+    MapUsedBones(scm,pose.mMesh.get(),[&](std::size_t i,unsigned bone) {
+        // Hidden bones retain their all-zero rows.
         pose.GetSkinMatrix(int(bone),scale,result[i]);                        // 0x9edb10
-    }
+    });
 }
 void ClearGeometry(UserMesh& m) {
     m.sections.clear();

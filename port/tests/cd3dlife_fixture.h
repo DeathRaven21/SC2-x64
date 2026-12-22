@@ -15,6 +15,27 @@ static constexpr const char* declarations[]{
     "d3d_AntiAliasingSamples","d3d_SetAnisotropicFiltering"
 };
 
+template<class Execute,class Read> static void CheckVariables(Execute execute,Read get) {
+    U defaults[11];
+    for (U i=0;i<11;++i) defaults[i]=get(i);
+    auto report=[&] {
+        for (U j=0;j<11;++j) std::printf(" %08x",get(j));
+        std::puts("");
+    };
+    report();
+    for (U i=0;i<11;++i) {
+        std::string key=std::string(declarations[i])+" ";
+        const char* levels[]{"1","0","-4","17"};
+        const char* flags[]{"on","tog","true","off"};
+        for (U j=0;j<4;++j) {
+            execute((key+(i<6?levels[j]:flags[j])).c_str());
+            report();
+        }
+        execute((key+std::to_string(defaults[i])).c_str());
+        Check(get(i)==defaults[i]);
+    }
+}
+
 template<class C> static void TraceReset(const C& c, bool same) {
     Trace('r',same,c.api,c.adapter,c.option08,c.vsync,c.supportsInstancing,c.supportsFloat16,
           c.vertexProfile,c.pixelProfile,c.maxPrimitiveCount,c.maxVertexIndex,c.heads.size());

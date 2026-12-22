@@ -17,7 +17,7 @@ struct Sample {
     Vector3 eye,target,sun;
     float depth,distance,maximum;
     unsigned fidelity;
-    bool clip,hardware,stencil;
+    bool clip,hardware,stencil,overrideDepth;
     float span,fit;
     std::vector<Object> items;
     explicit Sample(unsigned i) {
@@ -32,7 +32,8 @@ struct Sample {
         hardware=bool(i&2);
         stencil=bool(i&4);
         fit=i%3 ? 88.f : 73.f;
-        span=i%5 ? 0.f : 96.f;
+        overrideDepth=i%5==0 || i%13==0;
+        span=i%13==0 ? (i&1?0.f:-8.f) : 96.f;
         target={coord(),8,coord()};
         eye={target.x+value()*42,distance,target.z+value()*80};
         sun={value()*.85f,1,value()*.85f};

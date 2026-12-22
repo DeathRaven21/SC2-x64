@@ -1,4 +1,5 @@
 #include "../src/moho/SelectionPass.h"
+#include "../src/moho/SceneRender.h"
 #include "../src/moho/Camera.h"
 #include "../src/moho/ClientManager.h"
 #include "../src/moho/GameRules.h"
@@ -59,9 +60,9 @@ struct Native {
     }
     void Check(const Sample& t) {
         draw::SelectionPass pass;
-        pass.enabled=t.enabled;
-        pass.style.params.extraHighlight=t.extra;
-        pass.style.params.highlightScale=t.scale;
+        draw::SceneRenderSettings::selectBrackets=t.enabled;
+        draw::SceneRenderSettings::selection.params.extraHighlight=t.extra;
+        draw::SceneRenderSettings::selection.params.highlightScale=t.scale;
         orders.cursorTarget.Set(t.hover<0?nullptr:&units[t.hover]);
         view.army=t.focus ? 0 : ~0u;
         view.selected.clear();
@@ -80,7 +81,7 @@ struct Native {
             f.elapsed=p.elapsed;f.phase=p.phase;f.onTime=p.on;f.offTime=p.off;f.duration=p.duration;
         }
         for (U j=0;j<3;++j) {
-            pass.Draw(trace,camera,orders,t.fraction,t.seconds);
+            pass.DrawConfigured(trace,camera,orders,t.fraction,t.seconds);
             for (const auto& f:pass.flashes)
                 State(f.entity.Get()?f.entity.Get()->mId.value:~0u,f.visible,f.elapsed,f.phase);
             std::printf("| ");

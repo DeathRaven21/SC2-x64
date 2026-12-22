@@ -1,6 +1,8 @@
 #include "cd3d_probe.h"
 #include "display_fixture.h"
 #include "statvalues.h"
+#include "console.h"
+#include "classic_locale.h"
 #include "../cd3dlife_fixture.h"
 
 namespace device_test {
@@ -126,9 +128,9 @@ static void Options() {
 }
 template<class Fn> static void Hook(U addr,Fn fn) { HookJump(addr,reinterpret_cast<void*>(fn)); }
 static void Setup() {
+    console32::SetupCommands();
     Prepare();
     Initialize();
-    Hook(0xefdfec,AtExit);
     Hook(0xf05a6b,&_stricmp);
     Hook(0xeff37c,stats32::HostAtoi);
     Hook(0x445390,Restore);
@@ -159,10 +161,18 @@ static void Setup() {
     observerTable[0]=Address(Event);
     sheetSlots[1]=Address(GetSize);
     for (U i=0; i<13; ++i) {
-        auto* cmd=reinterpret_cast<const char**>(0x15278f8+16*i);
-        Check(!std::strcmp(cmd[1],declarations[i]));
-        std::printf("%s %s\n",cmd[1],cmd[2]);
+        Call(0x1063910+0x40*i);
+        auto* cmd=console32::FindCommand(declarations[i]);
+        Check(cmd && P(cmd)==0x15278f8+16*i);
+        std::printf("%s %s\n",cmd->name,cmd->help);
     }
+    Hook(0xefdfec,AtExit);
+    CheckVariables(console32::ExecuteCommand,[](U i) {
+        constexpr U flags[]{0x18ca46a,0x18ca46b,0x18ca474,0x18ca475,0x18ca476};
+        U address=i<6?0x15277f8+i*4:flags[i-6];
+        Check(At(0x1527904+i*16)==address);
+        return i<6?At(address):U(Byte(address));
+    });
     for (U i=0; i<4; ++i) {
         Byte(0x18ca46b)=bool(i&1);
         Byte(0x18ca475)=bool(i&2);
@@ -293,7 +303,7 @@ static void Command(U i,const std::string& argument,U n) {
     stats32::Init(words[1],argument.c_str());
     stats32::Init(words[2],"extra");
     stats32::Vector<stats32::Text> v{0,words,words+n,words+3};
-    Call(i==11 ? 0x42fdb0 : 0x42fe10,{},{P(&v)});
+    Call(console32::FindCommand(declarations[i])->value,{},{P(&v)});
     for (auto& word: words) Call(0x4034a0,{0,P(&word)});
 }
 static void Stop() {
@@ -315,10 +325,16 @@ static void Complete() {
     Remove(1);
     Call(0x433f10);
     for (U i=1; i<=9; ++i) Check(resources[i].count==1 && objects[i].count==1);
+    for (U i=13;i--;) {
+        Call(0x10997a0+0x30*i);
+        Check(!console32::FindCommand(declarations[i]));
+    }
+    console32::FinishCommands();
 }
 } // namespace device_test
 #include "../cd3dlife_script.inc"
 int main(int argc,char** argv) {
     if (!LoadOriginal(OriginalPath(argc,argv))) return 2;
+    ClassicLocale32 locale;
     return device_test::Run(argc>1 ? std::atoi(argv[1]) : 2048);
 }

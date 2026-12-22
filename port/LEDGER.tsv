@@ -38858,7 +38858,16 @@
 9ccba0	runtime	Allocate child set nodes	test skeldump
 9ccc40	runtime	Allocate parent map nodes	test skeldump
 9ccce0	runtime	Allocate temporary selection nodes	test skeldump
+9cce30	inline	WeakLink::UnlinkFromChain embedded after the selection key	test unitcopy
+9cce50	inline	WeakLink::UnlinkFromChain direct	test unitcopy
+9cce90	inline	CreateUnitAtMouse user Lua argument adapter	test unitatmouse
+9ccea0	inline	CreateUnitAtMouse registration	test unitatmouse
+9ccef0	ported	UnitPlacementLua::Create	test unitatmouse
+9cd150	ported	CopySelectedUnitsToClipboard	test unitcopy
+9cd4a0	ported	ExecutePasteBuffer	test unitcopy
 9cd550	runtime	UserSelection entity count	test userselection
+9cd600	ported	PopupCreateUnitMenu user-state dispatch	test debugmenu
+9cd7f0	inline	CreateDialog method with user pointer coordinates	test debugmenu
 9cd8c0	inline	CPathDebugger::GetClass	test pathdebugger
 9cd8e0	inline	CPathDebugger::GetDerivedObjectRef	test pathdebugger
 9cd900	ported	CPathDebugger::CPathDebugger	test pathdebugger
@@ -38873,6 +38882,7 @@
 9cdc00	inline	_c_CreatePathDebugger stack adapter	test pathdebugger
 9cdc10	inline	_c_CreatePathDebugger binding	test pathdebugger
 9cdc70	ported	_c_CreatePathDebugger table attachment	test pathdebugger
+9cdd70	ported	PathDebug module toggle	test debugmenu
 9cdfe0	inline	LuaMetatableFactory PathDebugger methods	test pathdebugger
 9ce010	inline	CScriptObject base metadata	test pathdebugger
 9ce070	inline	RequireScriptObject<CPathDebugger>	test pathdebugger
@@ -39051,6 +39061,11 @@
 9d9a20	ported	Compare render keys by sort order, animation, level, lights, texture set, colors and water mask	test unitqueue
 9d9aa0	runtime	Scalar deleting destructor for a queued unit draw record	test meshreset
 9d9af0	runtime	Drop a temporary shared pose after sampling	test modelgather
+9d9c00	ported	Build MeshKey from a blueprint, material override and animation flag	test meshcache
+9d9c70	inline	Destroy a MeshKey and release its material	test meshcache
+9d9cb0	ported	MeshKey::operator< compares identity pointers then the animation flag	test meshcache
+9d9cd0	inline	MeshKey scalar deleting destructor	test meshcache
+9d9d30	inline	Copy the shared material override reference	test meshcache
 9d9df0	inline	Retain the animation resource from a pose control for debug text	test unitdiagnostics
 9d9e20	ported	UnitSurface::UnitSurface	test unitmaterial
 9da820	ported	UnitSurface::Load	test unitmaterial
@@ -39061,10 +39076,23 @@
 9dca10	ported	UnitSurface::Ready	test unitmaterial
 9dca90	ported	draw::ApplyUnit	test unitshader
 9dd520	ported	UnitSurface::Compile	test unitshader
+9ddbd0	inline	Mesh LOD scalar deleting destructor	test meshlods
+9ddbf0	inline	Release a shared LOD reference on constructor unwind	test meshlods
+9ddc30	inline	Release an additional shared LOD reference on constructor unwind	test meshlods
+9ddc70	ported	Initialize a mesh level from an independent LOD blueprint copy	test meshlods
+9df4a0	inline	Mesh scalar deleting destructor	test meshcache
+9df4e0	ported	Mesh::Mesh initializes the resource watcher and loads the blueprint	test meshlods
+9df700	ported	Mesh::~Mesh releases the levels and watcher	test meshlods
 9df7c0	inline	Borrow the first LOD skeleton resource when the mesh has levels	test usermesh
 9df8b0	ported	Select the first surviving LOD by scaled distance and fade range	test usermesh
+9df950	ported	Mesh::MaxBones finds the greatest used-bone count among its levels	test meshlods
+9df9c0	inline	Release the current mesh description and empty the owned LOD list	test meshlods
+9dfa20	ported	Mesh::Load rebuilds each LOD and marks the final one	test meshlods
+9dfb10	inline	Build and append one mesh level with the primary skeleton reference	test meshlods
+9dfe70	ported	Mesh::OnChanged detaches the watcher and rebuilds the levels	test meshlods
 9dfee0	ported	Release each level's stream object and keep the mesh alive	test meshreset
 9dff60	ported	Release only the dynamic buffers across mesh levels	test meshreset
+9e0570	inline	Drop a shared Mesh reference and dispose of the final instance	test meshcache
 9e05b0	runtime	Delete the model instance when the owner drops it	test modelgather
 9e0650	runtime	Release UV storage, pose endpoints, resource references and render-tree membership	test modelgather
 9e0840	inline	Update the render instance hidden flag	test meshprops
@@ -39086,8 +39114,11 @@
 9e13e0	inline	Reset level buffers through the model owner	test meshreset
 9e13f0	ported	Construct MeshRenderer and initialize the three pass queues and owner ring	test meshreset
 9e1530	runtime	MeshRenderer scalar deleting destructor	test meshreset
+9e1550	inline	Initialize the mesh cache	test meshcache
 9e1580	inline	Detach a mesh owner from its render list	test meshreset
+9e15a0	inline	Release the mesh cache index and sentinel	test meshcache
 9e15d0	runtime	Release retained streams before tearing down renderer storage	test meshreset
+9e1900	inline	Copy a MeshKey retaining the optional material	test meshcache
 9e1b10	runtime	Own a render instance and retain its primary geometry while registered	test meshprops
 9e1c30	runtime	Remove an owned model from the render tree and destroy it	test meshprops
 9e1c40	ported	Collect models from the render tree for a camera pass and build sorted draw groups	test unitvisibility
@@ -39111,6 +39142,8 @@
 9e3280	ported	BoneBoxes transform and outline each scaled local bone bound	test unitdiagnostics
 9e34c0	ported	Format interpolated animation states and the selected LOD palette and influence counts	test unitdiagnostics
 9e38e0	ported	Format user-thread animation states in pose order	test unitdiagnostics
+9e3da0	inline	Clear a shared Mesh LOD blueprint	test meshlods
+9e3e20	inline	Clear the shared mesh batch on an LOD	test meshbatch
 9e3e90	runtime	Construct an empty unit draw record vector	test meshreset
 9e3ea0	runtime	Destroy one pass's unit draw vector	test meshreset
 9e3eb0	inline	Begin iterator over unit draw entries	test meshreset
@@ -39118,6 +39151,9 @@
 9e3ed0	inline	Test the unit draw list for emptiness	test meshreset
 9e3ef0	runtime	Append a draw record for a surviving model	test unitqueue
 9e3f70	inline	Clear all unit draw entries retaining capacity	test meshreset
+9e3fa0	inline	Clear a shared resource pointer and release its previous owner	test meshcache
+9e40a0	runtime	Empty check for a vector of four-byte elements	test meshlods
+9e4210	inline	Destroy the renderer mesh cache index	test meshcache
 9e4320	runtime	Construct an empty sorted draw range vector	test meshreset
 9e4330	runtime	Release storage for a pass's sorted draw ranges	test meshreset
 9e4360	inline	Begin iterator over sorted draw ranges	test meshreset
@@ -39132,30 +39168,86 @@
 9e49c0	runtime	Erase a range from a unit draw list and return the successor	test meshreset
 9e4a70	runtime	Release all unit draw records and reset their storage	test meshreset
 9e4ab0	runtime	Construct an inserted draw record in spare capacity	test meshreset
+9e4c60	inline	Fill uninitialized mesh level pointer slots	test meshlods
 9e5530	ported	Insert a draw record at a saved index with the original vector growth policy	test meshreset
 9e56fa	runtime	Release partially copied draw records and storage on insertion failure	test meshreset
 9e57d8	runtime	Unwind the spare-capacity draw record insertion	test meshreset
 9e5850	runtime	Draw record vector length error	test meshreset
+9e5950	ported	Mesh::InsertLevel preserves the original pointer vector growth and insertion order	test meshlods
+9e5b10	inline	Throw the level vector length error	test meshlods
+9e5c20	inline	Erase a mesh cache range or clear the whole tree	test meshcache
 9e5d80	ported	UnitQueue::Pass::InsertSpan preserves ranges across in-place and growing insertions	test meshreset
 9e5ece	runtime	Release new sorted range storage if construction throws	test meshreset
 9e5fb0	runtime	Sorted range vector length error	test meshreset
 9e6580	runtime	Snapshot a draw record before moving overlapping entries	test meshreset
+9e6610	inline	Remove a single mesh cache node and rebalance the tree	test meshcache
+9e6950	inline	Allocate the empty mesh cache sentinel	test meshcache
+9e6b60	inline	Destroy the mesh cache subtree, releasing keys and weak values	test meshcache
+9e6ba0	inline	Rotate the mesh cache tree to the left	test meshcache
+9e6bf0	inline	Locate the last node of a mesh cache subtree	test meshcache
+9e6c10	inline	Locate the first node of a mesh cache subtree	test meshcache
+9e6c30	inline	Rotate the mesh cache tree to the right	test meshcache
+9e6c90	inline	Request storage for a single mesh cache node	test meshcache
+9e6d00	runtime	Advance an iterator through original four-byte pointer slots	test meshlods
+9e6d60	runtime	No-op range teardown for trivial slots	test meshlods
+9e6d70	inline	Advance a mesh cache iterator	test meshcache
+9e6e10	inline	Replace the shared mesh batch attached to an LOD	test meshbatch
+9e6e80	inline	Replace a shared LOD descriptor with a freshly copied blueprint	test meshlods
+9e6f10	inline	Delete the owned mesh levels in order	test meshlods
+9e6f40	ported	MeshCache::Get reuses or builds the keyed mesh and binds its lifetime to the index entry	test meshcache
 9e7100	inline	Combine a view key with its render object	test unitqueue
 9e7470	runtime	Construct a draw record tail in reserved storage	test meshreset
 9e74b0	runtime	Shift overlapping draw entries toward the back	test meshreset
 9e74e0	runtime	Allocate storage for forty-byte x86 draw entries	test meshreset
+9e7550	inline	Copy the tail of a mesh level pointer range	test meshlods
+9e7580	inline	Fill the inserted mesh level pointer slot	test meshlods
+9e75a0	inline	Shift the mesh level pointer suffix backward	test meshlods
+9e75d0	inline	Allocate a mesh level pointer vector	test meshlods
 9e7640	runtime	Construct the sorted range tail on in-place insertion	test meshreset
 9e7670	runtime	Assign sorted ranges over the inserted span	test meshreset
 9e76a0	runtime	Shift overlapping sorted ranges toward the back	test meshreset
 9e76d0	runtime	Allocate storage for eight-byte x86 range records	test meshreset
+9e7850	inline	Allocate mesh cache node storage	test meshcache
+9e7910	inline	Destroy the weak mesh reference and key in a cache pair	test meshcache
+9e79a0	inline	Release a weak mesh control block	test meshcache
+9e7a20	ported	MeshCache::Find locks the indexed weak reference	test meshcache
+9e7ae0	inline	Bind a new Mesh instance to a weak cache entry with a custom deleter	test meshcache
+9e7c50	inline	Insert a unique MeshKey and weak mesh pair	test meshcache
+9e7d50	inline	Find an equivalent mesh cache key	test meshcache
+9e7e00	inline	Build a mesh cache entry from a key and weak reference	test meshcache
+9e7e60	inline	Lock a weak mesh reference	test meshcache
+9e7ea0	inline	Copy a weak mesh reference	test meshcache
+9e7ee0	ported	Check the original mesh cache count limit before inserting and rebalancing	test meshcache
+9e8120	inline	Mesh cache lower bound search	test meshcache
+9e8170	inline	Allocate and construct a red mesh cache node	test meshcache
+9e81d0	inline	Step a mesh cache iterator backward	test meshcache
+9e8260	inline	Copy a mesh cache node value	test meshcache
 9e8510	runtime	Order the visible model records with the game partition swaps	test unitqueue
 9e8680	runtime	Find the end of an equal-key draw group	test unitqueue
 9e8800	runtime	Move surviving draw records left on range erase	test meshreset
 9e8850	runtime	Copy queued model records into reserved storage	test unitqueue
 9e8960	runtime	Store one range of matching records	test unitqueue
 9e8b60	runtime	Fill the gap in a draw queue with the captured record	test meshreset
+9e9690	inline	Construct the mesh batch shared control block	test meshbatch
+9e96fe	runtime	Clean up a batch if construction of the shared owner fails	test meshbatch
+9e9710	inline	Create the LOD descriptor shared owner	test meshlods
+9e977e	runtime	Release the LOD descriptor if control block allocation fails	test meshlods
 9e97a0	runtime	Partition model records around equal keys	test unitqueue
 9e9c70	runtime	Backward assignment of overlapping draw records	test meshreset
+9e9e60	inline	Construct a shared control block carrying the mesh cache deleter	test meshcache
+9e9eda	runtime	Clean up the cache entry and mesh if control block construction fails	test meshcache
+9ea230	inline	MeshCache::Deleter on failed control block allocation	test meshcache
+9ea2a0	inline	Destroy and free a shared mesh batch	test meshbatch
+9ea2c0	inline	Default mesh batch deleter lookup returns null	test meshbatch
+9ea2f0	inline	Delete a copied LOD descriptor	test meshlods
+9ea310	inline	Default LOD descriptor deleter lookup returns null	test meshlods
+9ea350	ported	MeshCache::Deleter erases the cache entry before disposing of the mesh	test meshcache
+9ea380	inline	Query a shared mesh for its cache deleter by type	test meshcache
+9ea3b0	inline	Destroy a mesh batch control block	test meshbatch
+9ea3d0	inline	Destroy the copied LOD descriptor control block	test meshlods
+9ea3f0	inline	Destroy the mesh cache shared control block	test meshcache
+9ea850	inline	Release a raw mesh batch on control block construction failure	test meshbatch
+9ea870	inline	Destroy and free the raw descriptor on allocation failure	test meshlods
 9ea890	runtime	Choose a median record for the model sort	test unitqueue
 9ea9a0	runtime	Build a heap of model records	test unitqueue
 9eaa40	runtime	Sort a model heap after exhausting the partition budget	test unitqueue
@@ -39171,12 +39263,17 @@
 9ebb80	runtime	Swap model records while partitioning	test unitqueue
 9ebcb0	inline	Scale both endpoints of a local bone box by the pose scale	test unitdiagnostics
 9ebdd0	ported	Scale mesh bounds	test userbounds
+9ebec0	inline	Destroy the resource watcher and release outstanding subscriptions	test meshlods
 9ec0a0	ported	Interpolate material UV offset and rotation about the texture center	test unitstreams
+9ec3a0	ported	Construct a mesh batch and initialize its stream owners	test meshbatch
+9ec570	ported	Release mesh batch streams, geometry and palette remapping	test meshbatch
+9ec680	ported	MeshBatch::Initialize uploads SCMs, remaps bone indices and computes per-batch limits	test meshbatch
 9ecac0	ported	UnitStreams::Reset releases six dynamic buffer sets and preserves CPU staging	test unitstreams
 9ecc10	runtime	Release palette, staging storage and the six rotating stream sets	test unitstreams
 9ecde0	ported	Grow instance and animated UV buffers by the mesh allocation step	test unitstreams
 9ed870	ported	Rotate, pack and upload an animated or static instance group	test unitstreams
 9edf10	ported	draw::DrawUnitBatches	test unitbatches
+9ee120	ported	MeshBatch::Create selects the hardware instancing path from the active device	test meshbatch
 9ee330	runtime	Find the first exact primary bone name for an alternate LOD	test usermesh
 9ee3d0	ported	mesh_Rebatch applies the two exact true literals and releases mesh streams	test meshcon
 9ee4a0	ported	RangeSource::Position interpolates the live unit position	test rangeextract
@@ -39230,8 +39327,15 @@
 9f16f0	runtime	Destroy range filter name and category	test rangefilters
 9f1740	inline	Assign RangeFilter fields	test rangefilters
 9f17e0	ported	RangeRenderer::SetActive	test rangefilters
+9f1860	ported	RangeLayers::Render, DrawRanges	test rangelayers
+9f1d60	ported	RangeLayers::Build	test rangelayers
 9f1f60	runtime	WorldOrderEvent weak link destructor	test worldevents
+9f1fa0	ported	RangeLayers::Area	test rangelayers
+9f2060	ported	RangeLayers all-unit ring list	test rangelayers
 9f21c0	ported	RangeRings::NoRush	test rangevector
+9f2290	ported	RangeLayers selection ring list	test rangelayers
+9f2450	ported	RangeLayers::Rollover	test rangelayers
+9f25c0	ported	RangeGraphics::Draw ring instancing, cutout and compositing	test rangedraw
 9f2c50	inline	RangeRenderer::Define filter table slot	test rangefilters
 9f2db0	dup	Destroy range filter map	test rangefilters
 9f2e00	inline	Find filter by name	test rangefilters
@@ -39356,7 +39460,10 @@ a002b0	ported	draw::SceneTargets::AllocateVisibility	test scenetargets
 a004d0	ported	draw::SceneTargets::ReleaseVisibility	test scenetargets
 a00580	ported	Moho::draw::ViewportList::Render ordered view updates, dual heads and tiled screenshot dispatch	test viewportlist
 a00830	inline	Moho::draw::MiniMap::Draw world viewport delegation	test minimap
+a00840	ported	Moho::draw::SceneView::Restore camera viewport rectangle and normalized depth	test sceneview
 a008b0	ported	draw::SceneDepth::Draw	test scenedepth
+a00d70	ported	Moho::draw::SceneView::DrawSky restore display region and supply active camera to sky	test sceneview
+a00dd0	ported	Moho::draw::SceneView::DrawUnits before or after water, skeleton gate and both water sides	test sceneview
 a00f00	ported	Copy the active display color into the refraction source surface	test scenefx
 a01050	ported	Reflect a camera across the water plane, clip and draw map-selected layers, then filter and restore shadow samples	test waterpass
 a01800	ported	Apply the view gate and submit underwater or above-water world effects	test scenefx
@@ -39426,7 +39533,7 @@ a0c640	ported	Select shadow map dimensions, depth and color targets and four hal
 a0cb80	ported	Configure quality and color-output shader defines, sampler fallback and program refresh	test shadowmap
 a0cf70	ported	Publish the shadow sampling matrix, comparison column and four sample offsets	test shadowmap
 a0cff0	ported	Reset an empty shadow pass and clear its targets	test shadowmap
-a0d150	ported	Fit the sun frustum, select swept shadow casters and calculate projected shadow and comparison matrices	test shadowcamera
+a0d150	adapted	Fit the sun frustum, select swept shadow casters and calculate projected shadow and comparison matrices. A singular empty pass retains identity matrices	test shadowcamera
 a0f040	ported	Render the selected caster groups to the shadow output with the orthographic depth column	test shadowmap
 a0f310	ported	Vector2f assignment including empty and self assignment	test pointvec
 a0f400	inline	Vector2f default resize and truncate	test pointvec
@@ -44903,6 +45010,19 @@ eee0e0	ported	luaB_ipairs	test koreiter
 10630c0	ported	SharedRandom clock seed	test sharedrandom
 1063100	ported	Moho::EFX_CreateRandom	test efxcurve
 10638a0	inline	CD3DFont and screen text default width (quiet NaN)	test debugrender
+1063910	inline	D3DDeviceCommands register graphics_Fidelity	test cd3dlife
+1063950	inline	D3DDeviceCommands register graphics_FidelitySupported	test cd3dlife
+1063990	inline	D3DDeviceCommands register shadow_Fidelity	test cd3dlife
+10639d0	inline	D3DDeviceCommands register shadow_FidelitySupported	test cd3dlife
+1063a10	inline	D3DDeviceCommands register water_Fidelity	test cd3dlife
+1063a50	inline	D3DDeviceCommands register water_FidelitySupported	test cd3dlife
+1063a90	inline	D3DDeviceCommands register d3d_UseRefRast	test cd3dlife
+1063ad0	inline	D3DDeviceCommands register d3d_ForceSoftwareVP	test cd3dlife
+1063b10	inline	D3DDeviceCommands register d3d_NoPureDevice	test cd3dlife
+1063b50	inline	D3DDeviceCommands register d3d_ForceDirect3DDebugEnabled	test cd3dlife
+1063b90	inline	D3DDeviceCommands register d3d_WindowsCursor	test cd3dlife
+1063bd0	inline	D3DDeviceCommands register d3d_AntiAliasingSamples	test cd3dlife
+1063c10	inline	D3DDeviceCommands register d3d_SetAnisotropicFiltering	test cd3dlife
 1063d90	ported	RegisterTexturePrefetchTypes d3d_textures	test prefetchset
 1063de0	ported	RegisterTexturePrefetchTypes d3d_deferredtextures	test prefetchset
 1063f80	ported	RegisterTexturePrefetchTypes batch_textures	test prefetchset
@@ -48019,10 +48139,17 @@ eee0e0	ported	luaB_ipairs	test koreiter
 10881b0	inline	CameraSetMinNearClipNIS startup	test cammethod
 10881c0	inline	CameraImpl script factory index	test cammethod
 1088230	inline	ANI_DumpSkeleton startup	test skeldump
+1088270	runtime	Register teardown of unused static slot 18ed324	test unitatmouse
+1088280	inline	CreateUnitAtMouse startup	test unitatmouse
+1088290	inline	CopySelectedUnitsToClipboard startup	test unitcopy
+10882d0	inline	ExecutePasteBuffer startup	test unitcopy
+1088310	runtime	PopupCreateUnitMenu static teardown registration	test debugmenu
+1088320	inline	Register PopupCreateUnitMenu	test debugmenu
 1088360	inline	moho.PathDebugger_methods class binding	test pathdebugger
 1088380	inline	CPathDebugger type startup	test pathdebugger
 10883a0	inline	PathDebugger Destroy method startup	test pathdebugger
 10883b0	inline	_c_CreatePathDebugger startup	test pathdebugger
+10883c0	inline	Register PathDebug	test debugmenu
 1088400	inline	PathDebugger method factory index	test pathdebugger
 1088420	runtime	Initialize ground material map at startup	test groundmaterials
 1088460	runtime	Initialize player lights at process startup	test scenelight
@@ -48117,11 +48244,29 @@ eee0e0	ported	luaB_ipairs	test koreiter
 1089a00	inline	fogOfWarOverride registration	test sceneoverride
 1089a40	inline	depthOfFieldOverride registration	test sceneoverride
 1089a80	inline	shadowDepthOverride registration	test sceneoverride
+1089ac0	inline	Register fog_OffsetMultiplier	test scenevars
+1089b10	inline	Register ren_SelectionSizeFudge	test scenevars
+1089b50	inline	Register ren_SelectionHeightFudge	test scenevars
+1089b90	inline	Register ren_UnitSelectionScale	test scenevars
+1089bd0	inline	Register ren_SelectBracketMinPixelSize	test scenevars
+1089c10	inline	Register ren_SelectBracketSize	test scenevars
+1089c50	inline	Register ren_SelectColor	test scenevars
+1089c90	inline	Register ren_SelectBrackets	test scenevars
+1089cd0	inline	Register ren_CircularSelectionBrackets	test scenevars
+1089d10	inline	Register ren_SelectBracketRotateSpeed	test scenevars
+1089d50	inline	SelectionStyle technique default construction	test scenevars
+1089d70	inline	Register ren_SelectionTechnique	test scenevars
 1089db0	ported	ren_SelectionMeshes console registration	test indicatorvars
 1089df0	ported	ren_CullVolume console registration	test indicatorvars
 1089e30	ported	ren_InterpolatedSphere console registration	test indicatorvars
 1089e70	ported	ren_RenderSpatialDB console registration	test indicatorvars
 1089eb0	ported	ren_SessionSpatialDB console registration	test indicatorvars
+1089ef0	inline	Register ren_HighlightScaleMultiplier	test scenevars
+1089f30	inline	Register ren_RenderExtraHighlightSelection	test scenevars
+1089ff0	inline	Register ren_ShadowFitPercent	test scenevars
+108a030	inline	Register ren_ShadowUseClippingBox	test scenevars
+108a080	inline	LightView negative infinity initialization	test shadowcamera
+108a0a0	inline	LightView positive infinity initialization	test shadowcamera
 108a3b0	inline	Positive infinity initial distance for command target search	test worldedit
 108a6d0	adapted	Register UI_TrackUnit	test cameracommands
 108a890	ported	SelectionConsole UI_MakeSelectionSet startup	test worldgroups
@@ -48294,6 +48439,19 @@ eee0e0	ported	luaB_ipairs	test koreiter
 10985e0	inline	Kore::RegisterReflection LuaState startup	test koreref
 1098fb0	runtime	SharedRandom static cleanup	test sharedrandom
 1098fc0	runtime	effects random stream cleanup	test efxcurve
+10997a0	runtime	D3DDeviceCommands unregister graphics_Fidelity	test cd3dlife
+10997d0	runtime	D3DDeviceCommands unregister graphics_FidelitySupported	test cd3dlife
+1099800	runtime	D3DDeviceCommands unregister shadow_Fidelity	test cd3dlife
+1099830	runtime	D3DDeviceCommands unregister shadow_FidelitySupported	test cd3dlife
+1099860	runtime	D3DDeviceCommands unregister water_Fidelity	test cd3dlife
+1099890	runtime	D3DDeviceCommands unregister water_FidelitySupported	test cd3dlife
+10998c0	runtime	D3DDeviceCommands unregister d3d_UseRefRast	test cd3dlife
+10998f0	runtime	D3DDeviceCommands unregister d3d_ForceSoftwareVP	test cd3dlife
+1099920	runtime	D3DDeviceCommands unregister d3d_NoPureDevice	test cd3dlife
+1099950	runtime	D3DDeviceCommands unregister d3d_ForceDirect3DDebugEnabled	test cd3dlife
+1099980	runtime	D3DDeviceCommands unregister d3d_WindowsCursor	test cd3dlife
+10999b0	runtime	D3DDeviceCommands unregister d3d_AntiAliasingSamples	test cd3dlife
+10999e0	runtime	D3DDeviceCommands unregister d3d_SetAnisotropicFiltering	test cd3dlife
 109a1c0	inline	Moho::draw::CameraCommands unregister cam_DefaultLOD	test camera
 109a310	inline	Moho::LogCommands_unregister_Log	test logconsole
 109a340	inline	Moho::LogCommands_unregister_Debug_Warn	test logconsole
@@ -50026,7 +50184,13 @@ eee0e0	ported	luaB_ipairs	test koreiter
 10ba570	runtime	DumpCamera teardown	test camconsole
 10ba5a0	runtime	ReloadCameraDefaults teardown	test camconsole
 10ba5f0	runtime	ANI_DumpSkeleton exit	test skeldump
+10ba620	runtime	Release unused static slot 18ed324	test unitatmouse
+10ba640	runtime	CopySelectedUnitsToClipboard cleanup	test unitcopy
+10ba670	runtime	ExecutePasteBuffer cleanup	test unitcopy
+10ba6a0	runtime	Dispose unused static slot 18ed34c	test debugmenu
+10ba6c0	runtime	Unregister PopupCreateUnitMenu	test debugmenu
 10ba6f0	runtime	PathDebuggerType static cleanup	test pathdebugger
+10ba750	runtime	Unregister PathDebug	test debugmenu
 10ba780	dup	Ground material shutdown jump to 9cf150	test groundmaterials
 10ba790	dup	Player light shutdown jump to 9d3e00	test scenelight
 10ba7c0	runtime	Unregister ren_MeshSkinned	test meshcon
@@ -50114,12 +50278,28 @@ eee0e0	ported	luaB_ipairs	test koreiter
 10bb800	runtime	fogOfWarOverride unregister	test sceneoverride
 10bb830	runtime	depthOfFieldOverride unregister	test sceneoverride
 10bb860	runtime	shadowDepthOverride unregister	test sceneoverride
+10bb8d0	runtime	fog_OffsetMultiplier cleanup	test scenevars
+10bb920	runtime	ren_SelectionSizeFudge cleanup	test scenevars
+10bb950	runtime	ren_SelectionHeightFudge cleanup	test scenevars
+10bb980	runtime	ren_UnitSelectionScale cleanup	test scenevars
+10bb9b0	runtime	ren_SelectBracketMinPixelSize cleanup	test scenevars
+10bb9e0	runtime	ren_SelectBracketSize cleanup	test scenevars
+10bba10	runtime	ren_SelectColor cleanup	test scenevars
+10bba40	runtime	ren_SelectBrackets cleanup	test scenevars
+10bba70	runtime	ren_CircularSelectionBrackets cleanup	test scenevars
+10bbaa0	runtime	ren_SelectBracketRotateSpeed cleanup	test scenevars
+10bbad0	runtime	SelectionStyle technique cleanup	test scenevars
+10bbb00	runtime	ren_SelectionTechnique cleanup	test scenevars
 10bbb30	ported	ren_SelectionMeshes console deregistration	test indicatorvars
 10bbb60	ported	ren_CullVolume console deregistration	test indicatorvars
 10bbb90	ported	ren_InterpolatedSphere console deregistration	test indicatorvars
 10bbbc0	ported	ren_RenderSpatialDB console deregistration	test indicatorvars
 10bbbf0	ported	ren_SessionSpatialDB console deregistration	test indicatorvars
+10bbc20	runtime	ren_HighlightScaleMultiplier cleanup	test scenevars
+10bbc50	runtime	ren_RenderExtraHighlightSelection cleanup	test scenevars
 10bbc80	runtime	SelectionPass::flashes ring teardown via std::list	test blinky
+10bbd20	runtime	ren_ShadowFitPercent cleanup	test scenevars
+10bbd50	runtime	ren_ShadowUseClippingBox cleanup	test scenevars
 10bc220	runtime	Destroy UI_TrackUnit registration	test cameracommands
 10bc370	inline	SelectionConsole UI_MakeSelectionSet cleanup	test worldgroups
 10bc3a0	inline	SelectionConsole UI_ApplySelectionSet cleanup	test worldgroups

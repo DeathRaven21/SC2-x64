@@ -65,6 +65,21 @@ struct Original {
         {0x1089900,0x10bb740,0x15268dc},
         {0x1089940,0x10bb770,0x18ca592},
         {0x1089980,0x10bb7a0,0x18ca593},
+        {0x1089ac0,0x10bb8d0,0x15268e0},
+        {0x1089b10,0x10bb920,0x1526884},
+        {0x1089b50,0x10bb950,0x1526888},
+        {0x1089b90,0x10bb980,0x152688c},
+        {0x1089bd0,0x10bb9b0,0x1526890},
+        {0x1089c10,0x10bb9e0,0x1526894},
+        {0x1089c50,0x10bba10,0x1526898},
+        {0x1089c90,0x10bba40,0x1526871},
+        {0x1089cd0,0x10bba70,0x18ca5b5},
+        {0x1089d10,0x10bbaa0,0x18ca5c4},
+        {0x1089d70,0x10bbb00,0x152a404},
+        {0x1089ef0,0x10bbc20,0x152689c},
+        {0x1089f30,0x10bbc50,0x18ca5cb},
+        {0x1089ff0,0x10bbd20,0x152686c},
+        {0x108a030,0x10bbd50,0x1526870},
     };
     Original() {
         console32::SetupCommands();
@@ -81,6 +96,7 @@ struct Original {
         check(words);
         Call(0x10bac60);
         check(words);
+        Call(0x1089d50);
         unsigned i=0;
         for (auto row:commands) {
             Call(row.init);
@@ -93,6 +109,7 @@ struct Original {
             Call(commands[n-1].cleanup);
             if (console32::FindCommand(variables[n-1].name)) std::abort();
         }
+        Call(0x10bbad0);
         console32::FinishCommands();
     }
     void Configure(Value count,const char** args) {
@@ -110,7 +127,13 @@ struct Original {
     void Report() {
         unsigned i=0;
         for (auto row:commands) {
-            Value bits=variables[i++].type==Variable::Boolean ?
+            auto type=variables[i++].type;
+            if (type==Variable::Text) {
+                auto* p=reinterpret_cast<const Value*>(row.address);
+                std::printf(" %s",p[6]<16?reinterpret_cast<const char*>(p+1):reinterpret_cast<const char*>(p[1]));
+                continue;
+            }
+            Value bits=type==Variable::Boolean ?
                 *reinterpret_cast<std::uint8_t*>(row.address):*reinterpret_cast<Value*>(row.address);
             std::printf(" %x",bits);
         }

@@ -14,6 +14,7 @@ struct Settings {
     Quality quality=Quality::Select(2);
     float fitPercent=88.f;
     bool clip=true;
+    bool overrideDepth=false;                                               // 0x18ca5b4
     float depthOverride=0;
 };
 struct Caster {

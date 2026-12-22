@@ -1,5 +1,6 @@
 #pragma once
 #include "CommandLine.h"
+#include "SelectionStyle.h"
 
 namespace Moho::draw {
 struct SceneRenderSettings {
@@ -67,6 +68,18 @@ struct SceneRenderSettings {
     static inline bool shadowDepthOverride=false;                             // 0x18ca5b4
     static inline float shadowDepth=0;                                         // 0x18ca5b8
     static inline void (*setSkeletons)(bool)=nullptr;                         // session +0x3c
+
+    static inline float fogOffsetMultiplier=1.01f;                          // 0x15268e0
+    static inline bool selectBrackets=true;                                 // 0x1526871
+    static inline float shadowFitPercent=88.f;                              // 0x152686c
+    static inline bool shadowUseClippingBox=true;                           // 0x1526870
+    // The image starts with the extra-highlight flag clear. The session
+    // can subsequently replace these same fields from RenderSelectParams.
+    static inline SelectionStyle selection=[] {
+        SelectionStyle style;                                               // 0x1089d50
+        style.params.extraHighlight=false;                                  // 0x18ca5cb
+        return style;
+    }();
 
     static void Configure(const CommandLine& args) {                         // 0x10895a0
         mouseAutoFocus=args.Find("/mouseautofocus");

@@ -74,6 +74,7 @@ struct HoverDriver : Native {
             auto& hit=state.current;
             Show(hit.valid);Point(&hit.position.x);
             Show(entity(hit.target.Get()));Show(hit.hoveredCommand);number(hit.feedback.x);number(hit.feedback.y);
+            if (view.pointerX!=hit.feedback.x || view.pointerY!=hit.feedback.y) std::abort();
             Show(entity(state.nearTarget.Get()));Show(entity(state.locked.Get()));
             Show(state.onTarget);
         }

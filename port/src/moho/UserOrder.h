@@ -36,8 +36,10 @@ public:
     void RemoveLast(const Units&);                                            // 0xaa1fa0
     void RemoveLast(const UserSelection&);                                    // 0xaa2040
 
-    void SetWorldCursor(gpg::Vector3 position,UserEntity* target) {
+    void SetWorldCursor(gpg::Vector3 position,UserEntity* target,gpg::Vector3 screen={}) {
         view.cursor=position;
+        view.pointerX=screen.x;
+        view.pointerY=screen.y;
         cursorTarget.Set(target);
     }
     UserSelection Selected();                                                  // 0xa8c2a0

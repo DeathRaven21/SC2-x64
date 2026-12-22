@@ -11,6 +11,7 @@
 #include "ClientConsole.h"
 #include "SimDriverConsole.h"
 #include "SelectionConsole.h"
+#include "UserDebugConsole.h"
 #include "SelectionBox.h"
 #include "CommandFeedback.h"
 #include "StrategicSettings.h"
@@ -58,6 +59,7 @@ auto& GetDefaults() {
         SimDriverConsole driver{registry};
         SimConsoleCommands simCommands{registry};
         SelectionConsole groups{registry,simCommands.context};
+        UserDebugConsole debugUI{registry,simCommands.context};
         EmitterConsole emitters{registry,simCommands.context};
         draw::StrategicIconConsole icons{registry};
         draw::LifeBarConsole bars{registry};

@@ -1,4 +1,5 @@
 #include "SceneShadows.h"
+#include "SceneRender.h"
 #include "CameraImpl.h"
 #include "ShaderPrograms.h"
 #include "STIMap.h"
@@ -65,6 +66,10 @@ bool SceneShadows::Prepare(UserFrameReceiver& receiver,ResourceFactoryHost& host
     stats.eligible=unsigned(candidates.size());
     shadow::Settings settings;
     settings.quality=layout.quality;
+    settings.fitPercent=SceneRenderSettings::shadowFitPercent;
+    settings.clip=SceneRenderSettings::shadowUseClippingBox;
+    settings.overrideDepth=SceneRenderSettings::shadowDepthOverride;
+    settings.depthOverride=SceneRenderSettings::shadowDepth;
     light.Fit(view,environment.ParameterC4(),camera.Distance(),camera.MaxDistance(),
               settings,candidates,projection);
     std::vector<UnitQueue::Object> selected;

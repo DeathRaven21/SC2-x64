@@ -104,7 +104,7 @@ void UserWorldInput::UpdateCursor(WorldCursorState& state,draw::Point2 screen) {
             SnapResource(hit,mView.PrimaryEvent(state.current,0),mServices,*view);
     }
     state.current=hit;
-    mOrders.SetWorldCursor(hit.position,hit.target.Get());
+    mOrders.SetWorldCursor(hit.position,hit.target.Get(),hit.feedback);
     if (active && state.display) state.display(state.current);
 }
 } // namespace Moho

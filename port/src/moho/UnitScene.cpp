@@ -132,12 +132,17 @@ void UnitScene::Depth(const Camera& camera,gpg::gal::RenderTarget* fog,bool wate
     Submit(camera,{nullptr,nullptr,fog,true},{true,waterVisible,3,mask},stats.depth);
 }
 
+void UnitScene::DrawLayer(const Camera& camera,const TerrainTargets& t,
+                          bool water,unsigned layers,unsigned mask) {
+    Submit(camera,{t.shadow,t.shadowDepth,t.fogIntel,false},{false,water,layers,mask},
+           layers==1?stats.opaque:stats.blended);
+}
 void UnitScene::Opaque(const Camera& camera,const TerrainTargets& t) {
-    Submit(camera,{t.shadow,t.shadowDepth,t.fogIntel,false},{false,waterVisible,1,3},stats.opaque);
+    DrawLayer(camera,t,waterVisible,1,3);
 }
 
 void UnitScene::Blended(const Camera& camera,const TerrainTargets& t) {
-    Submit(camera,{t.shadow,t.shadowDepth,t.fogIntel,false},{false,waterVisible,2,3},stats.blended);
+    DrawLayer(camera,t,waterVisible,2,3);
 }
 
 void UnitScene::Reflected(const Camera& camera,const TerrainTargets& t,unsigned layers,unsigned waterMask) {

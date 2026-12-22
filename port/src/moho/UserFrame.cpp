@@ -20,9 +20,11 @@ UserFrameReceiver::UserFrameReceiver(UserOrderContext& orders,int width,int heig
         throw std::logic_error("user frame requires rules and an empty player context");
     mScene.Resize(width,height);
     orders.player=&mPlayer;
+    orders.view.frames=this;
 }
 
 UserFrameReceiver::~UserFrameReceiver() {
+    if (mOrders.view.frames==this) mOrders.view.frames=nullptr;
     mOrders.entities.clear();
     mOrders.armies.clear();
     mOrders.player=nullptr;
