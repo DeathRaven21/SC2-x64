@@ -2,6 +2,8 @@
 #include "UIScenePath.h"
 #include "UISceneScripts.h"
 #include "UISceneImageDraw.h"
+#include "UISceneLabel.h"
+#include "UISceneLabelFont.h"
 #include "UISceneDisplay.h"
 #include "UIStatusBar.h"
 #include "BatchCache.h"
@@ -94,11 +96,14 @@ struct ScenePainter::Graphics {
     bool Prepare(const Element& e) {
         auto& style=e.style;
         if (e.kind==Kind::Label && !fonts.count(style.font)) {
-            auto* spec=families.Find(style.font.c_str());
-            if (!spec || spec->size<=0) return Fail("Unknown font "+style.font);
-            auto font=cache.Get(spec->size,spec->family.c_str());
-            if (!font || font->Metrics().height<=0) return Fail("Missing font "+spec->family);
-            fonts.emplace(style.font,std::move(font));
+            SceneLabelFont<CD3DFont::Ptr> face;
+            auto fetch=[this](int size,const char* family) {
+                return size>0?cache.Get(size,family):CD3DFont::Ptr{};
+            };
+            if (!face.Resolve(style.font,families,fetch) || face.size<=0)
+                return Fail("Unknown font "+style.font);
+            if (!face.font || face.font->Metrics().height<=0) return Fail("Missing font "+face.family);
+            fonts.emplace(style.font,std::move(face.font));
         }
         if (e.kind==Kind::Image && style.image.sheet) return true;
         for (auto& name:style.textures) if (!name.empty() && !textures.count(name)) {
@@ -116,29 +121,19 @@ struct ScenePainter::Graphics {
         if (found==fonts.end()) return Fail("Unprepared font "+s.font);
         auto& font=found->second;
         const auto& metrics=font->Metrics();
-        auto r=Bounds(e);
-        auto lines=1+std::count(s.text.begin(),s.text.end(),'\n');
-        float h=metrics.height*lines,y=r.y0+metrics.ascent;
-        if (s.vertical==1) y+=std::nearbyint((r.y1-r.y0-h)*.5f);
-        if (s.vertical==2) y=r.y1-h+metrics.ascent;
-        auto write=[&](const char* text) {
-            float w=font->Width(text),x=r.x0;
-            if (s.horizontal==1) x+=std::nearbyint((r.x1-r.x0-w)*.5f);
-            if (s.horizontal==2) x=r.x1-w;
-            if (s.shadow) font->Draw(text,batch,{x+1,y+1},s.color&0xff000000u);
-            font->Draw(text,batch,{x,y},s.color);
-            y+=metrics.height;
-        };
-        if (lines==1) write(s.text.c_str());
+        SceneLabel label;
+        label.height=metrics.height;
+        label.ascent=metrics.ascent;
+        auto measure=[&](const char* text) { return font->Width(text); };
+        if (!s.wrap && s.text.find_first_of("\r\n\xe2")==std::string::npos)
+            label.lines.push_back(s.text);
         else {
-            std::size_t from=0;
-            for (;;) {
-                auto to=s.text.find('\n',from);
-                write(s.text.substr(from,to-from).c_str());
-                if (to==std::string::npos) break;
-                from=to+1;
-            }
+            label.text=s.text;
+            label.Layout(int(unsigned(e.rect.x1)-unsigned(e.rect.x0)),s.wrap,measure);
         }
+        label.Draw(e,measure,[&](const char* text,float x,float y,unsigned color) {
+            font->Draw(text,batch,{x,y},color);
+        });
         ++labels;
         return true;
     }

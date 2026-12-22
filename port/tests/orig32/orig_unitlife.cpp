@@ -71,6 +71,9 @@ struct LifeTest : Input {
         Call(0xa8f770,{0,0,0,0,channel},{old});
         if (f.i&8) VerifyInput(Call(0xabe8c0,{0,old+0x1c8},{release})==old);
         else VerifyInput(Call(0xab5d80,{0,old},{release})==old);
+        // The receiving frame refreshes the surviving selection after all
+        // hidden objects have been destroyed and the unit tickers have run.
+        Call(0xa89da0,{},{view.Address()});                                    // 0xa8b690
         Roster();
         for (U id:{12,13,14}) Show(view.Selected(id));
         Show(view.data[0x4f0/4]);

@@ -1,6 +1,7 @@
 #pragma once
 #include "SimFrame.h"
 #include "UserOrder.h"
+#include "UserEntityIndex.h"
 #include "SpatialTree.h"
 #include "UserBounds.h"
 #include "UserResearch.h"
@@ -47,6 +48,7 @@ public:
     bool ModelBounds(const UserUnit&,draw::Box3f&,float fraction=1);
     std::vector<UserEntity*> Visible(const draw::Camera&) const;
     UserUnit* FindUnit(EntId) const;
+    void RefreshModelVisibility(const Record&) const;                         // 0xa8b5fe, 0xa8cd40
     UserArmyContext& Player() { return mPlayer; }
     const UserArmyContext& Player() const { return mPlayer; }
     Broadcaster<UserUnit*>& UnitCreated() { return mUnitCreated; }             // +0x10
@@ -92,5 +94,7 @@ private:
     Broadcaster<UserUnit*> mUnitRemoved;
 public:
     UserFrameServices* services=nullptr;                                       // borrowed from the session
+private:
+    UserEntityIndex mIndex;
 };
 } // namespace Moho

@@ -3,10 +3,6 @@
 #include "GameTime.h"
 #include "LuaVectors.h"
 #include "STIMap.h"
-#include "UIConsole.h"
-#include "UserEntityPose.h"
-#include "UserMesh.h"
-#include "UserMeshSight.h"
 #include "UserWorldInput.h"
 #include "SharedRandom.h"
 #include "UserFrame.h"
@@ -49,19 +45,11 @@ void SetPlayableArea(UserOrderContext& client,gpg::Rect2i area) {             //
     // rejected the rectangle. Only the current frame owns live model data.
     auto* frame=client.view.frames;
     if (!frame) return;
-    UserMeshSight sight{frame->Player(),frame->FocusArmy(),frame->localArmy,frame->fogOfWar};
     const auto& records=frame->Entries();
     for (const auto& [id,entity]:client.entities) {
         auto it=records.find(id);
         if (!entity || it==records.end() || it->second.object.get()!=entity) continue;
-        auto* mesh=UIConsole::Get().LookupMesh(client.view,*entity);
-        if (!mesh || !mesh->body) continue;
-        const auto& data=it->second.data;
-        if (auto* unit=entity->ToUserUnit()) mesh->ApplyUnitVisibility(*unit,data);
-        else if (auto* other=dynamic_cast<UserFrameEntity*>(entity)) {
-            sight.Update(other->mModelShown,*entity,data,true);
-            mesh->body->shown=other->mModelShown;
-        }
+        frame->RefreshModelVisibility(it->second);
     }
 }
 

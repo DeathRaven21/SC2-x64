@@ -1,38 +1,43 @@
 #pragma once
 #include "BackgroundTask.h"
 #include "CustomAINames.h"
+#include "FrontendMenuHost.h"
 #include "FrontendSessionArgs.h"
+#include "GameSessionManager.h"
 #include "LuaObject.h"
 #include "SkirmishSetup.h"
 #include "UIListBox.h"
-#include "UISceneTransitions.h"
 
-class GameSessionManager;
-struct GSMGameData;
-struct GSMPlayerData;
 namespace Moho {
-struct SkirmishMenuHost {
+enum class SkirmishAction {
+    Analog,Button,CancelDropdown,Launch,AIToggle,AISelect,TeamToggle,TeamSelect,
+    ColorToggle,ColorSelect,FactionToggle,FactionSelect,MapSelect,CheckSubmitChat,
+    Back,ShowExclusions,GameTypeOptions,ShowGameOption,GameOptionSelect,SelectFlag,
+    MuteToggle,ToggleVoice,TestPing,SetPlayerReady,ObserveButton,SelectAvatar,
+    GameTypeAnalog,GameTypeButton,MapSelectButton,MapSelectAnalog
+};
+struct SkirmishMenuHost : FrontendMenuHost<SkirmishAction> {
     lua_State* lua=nullptr;
-    bool controller=false;
-    ui::SceneTransitions transitions;
-    std::function<ui::Scene*(const char*,const char*)> load;
-    std::function<void(const char*)> remove,preload;
-    std::function<void(ui::Element&)> refresh;
-    std::function<std::string(const char*,const char*)> localize;
+    std::function<void(const char*)> preload;
     std::function<int(const char*,int)> preferenceInt;
     std::function<std::string(const char*,const char*)> preferenceText;
     const SkirmishSetup* catalog=nullptr;
     std::function<LuaObject(const char*)> preference;
     std::function<void(const char*,const LuaObject&)> storePreference;
     ui::Scene* backdrop=nullptr;
-    ui::Element* defaultFocus=nullptr;
-    bool* navigation=nullptr;
     bool* navigationChanged=nullptr;
+    bool* transitioning=nullptr;                                               // 0x18f60b0
     bool* dlcEnabled=nullptr;
     GameSessionManager* session=nullptr;
     std::function<bool(const GameSessionManager*)> currentSession;
-    std::function<void(ui::Element*)> focus;
-    std::function<void(bool)> resize,sessionEvents,actions,frameUpdates,speaking;
+    std::function<void(bool)> resize,sessionEvents,actions,speaking;
+    std::function<void(ui::Element&)> scrollBottom;
+    std::function<void(bool,const char*)> sendChat;
+    std::function<void()> gameEnded;
+    std::function<void()> cancelSession,syncMap;
+    std::function<void(bool)> launchSession;
+    std::function<float(unsigned)> ping;
+    std::function<bool(unsigned)> hasVoice,muted;
     std::function<void(const char*)> prepare;
     std::function<std::string()> lastScenario;
     std::function<void(bool,bool)> loadSetup;
@@ -58,10 +63,10 @@ public:
         std::vector<SkirmishSetup::Choice> values;
     };
     using Levels=std::map<int,float>;
-    explicit SkirmishMenu(SkirmishMenuHost& owner) : host(owner) {}             // 0xc6d930
+    explicit SkirmishMenu(SkirmishMenuHost& owner);                            // 0xc6d930
     SkirmishMenu(const SkirmishMenu&)=delete;
     SkirmishMenu& operator=(const SkirmishMenu&)=delete;
-    ~SkirmishMenu()=default;                                                   // 0xc6db60
+    ~SkirmishMenu();                                                           // 0xc6db60
     void Initialize();                                                         // 0xc6dcc0
     void Shutdown();                                                           // 0xc6f1e0
     bool PreloadMovies();                                                      // 0xc6dc70
@@ -70,6 +75,17 @@ public:
     void Close();                                                             // 0xc6f230
     void Open(int mode,int extra);                                            // 0xc6f290
     void Activate(bool,int mode,int extra,const FrontendSessionArgs&);         // 0xc6f300
+    void SessionEvents(bool);                                                 // 0xc700e0,0xc70270
+    void Actions(bool);                                                       // 0xc70400,0xc705a0
+    void Update(float elapsed);                                               // 0xc706f0
+    void UpdateStatus(float elapsed);                                         // 0xc70ae0
+    void ShowSpeaker(const GSMPlayerData&);                                   // 0xc70fa0
+    void Speaking(unsigned player);                                           // 0xc71180
+    void ShowExclusionsMark();                                                // 0xc77370
+    void Leave();                                                             // 0xc7de70
+    void Disconnected(const std::string&);                                    // 0xc7c240
+    void SubmitChat(const std::string&);                                      // 0xc7c3b0
+    void AppendChat(const std::string&);                                      // 0xc7c560
 
     SkirmishMenuHost& host;
     std::shared_ptr<CBackgroundTask> preload;
@@ -87,8 +103,18 @@ public:
     ui::ListBox playerList;
     const SkirmishSetup::Map* map=nullptr;
     bool multiplayer=false,voice=false,changed=false,refreshMap=false,refreshSlots=false;
+    bool launchPending=false,connectionLost=false,kicked=false;
+    float voiceElapsed=0,pingElapsed=0;
     unsigned localIndex=0;
 private:
+    struct Listeners {
+        std::recursive_mutex lock;
+        SkirmishMenu* owner=nullptr;
+    };
+    std::shared_ptr<Listeners> listeners;
+    void Signal(const GameSessionManager::Event&);
+    void ReturnToMenu(bool* pending);
+    void Microphone(const GSMPlayerData&,bool speaking);
     bool Current() const;
     bool DLC() const;
     void SaveOptions();

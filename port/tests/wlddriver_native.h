@@ -94,6 +94,11 @@ end
     factory.attach=[&](WldSessionPlayer& view) {
         Verify(!player && view.orders.rules==view.world.rules.get());
         Verify(view.frames.Player().clients==&view.runtime.Commands().Clients());
+        Verify(view.frames.vision==&view.state->vision && &view.tasks==&view.state->tasks);
+        Verify(view.frames.Player().armies.size()==start->mArmies.size());
+        Verify(view.frames.localArmy==unsigned(start->mUnknown68) && view.view.army==view.frames.localArmy);
+        Verify(view.state->scene.map==&view.world.map->mTerrain->Map());
+        Verify(view.state->scenario.State()==view.world.script->Get());
         player=&view;
     };
     factory.detach=[&](WldSessionPlayer& view) {

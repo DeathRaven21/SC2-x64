@@ -18,6 +18,11 @@ struct Native {
 
     static void Start() {
         MainThreadDispatcher().RegisterCurrentThread();
+        UserArmyContext empty{0};
+        Image small(7,0x33),copy=small;
+        UserFog::Mask(empty,~0u,{0,0,4,2},4,2,small);
+        UserFog::Mask(empty,~0u,{0,0,4,2},-1,2,small);
+        Check(small==copy);
         auto* command=Console::Get().Find("ren_FogIntensity");
         Check(command);
         std::printf("%s [%s] %d\n",command->Name(),command->Help(),UserFog::intensity);
@@ -50,6 +55,9 @@ struct Native {
     void Write(const Trial& q,Image& image) {
         auto* r=q.rect;
         UserFog::Write(focus,{r[0],r[1],r[2],r[3]},q.pitch,image);
+    }
+    void Mask(const Trial& q,const int* r,Image& image) {
+        UserFog::Mask(player,q.focus,{r[0],r[1],r[2],r[3]},int(q.pitch),int(q.height/2),image);
     }
     U Gather(const Trial& q) { return UserFog::Gather(player,q.focus,sources); }
     U Size() const { return U(sources.size()); }

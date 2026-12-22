@@ -11,18 +11,20 @@ namespace Moho {
 UserOrderContext& WldSessionPlayer::Configure() {
     view.session=&runtime.Commands();
     view.lua=world.script->Get();
-    view.army=unsigned(runtime.Commands().mFocusArmy);
+    view.army=state->focus;
     orders.rules=world.rules.get();
     orders.playable=&world.map->mTerrain->Map().PlayableArea();
     return orders;
 }
 
 WldSessionPlayer::WldSessionPlayer(SimDriverRuntime& driver,WldSessionLoad& data,
-                                   const SessionRestartData& launch,lua_State* user)
-    : runtime(driver),world(data),start(launch),commands(launch.localIndex),
+                                   std::unique_ptr<WldPlayerState> owner,lua_State* user)
+    : runtime(driver),world(data),state(std::move(owner)),start(state->start),commands(start.localIndex),
       orders(driver.Commands(),commands,view),
       frames(Configure(),data.map->mTerrain->Map().Width(),data.map->mTerrain->Map().Height()),
-      pump(orders,frames,tasks,user) {
+      tasks(state->tasks),pump(orders,frames,tasks,user) {
+    state->Attach(frames);
+    services.betsEnabled=state->betsEnabled;
     frames.Player().clients=&driver.Commands().Clients();
     services.start=&start;
     services.terrain=data.map->mTerrain.get();
@@ -39,14 +41,16 @@ std::unique_ptr<IWldSessionDriver> WldDriverFactory::operator()(SimDriverStart s
     boot.mapName=launch.name.c_str();
     SimSessionOptions options=simulation;
     if (start.launch->AsNew() && world.map->mProps) options.props=&world.map->mProps->mProps;
+    auto state=std::make_unique<WldPlayerState>(*start.launch,launch,world.map->mTerrain->Map(),
+                                                world.script->Get(),user,options.watch); // 0xa8d5f0
     auto runtime=SimDriverRuntime::Create(workers,std::move(start),*world.rules,boot,options);
-    return std::make_unique<WldSessionDriver>(std::move(runtime),*this,world,launch);
+    return std::make_unique<WldSessionDriver>(std::move(runtime),*this,world,std::move(state));
 }
 
 WldSessionDriver::WldSessionDriver(std::unique_ptr<SimDriverRuntime> runtime,
-        const WldDriverFactory& host,WldSessionLoad& world,const SessionRestartData& launch)
+        const WldDriverFactory& host,WldSessionLoad& world,std::unique_ptr<WldPlayerState> state)
     : mRuntime(std::move(runtime)),
-      mPlayer(std::make_unique<WldSessionPlayer>(*mRuntime,world,launch,host.user)),
+      mPlayer(std::make_unique<WldSessionPlayer>(*mRuntime,world,std::move(state),host.user)),
       mCameras(host.cameras ? *host.cameras:CameraList::Get()),mDetach(host.detach) {
     mPlayer->services.cameras=&mCameras;
     mPlayer->services.exitOnGameOver=host.workers.Option("/exitongameover");

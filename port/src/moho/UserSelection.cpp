@@ -14,7 +14,23 @@ UserSelection Gather(SimConsoleContext& view,bool unitsOnly) {
     }
     return selection;
 }
+
+void Replace(UserSelection& destination,const UserSelection& source) {
+    if (&destination==&source) return;
+    // Release every old link first, even for entities present in both
+    // sets. The copy reattaches those links at the head of each chain.
+    destination.clear();
+    destination=source;
+}
 } // namespace
+
+void UserOrderContext::SetBuilders(const UserSelection& source) {
+    Replace(builders,source);
+}
+
+void UserOrderContext::SetHighlighted(const UserSelection& source) {
+    Replace(highlighted,source);
+}
 
 UserSelection SelectedUserUnits(SimConsoleContext& view) {
     return Gather(view,true);

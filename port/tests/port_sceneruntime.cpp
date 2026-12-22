@@ -1,5 +1,7 @@
 #include "../src/moho/UISceneConsole.h"
 #include "../src/moho/UISceneMovie.h"
+#include "../src/moho/UIDialog.h"
+#include "../src/moho/D3DResources.h"
 #include "../src/moho/LanguageSettings.h"
 using BaseIO=gpg::BdfIO;
 using File=gpg::Bdf;
@@ -67,6 +69,75 @@ struct Native {
         Hooks(bool(runtime.host.current),bool(runtime.host.capture));
     }
 };
+struct Sheet : ID3DTextureSheet {
+    gpg::Vector3 GetSize() const override { return {16,16,1}; }
+    std::shared_ptr<gpg::gal::Texture> GetTexture() const override { return {}; }
+};
+struct Device : ID3DDeviceResources {
+    std::vector<std::string> names;
+    std::shared_ptr<ID3DTextureSheet> LoadTexture(const char* path,ResourceWatcher* watcher,bool fallback) override {
+        Check(!watcher && !fallback);
+        names.emplace_back(path);
+        return std::make_shared<Sheet>();
+    }
+};
+void Dispatch() {
+    Memory io;
+    Device device;
+    SceneDisplay display;
+    SceneRuntime runtime(io,display);
+    runtime.host.device=&device;
+    runtime.host.width=1920;
+    runtime.host.height=1080;
+    Element group,first,second;
+    group.kind=Kind::RadioGroup;
+    first.kind=second.kind=Kind::Toggle;
+    first.SetParent(&group);
+    second.SetParent(&group);
+    first.checked=true;
+    second.selectionIndex=1;
+    second.rect={10,20,100,200};
+    second.AddActions(21,{{"checked","radio"}});
+    second.AddActions(22,{{"clicked","radio"}});
+    std::vector<int> events;
+    auto onEvent=[&](Element& target,const MauiEvent& event,const std::string& arg) {
+        Check(&target==&second && arg=="radio");
+        events.push_back(event.type);
+        return true;
+    };
+    runtime.actions.Bind("checked",onEvent);
+    runtime.actions.Bind("clicked",onEvent);
+    MauiEvent e;
+    e.x=50;e.y=75;e.keyCode=1;
+    e.type=MET_ButtonPress;
+    Check(runtime.ticks.Dispatch(second,e) && second.buttonPressed && second.buttonState==2);
+    e.type=MET_ButtonRelease;
+    Check(runtime.ticks.Dispatch(second,e) && !second.buttonPressed && second.buttonState==1);
+    Check(!first.checked && second.checked && group.radioSelection==1);
+    Check(events==std::vector<int>({22,21}));
+    Element control;
+    control.name="waiting_1";
+    control.style.image.tiled=true;
+    Scene wait;
+    wait.AddLayer(control);
+    DialogHost host;
+    host.controller=true;
+    host.load=[&](const char* name,const char*) {
+        return !std::strcmp(name,"wait_anim")?&wait:nullptr;
+    };
+    UIDialog dialog(host);
+    dialog.Initialize();
+    dialog.SetWaiting(true);
+    Check(device.names.size()==1 && device.names[0].find("progress_u.dds")!=std::string::npos);
+    Check(control.style.uv.x1==120 && control.style.uv.y1==67.5f);
+    dialog.Update(0);
+    Check(device.names.size()==2 && device.names[1].find("progress_o.dds")!=std::string::npos);
+    dialog.Update(.5f);
+    dialog.Update(.5f);
+    Check(device.names.size()==3 && device.names[2]==device.names[0]);
+    dialog.Shutdown();
+}
+
 void Nested() {
     Memory io;
     io.data=Case{4}.Make();
@@ -96,6 +167,7 @@ void Nested() {
 } // namespace sceneruntime
 int main(int argc,char** argv) {
     sceneruntime::Nested();
+    sceneruntime::Dispatch();
     for (const char* name:{"UILoadScene","UICloseScene"}) {
         auto* cmd=Moho::Console::Get().Find(name);
         sceneruntime::Check(cmd);

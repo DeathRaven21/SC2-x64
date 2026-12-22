@@ -15,7 +15,7 @@
 namespace Moho {
 UIBuildDragger::UIBuildDragger(UserOrderContext& orders,UserWorldView& view,
                                WorldOrderServices& services)
-    : mStart(orders.view.cursor),mEnd(mStart),mOrders(orders),mView(view),mServices(services) {}
+    : mStart(orders.view.cursor),mEnd(mStart),mBuilders(orders.builders),mOrders(orders),mView(view),mServices(services) {}
 
 void UIBuildDragger::Motion(const WorldCursor& cursor) {
     auto event=mView.PrimaryEvent(cursor,0);
@@ -108,6 +108,9 @@ void UIBuildDragger::Commit(const WorldCursor& cursor,unsigned modifiers) {
         SUnitCommand order(UNITCOMMAND_BuildMobile);
         order.mBlueprint=unit;
         order.mTarget={STITARGET_Position,{0xf0000000u},site.position};
+        // The original tests the first live builder on every order.
+        while (!mBuilders.empty() && !mBuilders.begin()->second.Get())
+            mBuilders.erase(mBuilders.begin());                               // 0xa224ac
         auto selected=mOrders.Selected();
         mOrders.Issue(mBuilders.empty()?selected:mBuilders,order,clear && !issued,false);
         issued=true;
@@ -145,7 +148,7 @@ void UIBuildDragger::Commit(const WorldCursor& cursor,unsigned modifiers) {
         }
     }
     if (!issued) return;
-    mBuilders.clear();
+    mOrders.SetBuilders({});                                                 // 0xa22b47
     mOrders.NotifyIssued(mOrders.Selected(),SUnitCommand{},clear);
     if (mAfterIssue) mAfterIssue();
 }

@@ -24,6 +24,18 @@ struct Trial {
         if (!(i%9)) rect[2]=rect[0];
         if (!(i%11)) rect[3]=rect[1];
     }
+    void Bounds(U i,int (&r)[4]) const {
+        int w=int(pitch),h=int(height/2);
+        switch (i%7) {
+        case 0: r[0]=0;r[1]=0;r[2]=w;r[3]=h; break;
+        case 1: r[0]=-1;r[1]=-2;r[2]=w+2;r[3]=h+2; break;
+        case 2: r[0]=0;r[1]=1;r[2]=w;r[3]=h-1; break;
+        case 3: r[0]=1;r[1]=0;r[2]=w-1;r[3]=h; break;
+        case 4: r[0]=w/2;r[1]=1;r[2]=w/2;r[3]=h; break;
+        case 5: r[0]=0;r[1]=h;r[2]=w;r[3]=h; break;
+        default: for (U j=0;j<4;++j) r[j]=rect[j]; break;
+        }
+    }
     U Allies(U army) const { return (mask>>army)&1 && focus!=~0u ? 1u<<focus : 0; }
     int Cell(U army,U i) const {
         U x=mask+army*2633u+3767u*i;
@@ -41,6 +53,18 @@ template<class Runner> int Run(int argc,char** argv) {
         std::printf("%u %d ",i,runner.Set(c.c_str()));
         Image image(q.pitch*(q.height/2)+16,0x89);
         runner.Write(q,image);
+        for (auto value:image) std::printf("%02x",U(value));
+        int area[4];
+        auto mask=q;
+        if (i%17==8) mask.pitch=1;
+        if (i%19==7) mask.height=2;
+        mask.Bounds(i,area);
+        if (mask.pitch==1) {
+            area[0]=0;
+            area[2]=1;
+        }
+        runner.Mask(mask,area,image);
+        std::putchar(' ');
         for (auto value:image) std::printf("%02x",U(value));
         std::printf(" %u",runner.Gather(q));
         for (U k=0;k<22 && q.n;++k) {

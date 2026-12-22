@@ -1,5 +1,5 @@
 #pragma once
-#include "gpg/Controller.h"
+#include "../include/gpg/Controller.h"
 #include <algorithm>
 #include <cstdint>
 #include <cstdio>

@@ -76,6 +76,7 @@ struct Section {
             s.color=Read(p+132);
             return UV(p+128,s.uv);
         case Kind::Label:
+            e.enabled=false;                                                     // 0xb1aba0
             s.color=Read(p+116);
             s.shadow=Read(p+120)!=0;
             s.wrap=Read(p+140)!=0;

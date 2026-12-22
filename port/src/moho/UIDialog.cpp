@@ -1,4 +1,5 @@
 #include "UIDialog.h"
+#include "UISceneConsole.h"
 #include <string>
 
 namespace Moho {
@@ -46,8 +47,15 @@ void UIDialog::Shutdown() {
 void UIDialog::Progress(unsigned active) {
     for (unsigned i=0;i<8;++i) {
         std::string name="waiting_"+std::to_string(i+1);
-        if (auto* item=wait->Find(name.c_str()))
-            item->style.textures[0]=(i==active?selected:ordinary);
+        if (auto* item=wait->Find(name.c_str())) {
+            auto* path=i==active?selected:ordinary;
+            auto* runtime=ui::SceneRuntime::Current();
+            if (runtime) {
+                auto& scene=runtime->host;
+                item->style.image.SetTexture(*item,scene.device,path,scene.textures,
+                                             unsigned(scene.width),unsigned(scene.height));
+            } else item->style.image.SetTexture(*item,nullptr,path);
+        }
     }
 }
 

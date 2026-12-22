@@ -4,6 +4,7 @@
 #include "UserFrameServices.h"
 #include "UserFramePump.h"
 #include "WldSession.h"
+#include "WldPlayerState.h"
 
 namespace Moho {
 class CameraList;
@@ -12,15 +13,16 @@ class CameraList;
 // rules and script. The command sink belongs to the simulation driver.
 class WldSessionPlayer {
 public:
-    WldSessionPlayer(SimDriverRuntime&,WldSessionLoad&,const SessionRestartData&,lua_State* user);
+    WldSessionPlayer(SimDriverRuntime&,WldSessionLoad&,std::unique_ptr<WldPlayerState>,lua_State* user);
     SimDriverRuntime& runtime;
     WldSessionLoad& world;
+    std::unique_ptr<WldPlayerState> state;
     const SessionRestartData& start;
     UserCommandDB commands;
     SimConsoleContext view;
     UserOrderContext orders;
     UserFrameReceiver frames;
-    CTaskStage tasks;
+    CTaskStage& tasks;
     UserFramePump pump;
     unsigned hoveredId=~0u;
     CommandGhostResources* ghosts=nullptr;
@@ -43,7 +45,7 @@ struct WldDriverFactory {
 class WldSessionDriver final : public IWldSessionDriver {
 public:
     WldSessionDriver(std::unique_ptr<SimDriverRuntime>,const WldDriverFactory&,
-                     WldSessionLoad&,const SessionRestartData&);
+                     WldSessionLoad&,std::unique_ptr<WldPlayerState>);
     IClientManager& Clients() override;
     void Poll() override;
     void Release() override;

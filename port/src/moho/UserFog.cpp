@@ -23,6 +23,25 @@ unsigned UserFog::Gather(const UserArmyContext& player,unsigned focus,Sources& g
     return unsigned(grids.size()-before);
 }
 
+void UserFog::Mask(const UserArmyContext& player,unsigned focus,gpg::Rect2i area,
+                   int width,int height,std::vector<std::uint8_t>& image) {
+    if (width<1 || height<1 || std::size_t(width)*height>image.size()) return;
+    auto* row=image.data();
+    if (!player.Army(focus)) std::fill_n(row,std::size_t(width)*height,0);
+    if (area.x0<=0 && area.y0<=0 && area.x1>=width && area.y1>=height) return;
+    // A partial playable rectangle always leaves an opaque pixel at
+    // each horizontal edge, even when only the vertical bounds changed.
+    int left=std::clamp(area.x0,1,width);
+    int right=std::clamp(area.x1,0,width-1);
+    for (int y=0;y<height;++y,row+=width) {
+        if (y<area.y0 || y>=area.y1) std::fill_n(row,width,0xff);
+        else {
+            std::fill_n(row,left,0xff);
+            std::fill(row+right,row+width,0xff);
+        }
+    }
+}
+
 void UserFog::Write(const UserArmy& army,gpg::Rect2i area,unsigned pitch,
                     std::vector<std::uint8_t>& image) {
     auto* player=army.Player();

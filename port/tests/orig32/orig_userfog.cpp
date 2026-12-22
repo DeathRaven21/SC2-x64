@@ -7,7 +7,7 @@
 namespace userfog {
 using bvser32::Word;
 struct Original {
-    U session[0x500/4]{},focus[0x2c0/4]{},focusGrid[12]{},army[16][0x2c0/4]{};
+    U session[0x55c/4]{},focus[0x2c0/4]{},focusGrid[12]{},army[16][0x2c0/4]{};
     U slots[16]{},grids[16][12]{},allies[16]{},sources[4]{};
     std::array<signed char,64*32> pixels[16]{};
 
@@ -58,6 +58,12 @@ struct Original {
     void Write(const Trial& q,Image& image) {
         U begin=P(image.data()),out[]{0,0,begin,begin+U(image.size()),begin+U(image.size())};
         Call(0xaa2f50,{0,P(focus)},{P(q.rect),q.pitch,P(out)});
+    }
+    void Mask(const Trial& q,const int* r,Image& image) {
+        session[0x4c0/4]=q.focus;
+        session[0x550/4]=P(image.data());
+        session[0x554/4]=session[0x558/4]=P(image.data())+U(image.size());
+        Call(0xa8bf80,{0,0,0,0,0,q.pitch},{P(session),P(r),q.height/2});
     }
     U Gather(const Trial& q) { return Call(0xaa2dd0,{},{P(session),q.focus,P(sources)}); }
     U Size() const { return (sources[2]-sources[1])/4; }

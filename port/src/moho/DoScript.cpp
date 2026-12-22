@@ -5,6 +5,7 @@
 #include <cstring>
 #include <exception>
 #include <optional>
+#include <utility>
 extern "C" {
 #include <lua.h>
 #include <lauxlib.h>
@@ -108,14 +109,12 @@ Files Resolve(lua_State* L, CVirtualFileSystem& fs, const char* path) {         
 // A missing file list or a parser status alone is not an exception. When
 // /uncompiled exists for the first file, every hook must have a counterpart.
 enum class Result { Finished, RuntimeError, Exception };
-Result Execute(lua_State* L, const char* path, const LuaReference* environment) {
-    auto* fs = DISK_GetFileSystem();
-    if (!fs) return Result::Finished;
-    Files files = Resolve(L,*fs,path);
+Result ExecuteFiles(lua_State* L, CVirtualFileSystem& fs, Files files,
+                    const LuaReference* environment) {
     if (files.empty()) return Result::Finished;                               // 0x503590
     if (files.size()>1) {
         for (size_t i=0;i<files.size();++i) {
-            auto source = fs->Resolve(("/uncompiled"+fs->ToVirtual(files[i].c_str())).c_str());
+            auto source = fs.Resolve(("/uncompiled"+fs.ToVirtual(files[i].c_str())).c_str());
             if (source.empty()) {
                 if (i) return Result::Finished;
                 break;
@@ -141,11 +140,17 @@ Result Execute(lua_State* L, const char* path, const LuaReference* environment) 
     return lua_pcall(L,0,0,0) ? Result::RuntimeError : Result::Finished;
 }
 
-Result Protected(lua_State* L, const char* path, const LuaReference* environment) {
+Result Execute(lua_State* L, const char* path, const LuaReference* environment) {
+    auto* fs = DISK_GetFileSystem();
+    if (!fs) return Result::Finished;
+    return ExecuteFiles(L,*fs,Resolve(L,*fs,path),environment);
+}
+
+template<class Run> Result Protected(lua_State* L, Run&& run) {
     const int top = lua_gettop(L);
     Result status;
     try {
-        status = Execute(L,path,environment);
+        status = run();
     } catch (const std::exception&) {
         // Includes XBackgroundTaskAborted. Both original handlers restore
         // the same stack height and report failure.
@@ -153,6 +158,10 @@ Result Protected(lua_State* L, const char* path, const LuaReference* environment
     }
     lua_settop(L,top);
     return status;
+}
+
+Result Protected(lua_State* L, const char* path, const LuaReference* environment) {
+    return Protected(L,[&]{return Execute(L,path,environment);});
 }
 
 const char* Check(lua_State* L) {
@@ -199,6 +208,10 @@ constexpr char help[] =
 
 bool DoScript(lua_State* L, const char* path, const LuaReference* environment) {
     return Protected(L,path,environment)==Result::Finished;
+}
+bool DoScriptFiles(lua_State* L,CVirtualFileSystem& fs,std::vector<std::string> names,
+                   const LuaReference* environment) {
+    return Protected(L,[&]{return ExecuteFiles(L,fs,std::move(names),environment);})==Result::Finished;
 }
 const LuaBinding DoScriptBindings[2] = {
     {"doscript",help,Script},{"doscriptConditional",help,Conditional}

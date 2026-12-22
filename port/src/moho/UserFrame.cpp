@@ -16,7 +16,8 @@ extern "C" {
 #include <lua.h>
 }
 #include "UserArmyVector.h"
-#include "UserEntityInsert.h"
+#include "UIConsole.h"
+#include "UserMesh.h"
 #include "UserEntityPose.h"
 #include "UserMeshSight.h"
 #include <cstring>
@@ -28,7 +29,8 @@ extern "C" {
 namespace Moho {
 
 UserFrameReceiver::UserFrameReceiver(UserOrderContext& orders,int width,int height)
-    : localArmy(orders.view.army),mOrders(orders),mPlayer(orders.commands.mSource) {
+    : localArmy(orders.view.army),mOrders(orders),mPlayer(orders.commands.mSource),
+      mIndex(orders.entities) {
     if (!orders.rules || orders.player || !orders.armies.empty() || !orders.entities.empty())
         throw std::logic_error("user frame requires rules and an empty player context");
     mScene.Resize(width,height);
@@ -134,7 +136,7 @@ UserUnit* UserFrameReceiver::Create(const SSTIEntityConstantData& info,
     constexpr unsigned kinds[]={0x100,0x400,0x200,0x100};                      // 0xaab398
     unsigned kind=id.value>>28,army=(id.value>>20)&255;
     record.entry.Attach(mScene,record.object.get(),army|(kind<4?kinds[kind]:0x800));
-    InsertUserEntity(mOrders.entities,id.value,record.object.get());
+    mIndex.Show(*record.object);
     return created;
 }
 
@@ -164,14 +166,19 @@ bool RefreshUserPoses(UserEntity& entity,const SSTIEntityVariableData& previous,
     return true;
 }
 
-namespace {
-void RefreshVisibility(UserFrameReceiver& view,UserFrameReceiver::Record& record) {
-    if (auto* other=dynamic_cast<UserFrameEntity*>(record.object.get())) {
-        UserMeshSight sight{view.Player(),view.FocusArmy(),view.localArmy,view.fogOfWar};
-        sight.Update(other->mModelShown,*other,record.data,record.data.mScmResource && record.data.mMesh);
+void UserFrameReceiver::RefreshModelVisibility(const Record& record) const {
+    auto& entity=*record.object;
+    auto* mesh=UIConsole::Get().LookupMesh(mOrders.view,entity);
+    if (auto* unit=entity.ToUserUnit()) {
+        if (mesh) mesh->ApplyUnitVisibility(*unit,record.data);
+    } else if (auto* other=dynamic_cast<UserFrameEntity*>(&entity)) {
+        UserMeshSight sight{mPlayer,FocusArmy(),localArmy,fogOfWar};
+        bool bound=mesh && mesh->body;
+        sight.Update(other->mModelShown,entity,record.data,
+                     bound || (record.data.mScmResource && record.data.mMesh));
+        if (bound) mesh->body->shown=other->mModelShown;
     }
 }
-} // namespace
 
 void UserFrameReceiver::Record::RefreshSelection(float fraction) {
     const auto* bp=object->mBlueprint;
@@ -199,6 +206,10 @@ void UserFrameReceiver::Update(const STIEntityUpdate& u,float fraction,
                !draw::Equal(record.data.mTransform44,u.mData.mTransform44) ||
                record.data.mUnknown60!=u.mData.mUnknown60;
     bool changed=RefreshUserPoses(entity,record.data,u.mData,record.pose.Scale().x);
+    if (record.data.mVisibility!=u.mData.mVisibility) {                        // 0xaabd0e
+        if (u.mData.mVisibility==VIZMODE_Intel) mIndex.Track(entity);
+        else if (record.data.mVisibility==VIZMODE_Intel) mIndex.Untrack(entity);
+    }
     record.data=u.mData;                                                      // 0xaabd4d
     auto& data=record.data;
     const bool focused=unit && Owner(entity.mId)==mPlayer.Army(mOrders.view.army);
@@ -240,7 +251,7 @@ void UserFrameReceiver::Update(const STIEntityUpdate& u,float fraction,
             handle->Update({from.x,from.z},{entity.mPosition.x,entity.mPosition.z},float(radius),ally);
         }
     }
-    RefreshVisibility(*this,record);
+    RefreshModelVisibility(record);                                            // 0xaabfe3
     record.RefreshSelection(fraction);
     if (!moved && !changed) return;
     record.pose.Invalidate();                                                 // 0xaac03a
@@ -258,7 +269,7 @@ void UserFrameReceiver::Update(const STIEntityUpdate& u,float fraction,
 void UserFrameReceiver::Hide(EntId id) {
     auto it=mRecords.find(id.value);
     if (it==mRecords.end()) return;
-    mOrders.entities.erase(id.value);
+    mIndex.Hide(*it->second.object);
     // Remove the ID before notification but keep the old object and its
     // weak links alive until selection callbacks have finished.
     auto node=mRecords.extract(it);
@@ -360,8 +371,7 @@ void UserFrameReceiver::ApplyAt(const SimFrame& f,float fraction,Broadcaster<Use
         auto it=mRecords.find(id.value);
         if (it==mRecords.end()) continue;
         auto* prop=it->second.object.get();
-        prop->mHidden=true;
-        mOrders.entities.erase(id.value);
+        mIndex.Kill(*prop);
         mKilledProps.emplace(prop,mRecords.extract(it));
     }
     for (const auto& [id,pose]:f.mEntityPoses) {                                 // 0xa8a930
@@ -391,7 +401,7 @@ void UserFrameReceiver::ApplyAt(const SimFrame& f,float fraction,Broadcaster<Use
     UserMeshSight sight{mPlayer,FocusArmy(),localArmy,fogOfWar};
     if (services) services->UpdateWorld(f,sight,mOrders,firstStop);
     // Advance the unit tickers in the same spatial query order as the
-    // original. Visibility of non-units follows the retired prop pass.
+    // original. Intel-dependent visibility follows the retired prop pass.
     {
         gpg::fastvector_n<void*,100> tickers;
         mScene.Query(0x100,tickers);                                           // 0xa8b490
@@ -407,14 +417,12 @@ void UserFrameReceiver::ApplyAt(const SimFrame& f,float fraction,Broadcaster<Use
             if (auto* unit=static_cast<UserEntity*>(item)->ToUserUnit())
                 unit->Advance(beat,Owner(unit->mId),fogOfWar ? vision:nullptr,localArmy);
     }
-    for (auto it=mKilledProps.begin();it!=mKilledProps.end();) {              // 0xa8b572
-        if (sight.ShouldReleaseProp(*it->first)) it=mKilledProps.erase(it);
-        else ++it;
-    }
-    for (auto& [id,item]:mRecords) {
-        if (!item.object->ToUserUnit() && item.data.mVisibility==VIZMODE_Intel)                         // 0xa8b5fe
-            RefreshVisibility(*this,item);
-    }
+    UserEntityIndex::Visit(mIndex.killed,[&](UserEntity& prop) {               // 0xa8b572
+        if (sight.ShouldReleaseProp(prop)) mKilledProps.erase(&prop);
+    });
+    UserEntityIndex::Visit(mIndex.intel,[&](UserEntity& entity) {              // 0xa8b5c9
+        if (auto* record=FindRecord(entity)) RefreshModelVisibility(*record);
+    });
     mOrders.commands.Advance(beat);                                            // 0xa8b669
     if (auto* world=mOrders.view.world; world && world->pad.secondActive &&
         int(beat-world->pause.beat)>=0) world->pad.secondActive=false;          // 0xa8b66e

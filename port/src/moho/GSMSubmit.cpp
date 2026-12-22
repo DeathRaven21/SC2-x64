@@ -1,0 +1,65 @@
+#include "GameSessionManager.h"
+#include "GSMDataCopy.h"
+#include "gpg/Log.h"
+#include <utility>
+
+void GameSessionManager::SetTransport(std::shared_ptr<const Transport> transport) {
+    std::lock_guard lock(mMutex);
+    mTransport=std::move(transport);
+}
+
+void GameSessionManager::Publish() {
+    std::unique_lock lock(mMutex);
+    auto transport=mTransport;
+    if (!transport || !transport->publish) return;
+    auto game=CopyGame();
+    lock.unlock();
+    transport->publish(*game);
+}
+
+bool GameSessionManager::SubmitPlayer(const GSMPlayerData& player,unsigned source) {
+    std::unique_lock lock(mMutex);
+    if (mActive) {
+        if (source!=LocalPlayer().mUnknown10 && source!=player.mUnknown10) return false;
+        return SetPlayerOptions(player);
+    }
+    auto transport=mTransport;
+    lock.unlock();
+    if (transport && transport->submitPlayer) transport->submitPlayer(player,source);
+    return true;
+}
+
+bool GameSessionManager::SubmitGame(const GSMGameData& game,unsigned source) {
+    std::unique_lock lock(mMutex);
+    if (mActive) {
+        if (source!=LocalPlayer().mUnknown10) return false;
+        return SetGameOptions(game);
+    }
+    auto transport=mTransport;
+    lock.unlock();
+    if (transport && transport->submitGame) transport->submitGame(game,source);
+    return true;
+}
+
+bool GameSessionManager::SetPlayerOptions(const GSMPlayerData& player) {
+    std::unique_lock lock(mMutex);
+    for (auto& entry:mGame.mPlayers) {
+        if (entry.second.mUnknown10!=player.mUnknown10) continue;
+        entry.second=player;
+        Moho::gsm::RoundPlayer(entry.second);
+        lock.unlock();
+        Publish();
+        return true;
+    }
+    gpg::LOG_Printf("Player %d not found in roster in GameSessionManager::SetPlayerOptions",
+                    int(player.mUnknown10));
+    return false;
+}
+
+bool GameSessionManager::SetGameOptions(const GSMGameData& game) {
+    std::unique_lock lock(mMutex);
+    if (!UpdateGame(game)) return false;
+    lock.unlock();
+    Publish();
+    return true;
+}

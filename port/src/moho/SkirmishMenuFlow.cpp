@@ -1,6 +1,7 @@
 #include "SkirmishMenu.h"
 #include "GameSessionManager.h"
 #include "LuaTable.h"
+#include "UISceneButton.h"
 #include "UISceneNavigation.h"
 extern "C" {
 #include <lua.h>
@@ -59,11 +60,7 @@ void SkirmishMenu::VoiceButton() {
     if (!e) return;
     constexpr auto off="/textures/ui/common/pc/frontend/common/mic_off.dds";
     constexpr auto on="/textures/ui/common/pc/frontend/common/mic_on.dds";
-    auto& paths=e->style.textures;
-    paths[0]=paths[3]=off;
-    paths[1]=paths[2]=on;
-    if (host.prepare) for (int i=0;i<4;++i) host.prepare(paths[i].c_str());
-    if (host.refresh) host.refresh(*e);
+    ui::SetButtonTextures(*e,off,on,on,off,host.prepare,host.refresh);
 }
 
 void SkirmishMenu::MouseControls() {
@@ -102,8 +99,8 @@ void SkirmishMenu::Activate(bool show,int nextMode,int nextExtra,const FrontendS
             if (host.focus) host.focus(host.defaultFocus);
         } else if (host.resize) host.resize(false);
         if (host.speaking) host.speaking(false);
-        if (Current() && host.sessionEvents) host.sessionEvents(false);
-        if (host.actions) host.actions(false);
+        if (Current()) SessionEvents(false);
+        Actions(false);
         if (host.frameUpdates) host.frameUpdates(false);
         SaveOptions();
         if (host.controller && host.selectorVisible && host.selectorVisible() && host.closeSelector)
@@ -125,8 +122,8 @@ void SkirmishMenu::Activate(bool show,int nextMode,int nextExtra,const FrontendS
     if (!Current()) return;
     const auto id=host.lastScenario?host.lastScenario():std::string{};
     map=host.catalog?host.catalog->LastScenario(id):nullptr;
-    if (Current() && host.sessionEvents) host.sessionEvents(true);
-    if (host.actions) host.actions(true);
+    if (Current()) SessionEvents(true);
+    Actions(true);
     if (host.frameUpdates) host.frameUpdates(true);
     if (host.speaking) host.speaking(true);
     if (!host.controller && multiplayer) VoiceButton();

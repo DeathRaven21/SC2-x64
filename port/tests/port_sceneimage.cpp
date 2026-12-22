@@ -2,6 +2,7 @@
 #include "../src/moho/UISceneImageDraw.h"
 #include "../src/moho/D3DResources.h"
 #include "../src/moho/UISceneTextures.h"
+#include "../src/moho/UISceneStack.h"
 #include "gpg/Bdf.h"
 using BaseIO=gpg::BdfIO;
 using File=gpg::Bdf;
@@ -23,7 +24,9 @@ struct Batch : shapes::Session {
 };
 struct Native : ID3DDeviceResources {
     SceneTextures queue;
-    Scene scene;
+    uiscene::Memory io;
+    SceneStackHost host{io};
+    SceneStack stack{host};
     Element* element=nullptr;
     std::weak_ptr<Sheet> retained[16];
     std::shared_ptr<ID3DTextureSheet> New() {
@@ -43,21 +46,21 @@ struct Native : ID3DDeviceResources {
     }
     SceneImage& Image() { return element->style.image; }
     Native() {
-        uiscene::Memory io;
         io.data=config.Make();
-        File f(io);
-        std::int64_t ticks=0;
-        unsigned bytes=0;
-        Check(!f.Load("ui",ticks,bytes) && scene.Load(f,1024,768));
-        element=scene.Find(9u);
-        Check(element && !element->enabled && element->mUnknown18==0x11223344 && element->mUnknown1C==0xaabbccdd);
-        Check(Image().tiled==(config.Tiled()==1) && !Image().sheet && !Image().hasPivot && !Image().hasUVPivot);
+        host.device=this;
+        host.textures=&queue;
+        host.width=int(config.ScreenWidth());
+        host.height=int(config.ScreenHeight());
         Collect(config.Queued());
-        Refresh();
+        auto* scene=stack.Load("alias","ui");
+        Check(scene);
+        element=scene->Find(9u);
+        Check(element && !element->enabled && element->mUnknown18==0x11223344 && element->mUnknown1C==0xaabbccdd);
+        Check(Image().tiled==(config.Tiled()==1) && !Image().hasPivot && !Image().hasUVPivot);
     }
     ~Native() {
         queue.Release();
-        Image().sheet.reset();
+        stack.Clear();
         for (auto& reference:retained) Check(reference.expired());
     }
     void Collect(bool on) { queue.collecting=on; }
@@ -95,7 +98,8 @@ struct Native : ID3DDeviceResources {
             Image().pivot={27.75f,-.5f};
         }
         if (config.UVPivot()) Image().SetUVPivot({.5f,-1.f});
-        Image().Update(*element,config.Elapsed());
+        element->enabled=true;
+        stack.Update(config.Elapsed());
     }
     void Render() {
         Batch batch;

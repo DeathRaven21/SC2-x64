@@ -81,9 +81,10 @@ void SelectionPass::Draw(SelectionTarget& batch,const Camera& camera,
         emit(extra,false);
         batch.Flush();
     }
-    if (!highlighted.empty()) {
+    if (!orders.highlighted.empty() || !highlighted.empty()) {
         select();
-        emit(highlighted,true);
+        if (!orders.highlighted.empty()) emit(orders.highlighted,true);
+        else emit(highlighted,true);
         batch.Flush();
     }
 

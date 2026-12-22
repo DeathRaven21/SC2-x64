@@ -18,20 +18,26 @@ unsigned NextPlayerIndex(const GSMGameData& game) {
     return 0;
 }
 
-int FactionColors(lua_State* state,int faction,const ScriptReader& reader) {
-    if (!state || faction>=3) return 0;
+LuaObject ReadFactionColors(lua_State* state,int faction,const ScriptReader& reader) {
+    if (!state || faction>=3) return {};
     lua_newtable(state);
     LuaReference env(state,-1);
     LuaObject table(state,-1);
     lua_pop(state,1);
     const char* path="/lua/common/GameColors.lua";
-    if (!(reader?reader(state,path,&env):DoScript(state,path,&env))) return 0;
+    if (!(reader?reader(state,path,&env):DoScript(state,path,&env))) return {};
     auto factions=LuaRawField(LuaRawField(table,"GameColors"),"FactionColors");
-    if (!LuaIsTable(factions)) return 0;
+    if (!LuaIsTable(factions)) return {};
     factions.Push();
     lua_rawgeti(state,-1,faction+1);
     LuaObject choices(state,-1);
     lua_pop(state,2);
+    return choices;
+}
+
+int FactionColors(lua_State* state,int faction,const ScriptReader& reader) {
+    auto choices=ReadFactionColors(state,faction,reader);
+    if (!LuaIsTable(choices)) return 0;
     int count=0;
     for (LuaTableIterator it(choices);it;++it) ++count;
     return count;

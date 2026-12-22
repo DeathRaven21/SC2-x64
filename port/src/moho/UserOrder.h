@@ -46,6 +46,8 @@ public:
     void Select(const UserSelection&,bool endMode=true);                       // 0xa8c3f0
     void RefreshSelection();                                                  // 0xa89da0
     UserUnit* SelectableUnit(UserUnit&) const;
+    void SetBuilders(const UserSelection&);                                    // 0xa8c890
+    void SetHighlighted(const UserSelection&);                                 // 0xa8c8d0
 
     CSimDriver& driver;
     UserCommandDB& commands;
@@ -63,6 +65,7 @@ public:
     const PathGrids* paths=nullptr;                                           // local session path grids
     UserArmyContext* player=nullptr;                                         // borrowed user armies and local client
     ScopedWeakPtr<UserEntity> cursorTarget;                                   // user view +0x51c
+    UserSelection builders,highlighted;                                       // +0x4d8,+0x4e4
 private:
     void NotifyIssued(const Units&,const SUnitCommand&,bool clear);
     bool InBounds(gpg::Vector3) const;

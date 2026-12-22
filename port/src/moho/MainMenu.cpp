@@ -79,6 +79,7 @@ void MainMenu::Activate(bool show) {
     if (host.frameUpdates) host.frameUpdates(show);
     if (show) {
         if (host.refreshUser) host.refreshUser();
+        else RefreshUser();
         if (host.userUpdates) host.userUpdates(true);
     }
     if (host.joinRequests) host.joinRequests(show);

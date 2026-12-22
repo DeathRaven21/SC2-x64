@@ -84,7 +84,7 @@ bool MainMenu::Dispatch(MainMenuAction action,const MauiEvent& event,ui::Element
         if (menu) if (auto* check=menu->Find("DLC_check"))
             check->SetVisible(host.dlcEnabled && *host.dlcEnabled);
         break;
-    default:return host.external && host.external(action,event,source,argument);
+    default:return host.external?host.external(action,event,source,argument):Multiplayer(action,event);
     }
     return true;
 }

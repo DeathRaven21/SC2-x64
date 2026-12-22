@@ -1,6 +1,7 @@
 #include "ConstructionOrders.h"
 #include "UnitBlueprint.h"
 #include "UserCommandMode.h"
+#include "UserSelectionInsert.h"
 #include <algorithm>
 extern "C" {
 #include <lua.h>
@@ -126,6 +127,9 @@ Result Activate(ConstructionBar& bar,const Action& a,UserOrderContext& client,Pr
         if (!a.blueprint) break;
         auto options=Options(client,units.front());
         if (std::find(options.begin(),options.end(),a.blueprint)==options.end()) break;
+        UserSelection builders;
+        for (auto* unit:units) InsertUserSelection(builders,unit,unit);
+        client.SetBuilders(builders);                                         // 0xbdacc7
         return Build(client,units,*a.blueprint,press);
     }
     default: break;

@@ -11,7 +11,9 @@ struct Sample {
     U id,focus;
     bool fog,unit,hidden;
     explicit Sample(U i)
-        : index(i),id(i&1 ? 0x20000010 : 0x2ff00010),
+        // 0xaab398. Use unit IDs for cases that call the unit ticker.
+        // Props carry the 0x200 mask and cannot appear in a 0x100 query.
+        : index(i),id((i&32 ? 0u:0x20000000u)|(i&1 ? 0x10u:0x0ff00010u)),
           focus((i>>1)%4==3 ? ~0u : (i>>1)%4),fog(!(i&8)),unit(i&32),hidden(i&64) {}
 };
 

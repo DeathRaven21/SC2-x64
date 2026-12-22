@@ -84,6 +84,21 @@ static void End() {
     auto* L=state->Get();
     lua_pushinteger(L,77);
     if (DoScript(L,"/runtime.lua") || lua_gettop(L)!=1 || lua_tointeger(L,1)!=77) std::abort();
+    // 0xc45e00 supplies the two resolved paths directly. Verify that the
+    // second script sees the first script's locals and that no other hooks
+    // are inserted between them.
+    {
+        auto& fs=*DISK_GetFileSystem();
+        lua_newtable(L);
+        LuaReference env(L,-1);
+        lua_pushliteral(L,"");
+        lua_setfield(L,-2,"trace");
+        if (!DoScriptFiles(L,fs,{fs.Resolve("/main.lua"),fs.Resolve("/hook/main.lua")},&env) ||
+            lua_gettop(L)!=2) std::abort();
+        lua_getfield(L,-1,"trace");
+        if (!lua_isstring(L,-1) || std::string(lua_tostring(L,-1))!="BBH") std::abort();
+        lua_pop(L,2);
+    }
     DISK_SetFileSystem(std::make_unique<FailingFiles>());
     for (auto name:{"abort","exception"}) {
         if (DoScript(L,name) || lua_gettop(L)!=1 || lua_tointeger(L,1)!=77) std::abort();
