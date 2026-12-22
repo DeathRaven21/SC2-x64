@@ -17,6 +17,13 @@ struct Controls {
     const char* choice=nullptr;
     std::function<bool(Window::Input)> intercept{};
 
+    void BindCamera() {
+        auto& cameras=CameraList::Get();
+        RegisterCameraMethods(s.L,cameras,&s.orders.entities);
+        v.controller.tracking.name="WorldCamera";
+        v.controller.Initialize(CameraLuaFactory().Get(s.L));
+        cameras.Add(v.controller);
+    }
     void BindKeys() {
         auto handle=reinterpret_cast<MauiKeyInput::Handle>(host.window);
         auto& input=s.keyboard;
@@ -26,11 +33,7 @@ struct Controls {
             return unsigned(key)<keys.size() && keys[key]?-32768:0;
         };
         input.Bind(s.L);
-        auto& cameras=CameraList::Get();
-        RegisterCameraMethods(s.L,cameras,&s.orders.entities);
-        v.controller.tracking.name="WorldCamera";
-        v.controller.Initialize(CameraLuaFactory().Get(s.L));
-        cameras.Add(v.controller);
+        if (!s.frameServices.cameras) BindCamera();
         auto& map=UIKeyMap::Get();
         map.Clear();
         Require(map.Initialize(s.L) && map.Parse("Shift-A")==0x80000041 &&
@@ -43,8 +46,9 @@ struct Controls {
         UIKeyMap::Get().Clear();
     }
 
+    std::function<UserUnit*()> commanderForHome{};
     void Home() {
-        auto* commander=s.receiver.FindUnit({0});
+        auto* commander=commanderForHome?commanderForHome():s.receiver.FindUnit({0});
         if (!commander) return;
         auto p=commander->mPosition;
         v.Focus(p.x,p.z,55);

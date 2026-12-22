@@ -73,7 +73,7 @@ struct Packed {
     }
 };
 
-static Bytes Generate(unsigned trial,bool radio=false) {
+static inline Bytes Generate(unsigned trial,bool radio=false) {
     Packed p;
     U seed=trial+1337;
     auto pick=[&](unsigned n) {seed=1664525u*seed+1013904223u;return (seed>>8)%n;};

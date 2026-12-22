@@ -10,6 +10,7 @@ class PrimBatcher;
 namespace ui {
 class SceneDisplay;
 struct ListBox;
+struct SceneLabel;
 
 // Shared by the PC scenes of one player. The font handles are private to
 // this process and are released after their glyph caches.
@@ -39,6 +40,10 @@ public:
     };
     bool Draw(PrimBatcher&,const SceneDisplay&,unsigned head,const State&);
     bool Draw(PrimBatcher&,const Scene&,const State&);
+    // A scrolling dialogue keeps its own elapsed time, line breaks and
+    // speed between frames. Other labels use their ordinary scene layout.
+    bool Layout(const Element&,SceneLabel&,bool truncate=false) const;
+    bool Draw(PrimBatcher&,const Scene&,const State&,const Element*,const SceneLabel*);
     bool Draw(PrimBatcher&,const std::vector<Element>&,const State&);
     void Wrap(Element& label,unsigned maxLines) const;
     float LineHeight(const std::string& font) const;

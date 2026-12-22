@@ -15,7 +15,7 @@ namespace Moho::ui {
 // Table numbers in the packaged .win.bdf scene. Other widget kinds share
 // the common control record and can participate in layout and picking.
 enum class Kind : unsigned {
-    Image=0, Group=1, RadioGroup=3, Toggle=4, Label=5, Button=6, List=7, Scroll=8,
+    Image=0, Group=1, Radial=2, RadioGroup=3, Toggle=4, Label=5, Button=6, List=7, Scroll=8,
     Movie=9, Edit=10, Slider=11, Frame=12, Frame9=13, Bar=14, Checkbox=15, Menu=16
 };
 // 0xb14bf0: use the low byte of the x87 integer conversion even outside

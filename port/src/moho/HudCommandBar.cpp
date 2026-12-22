@@ -3,6 +3,9 @@
 #include "ArmyVariableData.h"
 #include "HudAbilityOrder.h"
 #include "HudCommandNames.h"
+#include "HudCommandControls.h"
+#include "HudCommandCost.h"
+#include "UnitBlueprint.h"
 #include "WorldViewFocus.h"
 #include "Localization.h"
 #include "LuaTable.h"
@@ -40,14 +43,6 @@ std::string Title(lua_State* L,const std::string& text) {
 }
 
 using Units=std::vector<const UserUnit*>;
-bool Affordable(const RAbilityBlueprint& bp,const SSTIArmyVariableData* army,unsigned units) {
-    auto& cost=bp.mResource.mOnActivate;
-    if (!army || cost.mSourceAmount<=0) return true;
-    auto& stored=army->mEconomy.mValues[0];
-    float needed=cost.mSourceAmount*float(units);
-    auto kind=gpg::STR_ToLower(cost.mSourceType.c_str());
-    return kind=="mass" ? needed<=stored.mMass : kind!="energy" || needed<=stored.mEnergy;
-}
 bool CanUse(const UserUnit& unit,const UnitAbilityInfo& info,int tick) {
     if (!info.mEnabled || !info.CanActivate(tick) || unit.mUnitVariable.mUnknown04[2]) return false;
     for (auto& condition:info.mBlueprint->mActivationConditions) {
@@ -68,6 +63,8 @@ const HudCommandBar::Entry* HudCommandBar::Find(const std::string& key) const {
 bool HudCommandBar::Load(lua_State* L,Scene& panel) {
     slots={};
     definitions.clear();
+    attack=panel.Find("orders_attack");
+    cannonActive=false;
     for (unsigned i=0;i<slots.size();++i) {
         auto name="orders_abil_0"+std::to_string(i+1);
         auto& slot=slots[i];
@@ -119,6 +116,13 @@ bool HudCommandBar::Update(ScenePainter& painter,const UserOrderContext& orders,
         if (!unit || unit->mDead || ((unit->mId.value>>20)&255)!=focus) continue;
         units.push_back(unit);
     }
+    // Only non-launchers with the unit constant at +0x1fc veto the
+    // special fire icon. An unflagged escort leaves the launcher usable.
+    HudCommandControls::AttackIcon icon;
+    for (auto* unit:units)
+        icon.Include(unit->HasCategory(orders.rules,"UNITLAUNCHER"),unit->mUnitConstant.mUnknown00);
+    if (auto* fire=Find("unitcannon_fire"))
+        if (icon.Update(attack,cannonActive,fire->bitmap) && !painter.Prepare(*attack)) return false;
     if (units.empty()) return true;
 
     // Ordinary command caps take their preferred free slot before abilities.
@@ -135,8 +139,14 @@ bool HudCommandBar::Update(ScenePainter& painter,const UserOrderContext& orders,
         }
     }
     hudCommands.common=common;
+    auto affordable=[&](const Entry& def,const RAbilityBlueprint* ability) {
+        auto* first=dynamic_cast<const RUnitBlueprint*>(units.front()->mBlueprint);
+        return HudCommandCost::Affordable(def.name,ability,first,unsigned(units.size()),
+                                         army?&army->mEconomy.mValues[0]:nullptr);
+    };
     for (auto& slot:slots) if (slot.entry)
-        slot.button->enabled=(common&unsigned(HudCommandCap(slot.entry->name)))!=0;
+        slot.button->enabled=(common&unsigned(HudCommandCap(slot.entry->name)))!=0 &&
+                             affordable(*slot.entry,nullptr);
 
     // An ability needs a matching record on every selected unit. Track the
     // most recent cooldown across that group. Both the timer and the normal
@@ -167,7 +177,7 @@ bool HudCommandBar::Update(ScenePainter& painter,const UserOrderContext& orders,
         slot.entry=def;
         if (army && army->mUnknown16C>0 && !bp->mCanUseDuringNoRush) enabled=false;
         if (army && army->mUnknown10E && def->name=="escapepod") enabled=false;
-        slot.button->enabled=enabled && Affordable(*bp,army,unsigned(units.size()));
+        slot.button->enabled=enabled && affordable(*def,bp);
         // The original displays a whole-second start time and duration.
         if (cooldown>=0 && bp->mCooldown>=1.f) {
             float passed=(float(tick)+fraction)*.1f-float(cooldown/10);
@@ -200,12 +210,11 @@ bool HudCommandBar::Visible() const {
 }
 
 void HudCommandBar::Hover(Scene& scene,const Element* hover) const {
-    auto* group=scene.Find("grp_command_ttip");
-    group->SetVisible(false);
+    HudCommandControls controls{scene};
+    controls.HideTooltip();
     if (!hover || !scene.visible) return;
     for (auto& slot:slots) if (slot.button==hover && slot.entry && !slot.entry->title.empty()) {
-        scene.Find("label_order_tooltip")->style.text=slot.entry->title;
-        group->SetVisible(true);
+        controls.ShowTooltip(slot.entry->title,{});
         return;
     }
 }

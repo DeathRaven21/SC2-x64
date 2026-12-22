@@ -44,6 +44,7 @@ template<class T> int Run(int argc,char** argv) {
         hud.Click(1,1);
         std::puts("");
     }
+    for (int i=0;i<count;++i) hud.Life(i);
     return 0;
 }
 } // namespace replayhud

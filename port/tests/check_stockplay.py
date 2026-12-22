@@ -45,6 +45,7 @@ def check(root, ai):
         r"Engineer queue requested 5 increased 6 reduced 1 engineers 2 to 3 tick \d+" if ai
         else r"Engineer queue requested 1 increased 2 reduced 1 engineers 2 to 3 tick \d+",
         r"HUD fire mode \d requested (\d) received \1",
+        r"HUD mixed commander and tank switched to Hold Ground",
         r"HUD tank moved [\d.]+ and stopped, factory \d+ selected tick \d+",
         r"Terrain decals 72 groups 1 draws 1 indices 834",
         r"Window hidden, selection, pause, wheel, pan and home passed",
@@ -68,7 +69,7 @@ def check(root, ai):
     if not 300 < ticks[0] < ticks[1] < ticks[2]:
         raise SystemExit(f"Unexpected production timing {ticks}")
     for name in ("factory", "commander", "menu", "confirm", "queue", "modules",
-                 "selection", "research", "research-tip", "researched",
+                 "selection", "mixed", "research", "research-tip", "researched",
                  "hunker", "hunkered", "cooldown", "route", "order"):
         source = image if name == "factory" else Path(f"{image}.{name}.png")
         with source.open("rb") as stream:

@@ -28,6 +28,17 @@ struct Original {
         Call(0xb211f0,{0,0,0,0,P(scene),Widget(j)});
         Check(!widgets[j][0]);
     }
+    void Append(U n) {
+        extra[1]=extra[2]=extra[3]=~0u;
+        Call(0xb122d0,{P(extra)});
+        Check(!extra[1] && !extra[2] && !extra[3]);
+        for (U i=0;i<n;++i) {
+            U item=Widget(i);
+            Call(0xb12330,{P(&item),0,0,0,P(extra)});
+        }
+        Show(extra);
+        extra[2]=extra[1];
+    }
     void Reorder(int budget,U seed) {
         for (U p=scene[2];p!=scene[3];p+=4) {
             U n=(extra[2]-extra[1])/4;

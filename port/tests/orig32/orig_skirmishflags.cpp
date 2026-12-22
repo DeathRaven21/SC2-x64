@@ -32,8 +32,11 @@ struct Original {
     std::string Flag(int race,int index) {
         Text result{};
         Check(Call(0xc799a0,{0,U(race)},{P(&result),U(index)})==P(&result));
+        auto path=stats32::Take(result);
+        Check(Call(0xc09d60,{0,U(race)},{P(&result),U(index)})==P(&result));
+        Check(path==stats32::Take(result));
         Check(!vm.Top());
-        return stats32::Take(result);
+        return path;
     }
 };
 } // namespace skirmishflags

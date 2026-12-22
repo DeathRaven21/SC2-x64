@@ -16,20 +16,45 @@ ReplayAction Binding(const Element& e) {
 
 bool ReplayHud::Initialize(ScenePainter& painter,lua_State* L,int w,int h) {
     ready=false;
-    if (!painter.Load(scene,L,"hud_replay",w,h)) return false;
+    return painter.Load(scene,L,"hud_replay",w,h) && Attach();
+}
+
+bool ReplayHud::Initialize(Scene&& loaded) {
+    ready=false;
+    scene=std::move(loaded);
+    return Attach();
+}
+
+bool ReplayHud::Attach() {
     for (auto name:{"g_hud_replay","label_speed_val","label_clock"})
         if (!scene.Find(name)) return false;
     for (auto name:{"b_play","b_pause","b_speed_plus","b_speed_minus","b_end","b_end_lit"}) {
         auto* e=scene.Find(name);
         if (!e || Binding(*e)==ReplayAction::None) return false;
     }
-    ready=true;
+    ready=shown=true;
     Update(0,0,0,false,false);
     return true;
 }
 
-void ReplayHud::Update(int tick,float fraction,int speed,bool paused,bool finished) {
+// 0xbf79c0. The alias is released after all four action bindings. The
+// completion flag persists until the next initialization.
+void ReplayHud::Shutdown(bool controller,std::optional<bool> replay,
+                         const Release& unbind,const Release& remove) {
+    if (controller || (replay && !*replay)) return;
+    if (unbind) for (auto name:{"ReplayPause","ReplayEnd","ReplaySpeedUp","ReplaySpeedDown"})
+        unbind(name);
+    if (remove) remove("replay_controls");
+    scene=Scene{};
+    ready=shown=paused=false;
+    displayedSpeed=-1;
+}
+
+void ReplayHud::Update(int tick,float fraction,int speed,bool isPaused,bool done) {
     if (!ready) return;
+    paused=isPaused;
+    finished=done;
+    if (!done) displayedSpeed=speed;
     ReplayControls status{paused,finished,speed};
     scene.Find("b_end")->SetVisible(status.EndVisible());
     scene.Find("b_end_lit")->SetVisible(status.EndLitVisible());

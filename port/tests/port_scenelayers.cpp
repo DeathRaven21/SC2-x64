@@ -25,6 +25,13 @@ struct Native {
         scene.RemoveLayer(widgets[j]);
         Check(!widgets[j]);
     }
+    void Append(U n) {
+        Check(extra.empty());
+        for (U i=0;i<n;++i) InsertLayer(extra,extra.size(),Widget(i));
+        Count(U(extra.size()),U(extra.capacity()));
+        for (auto* e:extra) Id(e->id);
+        extra.clear();
+    }
     void Reorder(int budget,U seed) {
         for (Element* element:scene.Layers())
             InsertLayer(extra,seed%(extra.size()+1),element);

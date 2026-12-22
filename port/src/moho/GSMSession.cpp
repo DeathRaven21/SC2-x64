@@ -63,10 +63,10 @@ bool GameSessionManager::StartMatch(lua_State* L,Moho::SessionLaunchQueue& queue
                 p.mUnknown5C=names[index];
                 p.mUnknown14=int(index);
                 if (index==mArmies.size())
-                    mArmies.push_back({{p.mUnknown10},p.mUnknown5C,p.mUnknown2A});
+                    InsertArmy(mArmies,mArmies.size(),{{p.mUnknown10},p.mUnknown5C,p.mUnknown2A});
                 else mArmies[index].players.push_back(p.mUnknown10);
             }
-            if (p.mUnknown2A) humans.push_back(&p);
+            if (p.mUnknown2A) InsertHuman(humans,humans.size(),&p);
         }
         std::vector<GSMPlayerData> remote;
         if (!BuildSources(L,mGame,LocalPlayer(),mArmies,humans,*launch,*info,remote,Variant::Base)) return false;

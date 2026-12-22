@@ -2,6 +2,8 @@
 #include "AudioEvent.h"
 #include "UISceneTransitions.h"
 #include <functional>
+#include <atomic>
+#include <memory>
 
 struct lua_State;
 struct GSMGameData;
@@ -43,6 +45,9 @@ public:
     void SetEnabled(bool);                                                     // 0xbeb530
     void SetPlayer(unsigned id) { player=id; }                                 // 0xbeb700
     void Raise();                                                              // 0xbeb610
+    void Show(const std::string& movie);                                       // 0xbeb780
+    void LoadComplete();                                                       // 0xbeb8f0
+    std::shared_ptr<const std::atomic<bool>> Transition() const { return transition; }
     void Continue();                                                           // 0xbeb350
 
     ui::Scene* panel=nullptr;
@@ -59,5 +64,6 @@ private:
     static void GameChanged(const GSMGameData&) {}                            // 0xbeaa10
     static void Tick(float);                                                   // 0xbeaea0
     static thread_local LoadingScreen* current;
+    std::shared_ptr<std::atomic<bool>> transition=std::make_shared<std::atomic<bool>>(false);
 };
 } // namespace Moho

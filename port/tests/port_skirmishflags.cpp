@@ -1,4 +1,5 @@
 #include "skirmishflags_fixture.h"
+#include "FactionFlag.h"
 #include "../src/moho/SkirmishMenu.h"
 #include "../src/moho/ScriptState.h"
 extern "C" {
@@ -30,6 +31,7 @@ struct Native {
     std::string Faction(int race) { return SkirmishMenu::FactionName(race); }
     std::string Flag(int race,int index) {
         auto path=lobby.ColorFlag(race,index);
+        Check(path==FactionFlag(host.lua,race,index,host.reader));
         Check(!lua_gettop(vm.Get()));
         return path;
     }

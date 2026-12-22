@@ -156,6 +156,15 @@ public:
     std::shared_ptr<GSMGameData> CopyGame() const;                             // 0xad8460
     Moho::SavedGameManager ForSave() const;
 
+    // A launch group owns its player IDs. The manager retains the
+    // current group list and its rotating player cursors privately.
+    struct ArmyGroup {
+        std::vector<unsigned> players;
+        std::string name;
+        bool human;
+        unsigned next=0;
+    };
+
 private:
     friend class Moho::GSMConnection;
     friend class Moho::SCGameSessionManager;
@@ -172,12 +181,6 @@ private:
     int mState=0;                                                              // +0x29c
     std::map<int,ListenerList> mListeners;                                     // +0x08
     std::shared_ptr<const Transport> mTransport;
-    struct ArmyGroup {
-        std::vector<unsigned> players;
-        std::string name;
-        bool human;
-        unsigned next=0;
-    };
     std::vector<ArmyGroup> mArmies;                                           // +0x288
 };
 

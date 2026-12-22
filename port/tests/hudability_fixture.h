@@ -18,6 +18,11 @@ end
 
 struct Trial {
     U i;
+    U Fixed() const { return i%5; }
+    U Mouse() const {
+        constexpr U buttons[]={1,2,0,3,1,~0u,1};
+        return buttons[i/5%7];
+    }
     U Type() const { return i%4; }
     U Selection() const { return i/4%3; }
     U Source() const { return i/9%17; }
@@ -77,6 +82,7 @@ template<class Runner> int RunTrials(int argc,char** argv) {
         session.Lookup(t);
         session.Test(t);
         session.Order(t);
+        session.FixedButton(t);
     }
     return 0;
 }

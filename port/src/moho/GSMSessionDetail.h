@@ -1,6 +1,7 @@
 #pragma once
 #include "GSMConnection.h"
 #include "GSMLaunchOrder.h"
+#include "GSMLaunchVector.h"
 #include "LocalSessionLaunch.h"
 #include "LuaPath.h"
 #include "LuaTable.h"
@@ -81,7 +82,7 @@ inline bool GetArmyNames(const LuaObject& scenario,std::vector<std::string>& nam
     for (LuaTableIterator team(teams);team;++team) {
         if (_stricmp(AsText(LuaRawField(team.Value(),"name")).c_str(),"FFA")) continue;
         for (LuaTableIterator army(LuaRawField(team.Value(),"armies"));army;++army)
-            names.push_back(AsText(army.Value()));
+            InsertName(names,names.size(),AsText(army.Value()));
         break;
     }
     return true;
@@ -132,7 +133,7 @@ bool BuildSources(lua_State* L,GSMGameData& game,const GSMPlayerData& local,cons
         auto& p=*humans[i];
         p.mUnknown18=int(i);
         if (p.mUnknown2B) source(p,launch.mFlag26?0u:~0u);
-        if (p.mUnknown10!=local.mUnknown10) remote.push_back(p);
+        if (p.mUnknown10!=local.mUnknown10) InsertRemote(remote,remote.size(),p);
     }
     return true;
 }

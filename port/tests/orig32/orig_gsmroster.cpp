@@ -27,6 +27,14 @@ struct Original {
         }
         U s=Call(0xad5420,{},{p,t.Id(0)});
         Check(s);
+        U head=Word(p+0x1c),node=head;
+        for (U j=0;j<t.Count();++j) {
+            if (j%3==0) Call(0xae0cf0,{0,0,P(&node)});
+            else Check(Call(j%3==1?0xaded10:0xae0640,{0,0,0,0,P(&node)})==P(&node));
+            Check(node!=head);
+            std::printf("r%u.%u ",Word(node+12)&255,Word(node+0x20));
+        }
+        Check(node==Word(head));
         Byte free=0xb5;
         U has=Call(0xad88e0,{0,s},{P(&free)})&255;
         U players=Call(0xadc080,{s})&255;

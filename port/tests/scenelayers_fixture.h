@@ -26,6 +26,7 @@ template<class Probe> int Run(int argc,char** argv) {
             p.Set(j,order);
             p.Add(j);
         }
+        p.Append(n);
         p.Trace();
         for (U j=0;j<4;++j) p.Raise(random.Next()%(n+1));
         p.Trace();

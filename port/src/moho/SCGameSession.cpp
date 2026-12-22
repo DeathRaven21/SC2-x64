@@ -85,13 +85,13 @@ bool SCGameSessionManager::AssignArmies(const std::vector<std::string>& names,
                                          std::vector<GSMPlayerData*>& humans) {
     for (auto& entry:mGame.mPlayers) {
         auto& p=entry.second;
-        if (p.mUnknown2A) humans.push_back(&p);
+        if (p.mUnknown2A) InsertHuman(humans,humans.size(),&p);
         if (p.mUnknown2B) continue;
         if (p.mUnknown2A && !(mGame.mUnknown14&1)) {
             if (names.empty()) return false;
             p.mUnknown5C=names.front();
             p.mUnknown14=0;
-            if (mArmies.empty()) mArmies.push_back({{p.mUnknown10},p.mUnknown5C,true});
+            if (mArmies.empty()) InsertArmy(mArmies,0,{{p.mUnknown10},p.mUnknown5C,true});
             else mArmies.front().players.push_back(p.mUnknown10);
             continue;
         }
@@ -117,7 +117,7 @@ bool SCGameSessionManager::AssignArmies(const std::vector<std::string>& names,
             p.mUnknown5C=names[start];
         }
         p.mUnknown14=int(mArmies.size());
-        mArmies.push_back({{p.mUnknown10},p.mUnknown5C,p.mUnknown2A});
+        InsertArmy(mArmies,mArmies.size(),{{p.mUnknown10},p.mUnknown5C,p.mUnknown2A});
     }
     return true;
 }

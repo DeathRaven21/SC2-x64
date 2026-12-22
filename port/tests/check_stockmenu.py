@@ -1,4 +1,4 @@
-"""Drive the stock main menu through a played, restarted and restored game."""
+"""Exercise faction selection, loading movies, play, restart and restore from the PC menu."""
 import ctypes
 from pathlib import Path
 import re
@@ -7,13 +7,52 @@ import tempfile
 from check_stockframe import BUILD, launch
 
 
+def loading(report, movie, count):
+    expected = f"/movies/{movie}_load.sfd 1280x720 1600 frames 30.000 fps"
+    movies = re.findall(r"^Loading movie (.+)$", report, re.M)
+    tips = re.findall(r"^Loading tip 15\.0s (.+)$", report, re.M)
+    draws = re.findall(r"^Loading complete (\d+) paints (\d+) movie draws$", report, re.M)
+    if movies != [expected] * count or len(tips) != count or any("<LOC " in t for t in tips):
+        raise SystemExit(f"Incorrect loading movies or tips for {movie}")
+    if len(draws) != count or any(a != b or int(a) < 2 for a, b in draws):
+        raise SystemExit(f"Missing loading scene draws for {movie}")
+
+
+def capture(source, name, frames):
+    data = source.read_bytes()
+    if (data[:8] != b"\x89PNG\r\n\x1a\n"
+            or data[16:24] != bytes.fromhex("00000500000002d0") or data in frames):
+        raise SystemExit(f"Bad or repeated menu capture {name}")
+    frames.add(data)
+    (BUILD / f"stockmenu-{name}.png").write_bytes(data)
+
+
+def faction(root, name, slot, player):
+    image = root / "menu.png"
+    report = launch(root, "stockplay", ["--test-frontend-" + name, image], timeout=600)
+    report = report.replace("\r", "")
+    loading(report, name, 1)
+    if (f"Menu click b_faction_dropdown_{slot}" not in report
+            or f"Map player sc2_mp_105 {player} icons 3 tick 30" not in report
+            or "AI active 1 land 1 amphibious 1 research 1" not in report):
+        raise SystemExit(f"Incomplete menu launch for {name}")
+    frames = set()
+    capture(Path(f"{image}.loading.png"), name + "-loading", frames)
+    capture(Path(f"{image}.loading_motion.png"), name + "-motion", frames)
+    capture(image, name + "-game", frames)
+
+
 def check(root):
     image = root / "menu.png"
     report = launch(root, "stockplay", ["--test-frontend-files", image], timeout=600)
     report = report.replace("\r", "")
+    loading(report, "UEF", 3)
     for expected in (
+        "Menu click b_faction_dropdown_1",
         "Title movie 1280x720 1600 frames 30.000 fps",
         "main 66 skirmish 480",
+        "Campaign mission SC2_CA_U01 title Prime Target difficulty 2 skip 0",
+        "Campaign preview /movies/UEF_Campaign 1024x256 1420 frames 29.970 fps",
         "Credits movie /movies/FMV_CREDITS 1280x720 7200 frames",
         "Menu movie frames, credits, return and load cancel passed",
         "Menu click rb_loadsavedgame",
@@ -39,15 +78,16 @@ def check(root):
     if Path(f"{image}.main.png").read_bytes() != Path(f"{image}.return.png").read_bytes():
         raise SystemExit("Title did not return to the same first movie frame")
     captures = set()
-    for name in ("main", "motion", "credits", "exit", "create", "setup", "last", "map",
+    for name in ("main", "motion", "campaign", "campaign_motion", "credits", "exit", "create", "setup", "last", "map",
                  "players", "ready", "countdown", "match", "cost", "research", "load", "resumed"):
         source = image if name == "match" else Path(f"{image}.{name}.png")
-        data = source.read_bytes()
-        if (data[:8] != b"\x89PNG\r\n\x1a\n"
-                or data[16:24] != bytes.fromhex("00000500000002d0") or data in captures):
-            raise SystemExit(f"Bad or repeated menu capture {name}")
-        captures.add(data)
-        (BUILD / f"stockmenu-{name}.png").write_bytes(data)
+        capture(source, name, captures)
+    # Each phase must advance, even if the opening frame and tip repeat.
+    for prefix in ("", "restart.", "resume."):
+        frames = set()
+        for suffix in ("loading", "loading_motion"):
+            name = prefix + suffix
+            capture(Path(f"{image}.{name}.png"), name, frames)
     (BUILD / "stockmenu.txt").write_text(report, encoding="utf-8")
     print("Menu movies, skirmish setup, restart, end, return to title and load passed")
 
@@ -56,3 +96,8 @@ if __name__ == "__main__":
     ctypes.windll.kernel32.SetErrorMode(0x8003)
     with tempfile.TemporaryDirectory(prefix="stockmenu-", dir=BUILD) as work:
         check(Path(work))
+    for args in (("cybran", 2, "ucb0702 builds 8 land 23 tabs 5"),
+                 ("illuminate", 3, "uib0702 builds 7 land 26 tabs 4")):
+        with tempfile.TemporaryDirectory(prefix="faction-", dir=BUILD) as work:
+            faction(Path(work), *args)
+    print("All three faction loading movies and player scenes passed")

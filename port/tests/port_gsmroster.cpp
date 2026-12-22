@@ -14,6 +14,8 @@ struct Native {
             player.mUnknown2B=t.Observer(j);
         }
         auto session=GameSessionManager::Create(game,t.Id(0));
+        for (auto it=game.mPlayers.rbegin();it!=game.mPlayers.rend();++it)
+            std::printf("r%u.%u ",U(it->first),it->second.mUnknown10);
         auto& s=*session;
         Byte free=0xb5;
         bool has=s.FirstOpenSlot(free);

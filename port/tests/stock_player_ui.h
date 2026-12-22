@@ -2,9 +2,11 @@
 #include "stock_play_control.h"
 #include "stock_play_files.h"
 #include "../src/moho/GameHud.h"
+#include "../src/moho/HudAbilityOrder.h"
 #include "../src/moho/HoverView.h"
 #include "../src/moho/ConstructionOrders.h"
 #include "../src/moho/ResearchView.h"
+#include "../src/moho/ObjectiveView.h"
 #include "../src/moho/MiniMap.h"
 #include "../src/moho/UnitEnums.h"
 #include "../src/moho/UnitOverlay.h"
@@ -21,6 +23,7 @@ struct PlayerUI {
     ui::HoverView info{s.L,s.orders,s.receiver,hud};
     draw::MiniMap map;
     std::unique_ptr<ui::ResearchView> research;
+    std::unique_ptr<ui::ObjectiveView> objectives;
     bool beforeMenu=false;
     unsigned worldButtons=0,panelButtons=0;
     const ui::Element* pressed=nullptr;
@@ -29,13 +32,18 @@ struct PlayerUI {
     explicit PlayerUI(Controls& c) : controls(c),s(c.s),hud(c.v.device) {
         Require(map.Load(c.v.device,c.v.base),"Minimap");
     }
-    void Bind(stocksave::Session* slot=nullptr) {
+    void Bind(stocksave::Session* slot=nullptr,bool mission=false) {
         files.session=slot;
         if (!hud.Load(s.L,width,height,slot!=nullptr)) throw std::runtime_error(hud.Error());
         if (!info.Load(width,height)) throw std::runtime_error(info.Error());
         research=std::make_unique<ui::ResearchView>(s.L,s.orders,hud.Painter());
         if (!research->Load(width,height)) throw std::runtime_error(research->Error());
         hud.Find("b_research")->enabled=true;
+        if (mission) {
+            objectives=std::make_unique<ui::ObjectiveView>(s.L,s.objectives,hud.Painter());
+            if (!objectives->Load(width,height,&controls.v.controller,research.get()))
+                throw std::runtime_error(objectives->Error());
+        }
         controls.intercept=[this](Window::Input m) { return Input(m); };
     }
     ~PlayerUI() { controls.intercept={}; }
@@ -43,11 +51,13 @@ struct PlayerUI {
     const ui::Element* Find(const char* name) const {
         if (files.panel.Visible()) return files.panel.Find(name);
         if (research->Open()) return research->Find(name);
+        if (objectives && !hud.MenuVisible()) if (auto* item=objectives->Find(name)) return item;
         return hud.Find(name);
     }
     const ui::Element* At(int x,int y) const {
         if (files.panel.Visible()) return files.panel.Pick(x,y);
         if (research->Open()) return research->At(x,y);
+        if (objectives && !hud.MenuVisible()) if (auto* item=objectives->At(x,y)) return item;
         return hud.At(x,y);
     }
     bool Modal() const { return hud.MenuVisible() || research->Open(); }
@@ -78,6 +88,9 @@ struct PlayerUI {
                      groups.Hit(controls.x,controls.y) : ui::SelectionBar::Action{});
         if (!hud.Draw(overlay.Primitives(),hover,pressed,surface))
             throw std::runtime_error(hud.Error());
+        if (objectives && !objectives->Draw(overlay.Primitives(),hover,pressed,elapsed,
+                                             hud.MenuVisible(),research->Open()))
+            throw std::runtime_error(objectives->Error());
         if (!research->Open()) {
             bool active=s.input.mouse.inside && !worldButtons && !panelButtons && !Modal();
             const auto& cursor=s.cursorState.current;
@@ -129,18 +142,6 @@ struct PlayerUI {
             return;
         }
     }
-    void Fire(const std::string& arg) {
-        EFireState state=arg=="return_fire"?FIRESTATE_ReturnFire:
-                         arg=="hold_fire"?FIRESTATE_HoldFire:FIRESTATE_HoldGround;
-        auto ref=gpg::REF_Make(&state);
-        auto value=ref.mType->GetLexical(ref);
-        for (auto& item:s.orders.Selected()) {
-            auto* unit=dynamic_cast<UserUnit*>(item.second.Get());
-            if (unit && (unit->mUnitVariable.mAttributes.mCommandCaps&RULEUCC_RetaliateToggle))
-                s.orders.driver.UnitCommand(unit->mId,"SetFireState",value.c_str());
-        }
-        hud.ToggleFireOptions();
-    }
     void Action(const ui::Element& e,const ui::Action& a) {
         const auto& name=a.name;
         if (name=="HudOpenMenu") Menu(true);
@@ -153,7 +154,9 @@ struct PlayerUI {
         else if (name=="RequestEndGame" || name=="RequestRestart") {
             files.restarting=name=="RequestRestart";
             hud.Find("t_dialog")->style.text=files.restarting?
-                "Restart this skirmish and lose unsaved progress?":"End this skirmish without saving?";
+                (objectives?"Restart this mission and lose unsaved progress?":
+                 "Restart this skirmish and lose unsaved progress?"):
+                objectives?"End this mission without saving?":"End this skirmish without saving?";
             hud.ConfirmExit(true);
         }
         else if (name=="DialogButton1Press" && hud.ConfirmingExit()) {
@@ -166,13 +169,9 @@ struct PlayerUI {
         else if (name=="GotoBuilder") Builder(e);
         else if (s.sim.mStopped || s.view.selected.empty()) return;
         else if (name=="ToggleFireModeOptions") hud.ToggleFireOptions();
-        else if (name=="CommandFireMode") Fire(a.argument);
+        else if (name=="CommandFireMode") hud.ChooseFire(a.argument,s.orders);
         else if (name=="CommandXtra") hud.ExtraOrders().Activate(s.orders,e);
-        else if (name=="CommandStop") controls.Stop();
-        else if (name=="CommandAttack") s.world.StartControllerOrder(s.services,"RULEUCC_Attack",false);
-        else if (name=="CommandMove") s.world.StartControllerOrder(s.services,"RULEUCC_Move",false);
-        else if (name=="CommandPatrol") s.world.StartControllerOrder(s.services,"RULEUCC_Patrol",false);
-        else if (name=="CommandAssist") s.world.StartControllerOrder(s.services,"RULEUCC_Guard",false);
+        else ui::CommandButton(s.orders,name,1);
     }
     void Click(const ui::Element& e,bool right,unsigned state) {
         if (!e.enabled || !e.visible) return;
@@ -185,6 +184,7 @@ struct PlayerUI {
                 throw std::runtime_error(research->Error());
             return;
         }
+        if (objectives && !hud.MenuVisible() && objectives->Click(e,right)) return;
         if (hud.OnSelection(controls.x,controls.y)) {
             auto& groups=hud.Groups();
             auto a=groups.Hit(controls.x,controls.y);
@@ -203,8 +203,13 @@ struct PlayerUI {
                     throw std::runtime_error(hud.Error());
                 return;
             }
+            ui::construction::BuildFeedback feedback;
+            feedback.scene=&hud.ProductionScene();
+            feedback.device=&controls.v.device;
+            feedback.hideTip=[this] { info.TooltipScene().visible=false; };
+            feedback.sound=s.services.sound;
             auto result=ui::construction::Activate(bar,a,s.orders,
-                       {right,bool(state&MK_SHIFT),bool(state&MK_CONTROL)});
+                       {right,bool(state&MK_SHIFT),bool(state&MK_CONTROL)},feedback);
             if (result==ui::construction::Result::Placement)
                 controls.choice=a.blueprint->mBlueprintId.c_str();
             return;

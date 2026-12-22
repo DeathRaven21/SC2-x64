@@ -10,12 +10,18 @@ using gsmadapter32::link;
 U __stdcall Steam(U self) {
     std::printf(" S");
     Word(self)=3;
-    Word(self+8)=Word(self+12)=0;
+    // The readiness query at 0xb0b180 takes the recursive mutex at +8.
+    // Initialize its depth, owner thread, wait state and event handle,
+    // including the last two words when the allocator reuses a provider.
+    Word(self+8)=Word(self+12)=Word(self+16)=Word(self+20)=0;
     B(self+0x359)=0;
     return self;
 }
 U __stdcall LAN(U self) { std::printf(" L"); return self; }
-void __stdcall EndSteam(U) { std::printf(" s"); }
+void __stdcall EndSteam(U self) {
+    Check(!Word(self+8) && !Word(self+12) && !Word(self+16) && !Word(self+20));
+    std::printf(" s");
+}
 void __stdcall EndLAN(U) { std::printf(" l"); }
 void __cdecl Shutdown() { std::printf(" X"); }
 U __fastcall Display(U out) {

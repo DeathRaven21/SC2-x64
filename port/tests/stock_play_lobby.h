@@ -12,7 +12,8 @@
 
 namespace stockplay {
 struct MenuFiles {
-    MenuFiles(const char* data,const char* effects) {
+    MenuFiles(const char* data,const char* effects) { Mount(data,effects); }
+    void Mount(const char* data,const char* effects) {
         DISK_SetFileSystem(DISK_CreateFileSystem({},"."));
         auto* fs=DISK_GetFileSystem();
         for (auto* path:{"lua.old","loc_US.scd"}) fs->AddSearchPath(path,"/",false);

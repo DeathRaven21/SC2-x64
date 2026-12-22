@@ -19,7 +19,7 @@ int Create(lua_State* L) {                                                     /
     auto event=std::make_unique<CEconomyEvent>(unit,LuaArgument(L,2).ToNumber(),
         LuaArgument(L,3).ToNumber(),LuaArgument(L,4).ToNumber(),LuaObject(L,5));
     auto& owned=AdoptEconomyEvent(unit,std::move(event));
-    if (!owned.Table().Push()) lua_pushnil(L);
+    if (!owned.Table().PushArgument(L).IsPresent()) lua_pushnil(L);
     return 1;
 }
 int Remove(lua_State* L) {                                                     // 0x8a7560

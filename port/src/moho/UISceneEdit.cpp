@@ -2,12 +2,14 @@
 #include "UISceneScrollBar.h"
 #include "UISceneSlider.h"
 #include "UISceneSlice.h"
+#include "UISceneRadial.h"
 #include <variant>
 
 namespace Moho::ui {
 struct SceneEditStorage::Data {
-    std::variant<std::monostate,SceneEditData,SceneScrollBar,SceneSlider,SceneSlice> value;
+    std::variant<std::monostate,SceneEditData,SceneScrollBar,SceneSlider,SceneSlice,SceneRadial> value;
     Draw draw=nullptr;
+    LabelView label=LabelView::Normal;
     std::shared_ptr<SceneEditFocus> focus; // keyboard owner for controls without a caret
 };
 
@@ -22,6 +24,14 @@ void SceneEditStorage::SetDraw(Draw value) {
 
 SceneEditStorage::Draw SceneEditStorage::GetDraw() const {
     return data?data->draw:nullptr;
+}
+
+void SceneEditStorage::SetLabelView(LabelView mode) {
+    if (mode!=LabelView::Normal || data) Ensure().label=mode;
+}
+
+LabelView SceneEditStorage::GetLabelView() const {
+    return data?data->label:LabelView::Normal;
 }
 
 std::weak_ptr<SceneEditFocus> SceneEditStorage::Focus(Element& e) {
@@ -80,6 +90,14 @@ SceneSlider& SceneEditStorage::Slider() {                                      /
 }
 const SceneSlider* SceneEditStorage::GetSlider() const {
     return data?std::get_if<SceneSlider>(&data->value):nullptr;
+}
+
+SceneRadial& SceneEditStorage::Radial() {                                      // 0xb1e750
+    if (!GetRadial()) Ensure().value.emplace<SceneRadial>();
+    return std::get<SceneRadial>(data->value);
+}
+const SceneRadial* SceneEditStorage::GetRadial() const {
+    return data?std::get_if<SceneRadial>(&data->value):nullptr;
 }
 
 SceneSlice& SceneEditStorage::Slice() {

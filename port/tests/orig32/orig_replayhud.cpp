@@ -66,6 +66,8 @@ static void __attribute__((naked)) Register() {
     asm("pushl 4(%esp); pushl %edi; call _ReplayBinding; addl $8,%esp; ret $4");
 }
 static void __attribute__((naked)) Ignore() { asm("ret"); }
+static void __fastcall Unbind(U,const char* name) { std::printf("drop:%s ",name); }
+static void __stdcall Remove(const char* name) { std::printf("remove:%s ",name); }
 struct Original {
     Original() {
         bvser32::Redirect();
@@ -85,6 +87,8 @@ struct Original {
         HookJump(0xa89ca0,reinterpret_cast<void*>(&Ignore));
         HookJump(0xa89bf0,reinterpret_cast<void*>(&Ignore));
         HookJump(0xaf0080,reinterpret_cast<void*>(&End));
+        HookJump(0xb27250,reinterpret_cast<void*>(&Unbind));
+        HookJump(0xb26c20,reinterpret_cast<void*>(&Remove));
         Byte(P(&pause)+0x78)=1;
         Word(0x152b8ac)=0x7fffffffu;
         Call(0xbf7880);
@@ -114,6 +118,33 @@ struct Original {
         event[6]=button;
         Check(Call(events[i],{},{0,P(event),0,0,0,0,0,0,15})&255);
         std::printf("%d %d %d %d ",speed,play.Visible(),pause.Visible(),ending);
+    }
+    void State() {
+        U owner=Call(0xbf7830);
+        Check(!owner || owner==P(panel));
+        std::printf("%d %d %d %d %d ",!!owner,Byte(0x152b8a8),Byte(0x152b8b0),
+                    Byte(0x152b8b1),int(Word(0x152b8ac)));
+    }
+    void Life(int i) {
+        std::printf("life %d ",i);
+        Check(Call(0xbf7840)==0x152b8a4 && !Word(0x152b8b4));
+        State();
+        Word(0x18ca63c)=P(view);
+        Byte(0x18ca540)=0;
+        Byte(P(view)+0x4bc)=1;
+        Call(0xbf7880);
+        speed=i%21-10;
+        Call(0xbf7d00);
+        Byte(0x152b8b0)=i&1;
+        Byte(0x152b8b1)=(i>>1)&1;
+        Call(0xbf7870);
+        State();
+        Byte(0x18ca540)=(i>>2)&1;
+        Byte(P(view)+0x4bc)=i/8%3==1;
+        if (i/8%3==2) Word(0x18ca63c)=0;
+        Call(0xbf79c0);
+        State();
+        std::puts("");
     }
     void ResetSpeed() { Call(0xa82bf0); }
 };

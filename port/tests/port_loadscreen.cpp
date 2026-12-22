@@ -1,4 +1,5 @@
 #include "LoadingScreen.h"
+#include "LoadingScreenLua.h"
 #include "FrontendSession.h"
 #include "GameSessionManager.h"
 #include "GSMConnection.h"
@@ -84,6 +85,31 @@ struct Native {
         };
         runtime.disabled=true;
         runtime.inputChanged=Input;
+    }
+    void Eval(const std::string& script) { Check(!vm.Run(script,"@loading")); }
+    void BindLoading() {
+        LuaInitGroups groups;
+        LoadingScreenLuaBindings loading(groups,screen);
+        for (auto* group:{&groups.core,&groups.user}) {
+            if (trial==2) for (auto* form=group->First();form;form=form->Next())
+                std::printf(" %s %s %s",form->Name(),form->Category(),form->Help());
+            group->Apply(vm.Get());
+        }
+    }
+    void DirectComplete(bool immediate) {
+        ScriptState sim;
+        LuaInitGroups groups;
+        LoadingTransitionBinding transition(groups);
+        groups.core.Apply(sim.Get());
+        Check(!sim.Run("assert(not UIGetTransitionToGame() and not UIShowLoadingScreen)","@simulation"));
+        SetLoadingTransition(sim.Get(),screen.Transition());
+        screen.Raise();
+        screen.SetEnabled(immediate);
+        screen.LoadComplete();
+        Check(screen.Transition()->load()==immediate);
+        Check(!sim.Run(immediate?"assert(UIGetTransitionToGame())":"assert(not UIGetTransitionToGame())","@simulation"));
+        SetLoadingTransition(sim.Get(),{});
+        Check(!sim.Run("assert(not UIGetTransitionToGame())","@simulation"));
     }
     void Initialize() {
         screen.Initialize(Path());

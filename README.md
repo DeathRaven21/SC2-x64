@@ -1,6 +1,6 @@
 # Supreme Commander 2 x64 port
 
-A work-in-progress Windows x64 engine port with a local skirmish preview. This
+A Windows x64 engine port in development, with local skirmish and UEF campaign previews. This
 repository contains the C++ implementation, the Lua runtime used by the port,
 the comparison harnesses, and the source for the player. The implementation
 aims to reproduce the behavior of the Windows game, including quirks that affect
@@ -33,6 +33,7 @@ workspace/
         gamedata/
         movies/FMV_FRONTEND.win.usm
         movies/FMV_CREDITS.win.usm
+        movies/    (keep the complete movie collection for campaign play)
 ```
 
 The tested executable has SHA-256
@@ -64,13 +65,21 @@ python -B port/tests/play_skirmish.py --frontend
 ```
 
 Choose **Skirmish** and **Create Game**. Open the second player slot and
-choose **AI Normal**, then select **Launch**. This preview connects the local
-skirmish path. Campaign and network play are still under development. Use
+choose **AI Normal**, then select **Launch**. Use
 `--lobby` to open the earlier compact lobby directly, or `--ai` to start a
 match with the default settings.
 In the main menu path, **End Game** goes back to the title. Use **Skirmish**
 and **Load Game** to reopen a local save. **Extras** and **Credits** play the
-credits movie. Escape returns to the menu. Movie playback currently covers video.
+credits movie. Escape returns to the menu.
+
+For the UEF preview, open **Campaign**, choose **Select Campaign**, then
+launch **Prime Target**. Click to continue when loading finishes. Skip Briefing
+bypasses the intro. During the second attack, Ctrl-L selects land combat units
+and M starts a move order. After victory, choose **Next Operation** to enter
+**Look to the Skies**. The campaign checks cover this route through the first
+playable frames of the second mission. Campaign progress stays in memory for
+this session. Campaign save and resume, audio output, and online play remain
+under development.
 
 ## Test against the original
 
@@ -78,6 +87,7 @@ credits movie. Escape returns to the menu. Movie playback currently covers video
 python -B build.py --tests
 python -B port/tests/check_stockmovie.py
 python -B port/tests/check_stockmenu.py
+python -B port/tests/check_stockcampaignplay.py
 .\port\tests\run_diff.bat
 ```
 

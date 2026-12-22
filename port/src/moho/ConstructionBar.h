@@ -53,6 +53,8 @@ public:
     bool Update(Scene&,ScenePainter&,UserOrderContext&,float elapsed=0);
     bool Update(Scene&,ScenePainter&,UserOrderContext&,const UserFrameReceiver*,
                 WorldOrderServices*,float elapsed=0);
+    bool Update(Scene&,ScenePainter&,UserOrderContext&,const UserFrameReceiver*,
+                WorldOrderServices*,float elapsed,Scene* top);
     bool ActivateCargo(UserOrderContext&,const Action&,const UserFrameReceiver&,
                        WorldOrderServices&) const;
     Action Hit(int x,int y) const;

@@ -12,19 +12,39 @@ struct Original {
     U Id(U node) { return node?(node-P(nodes))/sizeof(nodes[0]):~0u; }
     Original() {
         Check(Call(0xb2a840,{},{0})==list);
-        Word(list+4)=Word(list+8)=Word(list+12)=0;
+        Call(0xb29030,{list});
+        Check(!Word(list+4) && !Word(list+8) && !Word(list+12));
     }
     ~Original() {
         for (U p=Word(list+4);p!=Word(list+8);p+=8) Call(0x4034a0,{0,Word(p)+0x28});
         if (Word(list+4)) Call(0xbbc8a0,{},{Word(list+4)});
         Word(list+4)=Word(list+8)=Word(list+12)=0;
     }
-    void Insert(U id,U at,bool append) {
+    void Insert(U id,U at,bool append,bool wrap) {
         auto pair=nodes[id];
         stats32::Init(*reinterpret_cast<stats32::Text*>(pair+10),Name(id).c_str());
         U slot[]{P(pair),P(files+id)};
         if (append) Call(0xb28f20,{0,0,P(slot)});
+        else if (wrap) {
+            U result=0;
+            Check(Call(0xb28f90,{0,0,P(slot),0,0,list},{P(&result),Word(list+4)+8*at})==P(&result));
+            Check(result==Word(list+4)+8*at && Word(result)==P(pair));
+        }
         else Call(0xb2a5f0,{0,list},{Word(list+4)+8*at,P(slot)});
+    }
+    void Retire(U at,U end) {
+        for (U p=at;p!=end;p+=8) Call(0x4034a0,{0,Word(p)+0x28});
+    }
+    void Erase(U first,U last,bool one) {
+        U start=Word(list+4)+8*first,end=Word(list+4)+8*last,result=~0u;
+        Retire(start,end);
+        if (one) Check(Call(0xb28fd0,{P(&result),0,0,0,0,list},{start})==P(&result));
+        else Check(Call(0xb2a520,{P(&result)},{start,end})==P(&result));
+        Check(result==start);
+    }
+    void Clear() {
+        Retire(Word(list+4),Word(list+8));
+        Call(0xb29010);
     }
     void Dump() {
         U first=Word(list+4),last=Word(list+8),cap=Word(list+12);

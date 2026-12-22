@@ -1,4 +1,7 @@
 #include "SimDataBindings.h"
+#include "LoadingScreenLua.h"
+#include "MoviePlayback.h"
+#include "MovieSystem.h"
 #include "ArmyDebugCommands.h"
 #include "SimOrderLua.h"
 #include "AiBaseLua.h"
@@ -166,6 +169,9 @@ void RegisterSimDataBindings(lua_State* L,SimScriptHost* host) {
     LuaInitGroups groups;
     CategoryLuaBindings categories(groups);
     SimDataForms data(groups);
+    LoadingTransitionBinding loading(groups);
+    MovieFinishedBinding movies(groups);
+    MovieDurationBinding duration(groups);
     ReconBlipBindings blips(groups);
     EntityLuaBindings entities(groups);
     EntityAttachLuaBindings attach(groups);

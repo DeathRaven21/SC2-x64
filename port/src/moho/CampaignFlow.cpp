@@ -1,4 +1,4 @@
-#include "CampaignMenu.h"
+#include "CampaignGameData.h"
 #include "Localization.h"
 #include "LuaTable.h"
 extern "C" {
@@ -13,7 +13,7 @@ void Rings(ui::Scene* scene,bool show) {
 } // namespace
 
 bool CampaignMenu::CurrentSession() const {
-    return host.session && (!host.currentSession || host.currentSession(host.session));
+    return campaign::Current(host);
 }
 
 void CampaignMenu::Activate(bool active) {

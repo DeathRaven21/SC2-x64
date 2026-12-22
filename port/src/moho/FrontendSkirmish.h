@@ -7,6 +7,8 @@
 #include "UIFrontEnd.h"
 
 namespace Moho {
+struct CampaignHost;
+class CampaignMenu;
 // The local PC frontend. Its owner supplies the mounted UI, private profile,
 // catalog and launch queue. The queue retains a launched manager even after
 // these scenes are removed. Configure optional services before Initialize.
@@ -18,6 +20,8 @@ public:
     FrontendSkirmish(const FrontendSkirmish&)=delete;
     FrontendSkirmish& operator=(const FrontendSkirmish&)=delete;
 
+    // The caller keeps both objects alive until Shutdown.
+    void BindCampaign(CampaignHost&,CampaignMenu&);
     bool Initialize();
     void Shutdown();
     // Dispatch coordinates after hit testing. Scene actions on a list need

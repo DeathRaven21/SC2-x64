@@ -1,14 +1,9 @@
 #include "SkirmishMenu.h"
-#include "LuaTable.h"
+#include "FactionFlag.h"
 
 namespace Moho {
 std::string SkirmishMenu::ColorFlag(int faction,int index) const {
-    auto colors=UICustomAI::ReadFactionColors(host.lua,faction,host.reader);
-    int position=0;
-    for (LuaTableIterator it(colors);it;++it) {
-        if (position++==index) return Text(it.Value(),"ui_flag");
-    }
-    return {};
+    return FactionFlag(host.lua,faction,index,host.reader);
 }
 
 std::string SkirmishMenu::FactionName(int faction) {

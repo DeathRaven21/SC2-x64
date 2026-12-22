@@ -1,4 +1,5 @@
 #include "async_network.h"
+#include "session_storage.h"
 
 namespace asyncnetwork {
 using namespace asyncnetwork32;
@@ -56,6 +57,8 @@ struct Original {
 } // namespace asyncnetwork
 int main(int argc,char** argv) {
     if (!LoadOriginal(OriginalPath(argc,argv))) return 2;
+    storage32::Calls(0xae4ba6,0x415cb0);
+    storage32::Release(0xae4b80,0xae4bf0,0xae4bf4,0x415dc0);
     asyncnetwork32::Prepare();
     return asyncnetwork::Run<asyncnetwork::Original>(argc,argv);
 }

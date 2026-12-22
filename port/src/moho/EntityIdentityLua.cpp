@@ -41,7 +41,7 @@ int GetAIBrain(lua_State* L) {                                                 /
         if (auto* blip=entity->AsBlip()) unit=blip->mSource.Get();
     auto* army=unit ? unit->mArmy:nullptr;
     auto* brain=army ? army->GetBrain():nullptr;
-    if (!brain || !brain->Table().Push()) lua_pushnil(L);
+    if (!brain || !brain->Table().PushArgument(L).State()) lua_pushnil(L);
     return 1;
 }
 
@@ -119,7 +119,7 @@ int GetCargo(lua_State* L) {                                                   /
     lua_newtable(L);
     int index=1;
     for (auto* entity:cargo.mMembers) {
-        if (!entity->Table().Push()) lua_pushnil(L);
+        if (!entity->Table().PushArgument(L).State()) lua_pushnil(L);
         lua_rawseti(L,-2,index++);
     }
     return 1;

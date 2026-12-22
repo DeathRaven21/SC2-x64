@@ -22,9 +22,9 @@ struct SceneRadio {
     void Refresh(Element&) const;                                              // 0xb1f590,0xb1f680
     void Step(Element& group,bool next) const;                                 // 0xb1f9e0,0xb1fa40
     bool Handle(Element&,const MauiEvent&) const;
+    void Changed(Element&,Element&) const;                                     // 0xb1fbb0
 private:
     void Send(Element&,const MauiEvent&) const;
-    void Changed(Element&,Element&) const;                                     // 0xb1fbb0
     static void Rotate(Element&,int steps);                                    // 0xb1fc40,0xb1fd70
     bool GroupInput(Element&,const MauiEvent&) const;                          // 0xb1f910
     bool ButtonInput(Element&,const MauiEvent&) const;                         // 0xb1f690

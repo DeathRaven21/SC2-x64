@@ -122,6 +122,28 @@ struct Original : scenemovie::MovieHost {
         Call(cleanup);
         Word(0x18ca654)=Word(0x18ca63c)=0;
     }
+    void Eval(const std::string& script) { blueprint32::Run(vm,script); }
+    void BindLoading() {
+        for (auto group:{0x1528284u,0x1528294u}) {
+            if (trial==2) for (U p=Word(group+4);p;p=Word(p+16))
+                std::printf(" %s %s %s",reinterpret_cast<char*>(Word(p+4)),reinterpret_cast<char*>(Word(p+8)),
+                            reinterpret_cast<char*>(Word(p+12)));
+            Call(0x500e80,{group,0,0,0,0,P(vm.wrapper)});
+            Check(!vm.Top());
+        }
+    }
+    void DirectComplete(bool immediate) {
+        Check(!Call(0xbeb9b0));
+        Eval(immediate?"expect=true":"expect=false");
+        Call(0x46f8c0,{},{vm.Get(),P("expect")});
+        Check(Call(0xbeba80,{P(vm.wrapper)})==1 && vm.Top()==1);
+        Call(0x426690,{},{vm.Get(),1});
+        Check(!Call(0xbeb8f0));
+        Check(Call(0xbebb70,{P(vm.wrapper)})==1 && vm.Top()==1);
+        U arg[]={P(vm.wrapper),1};
+        Check(bool(Call(0x41ae00,{P(arg)})&255)==immediate);
+        Call(0x426690,{},{vm.Get(),1});
+    }
     void Initialize() {
         stats32::Text path{};
         stats32::Init(path,Path());
@@ -205,5 +227,7 @@ int main(int argc,char** argv) {
     SetImport(0x10c5588,reinterpret_cast<void*>(GetCurrentThreadId));
     scenemovie::MovieHost::Setup();
     loadscreen::Redirect();
+    for (unsigned init:{0x1066540,0x1066560,0x1091070,0x1091080,0x1091090,0x10910a0,0x10910b0})
+        Call(init);
     return loadscreen::Run<loadscreen::Original>(argc,argv);
 }

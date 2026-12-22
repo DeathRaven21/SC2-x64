@@ -37,6 +37,10 @@ public:
     ResearchPanel(lua_State*,UserOrderContext&);
     void Load();
     void Load(const LuaObject& definitions,const LuaObject& layout,const LuaObject& grid);
+    static LuaObject ReadScript(lua_State*,const char* path,const char* field);
+    void LoadLayout(const LuaObject& definitions,const LuaObject& layout,GridData,
+                    const std::string& localizedIcon);
+    static GridData ReadGrid(const LuaObject& grid,bool controller);           // 0xbf9ca0
     const GridData& Grid() const { return mGrid; }
     void Refresh();                                                           // 0xbfaa30
     int Available() const { return mBalance; }

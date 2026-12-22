@@ -57,7 +57,9 @@ int ChangeArmy(lua_State* L) {
     auto* unit=Unit::Require(L,1);
     auto& army=RequireLuaArmy(sim,{L,2});
     auto* created=CanTransfer(*unit) ? ChangeUnitArmy(sim,unit,army):nullptr;
-    if (!created || !created->Table().Push()) lua_pushnil(L);
+    // A transport unload can call us from a mission coroutine. The unit
+    // table is rooted in the simulation VM, but the caller owns the result.
+    if (!created || !created->Table().PushArgument(L).IsPresent()) lua_pushnil(L);
     return 1;
 }
 

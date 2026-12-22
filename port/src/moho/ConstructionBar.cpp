@@ -1,5 +1,7 @@
 #include "ConstructionBar.h"
 #include "ConstructionCargo.h"
+#include "ConstructionKeys.h"
+#include "UserLuaConsole.h"
 #include "UserFrame.h"
 #include "Localization.h"
 #include "UISceneDraw.h"
@@ -176,7 +178,12 @@ bool ConstructionBar::Update(Scene& scene,ScenePainter& painter,UserOrderContext
 }
 
 bool ConstructionBar::Update(Scene& scene,ScenePainter& painter,UserOrderContext& client,
-                             const UserFrameReceiver* receiver,WorldOrderServices* services,float) {
+                             const UserFrameReceiver* receiver,WorldOrderServices* services,float elapsed) {
+    return Update(scene,painter,client,receiver,services,elapsed,nullptr);
+}
+
+bool ConstructionBar::Update(Scene& scene,ScenePainter& painter,UserOrderContext& client,
+                             const UserFrameReceiver* receiver,WorldOrderServices* services,float,Scene* top) {
     slots={};
     queue={};
     controls={};
@@ -192,7 +199,12 @@ bool ConstructionBar::Update(Scene& scene,ScenePainter& painter,UserOrderContext
         offset=0;
     }
     scene.visible=unit && selected;
-    if (!scene.visible) { count=0; return true; }
+    if (!scene.visible) {
+        count=0;
+        if (top)
+            if (auto* mode=top->Find("buildmode_bg")) mode->SetVisible(false);
+        return true;
+    }
     const auto tab=tabs[selected-1];
     auto find=[&](std::string name,bool visible) {
         auto* e=scene.Find(name.c_str());
@@ -270,6 +282,16 @@ bool ConstructionBar::Update(Scene& scene,ScenePainter& painter,UserOrderContext
         find("buildmode_slot"+n+"_bg",false);
     }
 
+    construction::SlotNames names{};
+    for (unsigned i=0;i<slots.size();++i)
+        if (auto* bp=slots[i].blueprint) names[i]=bp->mBlueprintId.c_str();
+    auto* data=client.view.lua;
+    if (data) {
+        auto& ui=UserLuaConsole::Current();
+        if (ui.Initialized()) data=ui.Get();
+    }
+    construction::BuildModeLabels(data,client.view.lua,scene,top,unit->mBlueprint->mBlueprintId.c_str(),names);
+
     auto groups=units.size()==1 ? construction::ProductionGroups(*unit) : std::vector<construction::Group>{};
     bool factory=unit->HasCategory(client.rules,"FACTORY");
     bool pause=factory || unit->HasCategory(client.rules,"ENGINEER");
@@ -292,7 +314,10 @@ bool ConstructionBar::Update(Scene& scene,ScenePainter& painter,UserOrderContext
         if (!group) continue;
         if (button) queue[i]={Kind::ContextQueueAction,i+1,group->blueprint,group->last,button};
         image(icon,Icon(*group->blueprint));
-        if (icon) icon->style.color=group->red ? 0xffff0000u : 0xffffffffu;
+        if (icon) {
+            icon->userData=group->last;
+            icon->style.color=group->red ? 0xffff0000u : 0xffffffffu;
+        }
         if (label) label->style.text=std::to_string(group->count);
     }
     return valid;

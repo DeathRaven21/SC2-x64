@@ -9,6 +9,7 @@
 #include "Joystick.h"
 #include "UISceneTicks.h"
 #include "UISceneConsole.h"
+#include "ObjectiveTiming.h"
 #include "MauiInputSettings.h"
 #include "ClientConsole.h"
 #include "SimDriverConsole.h"
@@ -195,6 +196,15 @@ auto& GetDefaults() {
         CConFunc toggleVoice{registry,"UIToggleVoice",
             "UIToggleVoice - Called on key bound request to activate voice recording.",
             [](const ConsoleArgs&) { CVoice::Get().ToggleRecording(); }};      // 0x108ed40, 0xb064f0
+        TConVar<float> objectiveTime{registry,"ui_ObjectiveMsgTime",
+            "time (seconds) that an objective message is visible before displaying the next objective",
+            ui::ObjectiveTiming::messageTime};                                 // 0x1091220
+        TConVar<float> objectiveDelay{registry,"ui_ObjectiveMsgDelay",
+            "time (seconds) that no objective message is displayed between consecutive messages",
+            ui::ObjectiveTiming::messageDelay};                                // 0x1091250
+        TConVar<float> objectiveBlink{registry,"ui_ObjectiveBlinkSpeed",
+            "time (seconds) that it takes for a new objective of the PC to blink",
+            ui::ObjectiveTiming::blinkSpeed};                                  // 0x1091280
         UserLuaConsole lua{registry};
         LuaDocCommand luaDoc{registry};
         VersionCommand version{registry};

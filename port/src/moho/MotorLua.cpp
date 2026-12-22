@@ -21,7 +21,7 @@ int FallDown(lua_State* L) {                                                   /
     // Whack sets the motor's heading, angular speed and uproot flag.
     auto motor=std::make_unique<MotorFallDown>();
     motor->Initialize(FallMethods().Get(L));                                  // 0x783250
-    motor->Table().Push();
+    if (!motor->Table().PushArgument(L).IsPresent()) lua_pushnil(L);
     actor->SetMotion(std::move(motor));
     return 1;
 }
@@ -40,7 +40,7 @@ int SinkAway(lua_State* L) {                                                   /
     auto motor=std::make_unique<MotorSinkAway>();
     motor->Initialize(SinkMethods().Get(L));                                  // 0x784a90
     motor->mSpeed=speed;
-    motor->Table().Push();
+    if (!motor->Table().PushArgument(L).IsPresent()) lua_pushnil(L);
     actor->SetMotion(std::move(motor));
     return 1;
 }

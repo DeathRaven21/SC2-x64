@@ -23,10 +23,10 @@ inline Scene* FindScene(const SceneEntries& entries,const char* alias) {        
         if (entry.alias==alias) return entry.scene.get();
     return nullptr;
 }
-inline void InsertScene(SceneEntries& entries,std::size_t index,SceneEntry entry) { // 0xb2a5f0
+inline SceneEntries::iterator InsertScene(SceneEntries& entries,std::size_t index,SceneEntry entry) { // 0xb2a5f0
     if (entries.size()==entries.capacity())
         entries.reserve(SimVectorAppendCapacity<8>(entries.size()));
-    entries.insert(entries.begin()+index,std::move(entry));
+    return entries.insert(entries.begin()+index,std::move(entry));
 }
 inline void AppendScene(SceneEntries& entries,SceneEntry entry) {               // 0xb28f20
     InsertScene(entries,entries.size(),std::move(entry));

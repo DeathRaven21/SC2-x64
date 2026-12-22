@@ -78,6 +78,13 @@ struct Native {
         } else ui::ActivateOrder(orders,t.Action(),t.Behavior());
         Result();
     }
+    void FixedButton(Trial t) {
+        if (uiState.Run("result='-'","@fixed")) std::abort();
+        constexpr const char* actions[]={"CommandAttack","CommandStop","CommandPatrol",
+                                         "CommandAssist","CommandMove"};
+        if (!ui::CommandButton(orders,actions[t.Fixed()],int(t.Mouse()))) std::abort();
+        Result();
+    }
     void Result() {
         if (lua_gettop(view.lua)) std::abort();
         lua_getglobal(view.lua,"result");

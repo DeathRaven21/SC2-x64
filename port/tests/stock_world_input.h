@@ -23,6 +23,7 @@
 #include "../src/moho/BuildTemplate.h"
 #include "../src/moho/BuildTemplateLua.h"
 #include "../src/moho/UserFrame.h"
+#include "../src/moho/ObjectiveHud.h"
 #include "../src/moho/UserCommandMode.h"
 #include "../src/moho/UserWorldInput.h"
 #include "../src/moho/UserWorldCursor.h"
@@ -76,6 +77,13 @@ local modules={
     ['/lua/ui/help/tooltips.lua']={},
     ['/lua/maui/slider.lua']={},
     ['/lua/maui/dragger.lua']={},
+    -- The stock SimObjectives module clears this separate legacy clock
+    -- with zero after protect, research and timer objectives. Live
+    -- countdown changes travel through the objective panel's timer field.
+    ['/lua/ui/game/timer.lua']={
+        SetTimer=function(value) playerSync.objectiveTimer=value end,
+        ResetTimer=function() playerSync.objectiveTimer=0 end,
+    },
     ['/lua/ui/game/ping.lua']={DisplayPing=function(value) playerSync.ping=value end},
     ['/lua/user/usercamera.lua']={
         ProcessCameraRequests=function() playerSync.cameras=Sync.CameraRequests end,
@@ -119,7 +127,9 @@ function import(name)
             or name=='/lua/keymap/keynames.lua' or name=='/lua/keymap/keymapper.lua'
             or name=='/lua/keymap/defaultkeymap.lua' or name=='/lua/keymap/keyactions.lua'
             or name=='/lua/ui/game/zoomslider.lua' or name=='/lua/ui/game/transmissionlog.lua'
-            or name=='/lua/ui/game/selection.lua'
+            or name=='/lua/ui/game/selection.lua' or name=='/lua/ui/game/research/research_layout.lua'
+            or name=='/lua/ui/game/buildmodedata.lua' or name=='/lua/ui/game/buildmode.lua'
+            or name=='/lua/ui/game/tabs.lua'
             or name=='/lua/ui/game/orders.lua' or name=='/lua/ui/controls/worldview.lua'
             or name=='/lua/ui/game/commandgraphparams.lua' or name=='/lua/sim/game.lua'
             or name=='/lua/ui/game/commandwaypoint.lua' or name=='/lua/ui/game/commandgraph.lua',name)
@@ -179,6 +189,8 @@ struct Session {
     UserFrameServices frameServices;
     UserFrameReceiver receiver;
     LuaInitGroups& groups=state.groups;
+    // Destroy retained target values and their binders before the user VM.
+    Moho::ui::ObjectiveHud objectives;
     WldUIBindings provider{groups};
     WldSessionBindings sessionBindings{groups,session};
     stockprofile::Profile profile{groups};
@@ -214,8 +226,10 @@ struct Session {
         return orders;
     }
 
-    Session(Sim& worldSim,freshproduction::LocalClient& local)
-        : sim(worldSim),client(local),receiver(Configure(),sim.mMap->Width(),sim.mMap->Height()) {
+    Session(Sim& worldSim,freshproduction::LocalClient& local,CUserPrefs* shared=nullptr)
+        : sim(worldSim),client(local),receiver(Configure(),sim.mMap->Width(),sim.mMap->Height()),
+          profile(groups,shared) {
+        objectives.Register(groups);
         receiver.services=&frameServices;
         frameServices.phase=&phase;
         frameServices.placement=&services;
@@ -249,19 +263,33 @@ struct Session {
         lua_settop(L,top);
     }
 
-    void Prepare(const char* setup,std::function<void(const SimFrame&)> receive={}) {
+    struct Mission {
+        std::function<void()> initialize,tick;
+        std::function<UserUnit*()> commander;
+    };
+    void Prepare(const char* setup,std::function<void(const SimFrame&)> receive={},
+                 const Mission* mission=nullptr) {
         clock=receiver.Clock();
         services.buildTemplate=&buildTemplate;
         receiver.Player().clients=&client.clients;
         // The first publication already has Lua Sync data.
-        stockskirmish::BindCategories(L,[&] {
-            Require(state.Get()==L && groups.core.Initialized() && groups.user.Initialized(),
-                    "user script initialization");
-        });
+        if (mission) mission->initialize();
+        else {
+            stockskirmish::BindCategories(L,[&] {
+                Require(state.Get()==L && groups.core.Initialized() && groups.user.Initialized(),
+                        "user script initialization");
+            });
+            Script(L,ui);
+        }
         Script(L,"assert(type(GetActiveBuildTemplate)=='function')");
-        Script(L,ui);
-        client.onFrame=[this,receive=std::move(receive)](const SimFrame& frame) {
-            receiver.Apply(frame);
+        auto tick=mission?mission->tick:std::function<void()>{};
+        client.onFrame=[this,receive=std::move(receive),tick=std::move(tick)](const SimFrame& frame) {
+            // Deliver scripted moves at the start of this beat, before the
+            // renderer advances the interpolation fraction within the beat.
+            if (tick) {
+                receiver.ApplyAt(frame,0);
+                tick();
+            } else receiver.Apply(frame);
             state.Tick();
             driver.mBeat=frame.mBeat+1;
             if (receive) receive(frame);
@@ -271,14 +299,14 @@ struct Session {
         profile.Initialize(L);
         Script(L,setup);
         Attach(widget,"world");
-        auto* commander=receiver.FindUnit({0});
+        auto* commander=mission?mission->commander():receiver.FindUnit({0});
         if (commander && commander->mQueue && !commander->mDead) {
             Attach(*commander,"commander");
             initialFocus=commander->mPosition;
         } else {
             // A team game can outlive its local commander. The first view
             // can still use the local start without selecting a teammate.
-            Require(restored && !sim.mArmies.empty() && sim.mArmies.front(),
+            Require((restored || mission) && !sim.mArmies.empty() && sim.mArmies.front(),
                     "commander missing from player frames");
             auto p=sim.mArmies.front()->GetStartPosition();
             initialFocus={p.x,sim.mMap->SurfaceHeight(p.x,p.y),p.y};

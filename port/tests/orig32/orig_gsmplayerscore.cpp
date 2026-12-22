@@ -57,6 +57,13 @@ struct Original {
             Call(0xadf300,{0,0,P(&node)});
         }
         Check(node==head);
+        for (U j=0;j<tree[2];++j) {
+            if (j%3==0) Call(0xae0e20,{0,0,P(&node)});
+            else Check(Call(j%3==1?0xadf2e0:0xae0b30,{0,0,0,0,P(&node)})==P(&node));
+            Check(node!=head);
+            std::printf("r%u",Word(node+0x64));
+        }
+        Check(node==Word(head));
     }
     void Erase(U first,U last) {
         U start=Word(tree[1]),out=0;

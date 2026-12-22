@@ -1,4 +1,5 @@
 #include "UserResearch.h"
+#include "UserResearchChange.h"
 #include "SimDriver.h"
 #include <algorithm>
 
@@ -168,6 +169,7 @@ void UserArmy::ApplyResearch(const ResearchChanges& changes,const UserArmy* focu
         }
         state->flags=info.mWord0;
         if (changed) changed(id);
+        UserResearchChange::Updates().Notify({*this,id});
     }
 }
 

@@ -11,9 +11,9 @@
 #include <thread>
 
 namespace stockplay {
-// The title and credits share the fullscreen movie rectangle. Keep the
-// title worker paused under the credits so it resumes where it left off.
-struct MenuBackground {
+// Window-thread movie services shared by the menu and loading scene.
+// Each scene owns its player until its last draw has completed.
+struct WindowMovie {
     struct TestClock final : MovieCounter {
         std::uint64_t now=0;
         std::uint64_t Frequency() override { return 30000; }
@@ -22,6 +22,35 @@ struct MenuBackground {
     std::unique_ptr<MovieCodecHost> codec=CreateUsmVideoHost();
     MovieSystem system;
     MauiMovieHost player;
+    void Start(CD3DDeviceResources& device,const CommandLine& command,bool test) {
+        device.mDevice=&CD3DDevice::Get();
+        system.device=device.mDevice;
+        system.resources=&device;
+        if (test) system.runtime.clock=&clock;
+        system.runtime.Initialize(*codec);
+        player=system.Maui(&command);
+    }
+    // Drive one worker upload at a time in the hidden test so image changes
+    // can be verified independently of the host's CPU and disk speed.
+    void Advance(ui::SceneMovie& video,unsigned count) {
+        auto& stream=dynamic_cast<CMovie&>(*video.player);
+        auto timeout=std::chrono::steady_clock::now()+std::chrono::seconds(15);
+        for (unsigned i=0;i<count;++i) {
+            unsigned before=stream.FrameIndex();
+            clock.now+=std::uint64_t(std::ceil(double(clock.Frequency())/stream.GetFrameRate()))+1;
+            do {
+                video.Update();
+                if (stream.FrameIndex()!=before) break;
+                if (std::chrono::steady_clock::now()>=timeout)
+                    throw std::runtime_error("Movie worker did not upload a new frame");
+                std::this_thread::yield();
+            } while (true);
+        }
+    }
+};
+// The title and credits share the fullscreen movie rectangle. Keep the
+// title worker paused under the credits so it resumes where it left off.
+struct MenuBackground : WindowMovie {
     std::unique_ptr<ui::SceneMovie> control,credits;
     std::function<void()> finished;
     unsigned draws=0;
@@ -34,12 +63,7 @@ struct MenuBackground {
             if (item->kind==ui::Kind::Movie) { screen=item;break; }
         }
         if (!screen) return false;
-        device.mDevice=&CD3DDevice::Get();
-        system.device=device.mDevice;
-        system.resources=&device;
-        if (test) system.runtime.clock=&clock;
-        system.runtime.Initialize(*codec);
-        player=system.Maui(&command);
+        Start(device,command,test);
         control=std::make_unique<ui::SceneMovie>(*screen,&player);
         // The PC scene has an unnamed movie element. Resolve its original
         // path from the same script as FrontendLifecycle::LoadSettings.
@@ -87,24 +111,7 @@ struct MenuBackground {
             if (!credits->playing) EndCredits();
         } else if (control) control->Update();
     }
-    // Drive one worker upload at a time in the hidden test so image changes
-    // can be verified independently of the host's CPU and disk speed.
-    void TestFrames(unsigned count) {
-        auto& video=credits?*credits:*control;
-        auto& stream=dynamic_cast<CMovie&>(*video.player);
-        auto timeout=std::chrono::steady_clock::now()+std::chrono::seconds(15);
-        for (unsigned i=0;i<count;++i) {
-            unsigned before=stream.FrameIndex();
-            clock.now+=std::uint64_t(std::ceil(double(clock.Frequency())/stream.GetFrameRate()))+1;
-            do {
-                video.Update();
-                if (stream.FrameIndex()!=before) break;
-                if (std::chrono::steady_clock::now()>=timeout)
-                    throw std::runtime_error("Movie worker did not upload a new frame");
-                std::this_thread::yield();
-            } while (true);
-        }
-    }
+    void TestFrames(unsigned count) { Advance(credits?*credits:*control,count); }
     bool Draw(PrimBatcher& batch,const ui::Element& item) {
         if (control && &item==&control->node) {
             (credits?credits:control)->Draw(batch);

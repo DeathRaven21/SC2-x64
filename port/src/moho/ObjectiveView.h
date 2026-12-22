@@ -1,0 +1,38 @@
+#pragma once
+#include "ObjectivePanel.h"
+#include "UISceneDraw.h"
+#include "UISceneScripts.h"
+
+namespace Moho::ui {
+class ResearchView;
+
+// PC player binding. All controls belong to the two scenes and all
+// objective values belong to the user session. Destroy before its VM.
+class ObjectiveView {
+    ScenePainter& painter;
+    SceneScripts scripts;
+    Scene screen,status;
+    ObjectiveResearch jump;
+    ObjectivePanelHost host;
+    ObjectivePanel panel;
+    ResearchView* research=nullptr;
+    std::map<std::string,ObjectiveAction,std::less<>> aliases;
+    Element* hovered=nullptr;
+    int width=0,height=0;
+    std::string error;
+    bool Dispatch(Element&,int type,int button);
+    void Prepare(Element&);
+    bool Handles(const Element&) const;
+    Element* Button(const Element*) const;
+public:
+    ObjectiveView(lua_State*,ObjectiveHud&,ScenePainter&);
+    bool Load(int width,int height,CameraImpl* worldCamera,ResearchView*);
+    const Element* At(int x,int y) const;
+    const Element* Find(const char*) const;
+    bool Click(const Element&,bool right);
+    void Tick(const Element* hover,float elapsed,bool hidden=false,bool blocked=false);
+    bool Draw(PrimBatcher&,const Element* hover,const Element* pressed,float elapsed,
+              bool hidden=false,bool blocked=false);
+    const std::string& Error() const { return error.empty()?painter.Error():error; }
+};
+} // namespace Moho::ui

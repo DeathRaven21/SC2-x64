@@ -30,20 +30,52 @@ void Sort(Choices& choices) {
 }
 
 bool Eligible(const UserUnit& unit,const RRuleGameRules* rules,unsigned focusArmy) {
+    return Eligible(unit,rules,focusArmy,false);
+}
+
+static bool MatchesBuilder(const UserUnit& unit,const RRuleGameRules* rules,bool focused,bool controller) {
     auto has=[&](const char* name) { return unit.HasCategory(rules,name); };
-    if (has("TRANSPORTATION") || has("PARALLELBUILDER")) return true;
-    return ((unit.mId.value>>20)&255u)==focusArmy && (has("ENGINEER") || has("FACTORY")) &&
+    // The PC cargo strip accepts transports outside the focus army.
+    // A controller instead requires the matching army for every category.
+    if (!controller && (has("TRANSPORTATION") || has("PARALLELBUILDER"))) return true;
+    return focused &&
+           (has("ENGINEER") || has("FACTORY") || has("PARALLELBUILDER")) &&
            !has("RESEARCHSTATION") && !has("INSIGNIFICANTUNIT");
+}
+
+bool Eligible(const UserUnit& unit,const RRuleGameRules* rules,unsigned focusArmy,bool controller) {
+    return MatchesBuilder(unit,rules,((unit.mId.value>>20)&255u)==focusArmy,controller);
+}
+
+bool InFocusArmy(const UserEntity& entity,const UserOrderContext& client) {
+    // The original compares the resolved owner pointers, even when both
+    // the current focus and the entity's owner are absent.
+    auto army=[&](unsigned index) {
+        return index<client.armies.size()?client.armies[index]:nullptr;
+    };
+    return army((entity.mId.value>>20)&255u)==army(client.view.army);
+}
+
+bool Eligible(const UserUnit& unit,const UserOrderContext& client,bool controller) {
+    return MatchesBuilder(unit,client.rules,InFocusArmy(unit,client),controller);
 }
 
 // The two PC bars are mutually exclusive. One ineligible unit or a
 // second blueprint disqualifies the entire group. Orders for mobile
 // engineers and transports use their single-unit panel only.
 std::vector<UserUnit*> Builders(UserOrderContext& client) {
+    return Builders(client,false);
+}
+
+std::vector<UserUnit*> Builders(UserOrderContext& client,bool controller) {
+    return Builders(client,client.Selected(),controller);
+}
+
+std::vector<UserUnit*> Builders(UserOrderContext& client,const UserSelection& selection,bool controller) {
     std::vector<UserUnit*> units;
-    for (const auto& item:client.Selected()) {
+    for (const auto& item:selection) {
         auto* unit=dynamic_cast<UserUnit*>(item.second.Get());
-        if (!unit || !unit->mBlueprint || !Eligible(*unit,client.rules,client.view.army)) return {};
+        if (!unit || !unit->mBlueprint || !Eligible(*unit,client,controller)) return {};
         if (!units.empty() && (units.front()->mBlueprint->mBlueprintId!=unit->mBlueprint->mBlueprintId ||
             unit->HasCategory(client.rules,"ENGINEER") ||
             unit->HasCategory(client.rules,"TRANSPORTATION"))) return {};

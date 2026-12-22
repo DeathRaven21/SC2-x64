@@ -6,9 +6,11 @@ namespace stockplay {
 // A session change must run after the event loop returns and its frame
 // receiver and GPU resources have been released.
 struct SessionChange {
-    enum class Kind { None,Restart,Load,Lobby,Replay };
+    enum class Kind { None,Restart,Load,Lobby,Replay,Campaign };
     Kind kind=Kind::None;
     std::string file;
+    int difficulty=2;
+    bool skipNIS=false;
     explicit operator bool() const { return kind!=Kind::None; }
 };
 

@@ -1,4 +1,11 @@
 #include "ResearchView.h"
+#include "ResearchTabs.h"
+#include "ResearchFactions.h"
+#include "ResearchRefresh.h"
+#include "ResearchNavigation.h"
+#include "UserResearch.h"
+#include <cstring>
+#include "ObjectivePanel.h"
 #include "ArmyVariableData.h"
 #include "Localization.h"
 #include "ScriptColor.h"
@@ -51,6 +58,16 @@ bool ResearchView::Load(int w,int h) {
     for (auto* name:{"ttip_bg","ttip_cost","ttip_title","ttip_type","ttip_descript","ttip_affects",
                     "g_prereq","ttip_prerequisite","g_usage_cost","ttip_usage_val","g_unit_cost"})
         if (!tip.Find(name)) return Fail(std::string("Missing research tooltip control ")+name);
+    tip.visible=false;
+    highlight.tree=&tree;
+    highlight.tip=&tip;
+    highlight.current=nullptr;
+    highlight.controls.clear();
+    display.tree=&tree;
+    display.controls=&highlight.controls;
+    display.focus=[this] {return orders.player?orders.player->Army(orders.view.army):nullptr;};
+    display.refresh=[this](Element* e){RefreshCell(e);};
+    display.Attach();
     tip.Find("g_usage_cost")->SetVisible(false);
     tip.Find("g_unit_cost")->SetVisible(false);
     shield.name="research_background";
@@ -70,18 +87,37 @@ std::string ResearchView::Local(const std::string& source) const {
 
 bool ResearchView::Choose(const std::string& tab) {
     if (faction<0 || faction>=3 || (faction==2 && tab=="NAVAL")) return true;
-    group=tab;
     for (auto* category:tabs) {
         auto* e=tree.Find(("rb_"+Lower(category)).c_str());
-        e->checked=group==category;
+        e->checked=tab==category;
         e->enabled=faction!=2 || std::string(category)!="NAVAL";
     }
-    auto* bg=tree.Find("bg");
-    bg->style.textures[0]="/textures/ui/common/researchtree/pc/bg_"+Lower(group)+".dds";
-    auto* logo=tree.Find("faction");
-    logo->style.textures[0]="/textures/ui/common/pc/frontend/skirmish/faction_"+
-                            Lower(factions[faction])+".dds";
-    return painter.Prepare(*bg) && painter.Prepare(*logo) && Rebuild();
+    ResearchTabs selector;
+    selector.tree=&tree;
+    selector.category=group;
+    selector.background=tree.Find("bg");
+    bool ok=true;
+    selector.rebuild=[&] {
+        group=selector.category;
+        if (ok) ok=Rebuild();
+    };
+    selector.refreshImage=[&](Element& e){if (ok) ok=painter.Prepare(e);};
+    selector.SetResearchUnitType(tab);
+    return ok;
+}
+
+bool ResearchView::Faction(int direction) {
+    ResearchFactions state;
+    state.current=faction;
+    state.Collect(orders);
+    state.Groups(tree);
+    if (direction) {
+        state.Cycle(direction>0);
+        faction=state.current;
+        display.pending=state.dirty;
+    }
+    if (auto* logo=state.Logo(tree)) if (!painter.Prepare(*logo)) return false;
+    return Choose(group);
 }
 
 bool ResearchView::Toggle(bool fromHud) {
@@ -98,32 +134,89 @@ bool ResearchView::Toggle(bool fromHud) {
     }
     if (current!=faction) group="LAND";
     faction=current;
-    return Choose(group);
+    return Faction(0);
 }
 
-bool ResearchView::Rebuild() {
+void ResearchView::BindObjectives(ObjectiveResearch& jump) {
+    jump.hasArmy=[this] {
+        auto index=orders.view.army;
+        return Open() && index<orders.armies.size() && orders.armies[index];
+    };
+    jump.selectCategory=[this](const char* tab) {
+        ResearchTabs selector;
+        selector.tree=&tree;
+        selector.background=tree.Find("bg");
+        selector.refreshImage=[this](Element& e){painter.Prepare(e);};
+        selector.radio.actions=[this](Element&,const MauiEvent&,const char* name,const char* arg) {
+            return std::strcmp(name,"SetResearchUnitType")==0 && Choose(arg);
+        };
+        selector.Select(tab);
+    };
+    jump.rebuild=[this,&jump](bool forced) {
+        jump.controls.clear();
+        if (!Open() || !Rebuild(forced?&jump.group:nullptr)) return;
+        for (std::size_t i=0;i<cells.size();i+=stride) jump.controls.push_back(&cells[i]);
+    };
+    jump.id=[this](const std::string& tech) { return panel.Id(tech); };
+    jump.focus=[this](Element& e) {
+        highlight.Select(e);
+        e.checked=highlight.current==&e;
+    };
+}
+
+void ResearchView::StyleCell(const Node& node,Element& button,Element& icon) {
+    auto& grid=panel.Grid();
+    button.enabled=node.state!=ResearchPanel::State::Disabled;
+    button.style.textures[0]=Value(grid.images,node.ImageKey());
+    button.style.textures[1]=button.style.textures[0];
+    button.style.textures[2]=Value(grid.images,node.ImageKey(true));
+    icon.style.color=Tint(grid,node);
+}
+
+void ResearchView::RefreshCell(Element* button) {
+    if (!button || !Open() || faction<0 || faction>=3) return;
     panel.Refresh();
-    tree.Find("label_research_points")->style.text=std::to_string(panel.Available());
-    nodes=panel.Nodes(std::string(factions[faction])+"_"+group);
+    auto updated=panel.Nodes(std::string(factions[faction])+"_"+group);
+    for (auto& node:updated) {
+        if (node.tech!=button->name) continue;
+        auto offset=std::size_t(button-cells.data());
+        StyleCell(node,*button,cells[offset+1]);
+        nodes[offset/stride]=std::move(node);
+        break;
+    }
+}
+
+bool ResearchView::Rebuild(const std::string* forced) {
+    panel.Refresh();
+    display.Points();
+    ResearchTabs selector;
+    selector.faction=factions[faction];
+    selector.category=group;
+    nodes=panel.Nodes(selector.Layout(forced));
     auto& grid=panel.Grid();
     auto origin=tree.Find("grid_frame")->rect;
+    if (tip.visible) highlight.Hide();
+    // Unlink borrowed controls before resize. Restore a persistent objective
+    // selection only when its tech still occupies the same slot.
+    highlight.controls.clear();
+    highlight.current=nullptr;
     cells.resize(nodes.size()*stride);
     for (std::size_t i=0;i<nodes.size();++i) {
         const auto& node=nodes[i];
         auto x=node.Left(grid,origin.x0),y=node.Top(grid,origin.y0);
         auto& button=cells[i*stride];
         button.kind=Kind::Button;
+        if (button.name!=node.tech || forced) button.checked=false;
+        button.userData=int(node.id);
         button.name=node.tech;
         button.rect=Rect(x,y,grid.elementWidth,grid.elementHeight);
-        button.style.textures[0]=Value(grid.images,node.ImageKey());
-        button.style.textures[1]=button.style.textures[0];
-        button.style.textures[2]=Value(grid.images,node.ImageKey(true));
         auto& icon=cells[i*stride+1];
         icon.kind=Kind::Image;
+        icon.name="icon_"+node.tech;
         icon.rect=Rect(x+(grid.elementWidth-grid.iconWidth)/2,y+(grid.elementHeight-grid.iconHeight)/2,
                        grid.iconWidth,grid.iconHeight);
         icon.style.textures[0]=node.icon;
-        icon.style.color=Tint(grid,node);
+        StyleCell(node,button,icon);
         auto& level=cells[i*stride+2];
         level.kind=Kind::Label;
         level.style.font=grid.levelFont;
@@ -133,9 +226,12 @@ bool ResearchView::Rebuild() {
         level.rect=Rect(x+grid.levelX,y+grid.levelY,24,24);
         auto& over=cells[i*stride+3];
         over.kind=Kind::Image;
+        over.name="over_"+node.tech;
         over.rect=button.rect;
         over.style.textures[0]=Value(grid.images,"over");
-        over.visible=false;
+        over.visible=button.checked;
+        if (button.checked) highlight.current=&button;
+        for (auto* e:{&button,&icon,&level,&over}) highlight.controls.push_back(e);
         if (!painter.Prepare(button) || !painter.Prepare(icon) || !painter.Prepare(over) ||
             (level.visible && !painter.Prepare(level))) return false;
     }
@@ -151,22 +247,35 @@ bool ResearchView::Rebuild() {
             if (!length) continue;
             auto& line=links.emplace_back();
             line.kind=Kind::Image;
+            line.name=ResearchRefresh::Path(nodes[i],*it);
+            line.order=500;
             line.rect=Rect((x1+x0-length)/2,(y1+y0-grid.lineHeight)/2,length,grid.lineHeight);
             line.rotation=std::atan2(float(y1-y0),float(x1-x0));
-            bool active=it->state==ResearchPanel::State::Researched;
-            line.style.textures[0]=active?grid.lineActive:grid.lineInactive;
-            line.style.color=active?0xffffffff:0x66ffffff;
-            if (!painter.Prepare(line)) return false;
         }
     }
     lastBeat=orders.driver.mBeat;
-    return true;
+    return RefreshGrid(true);
+}
+
+bool ResearchView::RefreshGrid(bool paths) {
+    bool ok=true;
+    ResearchRefresh update{nodes,panel.Grid()};
+    update.lookup=[this](const std::string& name) -> Element* {
+        for (auto& cell:cells) if (cell.name==name) return &cell;
+        for (auto& line:links) if (line.name==name) return &line;
+        return nullptr;
+    };
+    update.button=update.image=[&](Element& e){if (ok) ok=painter.Prepare(e);};
+    if (paths) update.Lines();
+    else update.Prices(Open());
+    return ok;
 }
 
 const Element* ResearchView::Find(const char* name) const {
     if (auto* e=tree.Find(name)) return e;
-    for (std::size_t i=0;i<cells.size();i+=stride)
-        if (cells[i].name==name) return &cells[i];
+    for (auto* e:highlight.controls)
+        if (!e->name.empty() && e->name==name) return e;
+    for (auto& line:links) if (line.name==name) return &line;
     return nullptr;
 }
 const Element* ResearchView::At(int x,int y) const {
@@ -187,7 +296,18 @@ bool ResearchView::Click(const Element& e) {
         if (event!=21 && event!=22) continue;
         for (auto& action:list) {
             if (action.name=="CloseResearchMenu") actions.CloseResearchMenu(1);
-            if (action.name=="SetResearchUnitType") return Choose(action.argument);
+            if (action.name=="ResearchPreviousFaction" || action.name=="ResearchNextFaction") {
+                ResearchNavigation navigation;
+                bool ok=true;
+                navigation.switchFaction=[&](bool forward){ok=Faction(forward?1:-1);};
+                navigation.Faction(action.name=="ResearchNextFaction",1);
+                return ok;
+            }
+            if (action.name=="SetResearchUnitType") {
+                if (auto* button=tree.Find(e.name.c_str()))
+                    if (button->kind==Kind::Toggle) SceneRadio{}.Select(*button,true,false);
+                return Choose(action.argument);
+            }
         }
     }
     return true;
@@ -227,14 +347,33 @@ void ResearchView::Tooltip(const Node& node,const Element& button) {
 
 bool ResearchView::Draw(PrimBatcher& batch,const Element* hover,const Element* pressed) {
     if (!Open()) return true;
-    if (lastBeat!=unsigned(orders.driver.mBeat) && !Rebuild()) return false;
+    if (display.pending) {
+        if (!Rebuild()) return false;
+    } else if (lastBeat!=unsigned(orders.driver.mBeat)) {
+        lastBeat=unsigned(orders.driver.mBeat);
+        const auto points=panel.Available();
+        panel.Refresh();
+        if (panel.Available()!=points) {
+            display.Points();
+            auto current=panel.Nodes(std::string(factions[faction])+"_"+group);
+            if (current.size()==nodes.size() &&
+                std::equal(current.begin(),current.end(),nodes.begin(),
+                           [](const Node& a,const Node& b){return a.tech==b.tech;})) {
+                nodes=std::move(current);
+                if (!RefreshGrid(false)) return false;
+            } else if (!Rebuild()) return false;
+        }
+    }
+    display.pending=false;
     ScenePainter::State state{width,height,hover,pressed,{}};
     std::size_t active=nodes.size();
-    for (std::size_t i=0;i<nodes.size();++i) {
-        auto& button=cells[i*stride];
-        bool over=hover==&button;
-        cells[i*stride+3].visible=over;
-        if (over) active=i;
+    for (std::size_t i=0;i<nodes.size();++i)
+        if (hover==&cells[i*stride]) { active=i;break; }
+    if (tip.visible && (active==nodes.size() || !cells[active*stride+3].visible))
+        highlight.HideTooltip();
+    if (!tip.visible && active<nodes.size()) {
+        if (highlight.current) highlight.current->checked=false;
+        highlight.Enter(cells[active*stride]);
     }
     if (!painter.Draw(batch,tree,state) || !painter.Draw(batch,links,state) ||
         !painter.Draw(batch,cells,state)) return false;

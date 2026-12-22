@@ -4,6 +4,7 @@
 #include <memory>
 
 namespace Moho {
+namespace ui { class ResearchScene; }
 // The PC HUD and the keyboard command share one research window. The
 // surrounding UI owns the controls, layout, and sound playback.
 class ResearchActions {
@@ -24,6 +25,7 @@ public:
     bool viewBlocked=false;                                                    // user view +0x560
     std::function<void(const std::string&)> sound;
 private:
+    friend class ui::ResearchScene;
     lua_State* mState;
     ResearchPanel& mPanel;
     bool mOpen=false,mPurchase=false;

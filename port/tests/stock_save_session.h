@@ -79,7 +79,7 @@ class Session {
     bool applied=false;
     friend int Run(bool,Observer,const char*,const char*,CD3DDeviceResources*,
                    const char*,const stockskirmish::Match*,
-                   const std::function<void(LaunchInfoNew&)>&,SessionLaunch*);
+                   const std::function<void(LaunchInfoNew&)>&,SessionLaunch*,const stockskirmish::Loading&);
 
     void Capture(LaunchInfoNew& launch) {
         detail::Register();
@@ -90,7 +90,7 @@ class Session {
     }
 
     int Load(const std::string& path,RRuleGameRulesImpl& rules,CDiskWatchHost& watch,
-             const Observer& observe) {
+             const Observer& observe,const stockskirmish::Loading& loading) {
         detail::Register();
         Require(ValidSaveSlot(path) && fs::is_regular_file(fs::symlink_status(path)),
                 "missing local save");
@@ -110,7 +110,9 @@ class Session {
         Require(original && data && launch.mClients,"missing saved launch");
         const auto map=detail::Field(LuaDecode(scenario,user.Get()),"map");
         Require(!map.empty(),"missing saved map");
-        info.mMap=STIMap::LoadTerrain(map.c_str());
+        loading.Run("Preload Terrain",[&](CBackgroundTaskControl*) {
+            info.mMap=STIMap::LoadTerrain(map.c_str());
+        });
         Require(bool(info.mMap),"cannot open saved map");
         info.mUnknown6c=original->mUnknown6c;
         SimInit init;
@@ -244,7 +246,8 @@ public:
 inline int Run(bool ai,Observer observe,const char* gameData,const char* shaders,
                CD3DDeviceResources* devices,const char* loadFile=nullptr,
                const stockskirmish::Match* choice=nullptr,
-               const std::function<void(LaunchInfoNew&)>& recorded={},SessionLaunch* pending=nullptr) {
+               const std::function<void(LaunchInfoNew&)>& recorded={},SessionLaunch* pending=nullptr,
+               const stockskirmish::Loading& loading={}) {
     Session session;
     auto play=[&](Sim& sim,freshproduction::LocalClient& client) { observe(sim,client,session); };
     auto capture=[&](LaunchInfoNew& launch) {
@@ -253,7 +256,7 @@ inline int Run(bool ai,Observer observe,const char* gameData,const char* shaders
     };
     std::function<int(RRuleGameRulesImpl&,CDiskWatchHost&)> resume;
     if (loadFile) resume=[&](RRuleGameRulesImpl& rules,CDiskWatchHost& watch) {
-        return session.Load(loadFile,rules,watch,observe);
+        return session.Load(loadFile,rules,watch,observe,loading);
     };
     // The frontend built the team tables, command sources and client
     // manager together. Keep those exact objects for the first local beat.
@@ -262,11 +265,15 @@ inline int Run(bool ai,Observer observe,const char* gameData,const char* shaders
                 pending->mInfo->AsNew() && pending->mClients,"invalid frontend launch");
         resume=[&](RRuleGameRulesImpl& rules,CDiskWatchHost& watch) {
             auto& info=*pending->mInfo->AsNew();
-            info.mMap=STIMap::LoadTerrain(pending->mName.c_str());
+            if (loading.mountMission) loading.mountMission();
+            loading.Run("Preload Terrain",[&](CBackgroundTaskControl*) {
+                info.mMap=STIMap::LoadTerrain(pending->mName.c_str());
+            });
             Require(info.mMap && info.mUnknown68==0,"frontend terrain or local player");
             info.mUnknown6c="us";
             SimBoot boot;
             SimInit init;
+            init.groups=loading.groups;
             init.mapName=pending->mName.c_str();
             SimSessionOptions options;
             options.watch=&watch;
@@ -284,6 +291,6 @@ inline int Run(bool ai,Observer observe,const char* gameData,const char* shaders
             return 0;
         };
     }
-    return stockskirmish::Run(ai,play,gameData,shaders,devices,false,choice,capture,resume);
+    return stockskirmish::Run(ai,play,gameData,shaders,devices,false,choice,capture,resume,{},loading);
 }
 } // namespace stocksave

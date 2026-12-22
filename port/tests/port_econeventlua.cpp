@@ -44,6 +44,12 @@ struct Native {
         Run("local x; x=CreateEconomyEvent(unit,0,0,0.1,function() RemoveEconomyEvent(nil,x) end)");
         TickUnitEconomyEvents(unit);
         Check(unit.mEconomyEvents.empty() && army.economy.mRequests.Empty());
+        // A unit script can create and remove events from a running thread.
+        Run("coroutine.wrap(function() "
+            "local x=CreateEconomyEvent(unit,0,0,0.1) "
+            "assert(getmetatable(x)==moho.EconomyEvent and not EconomyEventIsDone(x)) "
+            "RemoveEconomyEvent(unit,x) end)()");
+        Check(unit.mEconomyEvents.empty() && army.economy.mRequests.Empty());
         // The compact x86 loader cannot unwind a C++ exception raised by
         // calling a nonfunction. Native progress suppresses that script error.
         Run("bad=CreateEconomyEvent(unit,0,0,0.1,true)");

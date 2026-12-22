@@ -4,55 +4,9 @@
 #include "DoScript.h"
 #include "WldMap.h"
 #include "gpg/Log.h"
-#include <chrono>
-#include <exception>
-#include <thread>
-#include <utility>
+#include "WldLoadTask.h"
 
 namespace Moho {
-namespace {
-// Each auxiliary worker borrows data from the request. Complete cleanup
-// before its owner can leave this function, including on cancellation.
-class LoadTask {
-    std::exception_ptr mError;
-    CBackgroundTask mTask;
-    bool mJoined=false;
-public:
-    template<class Work>
-    LoadTask(const char* name,Work work)
-        : mTask(name,[this,work=std::move(work)](CBackgroundTaskControl& task) {
-            try {
-                work(task);
-                return true;
-            } catch (const XBackgroundTaskAborted&) {
-                throw;
-            } catch (...) {
-                mError=std::current_exception();
-                return false;
-            }
-        }) { mTask.Start(); }
-
-    ~LoadTask() {
-        if (!mJoined) {
-            mTask.Abort();
-            mTask.StartAndWait();
-        }
-    }
-
-    void Finish(const std::function<void(unsigned)>& wait) {
-        for (;;) {
-            auto status=mTask.Status();
-            if (status==BackgroundStatus::Completed) break;
-            if (status==BackgroundStatus::Aborted) throw XBackgroundTaskAborted();
-            if (wait) wait(33);
-            else std::this_thread::sleep_for(std::chrono::milliseconds(33));
-        }
-        mTask.StartAndWait();
-        mJoined=true;
-        if (mError) std::rethrow_exception(mError);
-    }
-};
-} // namespace
 
 bool WldSessionBoot::operator()(const std::string& name,const std::string& mods,
                                 CBackgroundTaskControl& control,WldSessionLoad& result) const {
@@ -71,7 +25,7 @@ bool WldSessionBoot::operator()(const std::string& name,const std::string& mods,
         std::unique_ptr<CWldMap> map;
         std::vector<std::string> names;
         {
-            LoadTask terrain("Preload Terrain",[&](CBackgroundTaskControl& task) { // 0xa7f4e0
+            WldLoadTask terrain("Preload Terrain",[&](CBackgroundTaskControl& task) { // 0xa7f4e0
                 map=std::make_unique<CWldMap>(startup.watch,reader);
                 // The child returns success after the call regardless of the
                 // map method's status. The later prop load gates publication.
@@ -80,7 +34,7 @@ bool WldSessionBoot::operator()(const std::string& name,const std::string& mods,
             result.rules=RRuleGameRulesImpl::Create(mods,&control,startup);
             terrain.Finish(wait);
         }
-        LoadTask textures("Preload Terrain Textures",[&,target=map.get()](CBackgroundTaskControl&) {
+        WldLoadTask textures("Preload Terrain Textures",[&,target=map.get()](CBackgroundTaskControl&) {
             target->PreloadTextures(names,resources,wait);
         });
 

@@ -66,7 +66,15 @@ struct World : transferlua::Original {
     }
     void Run(const Trial& q) {
         Category("selection",q.Mask());
+        // LuaPlus gives each game thread its own state wrapper. A plain
+        // coroutine.create in the offline base library leaves it unset.
+        U thread=Call(0xefe00e,{},{32});
+        Call(0x500960,{0,P(vm.wrapper)},{thread});
+        Check(!script32::Load(Word(thread+28),"checkIdentity()","@identity-thread"));
+        blueprint32::Set(vm.Get(),reinterpret_cast<U*>(thread),"identityThread");
         blueprint32::Run(vm,identity::script);
+        Check(!Call(0x41f670,{},{Word(thread+28)}) && !vm.Top());
+        Call(0x4fefb0,{P(&thread)});
     }
 };
 } // namespace identity

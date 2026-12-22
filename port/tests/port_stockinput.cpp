@@ -27,6 +27,8 @@ using stockskirmish::Script;
 // one-shot notifications. No renderer, OS input or sound host is needed.
 void SyncFrames(Sim& sim,freshproduction::LocalClient& client) {
     stockworld::Session session(sim,client);
+    auto& hud=session.objectives;
+    Require(hud.items.empty() && hud.notifications.empty(),"new session objective state");
     unsigned received=0,payloads=0;
     session.Prepare("",[&](const SimFrame& frame) {
         ++received;
@@ -62,6 +64,28 @@ assert(playerSync.music and playerSync.cameras)
 assert(type(playerSync.scores[1])=='number' and type(playerSync.scores[2])=='number')
 assert(WorldIsPlaying() and GetSessionClients()[1].connected)
 )lua");
+    Require(hud.items.empty() && hud.notifications.empty(),"unexpected skirmish objective");
+    // Exercise the supplied OnSync after the live frame count has been checked.
+    // Restore Sync and retain a target through session teardown.
+    Script(session.L,R"lua(
+local saved=Sync
+Sync={
+    UnitData={},ReleaseIds={},
+    ObjectivesTable={test={type='Primary', title='Locate', targets={{Type='Position', Value={7,8,9}}}}},
+    ObjectivesUpdateTable={
+        {tag='test',updateField='progress',updateData='(1/1)'},
+        {tag='test',updateField='complete',updateData='complete'}
+    }
+}
+OnSync()
+Sync=saved
+)lua");
+    Require(hud.items.size()==1 && hud.items[0]->type=="primary" &&
+            hud.items[0]->progress=="(1/1)" && hud.items[0]->complete=="complete" &&
+            hud.items[0]->targets.at(0).value.State()==session.L &&
+            hud.notifications.size()==2 && hud.notifications.front()==hud.items[0].get() &&
+            hud.notifications.back()==hud.items[0].get() && !lua_gettop(session.L),
+            "mission objective transfer through UserSync");
     std::printf("sync frames %u payloads %u clients %u\n",received,payloads,client.clients.ClientCount());
 }
 

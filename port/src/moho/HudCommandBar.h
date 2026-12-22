@@ -28,6 +28,8 @@ class HudCommandBar {
     };
     std::array<Slot,8> slots{};
     std::map<std::string,Entry> definitions;
+    Element* attack=nullptr;
+    bool cannonActive=false;
     const Entry* Find(const std::string&) const;
 public:
     bool Load(lua_State*,Scene&);

@@ -102,6 +102,14 @@ struct Original {
         Call(0x41f710,{0,0x18f3528});
         Result();
     }
+    void FixedButton(Trial t) {
+        if (ui.Run("result='-'")) std::abort();
+        constexpr U actions[]={0xbce530,0xbce600,0xbce6f0,0xbce7c0,0xbce890};
+        U event[12]{};
+        event[0x18/4]=t.Mouse();
+        if (!(Call(actions[t.Fixed()],{},{0,P(event),0,0,0,0,0,0,15})&255)) std::abort();
+        Result();
+    }
     void Result() {
         if (ui.Top()) std::abort();
         Call(0x46f8c0,{},{ui.Get(),P("result")});

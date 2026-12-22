@@ -56,13 +56,16 @@ public:
     unsigned Listed() const;
     unsigned Pending() const;
     Id CurrentRequest() const;
-private:
-    friend class SteamConnObject;
+
     struct Filter {
         enum Kind { String, Numeric, Near } kind;
         std::string text;
         int number=0,comparison=0;
     };
+    using Filters=std::map<std::string,Filter>;
+    using KnownLobbies=std::set<Id>;
+private:
+    friend class SteamConnObject;
     void NameThread() override;                                               // 0xaf90f0
     void StartRequest();                                                      // 0xaf9e40
     void Execute() override;                                                  // 0xaf91a0
@@ -78,13 +81,13 @@ private:
     bool mReceived=false;
     unsigned mFlags=0,mDistance=0;
     std::vector<std::string> mTerms;
-    std::map<std::string,Filter> mFilters;
+    Filters mFilters;
     unsigned mListed=0,mPending=0;
     std::list<GSMGameData> mGames;
     unsigned mTotal=0;
     Found mFound;
     Done mDone;
-    std::set<Id> mKnown;
+    KnownLobbies mKnown;
     Id mRequest=0;
 };
 } // namespace Moho

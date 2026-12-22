@@ -1,4 +1,4 @@
-#include "CampaignMenu.h"
+#include "CampaignGameData.h"
 #include "GameSessionManager.h"
 #include "LuaTable.h"
 #include "gpg/ByteString.h"
@@ -50,16 +50,33 @@ bool CampaignMenu::Launch() {
     if (host.focus) host.focus(nullptr);
     RememberMission();
 
-    if (!CurrentSession()) {
+    GSMGameData game;
+    if (!campaign::PrepareGame(host,game,operation,difficulty,skipNIS)) return false;
+    if (!CurrentSession()) return false;
+    GSMPlayerData player=host.session->LocalPlayer();
+    if (faction=="Tutorial" || faction=="UEF") player.mUnknown29=0;
+    else if (faction=="Cybran") player.mUnknown29=1;
+    else if (faction=="Illuminate") player.mUnknown29=2;
+
+    if (!CurrentSession() || !services.submitGame) return false;
+    services.submitGame(*host.session,game,host.session->LocalPlayer().mUnknown10);
+    if (!CurrentSession() || !services.submitPlayer) return false;
+    services.submitPlayer(*host.session,player,host.session->LocalPlayer().mUnknown10);
+    return CurrentSession() && services.start && services.start(*host.session,false);
+}
+
+bool campaign::PrepareGame(CampaignHost& host,GSMGameData& game,const std::string& operation,
+                           int difficulty,bool skipNIS) {
+    auto& services=host.game;
+    if (!Current(host)) {
         if (!services.openSession) return false;
         const auto scenario=Scenario(operation.c_str());
         auto* created=services.openSession(operation.c_str(),scenario.Text());
         if (!created) return false;
         host.session=created;
     }
-    if (!CurrentSession()) return false;
+    if (!Current(host)) return false;
 
-    GSMGameData game;
     host.session->ReadGame(game);
     game.mUnknownD0=true;
     game.mUnknown84="Campaign";
@@ -75,17 +92,6 @@ bool CampaignMenu::Launch() {
     game.mUnknown14=3;
     game.mUnknown158=difficulty;
     game.mUnknown15C=skipNIS;
-
-    if (!CurrentSession()) return false;
-    GSMPlayerData player=host.session->LocalPlayer();
-    if (faction=="Tutorial" || faction=="UEF") player.mUnknown29=0;
-    else if (faction=="Cybran") player.mUnknown29=1;
-    else if (faction=="Illuminate") player.mUnknown29=2;
-
-    if (!CurrentSession() || !services.submitGame) return false;
-    services.submitGame(*host.session,game,host.session->LocalPlayer().mUnknown10);
-    if (!CurrentSession() || !services.submitPlayer) return false;
-    services.submitPlayer(*host.session,player,host.session->LocalPlayer().mUnknown10);
-    return CurrentSession() && services.start && services.start(*host.session,false);
+    return true;
 }
 } // namespace Moho

@@ -52,6 +52,7 @@ struct Native {
     void Show() {
         std::printf(" [%zu]",entries.size());
         for (const auto& score:entries) std::printf(".%u",score.player);
+        for (auto it=entries.rbegin();it!=entries.rend();++it) std::printf("r%u",it->player);
     }
     void Erase(U first,U last) {
         auto after=std::next(entries.begin(),last);

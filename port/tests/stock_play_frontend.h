@@ -1,11 +1,13 @@
 #pragma once
 #include "stock_frontend_native.h"
-#include "stock_play_movie.h"
+#include "stock_play_loading.h"
 #include "stock_play_load.h"
 #include <filesystem>
 #include "stock_play_lobby.h"
 #include "stock_replay_session.h"
 #include "../src/moho/UIDialog.h"
+#include "../src/moho/CampaignMenu.h"
+#include "../src/moho/CampaignSummary.h"
 #include "../src/moho/UISceneScrollBar.h"
 #include <chrono>
 
@@ -16,10 +18,24 @@ struct MenuLaunchState {
     MenuFiles files;
     MenuImages textures;
     stockfrontend::Context context;
+    LoadingDialog dialog{context};
+    bool entered=false;
+    std::string campaign;
     std::unique_ptr<SessionLaunch> pending;
     SessionRestartData restart;
 
-    MenuLaunchState(const char* data,const char* effects):files(data,effects) {
+    MenuLaunchState(const char* data,const char* effects,CUserPrefs& profile)
+        :files(data,effects),context(&profile) {
+        Movies(data);
+    }
+    void Remount(const char* data,const char* effects) {
+        if (entered) {
+            files.Mount(data,effects);
+            Movies(data);
+        }
+        entered=true;
+    }
+    void Movies(const char* data) {
         auto movies=std::filesystem::path(data).parent_path()/"movies";
         DISK_GetFileSystem()->AddSearchPath(movies.string().c_str(),"/movies",true);
     }
@@ -28,12 +44,27 @@ struct MenuLaunchState {
         Require(pending && pending->mInfo && pending->mInfo->AsNew() && pending->mClients &&
                 pending->mLocalIndex==0,"Menu did not supply a local game");
         auto& info=*pending->mInfo->AsNew();
-        // The simulation tears down its filesystem on exit. On restart the
-        // frontend's catalog still owns the exact maps available at launch.
-        launch.Recover(stockreplay::detail::Describe(info,ai),context.maps);
+        // A named campaign has no skirmish catalog entry or lobby seats.
         Require(bool(pending->mManager),"Missing game manager");
         GSMGameData game;
         pending->mManager->ReadGame(game);
+        campaign.clear();
+        if (game.mUnknownDD && game.mUnknown84=="Campaign") {
+            campaign=game.mUnknown48;
+            Require(!campaign.empty() && pending->mName=="/maps/"+campaign+"/"+campaign+".scmap",
+                    "Campaign map name");
+            launch.match.id=campaign;
+            launch.menuSpeed=false;
+            ai=true;
+            restart.Capture(*pending);
+            std::printf("Campaign launch %s armies %zu sources %zu teams %zu difficulty %d skip %d\n",
+                        pending->mName.c_str(),info.mArmies.size(),info.mCommandSources.size(),
+                        info.mTeamInfo.size(),int(game.mUnknown158),int(game.mUnknown15C));
+            return;
+        }
+        // The simulation tears down its filesystem on exit. On restart the
+        // frontend's catalog still owns the exact maps available at launch.
+        launch.Recover(stockreplay::detail::Describe(info,ai),context.maps);
         launch.menuSpeed=true;
         launch.match.settings["GameSpeed"]=game.mUnknownDC?"adjustable":game.mUnknownD8>1?"fast":"normal";
         std::printf("Menu settings %s %s %s %s %s\n",launch.match.Option("GameSpeed").c_str(),
@@ -55,8 +86,11 @@ struct FrontendWindow {
     ui::ScenePainter painter;
     DialogHost prompts;
     UIDialog dialog{prompts};
+    CampaignHost campaignHost;
+    CampaignMenu campaign{ctx.command,campaignHost};
     FrontendSkirmish frontend;
     MenuBackground background;
+    std::unique_ptr<ui::SceneMovie> preview;
     MenuLoad load;
     MainMenu& menu=frontend.main;
     SkirmishMenu& setup=frontend.setup;
@@ -79,7 +113,7 @@ struct FrontendWindow {
     bool Ready() const { return ctx.launches.Pending() || !load.file.empty(); }
 
     void Unavailable(const char* text) {
-        if (!menu.active) menu.Activate(true);
+        if (!menu.active && !(campaign.menu && campaign.menu->visible)) menu.Activate(true);
         auto ok=frontend.mainHost.localize(nullptr,"dialog_ok");
         DialogRequest request;
         request.text=text;
@@ -94,9 +128,32 @@ struct FrontendWindow {
             Unavailable("Online services are unavailable in this local preview.");
             return true;
         };
-        main.resume=main.tutorial=[this] { Unavailable("Campaign play is unavailable in this preview."); };
-        main.campaign=[this](bool active) {
-            if (active) Unavailable("Campaign play is unavailable in this preview.");
+        main.resume=[this] { Unavailable("No campaign autosave is available in this session."); };
+        frontend.BindCampaign(campaignHost,campaign);
+        campaignHost.play=campaignHost.backSound=[](const char*) {};
+        campaignHost.mainMenu=[this](bool show) {
+            if (show && preview) preview->Stop();
+            menu.Activate(show);
+        };
+        campaignHost.prepare=[this](ui::Element& e) {
+            if (!painter.Prepare(e)) throw std::runtime_error(painter.Error());
+        };
+        auto enter=main.campaign;
+        main.campaign=[this,enter](bool active) {
+            if (active && !campaign.initialized) {
+                campaign.Initialize();
+                Require(campaign.menu && campaign.operationsPerFaction==6,"Campaign catalog");
+                PrepareLayers(*campaign.menu,painter,ctx.L);
+                if (auto* e=campaign.menu->Find("op_movie");e && background.control) {
+                    preview=std::make_unique<ui::SceneMovie>(*e,&background.player);
+                    campaignHost.preview=preview.get();
+                }
+            }
+            enter(active);
+            if (active) PrepareLayers(*campaign.menu,painter,ctx.L);
+        };
+        campaignHost.launch=[this] {
+            if (!campaign.Launch()) Unavailable("The selected campaign mission could not start.");
         };
         main.options=[this](bool active) {
             if (active) Unavailable("Options are unavailable in this preview.");
@@ -159,15 +216,7 @@ struct FrontendWindow {
             if (test) throw std::runtime_error("Title movie unavailable");
             std::fprintf(stderr,"Could not play FMV_FRONTEND.win.usm\n");
         }
-        for (auto* scene:ctx.display.scenes) for (auto* e:scene->Layers()) {
-            if (e->style.localize) {
-                auto& text=e->style.text;
-                text=LOC(ctx.L,text.c_str());
-                if (text.compare(0,5,"<LOC ")==0 && text.find('>')!=std::string::npos)
-                    text.erase(0,text.find('>')+1);
-            }
-            if (!painter.Prepare(*e)) throw std::runtime_error(e->name+" "+painter.Error());
-        }
+        for (auto* scene:ctx.display.scenes) PrepareLayers(*scene,painter,ctx.L);
         std::printf("Frontend scenes %zu main %zu skirmish %zu\n",ctx.display.scenes.size(),
                     menu.menu->Layers().size(),setup.menu->Layers().size());
     }
@@ -203,7 +252,11 @@ struct FrontendWindow {
     }
     void Escape() {
         if (dialog.IsOpen()) dialog.SetVisible(false);
-        else if (setup.active) {
+        else if (campaign.menu && campaign.menu->visible) {
+            MauiEvent event;
+            event.keyCode=1;
+            campaign.Dispatch(CampaignAction::ToMainMenu,event,nullptr,{});
+        } else if (setup.active) {
             if (setup.dropdownSource) setup.CloseDropdowns();
             else if (auto* back=setup.menu->Find("btn_back")) {
                 Send(back,MET_ButtonPress,1);
@@ -289,6 +342,7 @@ struct FrontendWindow {
         frontend.Update(elapsed);
         dialog.Update(elapsed);
         background.Update();
+        if (preview && campaign.menu && campaign.menu->visible) preview->Update();
         Require(lua_gettop(ctx.L)==0,"Frontend Lua stack");
     }
     void Draw(const char* suffix=nullptr) {
@@ -298,7 +352,13 @@ struct FrontendWindow {
         r.BeginScene();
         ui::ScenePainter::State state{width,height,hover,pressed,{},{}};
         state.list=[this](const ui::Element& e) { return frontend.List(e); };
-        state.surface=[this](const ui::Element& e) { return background.Draw(overlay.Primitives(),e); };
+        state.surface=[this](const ui::Element& e) {
+            if (preview && &preview->node==&e) {
+                if (preview->playing) preview->Draw(overlay.Primitives());
+                return true;
+            }
+            return background.Draw(overlay.Primitives(),e);
+        };
         bool ok=painter.Draw(overlay.Primitives(),ctx.display,0,state);
         if (ok && load.panel.Visible()) ok=load.Draw(overlay.Primitives(),painter);
         r.EndScene();
@@ -407,13 +467,58 @@ struct FrontendWindow {
                 "Local skirmish selected in title menu");
         std::printf("Title selected %s\n",load.file.c_str());
     }
+    void ClickAction(ui::Scene& scene,const char* action,const char* arg=nullptr) {
+        for (auto* e:scene.Layers()) if (e->visible && e->enabled)
+            for (auto& group:e->events) for (auto& a:group.second)
+                if (a.name==action && (!arg || a.argument==arg)) {
+                    ClickAt(*e,(e->rect.x0+e->rect.x1)/2,(e->rect.y0+e->rect.y1)/2);
+                    return;
+                }
+        throw std::runtime_error(std::string("Missing campaign action ")+action);
+    }
+    void OpenCampaign() {
+        Click(menu.menu,"rb_campaign");
+        Click(menu.menu,"rb_selectcampaign");
+        Require(!menu.active && !dialog.IsOpen() && campaign.menu && campaign.menu->visible &&
+                campaign.operation=="SC2_CA_U01","Campaign menu");
+        auto* title=campaign.menu->Find("t_op_title");
+        Require(title && title->style.text=="Prime Target","Campaign mission title");
+        std::printf("Campaign mission %s title %s difficulty %d skip %d\n",
+                    campaign.operation.c_str(),title->style.text.c_str(),campaign.difficulty,int(campaign.skipNIS));
+        Draw(".campaign.png");
+        Require(preview && preview->playing && preview->player && preview->player->IsLoaded() &&
+                preview->path=="/movies/UEF_Campaign","Campaign menu movie");
+        auto& stream=*preview->player;
+        std::printf("Campaign preview %s %dx%d %d frames %.3f fps\n",preview->path.c_str(),
+                    stream.Width(),stream.Height(),stream.GetNumFrames(),double(stream.GetFrameRate()));
+        background.Advance(*preview,60);
+        Draw(".campaign_motion.png");
+    }
+    void ExerciseCampaign(bool skip) {
+        Require(menu.active && !setup.active,"Main menu at startup");
+        Tick(1.f/60);
+        Draw(".main.png");
+        OpenCampaign();
+        auto& screen=*campaign.menu;
+        int level=campaign.difficulty;
+        ClickAction(screen,"CampaignToggleDifficulty");
+        Require(level!=campaign.difficulty,"Campaign difficulty");
+        for (int i=0;i<3 && campaign.difficulty!=level;++i) ClickAction(screen,"CampaignToggleDifficulty");
+        Require(level==campaign.difficulty,"Campaign difficulty cycle");
+        if (campaign.skipNIS!=skip) ClickAction(screen,"SkipNisToggle");
+        Require(campaign.skipNIS==skip,"Campaign skip option");
+        Draw(".start.png");
+        ClickAction(screen,"StartSelectedCampaignOp");
+        Require(Ready() && !screen.visible && !host.quit && !IsWindowVisible(host.window),
+                "Campaign launch queue");
+        library.Verify();
+    }
     void CheckExtras() {
         background.TestFrames(15);
         Draw(".motion.png");
-        Click(menu.menu,"rb_campaign");
-        Click(menu.menu,"rb_selectcampaign");
-        Require(menu.active && dialog.IsOpen(),"Campaign fallback");
-        Click(dialog.Current(),"b_1_1");
+        OpenCampaign();
+        ClickAction(*campaign.menu,"CampaignToMainMenu");
+        Require(menu.active && !campaign.menu->visible,"Return from campaign menu");
         Click(menu.menu,"rb_multiplayer");
         auto* quick=menu.menu->Find("rb_quickmatch");
         Click(menu.menu,quick && quick->visible && quick->enabled?"rb_quickmatch":"rb_joingame");
@@ -439,7 +544,7 @@ struct FrontendWindow {
         Require(menu.active && !load.panel.Visible() && !Ready(),"Cancel title load");
         std::printf("Menu movie frames, credits, return and load cancel passed\n");
     }
-    void Exercise() {
+    void Exercise(int faction) {
         Require(menu.active && !setup.active,"Main menu at startup");
         Tick(1.f/60);
         Draw(".main.png");
@@ -469,6 +574,12 @@ struct FrontendWindow {
         Require(!setup.active && menu.active,"Leave skirmish setup");
         enter();
         Require(setup.map && setup.map->id==selected,"Retain map choice");
+        Click(setup.menu,"p1_faction_bg_p");
+        auto button="b_faction_dropdown_"+std::to_string(faction);
+        Click(setup.menu,button.c_str());
+        GSMPlayerData local;
+        Require(setup.ReadPlayer(0,local) && local.mUnknown29==faction-1 && !local.mUnknown34,
+                "Faction dropdown selection");
         Click(setup.menu,"p2_empty_bg");
         Draw(".players.png");
         Pick(setup.playerList,2);
@@ -511,18 +622,49 @@ struct FrontendWindow {
         host.nativeCursor=false;
         if (!host.quit) {
             SetWindowTextW(host.window,L"Supreme Commander 2  |  Loading skirmish...");
-            ShowWindow(host.window,SW_HIDE);
         }
     }
-    bool Run(Launch& launch,bool& ai,bool test,const std::string& expected={}) {
+    void ContinueCampaign(Launch& launch,bool& ai,const std::string& next,int difficulty,bool skip,bool test) {
+        if (test) {
+            frontend.sessionHost.random=[] { return 123u; };
+            frontend.sessionHost.ticks=[] { return std::int64_t(20); };
+            frontend.services.elapsedTicks=[] { return 1234u; };
+        }
+        Require(frontend.Initialize(),"Next mission launch services");
+        campaignHost.game.elapsedTicks=frontend.services.elapsedTicks;
+        CampaignSummaryHost actions;
+        actions.mission=&campaignHost;
+        CampaignSummary result(actions);
+        result.difficulty=difficulty;
+        result.noNis=skip;
+        Require(result.LaunchNext(next) && ctx.launches.Pending(),"Next mission launch request");
+        frontend.Shutdown();
+        session.Prepare(launch,ai);
+        Require(session.campaign==next,"Next operation name");
+        launch.inspect=test;
+    }
+    bool Run(Launch& launch,bool& ai,bool test,const std::string& expected={},int faction=1,int campaignMode=0) {
         Open(test);
-        if (test && !expected.empty()) ExerciseLoad(expected);
-        else if (test) Exercise();
+        if (campaignMode<0) {
+            Require(test && menu.active && !Ready() && !IsWindowVisible(host.window),"Campaign return to title");
+            Tick(1.f/60);
+            background.TestFrames(8);
+            Draw(".returned.png");
+            library.Verify();
+            std::printf("Campaign returned to title\n");
+        } else if (campaignMode) ExerciseCampaign(campaignMode==1);
+        else if (test && !expected.empty()) ExerciseLoad(expected);
+        else if (test) Exercise(faction);
         else Interactive();
+        campaignHost.preview=nullptr;
+        preview.reset();
         background.Close(frontend);
         frontend.Shutdown();
         if (host.quit) return false;
+        if (campaignMode<0) return true;
         if (load.file.empty()) session.Prepare(launch,ai);
+        if (test) Require(ctx.prefs.ReadInt("profile.LoadingFaction",0)==faction,
+                          "Loading faction persisted in the player profile");
         launch.inspect=test;
         return true;
     }

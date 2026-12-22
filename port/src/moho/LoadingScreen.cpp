@@ -38,10 +38,23 @@ void LoadingScreen::Play(const char* name,SoundHandle& handle) {
     else if (SoundManager::Get().GetEvent(name,handle)) handle.Start();
 }
 
+void LoadingScreen::Show(const std::string& movie) {
+    Initialize(movie);
+    Activate(true);
+    host.runtime.SetInputDisabled(true);
+}
+
+void LoadingScreen::LoadComplete() {
+    SetReady(true);
+    if (enabled) Continue();
+    host.runtime.SetInputDisabled(false);
+}
+
 void LoadingScreen::Initialize(const std::string& path) {
     auto& runtime=host.runtime;
     enabled=true;
     visible=completed=false;
+    transition->store(false);
     panel=runtime.stack.Load("loading_screen","loading_screen");
     if (!panel) return;
     host.transitions.SetVisible(*panel,false);
@@ -139,6 +152,7 @@ void LoadingScreen::UpdateTip(float delta) {
 }
 
 void LoadingScreen::ShowReady() {
+    if (!panel) return;
     if (auto* complete=panel->Find("g_load_complete")) complete->SetVisible(true);
     if (auto* tip=panel->Find("label_tip")) tip->SetVisible(false);
     if (!host.blocked) {
@@ -162,7 +176,7 @@ void LoadingScreen::SetReady(bool value) {
     SoundHandle click;
     Play("SC2/UI/Controller/snd_UI_controler_Mouse_Click_attack",click);
     Raise();
-    if (host.controller)
+    if (host.controller && panel)
         if (auto* movie=panel->Find("movie_bg")) host.runtime.ticks.SetFocus(movie);
     if (enabled) ShowReady();
 }
@@ -171,6 +185,7 @@ void LoadingScreen::Continue() {
     if (!enabled || !ready) return;
     Activate(false);
     pending=completed=true;
+    transition->store(true);
     if (!host.blocked) {
         if (host.pause) host.pause(false);
         if (host.reloadKeys) host.reloadKeys(true);

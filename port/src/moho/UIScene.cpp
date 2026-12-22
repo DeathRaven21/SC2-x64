@@ -1,5 +1,6 @@
 #include "UIScene.h"
 #include "UISceneMenu.h"
+#include "UISceneRadial.h"
 #include "UISceneEdit.h"
 #include "UISceneScrollBar.h"
 #include "UISceneSlider.h"
@@ -62,6 +63,14 @@ struct Section {
             s.opacity=gpg::LoadX87(Real(p+108));
             s.color=Read(p+120);
             return String(p+112,s.textures[0]) && UV(p+116,s.uv);
+        case Kind::Radial: {                                                    // 0xb1e7d0
+            auto& wheel=s.widget.Radial();
+            wheel.mode=int(Read(p+108));
+            wheel.retain=Read(p+112)!=0;
+            wheel.pointerId=Read(p+116);
+            wheel.sectorId=Read(p+120);
+            return true;
+        }
         case Kind::RadioGroup:
             e.skipHit=true;
             s.radioAxis=int(Read(p+108));

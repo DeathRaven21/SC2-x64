@@ -16,6 +16,17 @@ struct SceneLabel : LabelLines {
     void ScrollTo(int pixels,float line);                                      // 0xb1c220
     void Top(int pixels) { ScrollTo(pixels,0); }                              // 0xb1c270
     void Bottom(int pixels) { ScrollTo(pixels,float(lines.size())); }          // 0xb1c280
+    // A chat popup discards the oldest laid-out rows. The history label
+    // scrolls instead. Both retain the full text for the next append.
+    void ApplyView(LabelView view,int pixels) {
+        if (view==LabelView::Bottom) Bottom(pixels);
+        else if (view==LabelView::TrimOldest) {
+            int count=PageSize(pixels);
+            if (count>=0 && std::size_t(count)<lines.size())
+                lines.erase(lines.begin(),lines.end()-count);
+            PageSize(pixels);
+        }
+    }
     void Draw(const Element&,const Measure&,const Emit&) const;               // 0xb1af60
 private:
     void DrawLine(const Element&,const std::string&,int,const Measure&,const Emit&) const; // 0xb1afd0

@@ -49,8 +49,33 @@ struct Once final : NetworkCall {
     void Poll() override { if (++polls==3) mStatus=Status::Complete; }
     void Completed() override { done=true; }
 };
+
+// A failed worker constructor releases its captured callback before
+// propagating the exception out of the injected launch function.
+struct FailedBind final : NetworkCall {
+    struct Failure {};
+    struct BrokenWorker final : Worker {
+        std::function<void()> run;
+        explicit BrokenWorker(std::function<void()> f):run(std::move(f)) { throw Failure{}; }
+        void Join() override { std::abort(); }
+    };
+    std::weak_ptr<unsigned> captured;
+    FailedBind():NetworkCall({[this](std::function<void()> f) {
+        auto life=std::make_shared<unsigned>(1);
+        captured=life;
+        return std::make_unique<BrokenWorker>([life,f=std::move(f)] { f(); });
+    },{},{}}) {}
+    void Execute() override { std::abort(); }
+    void Verify() {
+        try { Start(); std::abort(); }
+        catch (const Failure&) { Check(captured.expired()); }
+        Stop();
+        Check(!Active() && Current()==Status::Idle);
+    }
+};
 } // namespace asyncnetwork
 int main(int argc,char** argv) {
+    asyncnetwork::FailedBind{}.Verify();
     asyncnetwork::Once once;
     once.Start();
     once.Wait();

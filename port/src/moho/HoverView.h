@@ -25,6 +25,7 @@ public:
     const std::string& Error() const;
     int VisibleGroup() const { return group; }
     bool TipVisible() const { return tip.visible; }
+    Scene& TooltipScene() { return tip; }
     const Element* Find(const char* name) const;
 private:
     lua_State* L;

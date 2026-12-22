@@ -169,24 +169,28 @@ struct ScenePainter::Graphics {
             });
         return true;
     }
-    bool Label(PrimBatcher& batch,const Element& e) {
+    bool Label(PrimBatcher& batch,const Element& e,const SceneLabel* retained=nullptr) {
         auto& s=e.style;
         if (s.text.empty()) return true;
         auto found=fonts.find(s.font);
         if (found==fonts.end()) return Fail("Unprepared font "+s.font);
         auto& font=found->second;
         const auto& metrics=font->Metrics();
-        SceneLabel label;
-        label.height=metrics.height;
-        label.ascent=metrics.ascent;
         auto measure=[&](const char* text) { return font->Width(text); };
-        if (!s.wrap && s.text.find_first_of("\r\n\xe2")==std::string::npos)
-            label.lines.push_back(s.text);
-        else {
-            label.text=s.text;
-            label.Layout(int(unsigned(e.rect.x1)-unsigned(e.rect.x0)),s.wrap,measure);
+        SceneLabel label;
+        if (!retained) {
+            label.height=metrics.height;
+            label.ascent=metrics.ascent;
+            if (!s.wrap && s.text.find_first_of("\r\n\xe2")==std::string::npos)
+                label.lines.push_back(s.text);
+            else {
+                label.text=s.text;
+                label.Layout(int(unsigned(e.rect.x1)-unsigned(e.rect.x0)),s.wrap,measure);
+            }
+            label.ApplyView(s.widget.GetLabelView(),int(unsigned(e.rect.y1)-unsigned(e.rect.y0)));
+            retained=&label;
         }
-        label.Draw(e,measure,[&](const char* text,float x,float y,unsigned color) {
+        retained->Draw(e,measure,[&](const char* text,float x,float y,unsigned color) {
             font->Draw(text,batch,{x,y},color);
         });
         ++labels;
@@ -195,7 +199,8 @@ struct ScenePainter::Graphics {
     bool Paint(PrimBatcher& batch,const Element& e,const State& state) {
         // The default UIControl draw slot can be used by layout-only
         // groups. It flushes the queue even when the group has no area.
-        if (e.kind==Kind::Group || e.kind==Kind::Menu || e.kind==Kind::RadioGroup) {
+        if (e.kind==Kind::Group || e.kind==Kind::Menu || e.kind==Kind::RadioGroup ||
+            e.kind==Kind::Radial) {
             if (auto draw=e.style.widget.GetDraw()) {                          // 0xb11be0
                 batch.Flush();
                 draw(e,batch);
@@ -399,11 +404,30 @@ bool ScenePainter::Draw(PrimBatcher& batch,const SceneDisplay& display,unsigned 
     });
     return ok;
 }
+bool ScenePainter::Layout(const Element& e,SceneLabel& label,bool truncate) const {
+    auto found=g->fonts.find(e.style.font);
+    if (found==g->fonts.end()) return g->Fail("Unprepared font "+e.style.font);
+    auto& font=found->second;
+    label.height=font->Metrics().height;
+    label.ascent=font->Metrics().ascent;
+    label.SetText(e.style.text,nullptr,truncate,int(unsigned(e.rect.x1)-unsigned(e.rect.x0)),
+                  e.style.wrap,[&](const char* text) { return font->Width(text); });
+    return true;
+}
+
 bool ScenePainter::Draw(PrimBatcher& batch,const Scene& scene,const State& state) {
+    return Draw(batch,scene,state,nullptr,nullptr);
+}
+bool ScenePainter::Draw(PrimBatcher& batch,const Scene& scene,const State& state,
+                        const Element* control,const SceneLabel* label) {
     g->images=g->labels=0;
     if (!Screen(batch,state)) return g->Fail("HUD shader");
     bool ok=true;
-    scene.Draw([&](const Element& e) { if (ok) ok=g->Paint(batch,e,state); });
+    scene.Draw([&](const Element& e) {
+        if (!ok) return;
+        if (&e==control && e.kind==Kind::Label) ok=g->Label(batch,e,label);
+        else ok=g->Paint(batch,e,state);
+    });
     batch.Flush();
     return ok;
 }

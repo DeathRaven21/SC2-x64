@@ -37,7 +37,14 @@ struct Native : Driver {
         lua_setglobal(L,key);
     }
     void Transfer(const Case& q) {
-        Check(!vm.Run(q.Program().c_str(),"@transfer"));
+        int before=lua_gettop(L);
+        // The campaign gives newly unloaded units to the player from a
+        // Lua thread. Compare both native calling stacks with the original
+        // VM's ordinary transfer result for the same input.
+        auto code=q.Program();
+        if (n%3==0) code="coroutine.wrap(function()\n"+code+"\nend)()";
+        Check(!vm.Run(code.c_str(),"@transfer"));
+        Check(lua_gettop(L)==before);
         auto& attr=builder.GetAttributes();
         Show(attr.mUnknownB4);Show(attr.mUnknownB5);Show(attr.mUnknownB6);
         Show(Bits(target.UnitCap()));Show(target.IgnoreUnitCap());

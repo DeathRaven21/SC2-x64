@@ -5,6 +5,7 @@
 #include "UISceneButton.h"
 #include "UISceneCheckbox.h"
 #include "UISceneRadio.h"
+#include "UISceneRadial.h"
 #include "UISceneScrollBar.h"
 #include "UISceneSlice.h"
 #include "UIStatusBar.h"
@@ -63,6 +64,9 @@ void FrontendSkirmish::BindActions() {
         else if (item.kind==ui::Kind::Image)
             item.style.image.Refresh(item,ui.host.device,&ui.textures,
                                       unsigned(ui.host.width),unsigned(ui.host.height));
+    };
+    mainHost.configureWheel=[](ui::Element& wheel,int count) {
+        if (wheel.kind==ui::Kind::Radial) wheel.style.widget.Radial().sectors=count;
     };
     mainHost.lua=setupHost.lua=host.state;
     mainHost.navigation=setupHost.navigation=&ui.ticks.navigation;

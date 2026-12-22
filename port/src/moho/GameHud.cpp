@@ -1,4 +1,5 @@
 #include "GameHud.h"
+#include "HudFire.h"
 #include "UserFrame.h"
 #include "UnitEnums.h"
 #include <algorithm>
@@ -8,11 +9,7 @@ namespace Moho::ui {
 namespace {
 constexpr const char* slots[]={"acu","eng","land","air","sea","special"};
 constexpr const char* fireModes[]={"firemode_returnfire","firemode_holdfire","firemode_holdground"};
-constexpr struct Capability { const char* name; unsigned mask; } caps[]={
-    {"orders_move",RULEUCC_Move},{"orders_attack",RULEUCC_Attack},
-    {"orders_patrol",RULEUCC_Patrol},{"orders_stop",RULEUCC_Stop},
-    {"orders_assist",RULEUCC_Guard},{"orders_firemode",RULEUCC_RetaliateToggle}
-};
+constexpr auto& caps=HudCommandControls::buttons;
 Element* Button(const Scene& scene,int x,int y) {
     if (!scene.visible) return nullptr;
     auto& layers=scene.Layers();
@@ -80,12 +77,21 @@ bool GameHud::Load(lua_State* L,int w,int h,bool localFiles) {
     top.Find("b_research")->enabled=false;
     if (!extras.Load(L,commands)) { error="PC HUD command table or controls";return false; }
     commands.visible=false;
+    commandPanel.scene=&commands;
+    commandPanel.requested=false;
     for (auto* e:commands.Layers()) {
         e->visible=e->name=="orders_bg";
         for (auto& c:caps) if (e->name==c.name) e->visible=true;
     }
-    for (unsigned i=0;i<fireTextures.size();++i)
-        fireTextures[i]=commands.Find(fireModes[i])->style.textures;
+    auto& fire=*commands.Find("orders_firemode");
+    auto original=fire.style.textures;
+    for (int i=FIRESTATE_Mix;i<=FIRESTATE_HoldGround;++i) {
+        HudFire::Icon{i}.Apply(fire);
+        if (!painter.Prepare(fire)) return false;
+    }
+    fire.style.textures=std::move(original);
+    fireSelection.clear();
+    fireState=3;
     return true;
 }
 
@@ -116,22 +122,42 @@ void GameHud::Resources(const UserOrderContext& orders,const UserFrameReceiver& 
 void GameHud::Orders(const UserOrderContext& orders) {
     unsigned available=~0u;
     bool any=false;
-    int fire=-1;
+    HudFire::Icon icon;
+    std::size_t count=0;
+    bool changed=false;
     for (auto& item:orders.view.selected) {
         auto* unit=dynamic_cast<UserUnit*>(item.second.Get());
-        if (!unit || unit->mDead || ((unit->mId.value>>20)&255)!=focus) continue;
+        if (!unit) continue;
+        if (count>=fireSelection.size()) {
+            fireSelection.push_back(unit->mId.value);
+            changed=true;
+        } else if (fireSelection[count]!=unit->mId.value) {
+            fireSelection[count]=unit->mId.value;
+            changed=true;
+        }
+        ++count;
+        icon.Include(*unit);
+        if (unit->mDead || ((unit->mId.value>>20)&255)!=focus) continue;
         auto& attrs=unit->mUnitVariable.mAttributes;
         any=true;
         available&=unsigned(attrs.mCommandCaps);
-        if (fire<0 && (attrs.mCommandCaps&RULEUCC_RetaliateToggle))
-            fire=int(attrs.mFireState);
+    }
+    if (count!=fireSelection.size()) {
+        changed=true;
+        fireSelection.resize(count);
     }
     if (!any) available=0;
-    commands.visible=available!=0 || extras.Visible();
-    for (auto& c:caps) commands.Find(c.name)->enabled=(available&c.mask)!=0;
-    if (fire>=0 && fire<int(fireTextures.size()))
-        commands.Find("orders_firemode")->style.textures=fireTextures[fire];
-    if (!(available&RULEUCC_RetaliateToggle)) fireOptions=false;
+    HudCommandControls{commands}.SetCommon(available);
+    if (changed) {
+        commandPanel.Selection(orders.view,SelectedUserUnits(orders.view));
+        fireState=icon.state;
+    } else if (icon.state!=fireState) {
+        icon.Apply(*commands.Find("orders_firemode"));
+        fireState=icon.state;
+    }
+    // A selection refresh closes the menu. A new draw of the same units
+    // must leave it open long enough for the player to choose a state.
+    if (changed || !(available&RULEUCC_RetaliateToggle)) fireOptions=false;
     commands.Find("g_firemode")->SetVisible(fireOptions);
 }
 
@@ -177,7 +203,7 @@ bool GameHud::Update(UserOrderContext& orders,UserFrameReceiver& receiver,
     Orders(orders);
     Builders(orders,receiver);
     top.Find("paused_bg")->SetVisible(paused && !menu.visible);
-    if (!production.Update(tray,painter,orders,&receiver,services,elapsed)) return false;
+    if (!production.Update(tray,painter,orders,&receiver,services,elapsed,&top)) return false;
     if (!groups.Update(selected,painter,orders)) return false;
     return !selected.visible || !tray.visible;
 }
@@ -195,8 +221,14 @@ void GameHud::ShowMenu(bool value) {
 }
 void GameHud::ConfirmExit(bool value) { dialog.visible=menu.visible && value; }
 void GameHud::ToggleFireOptions() {
-    fireOptions=!fireOptions;
-    commands.Find("g_firemode")->SetVisible(fireOptions);
+    HudCommandControls{commands}.ToggleFire(1);
+    fireOptions=commands.Find("g_firemode")->visible;
+}
+void GameHud::ChooseFire(const std::string& name,UserOrderContext& orders) {
+    HudCommandControls{commands}.ChooseFire(1,name,[&](EFireState state) {
+        HudFire{commands}.Set(orders,state);
+    });
+    fireOptions=commands.Find("g_firemode")->visible;
 }
 gpg::Rect2f GameHud::MapRect() const {
     auto r=top.Find("map_image")->rect;

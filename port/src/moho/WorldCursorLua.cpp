@@ -1,11 +1,19 @@
 #include "WorldCursorLua.h"
+#include "StretchCursor.h"
 #include "UserPanelQueries.h"
 #include "LuaVectors.h"
 #include "UserWorldInput.h"
 
 namespace Moho {
 namespace {
-char key;
+char key,reticleKey;
+UIReticleManager* Reticle(lua_State* L) {
+    lua_pushlightuserdata(L,&reticleKey);
+    lua_rawget(L,LUA_REGISTRYINDEX);
+    auto* result=static_cast<UIReticleManager*>(lua_touserdata(L,-1));
+    lua_pop(L,1);
+    return result;
+}
 WorldCursorLua* Session(lua_State* L) {
     lua_pushlightuserdata(L,&key);
     lua_rawget(L,LUA_REGISTRYINDEX);
@@ -38,9 +46,16 @@ int CommandsFocus(lua_State* L) {                                             //
     return 1;
 }
 int Stretch(lua_State* L) {                                                   // 0xc073a0
-    // An inactive stretch controller returns no values.
-    if (!Current(L).stretchEnemy) return 0;
-    lua_pushboolean(L,1);
+    auto* reticle=Reticle(L);
+    auto* view=Session(L);
+    if (!(reticle?reticle->HasEnemyTarget():view && view->stretchEnemy)) return 0;
+    // The x86 callback returns one without pushing a value. With arguments
+    // the last argument is returned. With none it returns the function
+    // itself. Retrieve it explicitly instead of reading below the Lua base.
+    if (!lua_gettop(L)) {
+        lua_Debug frame{};
+        if (!lua_getstack(L,0,&frame) || !lua_getinfo(L,"f",&frame)) return 0;
+    }
     return 1;
 }
 int Pathable(lua_State* L) {                                                  // 0xc28a10
@@ -82,6 +97,13 @@ const LuaBinding globals[]{
     {"StretchCursorHasEnemyTarget","StretchCursorHasEnemyTarget() Returns true if an enemy is currently targeted by the stretch cursor",Invoke<Stretch>},
 };
 const LuaBinding contains{"EntityCategoryContains","See if a unit category contains this unit",Invoke<CategoryContains>};
+void EnsureStretch(lua_State* L) {
+    auto& entry=globals[3];
+    lua_getglobal(L,entry.name);
+    bool installed=lua_tocfunction(L,-1)==entry.callback;
+    lua_pop(L,1);
+    if (!installed) RegisterLuaBindings(L,&entry,1,nullptr);
+}
 const LuaBinding methods[]{
     {"UICheckSelectionPathableState","UICheckSelectionPathableState - returns true if the selected units can path to the cursor location",Invoke<Pathable>},
     {"GetRightMouseButtonOrder","string moho.UIWorldView:GetRightMouseButtonOrder()",Invoke<Order>},
@@ -96,6 +118,30 @@ struct Stack {
 };
 } // namespace
 
+void UIReticleManager::Register(LuaInitGroups& groups) {
+    binding=std::make_unique<CScrLuaBinder>(groups.user,globals[3]);
+}
+
+void UIReticleManager::Register(lua_State* L) {
+    if (!L) return;
+    if (auto* other=Reticle(L); other && other!=this)
+        throw LuaRuntimeError("Only one stretch cursor can be active per user state");
+    if (bound && bound!=L) Unbind();
+    EnsureStretch(L);
+    bound=L;
+    lua_pushlightuserdata(L,&reticleKey);
+    lua_pushlightuserdata(L,this);
+    lua_rawset(L,LUA_REGISTRYINDEX);
+}
+
+void UIReticleManager::Unbind() {
+    if (!bound) return;
+    lua_pushlightuserdata(bound,&reticleKey);
+    lua_pushnil(bound);
+    lua_rawset(bound,LUA_REGISTRYINDEX);
+    bound=nullptr;
+}
+
 WorldCursorLua::WorldCursorLua(CScriptObject& w,UserWorldInput& i,UserWorldView& v,
                                WorldOrderServices& s,WorldCursorState& hit,UserOrderContext* client)
     : widget(w),input(i),view(v),services(s),state(hit),orders(client) {
@@ -103,7 +149,8 @@ WorldCursorLua::WorldCursorLua(CScriptObject& w,UserWorldInput& i,UserWorldView&
     if (!L || Session(L)) throw LuaRuntimeError("Cursor requires one live viewport per user state");
     Stack stack{L};
     RegisterLuaVectors(L);
-    RegisterLuaBindings(L,globals,unsigned(std::size(globals)),nullptr);
+    RegisterLuaBindings(L,globals,3,nullptr);
+    EnsureStretch(L);
     if (client && client->rules) {
         lua_getglobal(L,"EntityCategoryContains");
         bool bound=lua_isfunction(L,-1);

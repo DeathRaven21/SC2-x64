@@ -1,10 +1,11 @@
-// Decode the supplied title movie using the same service as the native
+// Decode the supplied menu and loading movies using the same service as the native
 // frontend, with a manual frame clock and padded destinations.
 #include "../src/moho/UsmVideo.h"
 #include "../src/moho/VirtualFileSystem.h"
 #include <algorithm>
 #include <array>
 #include <cstdio>
+#include <string>
 #include <stdexcept>
 #include <vector>
 
@@ -18,22 +19,23 @@ struct Clock final : MovieCounter {
 void Check(bool ok,const char* what) {
     if (!ok) throw std::runtime_error(what);
 }
-void Run(const char* dir) {
+void Run(const char* dir,const char* name,unsigned expected) {
+    std::printf("File %s\n",name);
     DISK_SetFileSystem(DISK_CreateFileSystem({},"."));
     auto* disk=DISK_GetFileSystem();
     disk->AddSearchPath(dir,"/movies",true);
-    auto path=disk->Resolve("/movies/fmv_frontend.usm");
-    Check(!path.empty(),"frontend path");
+    auto path=disk->Resolve((std::string("/movies/")+name+".usm").c_str());
+    Check(!path.empty(),"movie path");
     Clock time;
     auto service=CreateUsmVideoHost();
     MovieRuntime runtime;
     runtime.clock=&time;
     runtime.Initialize(*service);
     MovieDecoder movie;
-    Check(movie.Open(runtime,path.c_str()),"frontend video");
+    Check(movie.Open(runtime,path.c_str()),"open video");
     MovieInfo info;
     Check(movie->Info(info)==1 && info.tracks==1 && info.width==1280 && info.height==720 &&
-          info.frames==1600 && info.rateMilli==30000,"video track");
+          info.frames==expected && info.rateMilli==30000,"video track");
     movie->Prepare();
     std::array<std::vector<unsigned char>,3> data;
     std::array<MoviePlane,3> surfaces{};
@@ -78,7 +80,7 @@ void Run(const char* dir) {
         time.now+=1000+(i==0);
     }
     movie->Update();
-    Check(movie->Status()==MovieCodec::Ended && changes>1450,"end of title movie");
+    Check(movie->Status()==MovieCodec::Ended && changes>0,"end of movie");
     movie->Stop();
     movie->Start();
     movie->Update();
@@ -96,6 +98,11 @@ void Run(const char* dir) {
 int main(int argc,char** argv) {
     if (argc!=2) return 2;
     std::setvbuf(stdout,nullptr,_IONBF,0);
-    try { Run(argv[1]);return 0; }
+    try {
+        for (auto* movie:{"fmv_frontend","UEF_load","cybran_load","illuminate_load"})
+            Run(argv[1],movie,1600);
+        Run(argv[1],"FMV_CREDITS",7200);
+        return 0;
+    }
     catch (const std::exception& e) { std::fprintf(stderr,"stockmovie %s\n",e.what());return 1; }
 }

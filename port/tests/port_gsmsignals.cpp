@@ -5,6 +5,10 @@ namespace gsmtest {
 using Manager=GameSessionManager;
 using Event=Manager::Event;
 struct Native {
+    struct Lifetime {
+        std::weak_ptr<const Manager::Listener> entry;
+        ~Lifetime() { Check(entry.expired()); }
+    } lifetime;
     Manager s;
     struct Report {
         U id;
@@ -27,7 +31,17 @@ struct Native {
     bool Probe(int key,U id) { return s.CheckListener(key,Hook(id)); }
     std::vector<U> Copy(int key) {
         std::vector<U> out;
-        for (auto& listener:s.Listeners(key)) out.push_back(listener->target<Report>()->id);
+        auto listeners=s.Listeners(key);
+        for (auto& listener:listeners) out.push_back(listener->target<Report>()->id);
+        if (!listeners.empty()) {
+            auto offset=U(key)%listeners.size();
+            lifetime.entry=listeners[offset];
+            auto next=listeners.erase(listeners.begin()+offset);
+            Check(next==listeners.begin()+offset && !lifetime.entry.expired());
+            Check(s.Listeners(key).size()==out.size());
+            std::printf(" erase%zu",listeners.size());
+            for (auto& listener:listeners) std::printf(".%u",listener->target<Report>()->id);
+        }
         return out;
     }
     void PrintState() {

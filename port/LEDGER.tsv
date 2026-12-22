@@ -41369,6 +41369,15 @@ a6e570	ported	Moho::CUISceneManager::Follow restores history and follows initial
 a6e660	ported	Moho::CUISceneManager::Contains	test uiscenecontroller
 a6e6b0	runtime	Destroy scene transition lists	test uiscenecontroller
 a6e720	runtime	Destroy scene dependency lists	test uiscenecontroller
+a6e760	runtime	Release single scene list buffer and clear its three storage words	test sessionstorage
+a6e790	dup	Release single scene list buffer and clear its three storage words	test sessionstorage
+a6e7c0	dup	Release single scene list buffer and clear its three storage words	test sessionstorage
+a6e7f0	dup	Release single scene list buffer and clear its three storage words	test sessionstorage
+a6e820	runtime	Release scene list storage and return the list address	test sessionstorage
+a6e850	dup	Release scene list storage and return the list address	test sessionstorage
+a6e8c0	dup	Release single scene list buffer and clear its three storage words	test sessionstorage
+a6e900	inline	Empty padded entry with no state change	test sessionstorage
+a6e930	inline	Select the high byte of the incoming word	test sessionstorage
 a6e990	runtime	Movie decoder thread base destructor	test movieworker
 a6ea00	runtime	MovieWorker concrete destructor and callback owner release	test movieworker
 a6ea40	ported	MovieWorker::Close retire worker handle before releasing object	test movieworker
@@ -41813,6 +41822,9 @@ a802f0	runtime	Moho::WldSessionLoad map owner release	test wldowners
 a80360	runtime	Moho::CWldSessionLoaderImpl queue node unlink during destruction	test wldowners
 a80390	runtime	Moho::CWldSessionLoaderImpl::Entry pending task owner release	test wldowners
 a803b0	inline	Pending background task replacement and release	test campaignflow
+a804f0	runtime	Take a stored pointer and clear its source	test sessionstorage
+a80500	inline	Read a stored pointer without clearing the source	test sessionstorage
+a80510	dup	Take a stored pointer and clear its source	test sessionstorage
 a805c0	runtime	Bound map loader background task construction	test wldqueue
 a805e0	runtime	Background task function callback binding	test wldtextures
 a806c0	runtime	Bound map loader method and entry storage	test wldqueue
@@ -41823,6 +41835,8 @@ a807d0	runtime	Background task free function invocation with control	test wldtex
 a80820	runtime	Background task free function storage operations	test wldtextures
 a80870	runtime	Bound map loader callback storage copy	test wldqueue
 a808c0	runtime	Bound map loader callback pair initialization	test wldowners
+a80940	runtime	Initialize one pointer word and return the storage address	test sessionstorage
+a80950	dup	Initialize one pointer word and return the storage address	test sessionstorage
 a80b50	runtime	Moho::CBackgroundTask heap state and callback transfer	test wldqueue
 a80c40	inline	Moho::IClientEvents::OnDisconnected base no-op	test wldclient
 a80c50	inline	Moho::IClientEvents::OnEjectRequest base no-op	test wldclient
@@ -43690,6 +43704,8 @@ ad9230	ported	GameSessionManager::SetGameOptions	test gsmsubmit
 ad92f0	ported	GameSessionManager::FillAIPlayers	test gsmslots
 ad95e0	ported	GameSessionManager::RefreshMap	test gsmmap
 ad9bc0	ported	GameSessionManager::StartMatch	test gsmsession
+adb2c0	runtime	Initialize an ArmyGroup's owned player list and empty name	test gsmlaunchvectors
+adb2e0	runtime	Release the temporary ArmyGroup name and player IDs	test gsmlaunchvectors
 adb320	runtime	copy an army name, player IDs, flags and rotating cursor	test gsmsession
 adb390	ported	GameSessionManager::DefaultAITeam	test gsmslots
 adb3a0	inline	GameSessionManager::DefaultHook6C has no effect	test gsmdefaults
@@ -43739,13 +43755,18 @@ adc820	inline	GameSessionManager::FindSlot lower bound over duplicate slot keys	
 adc8c0	inline	GameSessionManager::TrimPlayers upper bound by slot	test gsmslots
 adc990	inline	event map insert with position hint	test gsmsignals
 adcac0	inline	event map find signed kind	test gsmsignals
+adcb30	runtime	Destroy ArmyGroup entries and release vector storage	test gsmlaunchvectors
 adcbc0	inline	append an army group to the game session	test gsmsession
 adccc0	inline	listener list snapshot construction	test gsmsignals
 adcd26	runtime	release incomplete listener snapshot on copy failure	test gsmsignals
 adcd40	runtime	listener snapshot destruction	test gsmsignals
 adcdd0	runtime	copy a slot and player into a temporary pair	test gsmdefaults
 adce20	ported	Moho::InsertScore	test gsmplayerscore
+adcef0	runtime	Initialize the scenario army name vector	test gsmlaunchvectors
+adcf00	runtime	Destroy the scenario army name vector	test gsmlaunchvectors
 adcf30	inline	collect the FFA scenario army names	test gsmsession
+adcf90	runtime	Initialize human player pointer storage	test gsmlaunchvectors
+adcfa0	runtime	Release human player pointer storage without deleting players	test gsmlaunchvectors
 add080	inline	MatchmakingResult::Players constructor	test matchinbox
 add090	inline	MatchmakingResult::Players copy constructor	test matchinbox
 add14e	runtime	GSM player vector copy-constructor storage unwind	test matchinbox
@@ -43762,6 +43783,7 @@ add560	runtime	GSMGameData player insertion search	test gsmgame
 add6c0	inline	event map insertion without a valid position hint	test gsmsignals
 add7b0	runtime	standard event tree link and recolor	test gsmsignals
 adda00	runtime	insert a session army by offset and rebase its iterator	test gsmsession
+addaf0	runtime	Construct one army in uninitialized storage and advance the iterator	test gsmlaunchvectors
 addc30	runtime	listener list empty sentinel construction	test gsmsignals
 addc50	runtime	destroy listener list in exception path	test gsmsignals
 addcb0	runtime	find the upper insertion position for a player score, retaining ties	test gsmplayerscore
@@ -43769,6 +43791,7 @@ addec0	runtime	destroy temporary scenario army names	test gsmsession
 ade100	runtime	insert a remote record by offset and rebase its iterator	test gsmsession
 ade170	inline	MatchmakingResult::AssignPlayers reserve using x86 count	test matchinbox
 ade1b0	runtime	GSM player vector clear and storage release	test matchinbox
+ade200	runtime	Construct a remote player tail record and advance past it	test gsmremote
 ade290	ported	GSMGameData string set read	test gsmgame
 ade370	ported	GSMGameData string set write	test gsmgame
 ade3e0	inline	GSMPlayerData type lookup	test gsmplayer
@@ -43778,7 +43801,13 @@ ade740	runtime	standard listener tree rotation	test gsmsignals
 ade7a0	runtime	standard listener tree opposite rotation	test gsmsignals
 ade7f0	runtime	construct signed event key and listener list in new tree node	test gsmsignals
 ade873	runtime	free event tree construction failure	test gsmsignals
+ade8e0	inline	Maximum count of original 52-byte ArmyGroup entries	test gsmlaunchvectors
+ade8f0	runtime	Release a partial ArmyGroup range during insertion cleanup	test gsmlaunchvectors
 ade910	runtime	grow the vector of session armies	test gsmsession
+adeab2	runtime	Discard constructed army segments and release replacement storage on failure	test gsmlaunchvectors
+adeb84	runtime	Discard the partially inserted army tail and rethrow	test gsmlaunchvectors
+adec10	runtime	ArmyGroup vector length error	test gsmlaunchvectors
+aded10	runtime	Player map predecessor returning the iterator address	test gsmroster
 aded50	runtime	event tree predecessor	test gsmsignals
 adedb0	runtime	event tree successor	test gsmsignals
 adee20	runtime	release list nodes after event dispatch	test gsmsignals
@@ -43786,11 +43815,20 @@ adee60	inline	append listener to event in registration order	test gsmsignals
 adeea0	runtime	listener list length guard	test gsmsignals
 adefe0	runtime	clear or erase a range of player scores	test gsmplayerscore
 adf0d0	runtime	link and rebalance an inserted player score node	test gsmplayerscore
+adf2e0	runtime	Player score predecessor returning the iterator address	test gsmplayerscore
 adf300	runtime	increment the ordered player score iterator	test gsmplayerscore
+adf3a0	runtime	Release a partial range of owned scenario names	test gsmlaunchvectors
 adf3c0	runtime	grow the vector of scenario army names	test gsmsession
+adf52c	runtime	Discard copied scenario name segments and replacement storage on failure	test gsmlaunchvectors
+adf633	runtime	Release the partially inserted scenario name tail and rethrow	test gsmlaunchvectors
+adf6f0	runtime	Scenario army name vector length error	test gsmlaunchvectors
 adf780	runtime	grow launch player pointer list	test gsmsession
+adf8ce	runtime	Release replacement human player pointer storage on failed copy	test gsmlaunchvectors
+adf990	runtime	Launch player pointer vector length error	test gsmlaunchvectors
 adfaa0	runtime	GSM player vector tail destruction	test matchinbox
 adfac0	runtime	grow the remote player record list	test gsmsession
+adfc7f	runtime	Discard copied remote player segments and replacement storage on failure	test gsmremote
+adfd75	runtime	Discard the partially inserted remote player tail on failure	test gsmremote
 adfe10	inline	SimVectorCount<0xa4> throw length_error	test matchinbox
 adfed0	ported	GSMGameData new	test gsmgame
 adff50	runtime	GSMGameData delete	test gsmgame
@@ -43801,19 +43839,39 @@ ae0060	runtime	GSMPlayerData delete	test gsmplayer
 ae0080	ported	GSMPlayerData placement construct	test gsmplayer
 ae00e0	runtime	GSMPlayerData placement destroy	test gsmplayer
 ae0250	runtime	erase and balance listener tree node	test gsmsignals
+ae0550	runtime	Clear the event tree and restore all three sentinel links	test gsmsignals
 ae0580	runtime	listener tree rightmost node	test gsmsignals
 ae05a0	runtime	listener tree leftmost node	test gsmsignals
 ae05c0	runtime	empty event tree sentinel	test gsmsignals
+ae0640	dup	Player map predecessor returning the iterator address	test gsmroster
 ae06d0	runtime	remove one player score and repair the ordered tree	test gsmplayerscore
 ae09c0	runtime	rotate a player score node to the left	test gsmplayerscore
 ae0a10	runtime	leftmost node in an ordered player score subtree	test gsmplayerscore
 ae0a40	runtime	rotate a player score node to the right	test gsmplayerscore
 ae0a90	runtime	allocate the player score tree sentinel	test gsmplayerscore
 ae0ad0	runtime	construct a player score node	test gsmplayerscore
+ae0b30	dup	Player score predecessor returning the iterator address	test gsmplayerscore
+ae0c30	runtime	Release the listener subtree, its lists and their nodes	test gsmsignals
+ae0cf0	runtime	Step to the preceding player slot including the final slot from end	test gsmroster
 ae0d70	runtime	free the player score subtree	test gsmplayerscore
 ae0db0	runtime	rightmost node in an ordered player score subtree	test gsmplayerscore
+ae0e20	runtime	Step to the preceding ordered player score including the final score from end	test gsmplayerscore
+ae0f50	runtime	Copy a slot key and its owned GSM player into temporary storage	test gsmremote
 ae0f90	ported	CampaignSetup via SetupCampaignSession	test gsmsession
+ae12c0	runtime	Copy the displaced ArmyGroup tail into uninitialized space	test gsmlaunchvectors
+ae1300	runtime	Forward the overlapping backward move of army groups	test gsmlaunchvectors
+ae1330	runtime	Allocate by the original 52-byte army group width	test gsmlaunchvectors
+ae1380	runtime	Allocate four-byte scenario name slots	test gsmlaunchvectors
 ae13e0	runtime	standard listener list node storage	test gsmsignals
+ae1480	runtime	Construct displaced scenario names at the end of the vector	test gsmlaunchvectors
+ae14c0	runtime	Forward overlapping backward assignment of scenario names	test gsmlaunchvectors
+ae1500	runtime	Construct displaced launch player pointers in uninitialized space	test gsmlaunchvectors
+ae1530	runtime	Fill a gap in the launch player pointer vector	test gsmlaunchvectors
+ae1550	runtime	Move launch player pointers backward for insertion	test gsmlaunchvectors
+ae1580	runtime	Allocate by the original four-byte width of launch player pointers	test gsmlaunchvectors
+ae15f0	runtime	Construct the displaced remote player tail in uninitialized space	test gsmremote
+ae1620	runtime	Assign a remote GSM player into the insertion gap	test gsmremote
+ae1650	runtime	Forward the overlapping backward move of remote players	test gsmremote
 ae1680	runtime	GSM player vector checked record allocation	test matchinbox
 ae16d0	inline	GSMGameData reflected placement result	test gsmgame
 ae1700	inline	GSMPlayerData reflected placement result	test gsmplayer
@@ -43827,11 +43885,21 @@ ae1a60	inline	sort launch player pointers before assigning client indices	test g
 ae1bb0	inline	copy listener range in order	test gsmsignals
 ae1c14	runtime	discard partially copied listener range on exception	test gsmsignals
 ae1ca0	runtime	copy session army groups into uninitialized slots	test gsmsession
+ae1cf8	runtime	Release partially filled army groups after placement copy failure	test gsmlaunchvectors
 ae1d40	runtime	copy scenario names into uninitialized slots	test gsmsession
+ae1ddc	runtime	Release partially filled scenario names after placement copy failure	test gsmlaunchvectors
 ae1e30	runtime	construct launch player pointer entries	test gsmsession
 ae1e70	runtime	copy remote GSM player records into uninitialized slots	test gsmsession
+ae1eca	runtime	Destroy partially copied remote player records and rethrow	test gsmremote
+ae1f00	runtime	Destroy the owned lists and names of a range of army groups	test gsmlaunchvectors
+ae1f90	runtime	Assign a group to the insertion gap including name, cursor and player IDs	test gsmlaunchvectors
+ae2080	runtime	Assign a scenario name into the insertion gap and retire the previous string	test gsmlaunchvectors
 ae22c0	inline	GSMGameData dynamic reference	test gsmgame
 ae2460	inline	GSMPlayerData dynamic reference	test gsmplayer
+ae2630	runtime	Placement copy of an army group through its copy constructor	test gsmlaunchvectors
+ae2680	runtime	Release an army group during partial construction cleanup	test gsmlaunchvectors
+ae26e0	runtime	Erase a listener snapshot node and return its successor	test gsmsignals
+ae2750	runtime	Copy a GSM player into placement storage	test gsmremote
 ae27d0	runtime	game snapshot shared reference disposal	test gsmgame
 ae27f0	runtime	game snapshot absent custom deleter	test gsmgame
 ae2800	runtime	game snapshot shared control destruction	test gsmgame
@@ -43843,6 +43911,12 @@ ae3310	ported	GSMPlayerData read fields	test gsmplayer
 ae3460	ported	GSMPlayerData write fields	test gsmplayer
 ae35c0	inline	MatchmakingResult::Players copy construction	test matchinbox
 ae3623	runtime	GSM player vector copy-construction unwind	test matchinbox
+ae3690	runtime	Copy army groups backward during in-place insertion	test gsmlaunchvectors
+ae3710	runtime	Copy scenario names backward during in-place insertion	test gsmlaunchvectors
+ae3820	runtime	Assign overlapping remote players backward during insertion	test gsmremote
+ae3850	dup	Caller-cleaned placement copy of an army group	test gsmlaunchvectors
+ae38e0	runtime	Placement copy of a scenario army name	test gsmlaunchvectors
+ae3970	dup	Caller-cleaned placement copy of a GSM player	test gsmremote
 ae3b50	runtime	select a launch player pivot using three or nine samples	test gsmlaunchorder
 ae3c30	runtime	build the heap for an exhausted player sort budget	test gsmlaunchorder
 ae3c80	runtime	extract launch player pointers from the heap	test gsmlaunchorder
@@ -43858,6 +43932,11 @@ ae3fc0	inline	GSMGameData string set write field	test gsmgame
 ae4000	inline	GSMGameData string set type lookup	test gsmgame
 ae4020	runtime	order three player pointers by unsigned player ID	test gsmlaunchorder
 ae40c0	runtime	sift a player during heap adjustment	test gsmlaunchorder
+ae41b0	runtime	Copy a range of army groups into uninitialized storage	test gsmlaunchvectors
+ae4207	runtime	Destroy the constructed prefix of an army group range on failure	test gsmlaunchvectors
+ae4240	runtime	Copy a range of scenario names into uninitialized storage	test gsmlaunchvectors
+ae42dc	runtime	Release the constructed prefix of a scenario name range on failure	test gsmlaunchvectors
+ae4320	runtime	Copy launch player pointers into uninitialized storage	test gsmlaunchvectors
 ae4350	inline	MatchmakingResult::Players uninitialized range copy	test matchinbox
 ae43af	runtime	GSM player vector uninitialized range unwind	test matchinbox
 ae43f0	runtime	insert a launch player in a heap hole	test gsmlaunchorder
@@ -43876,6 +43955,7 @@ ae4a30	runtime	Moho::AsyncThreadedNetworkCall construct bound worker	test asyncn
 ae4af0	runtime	Moho::AsyncThreadedNetworkCall retain worker closure	test asyncnetwork
 ae4b20	runtime	Moho::AsyncThreadedNetworkCall dispatch worker entry	test asyncnetwork
 ae4b80	runtime	Moho::AsyncThreadedNetworkCall bind handler and owner	test asyncnetwork
+ae4bf0	runtime	Release the bound worker allocation on construction failure and rethrow	test asyncnetwork
 ae4c70	runtime	Moho::AsyncThreadedNetworkCall release worker and event	test asyncnetwork
 ae4d20	inline	terminate outgoing lobby chat, including a null string	test gsmchat
 ae4db0	ported	Moho::GSMLobby::GSMLobby	test gsmlobby
@@ -43963,6 +44043,7 @@ aec880	ported	Moho::GSMConnection::SendChat	test gsmchat
 aecbe0	ported	Moho::GSMConnection::SendChatTo	test gsmchat
 aecd50	ported	Moho::WriteGSMGameData	test gsmgamewire
 aed770	ported	Moho::ReadGSMGameData	test gsmgamewire
+aee4b0	runtime	Destroy the GSM player subobject of a temporary slot and player pair	test gsmremote
 aee4c0	ported	GSMConnection::Publish	test gsmpeers
 aee690	ported	Moho::GSMConnection::CreateClients	test gsmsession
 aeea30	inline	Moho::GSMConnection::PeerSnapshot value copy	test gsmpeertree
@@ -44083,6 +44164,7 @@ af3ea0	runtime	construct unsigned peer map node	test gsmpeertree
 af3f80	runtime	insert a reported connection row without a hint	test gsmconnections
 af4040	runtime	erase a range of reported connection rows	test gsmconnections
 af4130	runtime	attach and rebalance a reported connection row	test gsmconnections
+af4350	runtime	Bare return with no data effects	test wordops
 af4370	runtime	Moho::GSMConnectionAdapter pending peer list node	test gsmpending
 af43b0	runtime	Moho::GSMConnectionAdapter pending peer list growth	test gsmpending
 af44f0	runtime	equal range of a pending timer	test gsmpendingtree
@@ -44278,12 +44360,19 @@ afd420	runtime	Moho::GameFinder known lobby ID tree rotate left	test gamefinder
 afd470	runtime	Moho::GameFinder known lobby ID tree rotate right	test gamefinder
 afd4c0	runtime	Moho::GameFinder known lobby ID node construction	test gamefinder
 afd570	runtime	Moho::GameFinder filter iterator increment	test gamefinder
+afd610	runtime	Moho::GameFinder::Filters erase and rebalance	test findertrees
+afd8f0	runtime	Moho::GameFinder::Filters first node	test findertrees
 afd910	runtime	Moho::GameFinder filter sentinel	test gamefinder
 afd9a0	runtime	Moho::gsm::CopyGame placement copy with callee stack cleanup	test gsmgame
+afda00	runtime	Moho::GameFinder::KnownLobbies erase and rebalance	test findertrees
 afdcc0	runtime	Moho::GameFinder known lobby ID tree sentinel	test gamefinder
 afdd40	runtime	Moho::GameFinder filter predecessor	test gamefinder
 afddb0	runtime	Moho::GameFinder known lobby ID predecessor	test gamefinder
 afde70	runtime	Moho::GameFinder filter pair copy for tree	test gamefinder
+afdee0	runtime	Moho::GameFinder::Filters last node	test findertrees
+afdf40	runtime	Moho::GameFinder::KnownLobbies last node	test findertrees
+afdf60	runtime	Moho::GameFinder::KnownLobbies first node	test findertrees
+afdfd0	runtime	Moho::GameFinder::KnownLobbies iterator increment	test findertrees
 afe040	runtime	Moho::GameFinder independent filter pair copy	test gamefinder
 afe100	runtime	Moho::GameFinder listing 448-byte x86 node storage	test gamefinder
 afe1a0	runtime	Moho::GameFinder filter 36-byte x86 node storage	test gamefinder
@@ -44695,7 +44784,9 @@ b121c0	ported	Moho::ui::Control::SetVisible	test uicontrol
 b121f0	ported	Moho::ui::Control::SetParent	test uicontrol
 b12220	ported	Moho::ui::Control::AddChild	test uicontrol
 b12290	ported	Moho::ui::Control::RemoveChild	test uicontrol
+b122d0	runtime	ui::LayerList empty constructor	test scenelayers
 b122e0	runtime	ui::Scene element vector storage unwinding	test scenestack
+b12330	inline	ui::InsertLayer append control pointer	test scenelayers
 b12420	inline	Insert event map key and copied actions	test sceneactions
 b124e0	inline	Find UI actions by integer event key	test listboxevents
 b12540	inline	Initialize empty action vector	test sceneactions
@@ -44703,6 +44794,7 @@ b12550	inline	Copy action vector	test sceneactions
 b12614	runtime	Release failed action vector copy	test sceneactions
 b12630	runtime	Destroy action vector and release storage	test sceneactions
 b12690	inline	Append action with or without spare capacity	test sceneactions
+b12920	runtime	ui::SceneMenu snapshot storage release on rollback	test scenemenu
 b12950	runtime	Fill layer pointer gap	test scenelayers
 b129f0	inline	Construct event map	test sceneactions
 b12a60	inline	Insert and rebalance event node with original x86 length limit	test sceneactions
@@ -44962,6 +45054,21 @@ b1e660	ported	ui::SceneMovie::Stop	test scenemovie
 b1e680	ported	ui::SceneMovie::Pause true	test scenemovie
 b1e6a0	ported	ui::SceneMovie::Pause false	test scenemovie
 b1e6c0	ported	ui::SceneMovie::Suspend	test scenemovie
+b1e720	inline	ui::Element selection index for a radial child	test sceneradial
+b1e730	inline	ui::SceneRadial input mode	test sceneradial
+b1e740	inline	ui::SceneRadial allow alternate selection	test sceneradial
+b1e750	inline	ui::SceneRadial defaults and packed definition	test sceneradial
+b1e7a0	inline	ui::SceneRadial control release	test sceneradial
+b1e7c0	dup	ui::SceneRadial base destructor	test sceneradial
+b1e7d0	inline	ui::Scene radial control initialization	test sceneradial
+b1e7e0	inline	ui::SceneRadial empty tick	test sceneradial
+b1e7f0	inline	ui::SceneRadial empty control slot	test sceneradial
+b1e800	ported	ui::SceneRadial::Handle	test sceneradial
+b1e900	ported	ui::SceneRadial::SetStick	test sceneradial
+b1eb50	ported	ui::SceneRadial::Reapply	test sceneradial
+b1eb80	ported	ui::SceneRadial::Highlight	test sceneradial
+b1ec40	ported	ui::SceneRadial::Current	test sceneradial
+b1ec70	ported	ui::SceneRadial::Find	test sceneradial
 b1eca0	inline	ui::Element radio hit mask read	test radiodraw
 b1ecb0	inline	ui::Element radio opacity read	test radiodraw
 b1ecc0	inline	ui::Element radio enabled flag	test radiodraw
@@ -45192,6 +45299,11 @@ b28ef0	inline	ui::SceneEntries::end	test sceneruntime
 b28f00	inline	ui::SceneStack::Entries end	test sceneruntime
 b28f10	inline	ui::SceneStack::Entries begin	test sceneruntime
 b28f20	inline	ui::AppendScene	test sceneentries
+b28f90	inline	ui::InsertScene result iterator	test sceneentries
+b28fd0	runtime	ui::SceneEntries erase single iterator	test sceneentries
+b29010	inline	ui::SceneStack::Clear scene entry vector clear	test sceneentries
+b29030	runtime	ui::SceneEntries default empty vector	test sceneentries
+b29040	runtime	UISceneInterface registration vector unwind	test scenerequest
 b29180	runtime	ui::SceneActions unique insertion	test scenebind
 b29280	runtime	ui::SceneActions erase and rebalance	test scenebind
 b29580	runtime	ui::SceneActions exact name lookup	test scenebind
@@ -45199,9 +45311,11 @@ b295f0	runtime	ui::SceneDisplay callback set constructor	test sceneruntime
 b29670	runtime	set<SceneDisplay::Callback> insert and report duplicate	test sceneresize
 b29730	runtime	set<SceneDisplay::Callback> erase key	test sceneresize
 b29790	runtime	set<SceneDisplay::Callback> lookup	test sceneresize
+b29810	runtime	ui::SceneDisplay registration and removal list unwind	test sceneruntime
 b29990	runtime	ui::SceneDisplay::Callbacks<float> active set insert	test sceneticks
 b29a50	runtime	ui::SceneDisplay::Callbacks<float> active set erase	test sceneticks
 b29ab0	runtime	ui::SceneDisplay::Callbacks<float> active set find	test sceneticks
+b29b30	runtime	ui::SceneDisplay::Callbacks<float> registration and removal list unwind	test sceneticks
 b29c30	runtime	ui::SceneFonts map initialization	test scenefonts
 b29c60	runtime	ui::SceneFonts map destruction	test scenefonts
 b29c90	runtime	ui::SceneFonts end	test scenefonts
@@ -45211,6 +45325,7 @@ b29e10	runtime	ui::SceneTextures widget set constructor	test sceneruntime
 b29e90	runtime	SceneTextures widget set unique insertion	test scenetextures
 b29f80	runtime	ui::SceneTextures sheet set constructor	test sceneruntime
 b29fe0	runtime	SceneTextures texture owner set unique insertion	test scenetextures
+b2a520	runtime	ui::SceneEntries erase iterator range	test sceneentries
 b2a5f0	inline	ui::InsertScene checked growth and placement	test sceneentries
 b2a73e	runtime	SceneEntries insertion storage unwind	test sceneentries
 b2a820	runtime	SceneEntries uninitialized fill	test sceneentries
@@ -45308,8 +45423,10 @@ b2e3b0	runtime	ui::SceneDisplay::Callbacks<float> active minimum	test sceneticks
 b2e3d0	runtime	ui::SceneDisplay::Callbacks<float> active sentinel allocation	test sceneticks
 b2e490	runtime	ui::SceneFonts erase and rebalance	test scenefonts
 b2e7c0	runtime	ui::SceneFonts allocate sentinel	test scenefonts
+b2e800	runtime	Return popping one 32-bit stack argument	test wordops
 b2e810	runtime	ui::SceneFonts maximum pair count	test scenefonts
 b2e820	runtime	ui::SceneFonts allocate raw node	test scenefonts
+b2e830	runtime	Store one 32-bit argument through the destination pointer	test wordops
 b2e840	runtime	ui::SceneTextures widget set erase and rebalance	test sceneruntime
 b2eb00	runtime	ui::SceneTextures widget set minimum	test sceneruntime
 b2eb20	runtime	ui::SceneTextures widget set sentinel construction	test sceneruntime
@@ -49336,40 +49453,140 @@ bbb660	runtime	allocation profile live map node allocation	test allocprofile
 bbb6d0	runtime	allocation profile early free set node allocation	test allocprofile
 
 
+bbcb40	runtime	CampaignSummary initializes default difficulty, operation, profile, visibility and scroll state	test summarymenu
+bbcbd0	runtime	CampaignSummary releases its campaign reference and operation string	test summarymenu
+bbcc90	ported	CampaignSummary::Initialize loads frontend_summary_sp and installs the selected input family	test summarymenu
+bbcdc0	ported	CampaignSummary::Shutdown removes mode-specific bindings, scene alias and operation name	test summarymenu
+bbce20	ported	CampaignSummary::Activate visibility, profile save gating, focus, next-operation button and pause order	test summarymenu
+bbd070	ported	CampaignSummary::Capture scenario name, profile campaign, skip setting and difficulty	test summarydata
+bbd5b0	ported	CampaignSummary::Refresh operation result, faction movie, elapsed time, medals, score and stars	test summaryscore
+bbf3e0	ported	CampaignSummary::RenderObjectives localized rows, complete flags and controller count	test summarydata
+bbf990	ported	CampaignSummary::NextOperation campaign route and completion gate	test summarynext
+bc08a0	ported	CampaignSummary::LaunchNext replace old session, apply campaign data and start	test summarylaunch
+bc0c40	inline	CampaignSummary::Show invokes the HUD callback before showing the summary	test summarymenu
+bc0c50	ported	StartNextOp applies the primary button filter and requests session exit before launch	test summarymenu
+bc0d40	ported	ScrollObjectivesUp advances within the six-row window	test summarymenu
+bc0de0	ported	ScrollObjectivesDown returns toward the first objective	test summarymenu
+bc0e70	ported	QuitToMainMenu hides the summary and queues deferred reason seven	test summarymenu
+bc0ef0	ported	SummaryJoystickAnalogHandler signed vertical threshold and scroll limits	test summarymenu
+bc0fb0	ported	SummaryJoystickButtonHandler handles Start, B and Y on button release	test summarymenu
+bc1090	ported	RestartOp hides the summary and requests restart when phase and data permit	test summarymenu
+bc1130	ported	UIShowCampaignSummary User Lua callback	test summarymenu
+bc1150	ported	Register UIShowCampaignSummary with the User Lua group	test summarymenu
+bc11b0	dup	Alternate UIShowCampaignSummary command callback	test summarymenu
+bc1260	inline	LuaArgument::IsPresent inverted, absent slot distinct from Lua nil	test summarydata
+bc1280	inline	Set the controller navigation flag on activation and dismissal	test summarymenu
 bc12d0	inline	Moho::UserFrameReceiver::UIHidden	test wldstatus
+bc12e0	inline	ui::InGameChat scene pointer	test ingamechat
+bc12f0	inline	ui::InGameChat active flag	test ingamechat
+bc1300	ported	ui::InGameChat startup strings, all-player channel and timer	test ingamechat
+bc13a0	runtime	ui::InGameChat destruction releases the pending and localized strings	test ingamechat
+bc1440	ported	ui::InGameChat::Initialize loads PC controls and binds three actions	test ingamechat
+bc1630	ported	ui::InGameChat::Shutdown hides the scene, detaches the chat log and removes bindings	test ingamechat
+bc16a0	ported	ui::InGameChat::Activate visibility, observer, popup and edit checks	test ingamechat
+bc1820	ported	ui::InGameChat::Update incoming popup layout, history, cue and five-second expiry	test ingamechatlog
 bc1b80	ported	SCGameSessionManager::GamePayload prepends received bytes to an active in-game text log	test scgamechat
+bc1cc0	ported	ui::InGameChat::Toggle gated by session state and key combination	test ingamechat
+bc1d40	ported	ui::InGameChat::Append history line and newest page	test ingamechatlog
+bc1ed0	adapted	ui::InGameChat::Send all or team formatting, local echo and injected session send	test ingamechat
+bc2120	ported	ui::InGameChat::RefreshTeam updates localized checkbox status and tint	test ingamechat
+bc2320	ported	ui::InGameChat::SetTeam commits the checkbox channel	test ingamechat
+bc2520	ported	ui::InGameChat::Submit handles Return and the send button	test ingamechat
+bc2660	ported	ui::InGameChat::Close handles left click	test ingamechat
+bc26e0	ported	ui::InGameChat::Team refreshes checkbox status and reacquires edit focus	test ingamechat
+bc2770	ported	UIChatShow checks command arguments and session	test ingamechat
+bc27b0	ported	UIChatHide checks command arguments and session	test ingamechat
 bc2930	inline	HudCommandBar::Activate resolves the command name from the bound PC slot	test hudability
+bc3c30	ported	ui::HudCommandPanel::Show selection, visibility, controller focus and world input	test hudpanel
+bc3de0	ported	ui::HudCommandPanel::Tick route active panel updates and restore the world view	test hudpanel
+bc3ed0	ported	Moho::ui::HudCommandCost::Update PC command resource tints and magazine display	test commandcost
+bc41a0	ported	ui::HudCommandPanel::Selection PC order and fire refresh or controller slot update	test hudpanel
+bc4200	ported	Moho::ui::HudCommandControls::SetCommon fixed controls reset then refresh common caps	test hudcontrols
+bc4370	ported	Moho::ui::HudCommandControls::AttackIcon::Update	test hudattack
+bc5810	ported	Moho::ui::HudCommandCost::Affordable	test commandfunds
 bc69f0	ported	ActivateOrder looks up the command cap and dispatches momentary or targeted orders using the loaded Lua behavior	test hudability
+bca340	ported	Moho::ui::HudCommandCost::Quote	test commandfunds
+bcb8a0	ported	ui::HudReticle first ordered command and raw reticle string lookup	test hudreticle
+bcba90	ported	ui::HudFire::Cycle advance each eligible selected unit independently	test hudfire
+bcbc80	ported	ui::HudFire::Set issue an explicit state through the local command driver	test hudfire
+bcbe20	ported	ui::HudFire::Refresh choose the fire icon for a single or mixed selection	test hudfire
 bcbfa0	ported	PC HUD command names in original priority order	test hudcaps
 bcc8e0	ported	PC HUD command name to capability including Dock	test hudcaps
 bccb70	ported	PC command HUD route immediate, toggle and targeted ability orders	test hudability
 bce340	ported	WorldViewFocus::AllowEndMode checks the restored order against the PC HUD selection mask and extra buttons	test viewfocus
+bce530	ported	Moho::ui::CommandButton Attack fixed PC scene action	test hudability
+bce600	ported	Moho::ui::CommandButton Stop immediate selection command	test hudability
+bce6f0	ported	Moho::ui::CommandButton Patrol fixed PC scene action	test hudability
+bce7c0	ported	Moho::ui::CommandButton Assist starts Guard command mode	test hudability
+bce890	ported	Moho::ui::CommandButton Move fixed PC scene action	test hudability
+bce960	ported	Moho::ui::HudCommandControls::ChooseFire PC fire state argument and popup dismissal	test hudcontrols
+bcea70	ported	Moho::ui::HudCommandControls::ToggleFire primary fire dropdown toggle	test hudcontrols
 bceb10	ported	CommandXtra consumes the PC button event and selects a command or blueprint ability for primary clicks	test hudability
+bcecb0	ported	Moho::ui::HudCommandControls::HideAbilityTooltip paired tooltip control dismissal	test hudcontrols
+bced40	ported	Moho::ui::HudCommandControls::ShowTooltip commands_menu key resolution and label assignment	test hudcontrols
+bcee30	ported	Moho::ui::HudCommandControls::HideTooltip command tooltip dismissal	test hudcontrols
 bcf1e0	adapted	UICommandsHasFocus Lua entry	test cursororder
 bcf220	adapted	Moho::WorldCursorLua registers UICommandsHasFocus	test cursororder
 bcf280	dup	UICommandsHasFocus direct callback as at bcf1e0	test cursororder
+bd0190	inline	ConstructionController::Slot four empty element references	test constructscene
 bd01a0	runtime	CargoGroup initial count and passenger set	test cargobar
+bd0220	runtime	ConstructionController selections, weak target, panel defaults	test constructscene
+bd02f0	runtime	ConstructionController cargo map owner release	test constructscene
+bd0350	runtime	ConstructionController teardown unlinks selected unit and releases cached strings	test constructscene
+bd0410	adapted	ConstructionController::Initialize PC and controller layouts, visibility, icon paths and callbacks	test constructscene
+bd09f0	adapted	ConstructionController::Shutdown action removal and scene release	test constructscene
+bd0ad0	adapted	ConstructionController::Activate focus and overlay save and restore, PC reset	test constructactive
+bd0d40	adapted	ConstructionController::Update queue repeat and pause state, PC radio dispatch, gamepad marks, cap and final display pass	test constructtick
+bd1210	ported	ConstructionController::HoverBuilder eligible controller target under the pointer	test constructpick
+bd1250	ported	ConstructionController::RefreshBuilders independent selection copy and owner update	test constructpick
 bd1330	adapted	Moho::ui::construction::Builders construction and selection switch	test selectionbar
 bd13f0	ported	Moho::ui::construction::Builders reject mixed and ineligible groups	test selectionbar
+bd1740	ported	ConstructionController::CurrentBuilder eligible controller focus or first live selected unit	test constructpick
+bd17d0	ported	ConstructionController::Available single builder and controller focus modes	test constructpick
+bd1840	adapted	ConstructionController::Present explicit or hovered builder with scene mode routing	test constructpresent
+bd1920	adapted	ConstructionController::SelectionChanged PC tab reset, strip redisplay and hotkey refresh	test constructpresent
+bd1ab0	adapted	ConstructionController::ShowRadial owner gate, numbered and unassigned wheel icons and labels	test constructradial
+bd2470	adapted	ConstructionController::CycleRadial signed page ordering, wrap, highlight and enable controls	test constructradial
+bd2970	inline	ConstructionController::CycleRadial forward controller wrapper	test constructradial
+bd2980	inline	ConstructionController::CycleRadial reverse controller wrapper	test constructradial
+bd2990	inline	ConstructionController::ShowStrip activate and repopulate the construction strip from a single target	test constructscroll
 bd29c0	ported	Moho::ui::construction::Before unsigned build icon priority	test constructioncatalog
 bd2a90	adapted	Moho::ui::construction::BuildStrip PC build choices, layer icons, scroll state and upgrade checks	test constructionbar
 bd4100	runtime	CargoGroup temporary passenger set release	test cargobar
 bd4140	runtime	CargoGroup copy count and passenger set	test cargobar
 bd4190	runtime	CargoGroup temporary mapped value release	test cargobar
 bd41e0	runtime	CargoGroup keyed value destruction	test cargobar
+bd4250	ported	ConstructionController::NextStrip advance unless the remaining unfiltered count equals ten	test constructscroll
+bd4280	ported	ConstructionController::PreviousStrip previous offset if nonzero	test constructscroll
+bd42b0	ported	ConstructionController::ChoiceCount count current builder options before tab filtering	test constructscroll
 bd4340	ported	Moho::ui::construction::Accepts PC construction tab predicate	test constructioncatalog
+bd4610	adapted	ConstructionController::SelectTab refresh the strip, bindings and three checked-state arrows	test constructscroll
 bd4770	adapted	Moho::ui::construction::Tabs construction_menu keys and PC tab controls	test constructionbar
 bd5570	adapted	Moho::ui::construction::ToggleCargo transport group selection and removal	test cargobar
+bd5860	adapted	Moho::ui::construction::BuildModeLabels build mode tab labels, visible slot hotkeys and top HUD visibility from the two Lua owners	test constructkeys
 bd68f0	adapted	Moho::ui::construction::Options ordered player build choices	test constructioncatalog
 bd6c40	adapted	Moho::ui::construction::ProductionGroups PC prediction and grouped production slots	test constructionbar
 bd7ba0	adapted	ui::ConstructionTip::Describe PC build times, costs, upgrade counts and budget colors. Omit console controls	test hovercost
+bd82c0	ported	Moho::ui::ConstructionController::BuilderOrder focus-owner spatial query and builder-first split range insertion	test constructcycle
+bd8490	ported	Moho::ui::ConstructionController::ShowBuilders five-position builder carousel, queue idle markers and background opacity	test constructcycle
+bd9370	adapted	Moho::ui::ConstructionController::CycleBuilder WorldCamera focus, selection and presentation of the previous or next builder	test constructcycle
 bd9490	adapted	Moho::ui::construction::Eligible PC builder filter and army check	test constructioncatalog
+bd9860	ported	Moho::ui::ConstructionController::ToggleRepeat controller and PC factory queue repeat toggles	test constructtoggle
+bd9ad0	ported	Moho::ui::ConstructionController::TogglePause controller and PC pause toggles for factories and engineers	test constructtoggle
+bd9db0	ported	Moho::ui::ConstructionController::PauseAll bulk builder pause order with active selection handling	test constructtoggle
+bd9fd0	ported	Moho::ui::ConstructionController::BuildSlot match builder product to one of ten typed construction controls	test constructorder
+bda0a0	adapted	Moho::ui::ConstructionController::Construct per-builder commands, stationary placement and module feedback via shared construction orders	test constructorder
+bda9b0	ported	Moho::ui::ConstructionInput::Build and CancelBuild	test constructinput
 bdade0	ported	Moho::ui::construction::Category exact blueprint category	test constructioncatalog
+bdb680	ported	Moho::ui::ConstructionController::ContextQueue + construction::EditQueue	test constructqueue
 bdba80	adapted	ui::HoverView::Slot ShowToolTipCon on PC slots with active player and supplied HUD. Host activation callbacks excluded	test hovercost
 bdbde0	adapted	ui::HoverView::Slot clears HideToolTipCon state on exit. No external scene notification	test hovercost
+bdbff0	ported	ConstructionController::ResetBuildMode Lua import and protected method invocation	test constructactive
+bdca00	runtime	ConstructionController empty cargo map initialization	test constructscene
 bdcab0	runtime	CargoGroup map insert unique key	test cargobar
 bdcbe0	runtime	CargoGroup map find by blueprint ID	test cargobar
 bdcd70	runtime	Moho::ui::construction::ProductionGroups vector insertion	test constructionbar
+bdce50	runtime	Moho::ui::ConstructionController::BuilderList gpg::fastvector_n<UserUnit*,100> inline and grown storage release	test constructcycle
 bdd020	runtime	CargoGroup map tree release	test cargobar
 bdd090	runtime	CargoGroup map insert and rebalance	test cargobar
 bdd650	runtime	CargoGroup lower bound	test cargobar
@@ -49389,6 +49606,10 @@ bdf020	runtime	gpg::sort_detail::Median construction blueprints	test constructio
 bdf2b0	runtime	Construction blueprint insertion move backwards	test constructioncatalog
 be1fd0	ported	SCGameSessionManager::DesyncQuit checks current lobby and campaign before exiting	test scgamedesync
 be4ad0	inline	WorldViewTracking::OnEvent updates the tracking_bg control and its children	test viewtracking
+be4b00	adapted	HudMap::SetMaximized backdrop visibility and minimap hidden state	test constructactive
+be4b70	ported	HudMap::Maximized negative hidden state, false without a minimap	test constructactive
+be4b90	ported	HudMap::SetRotateMode toggles the rotation indicator group	test constructactive
+be4bc0	ported	HudMap::RotateMode visible test for the rotation indicator group	test constructactive
 be4ce0	ported	SCGameSessionManager::DisconnectNotice formats the Lua-localized in-game disconnect notification	test scgameremoval
 be4fe0	ported	ResearchActions::HudOpenResearch consumes every event and toggles on press	test researchactions
 be5050	inline	Moho::draw::MiniMap::Draw guard and PC HUD map image callback	test minimap
@@ -49424,7 +49645,150 @@ beb550	ported	LoadingScreen::SetReady	test loadscreen
 beb610	inline	LoadingScreen::Raise	test loadscreen
 beb690	ported	LoadingScreen controller ready handler	test loadscreen
 beb700	inline	LoadingScreen::SetPlayer	test loadscreen
+beb710	inline	Moho::LoadingScreenLuaBindings UIShowLoadingScreen Lua wrapper	test loadscreen
+beb780	ported	Moho::LoadingScreen::Show with movie path and scene input disable	test loadscreen
+beb850	ported	Moho::LoadingScreen::LoadComplete with optional immediate Continue	test loadscreen
+beb890	inline	Moho::LoadingScreenLuaBindings UILoadingScreenLoadComplete binder	test loadscreen
+beb8f0	dup	Moho::LoadingScreen::LoadComplete direct wrapper	test loadscreen
+beb930	ported	Moho::LoadingScreenLuaBindings UILoadingScreenPushToFront	test loadscreen
+beb950	inline	Moho::LoadingScreenLuaBindings UILoadingScreenPushToFront binder	test loadscreen
+beb9b0	dup	Moho::LoadingScreenLuaBindings UILoadingScreenPushToFront direct wrapper	test loadscreen
+beb9d0	ported	Moho::LoadingScreenLuaBindings UILoadingAllowPlayerReady	test loadscreen
+beba20	inline	Moho::LoadingScreenLuaBindings UILoadingAllowPlayerReady binder	test loadscreen
+beba80	inline	Moho::LoadingScreenLuaBindings UILoadingAllowPlayerReady direct wrapper	test loadscreen
+bebac0	ported	Moho::LoadingTransitionBinding UIGetTransitionToGame	test loadscreen
+bebb10	inline	Moho::LoadingTransitionBinding UIGetTransitionToGame binder	test loadscreen
+bebb70	inline	Moho::LoadingTransitionBinding UIGetTransitionToGame direct wrapper	test loadscreen
+bec640	inline	ui::ObjectiveTarget default fields	test objective
+bec6d0	inline	ui::Objective default fields	test objective
+bec820	inline	ui::ObjectiveChange default fields	test objective
+bec8d0	inline	ui::Objective::targets teardown	test objective
+bec950	adapted	ui::ObjectiveHud data initialization without a scene host	test objective
+beca90	inline	ui::ObjectiveHud automatic queue and array destruction	test objective
+becbd0	adapted	ui::ObjectivePanel::Initialize PC and controller layers and action registration	test objectivepanel
+bed5a0	adapted	ui::ObjectivePanel::Activate PC and controller scene visibility	test objectivepanel
+bed810	adapted	ui::ObjectivePanel::Shutdown PC and controller scenes, commands and data	test objectivepanel
+bed920	inline	ui::Objective teardown includes Lua target references	test objective
+bedab0	ported	ui::ObjectivePanel::ToggleText arrow textures and labels	test objectivepanel
+bedb20	ported	ui::ObjectiveHud::SetObjectives	test objective
+beeaf0	inline	ui::ObjectiveTarget teardown	test objective
+beebb0	inline	ui::ObjectiveTarget copy assignment	test objective
+beebf0	adapted	ui::ObjectivePanel::Tick PC and controller visibility, pulse and timed notifications	test objectivepanel
+bef080	adapted	ui::ObjectivePanel::Refresh PC and controller slots including completion removal	test objectivepanel
+bef8f0	ported	ui::ObjectiveHud::SetObjectivesUpdate	test objective
+bf00d0	inline	ui::ObjectiveChange teardown	test objective
+bf01c0	inline	ui::ObjectiveChange value copy	test objective
+bf0290	adapted	ui::ObjectiveHud::Change with retained map values and host completion callback	test objective
+bf0920	adapted	ui::ObjectivePanel::MoveTo position, area, signed sparse rotation and injected research opener	test objectivezoom
+bf1280	inline	ui::ObjectivePanel::HideLabels	test objectivepanel
+bf12b0	ported	ui::ObjectivePanel::HidePopup	test objectivepanel
+bf13a0	ported	ui::ObjectivePanel::ShowDetail visibility, emphasis, hover and click	test objectivedetail
+bf1770	adapted	ui::ObjectivePanel::Detail PC and controller slots, captions, texture and grouped research state	test objectivedetail
+bf2860	ported	Group two-character research name prefixes	test objectivedetail
+bf2ba0	ported	ui::ObjectivePanel::ResearchIcon from the Lua layout	test objectivedetail
+bf2ee0	ported	ui::ObjectivePanel::HideDetail	test objectivepanel
+bf2f20	ported	ui::ObjectivePanel::Cycle controller slot wrap	test objectivepad
+bf2fb0	inline	ui::ObjectivePanel::MoveToSelected	test objectivezoom
+bf2fd0	adapted	ui::ObjectivePanel::ResearchTarget PC and controller jump through an army and scene host	test objectivedetail
+bf33c0	ported	ui::ObjectivePanel::Dispatch SelectObjective	test objectivedetail
+bf3460	ported	ui::ObjectivePanel::RequestMoveTo	test objectivezoom
+bf3520	ported	ui::ObjectivePanel::Dispatch ToggleText	test objectivedetail
+bf3590	ported	ui::ObjectivePanel::Dispatch DisplayObjDetail	test objectivedetail
+bf3610	inline	ui::ObjectivePanel::Dispatch HideObjDetail	test objectivedetail
+bf3770	ported	ui::ObjectivePanel::Dispatch CloseObjRequest	test objectivedetail
+bf37e0	ported	ui::ObjectivePanel::HandleController ToggleObjectives	test objectivepad
+bf3860	ported	ui::ObjectivePanel::StepResearch three research rows	test objectivepad
+bf39a0	ported	ui::ObjectivePanel::HandleController analog vertical threshold	test objectivepad
+bf3a70	ported	ui::ObjectivePanel::HandleController release routing, lock and pause	test objectivepad
+bf3bc0	inline	SetObjectives Lua entry	test objective
+bf3bd0	inline	SetObjectives User registration	test objective
+bf3c30	ported	SetObjectives Lua body	test objective
+bf3d30	inline	SetObjectivesUpdate Lua entry	test objective
+bf3d40	inline	SetObjectivesUpdate User registration	test objective
+bf3da0	ported	SetObjectivesUpdate Lua body	test objective
+bf3f20	inline	Research progress split at colon	test objective
+bf3f40	inline	ui::Objective default target map	test objective
+bf3fa0	ported	ui::Objective::Target signed key lookup or insertion	test objective
+bf4080	runtime	Objective::targets map destruction and sentinel release	test objectivestore
+bf40f0	inline	std::map signed objective target lookup	test objectivezoom
+bf4160	runtime	ObjectiveHud::items pointer vector deallocation and reset	test objectivestore
+bf4260	runtime	ObjectiveHud::notifications clear and destroy sentinel	test objectivestore
+bf42a0	inline	std::list objective notification pop	test objectivepanel
+bf42d0	ported	ui::ObjectiveHud::Queue	test objective
+bf4300	inline	ui::ObjectiveHud::notifications clear	test objective
+bf43b0	runtime	ObjectiveTarget mapped value destruction in temporary key-value pair	test objectivestore
+bf44b0	inline	std::map::emplace_hint at target lower bound	test objective
+bf4780	runtime	std::vector objective pointer fill during growth	test objective
+bf4880	runtime	std::list objective queue sentinel	test objective
+bf48e3	runtime	Objective notification list sentinel construction cleanup and rethrow	test objectivestore
+bf4a10	inline	ui::ObjectiveTarget copy constructor	test objective
+bf4b10	runtime	Objective target general unique-key insertion after unsuitable hint	test objectivestore
+bf4bd0	inline	std::map objective target erase on clear	test objective
+bf4cc0	inline	ui::Objective::Target map insertion and original length bound	test objective
+bf4f20	inline	SimVectorAppendCapacity<4> and std::vector objective append	test objective
+bf503d	runtime	Objective pointer vector insertion allocation cleanup and rethrow	test objectivestore
+bf5100	runtime	Objective pointer vector length_error at the x86 slot count limit	test objectivestore
+bf51a0	runtime	std::vector objective pointer allocation	test objective
+bf5210	runtime	std::list objective notification link construction	test objective
+bf5290	runtime	Objective notification node construction cleanup and rethrow	test objectivestore
+bf52b0	inline	ui::ObjectiveHud::Queue length guard and size increment	test objective
+bf5400	inline	std::map objective target iterator increment	test objective
+bf5480	runtime	Objective target map range erase single-node unlink and rebalance	test objectivestore
+bf5790	runtime	std::map objective target left rotation	test objective
+bf57e0	runtime	Objective target leftmost node below a subtree during erase	test objectivestore
+bf5810	runtime	std::map objective target right rotation	test objective
+bf5860	runtime	std::map objective target sentinel allocation	test objective
+bf58e7	runtime	Objective target tree sentinel construction cleanup and rethrow	test objectivestore
+bf5900	runtime	std::map objective target node construction	test objective
+bf5976	runtime	Objective target value node construction cleanup and rethrow	test objectivestore
+bf5a20	inline	std::map objective target iterator decrement for interior hint	test objective
+bf5a90	runtime	std::map objective target subtree destruction	test objective
+bf5b10	runtime	Objective target rightmost node below a subtree during erase	test objectivestore
+bf5b90	runtime	std::map objective target node links and value	test objective
+bf5bf0	inline	std::map objective target key and payload copy	test objective
+bf5ce0	runtime	std::vector objective pointer relocation	test objective
+bf5d10	runtime	Objective pointer vector insertion fill inside reserved storage	test objectivestore
+bf5d30	runtime	Objective pointer vector insertion shift overlapping tail backwards	test objectivestore
+bf5ec0	runtime	Objective target tree node pair destruction through value at node+16	test objectivestore
+bf6010	runtime	Unsigned count 32-bit repeated fill	test wordops
+bf6030	runtime	Overlap-safe 32-bit range copy returning end	test wordops
+bf6060	runtime	Counted 32-bit move returning destination start	test wordops
+bf6080	runtime	Bare return with no data effect	test wordops
+bf6090	runtime	Unsigned count 32-bit repeated fill	test wordops
+bf60b0	runtime	Overlap-safe 32-bit range copy returning end	test wordops
+bf60e0	runtime	Unsigned count 32-bit repeated fill	test wordops
+bf6100	runtime	Counted 32-bit move forwarding second stack argument	test wordops
+bf6120	inline	SceneLabel scrolling and update-enable byte pair	test transmission
+bf6130	inline	SceneLabel scrolling speed float store	test transmission
+bf6140	runtime	Unreferenced member address helper at byte offset 0x88	test transmission
+bf6150	runtime	Unreferenced nonzero first-word predicate	test transmission
+bf6160	inline	TransmissionHud::Files preload vector accessor	test transmission
+bf6170	inline	TransmissionHud::Path current request name accessor	test transmission
+bf6180	adapted	TransmissionHud session lifetime initializes cues, task and file requests	test transmission
+bf6220	adapted	TransmissionHud session state release	test transmission
+bf62d0	ported	TransmissionHud::Initialize PC scene and four widget bindings	test transmission
+bf6420	ported	TransmissionHud::Preload sort, trim test and USM cache requests	test transmission
+bf65c0	ported	TransmissionHud current movie preload callback	test transmission
+bf66f0	ported	TransmissionHud::Display speaker, caption, scroll, movie and voice cue	test transmission
+bf6dc0	ported	TransmissionHud::Tick wait for completion, present and expire	test transmission
+bf6f80	ported	TransmissionHud::SetVisible scene transition and movie stop	test transmission
+bf7000	ported	TransmissionHud::Shutdown discard pending task, release scene and evict files	test transmission
+bf7140	inline	User global DisplayPIP binding wrapper	test transmission
+bf7150	adapted	TransmissionHud::Register DisplayPIP user binding form	test transmission
+bf71b0	ported	DisplayPIP six argument user Lua handler	test transmission
+bf7380	inline	User global PreloadPIP binding wrapper	test transmission
+bf73f0	ported	PreloadPIP table replacement and old cache eviction	test transmission
+bf76c0	runtime	Speaker character erase through in-place remove	test transmission
+bf7730	runtime	Byte search iterator pair return	test transmission
+bf7760	runtime	Copy filtered byte sequence to output iterator	test transmission
+bf77a0	runtime	Byte search using separate source and output registers	test transmission
+bf77d0	runtime	Copy all bytes except selected delimiter through tail of speaker remove	test transmission
+bf7820	runtime	Return previous byte iterator pair and advance cursor	test transmission
+bf7830	inline	ui::ReplayHud::Panel	test replayhud
+bf7840	inline	ui::ReplayHud initial panel, speed and status flags	test replayhud
+bf7870	runtime	bare return beside replay controls setup	test replayhud
 bf7880	adapted	Moho::ui::ReplayHud::Initialize PC replay action bindings	test replayhud
+bf79c0	ported	ui::ReplayHud::Shutdown	test replayhud
 bf7a70	adapted	Moho::ui::ReplayHud::Update replay clock and end controls	test replayhud
 bf7d00	adapted	Moho::ui::ReplayControls::SpeedText playback speed label	test replayhud
 bf7dd0	adapted	Moho::ui::ReplayControls::Apply toggle pause and play visibility	test replayhud
@@ -49432,20 +49796,71 @@ bf7e60	adapted	Moho::ui::ReplayHud::Click ReplayPause	test replayhud
 bf7ed0	adapted	Moho::ui::ReplayHud::Click ReplayEnd	test replayhud
 bf7f50	adapted	Moho::ui::ReplayHud::Click ReplaySpeedUp	test replayhud
 bf7fd0	adapted	Moho::ui::ReplayHud::Click ReplaySpeedDown	test replayhud
+bf8050	adapted	ui::ResearchDisplay::Attach, scoped listener for the focused army	test researchdisplay
+bf8060	inline	ui::ResearchHover::Panel	test researchhover
+bf8070	inline	ui::ResearchHover::Tooltip	test researchhover
+bf8080	inline	ui::ResearchTabs::Faction	test researchtabs
+bf80a0	inline	ui::ResearchTabs::Category	test researchtabs
+bf80c0	runtime	Copy the research definitions LuaObject	test researchgrid
+bf8140	runtime	Copy the initial research LuaObject	test researchgrid
 bf81c0	adapted	ResearchActions::SetLocked flag scoped to user Lua state	test researchactions
+bf81d0	inline	ui::ResearchNavigation::LeftDown(bool)	test researchnav
+bf81e0	inline	ui::ResearchNavigation::LeftDown	test researchnav
+bf81f0	inline	ui::ResearchNavigation::RightDown(bool)	test researchnav
+bf8200	inline	ui::ResearchNavigation::RightDown	test researchnav
+bf8210	inline	ui::ResearchNavigation::Dirty(bool)	test researchnav
+bf8220	inline	ui::ResearchNavigation::Dirty	test researchnav
+bf8230	inline	ui::ResearchNavigation::Previous	test researchnav
+bf8240	inline	ui::ResearchNavigation::Next	test researchnav
+bf8250	inline	ui::ResearchNavigation::Refresh	test researchnav
+bf8260	adapted	Research window state construction and empty table, map and set owners	test researchgrid
 bf84d0	adapted	ResearchTooltip buff table lifetime follows the user Lua registry	test researchtooltip
+bf8530	adapted	Research window RAII release of text, collections and Lua references	test researchgrid
+bf88b0	adapted	ui::ResearchScene::Initialize with injected PC and controller scenes and shared Lua state	test researchscene
+bf9ca0	adapted	ResearchPanel::ReadGrid, PC and controller grid settings, icons, sounds and colors	test researchgrid
+bfa710	ported	ui::ResearchScene::Shutdown	test researchscene
+bfa7c0	adapted	ResearchScene::Show applies requested input state before visibility guards, then restores focus, world gestures and secondary HUD on close	test researchscene
 bfaa30	adapted	ResearchPanel::Refresh displayed integer points and pending-cost gate, owner refreshes widgets	test researchpanel
+bfaac0	ported	ui::ResearchNavigation::Tick	test researchnav
+bfab80	ported	ResearchFactions::Station takes the first selected station or hovered station, uppercases the blueprint faction and preserves the prior faction on a miss	test researchfactions
+bfaeb0	adapted	ResearchScene::Open refreshes army subscription, listener faction, groups, logo, published points and controller focus after the display request	test researchscene
 bfaf50	adapted	ResearchActions::Toggle PC keyboard and HUD path with abstract sound and window state	test researchactions
+bfb040	adapted	ui::ResearchFactions::Collect and Groups using the live client spatial tree	test researchfactions
+bfb350	ported	ui::ResearchFactions::Logo	test researchfactions
+bfd9c0	adapted	ui::ResearchRefresh::Lines, prerequisite control lookup and texture selection	test researchrefresh
+bfde40	ported	ui::ResearchRefresh::Prices, refresh unlocked unresearched buttons and icons	test researchrefresh
 bfe220	adapted	ResearchPanel::Nodes and Node::ImageKey PC researched, available, unaffordable, locked and disabled frames, renderer owns widgets	test researchactions
+bfe960	ported	ui::ResearchDisplay::Points	test researchdisplay
+c00220	ported	ui::ResearchHover::Hide	test researchhover
+c002f0	ported	ui::ResearchHover::Select	test researchhover
+c00440	ported	ui::ResearchHover::Clear	test researchhover
 c00550	ported	ResearchPanel::Cost base and level-indexed boost selection	test researchpanel
+c00840	ported	ui::ResearchTabs::Layout	test researchtabs
+c008f0	ported	ui::ResearchTabs::Select	test researchtabs
+c00a60	ported	ui::ObjectiveResearch::Find first technology ID matching the button type	test objectivedetail
 c00a90	ported	ResearchPanel::Unlocked any prerequisite complete or predicted	test researchpanel
 c00e90	adapted	ResearchPanel::TryResearch active PC purchase, reservation and command submission without window refresh calls, invalid IDs return false	test researchpanel
 c01130	adapted	ResearchActions::AttemptResearch uses GridData::sounds lookup for accepted and rejected button presses	test researchactions
+c011e0	ported	ui::ResearchTabs::Background	test researchtabs
 c012c0	adapted	ResearchTooltip registration retains a live Affects table reference	test researchtooltip
+c013c0	runtime	Destroy temporary research buff key and unbind the LuaObject	test researchbuff
+c01470	runtime	Destroy a research buff map value and release its LuaObject	test researchbuff
+c01520	runtime	Bare return with no observed data effect	test wordops
+c01530	ported	ui::ResearchTabs::Change	test researchtabs
 c01620	adapted	ResearchTooltip value lookup keeps the registered Lua table for the active UI	test researchtooltip
 c016d0	adapted	ResearchTooltip::Expand numeric fields and two percentage modifiers after localization, unknown tags preserved	test researchtooltip
+c02010	ported	ui::ResearchFactions::Cycle backward	test researchfactions
+c021e0	ported	ui::ResearchFactions::Cycle forward	test researchfactions
 c02380	adapted	ResearchActions::CloseResearchMenu PC press closes the menu, controller path excluded	test researchactions
+c02440	ported	ui::ResearchNavigation::Button	test researchnav
+c025e0	ported	ui::ResearchNavigation::Analog	test researchnav
+c02720	ported	ui::ResearchTabs::SetResearchUnitType	test researchtabs
 c027e0	adapted	ResearchActions::AttemptResearch PC press issues research and forwards resolved cue to host, controller path excluded	test researchactions
+c02910	adapted	ui::ResearchScene::Handle rollover dispatch to the detail host	test researchscene
+c02980	inline	ui::ResearchHover::HideTooltip	test researchhover
+c029f0	ported	ui::ResearchNavigation::Faction(false)	test researchnav
+c02a90	ported	ui::ResearchNavigation::Faction(true)	test researchnav
+c02b30	ported	ui::ResearchDisplay::Changed	test researchdisplay
 c02b80	adapted	UIRegisterResearchBuff Lua entry for the local player	test researchtooltip
 c02b90	adapted	ResearchTooltip registers the UIRegisterResearchBuff callback	test researchtooltip
 c02bf0	adapted	UIRegisterResearchBuff retains the original callback argument and result	test researchtooltip
@@ -49453,25 +49868,261 @@ c02d20	adapted	UIResearchLockHidden Lua callback scoped to player state	test res
 c02d50	adapted	ResearchActions registers UIResearchLockHidden	test researchactions
 c02db0	adapted	UIResearchLockHidden specialization through LockHidden	test researchactions
 c02de0	adapted	ResearchActions ToggleResearchMenu console handler	test researchactions
+c02df0	runtime	Clear a range of 32-bit words without releasing storage	test wordops
 c02e30	adapted	ResearchTooltip creates a registry table in place of the process-global buff map	test researchtooltip
+c02e90	runtime	Research buff map destructor and sentinel release	test researchbuff
+c02ec0	runtime	Return research buff map end iterator	test researchbuff
 c02ed0	adapted	ResearchTooltip registry table preserves first-insertion semantics	test researchtooltip
 c02fd0	adapted	ResearchTooltip registry lookup by exact buff name	test researchtooltip
+c03040	runtime	Dereference research buff map iterator	test researchbuff
+c03050	runtime	Compare research buff iterators for inequality	test researchbuff
+c03060	runtime	Bare return with no observed data effect	test wordops
+c03070	runtime	Bare return with no observed data effect	test wordops
+c03080	runtime	Bare return with no observed data effect	test wordops
+c03090	runtime	Bare return with no observed data effect	test wordops
+c030a0	runtime	Erase a subrange of 32-bit words and return the following iterator	test wordops
+c030f0	runtime	Return research buff node sentinel flag address	test researchbuff
+c03100	runtime	Return research buff node value address	test researchbuff
+c03110	runtime	Bare return with no observed data effect	test wordops
+c03120	runtime	Return research buff node right-link address	test researchbuff
+c03130	runtime	Construct empty research buff map	test researchbuff
+c03160	runtime	Return research buff map begin iterator	test researchbuff
+c03170	runtime	Return research buff map lower bound iterator	test researchbuff
+c03180	runtime	Insert and rebalance research buff map node	test researchbuff
+c03320	runtime	Return research buff map root-link address	test researchbuff
+c03330	runtime	Destroy research buff map and reset size and sentinel	test researchbuff
+c03360	runtime	Bare return with no observed data effect	test wordops
+c03370	runtime	Bare return with no observed data effect	test wordops
+c03380	runtime	Bare return with no observed data effect	test wordops
+c03390	runtime	Copy a word and the low byte of a second value	test wordops
+c033b0	runtime	Predecrement research buff map iterator	test researchbuff
+c033c0	runtime	Dereference research buff map iterator	test researchbuff
+c033d0	runtime	Compare research buff iterators for equality	test researchbuff
+c033e0	runtime	Extract research buff iterator node	test researchbuff
+c033f0	runtime	Return research buff node color address	test researchbuff
+c03400	runtime	Return research buff node parent-link address	test researchbuff
+c03410	runtime	Return research buff node value address	test researchbuff
+c03420	runtime	Return 32-bit allocator element limit for 48-byte values	test researchbuff
+c03430	runtime	Erase research buff map half-open range and return successor	test researchbuff
+c034f0	runtime	Initialize empty research buff map sentinel and size	test researchbuff
+c03520	runtime	Find first research buff map key no less than the argument	test researchbuff
+c03570	runtime	Return research buff map sentinel	test researchbuff
+c03580	runtime	Rotate research buff map subtree left	test researchbuff
+c035d0	runtime	Return research buff map rightmost-link address	test researchbuff
+c035e0	runtime	Rotate research buff map subtree right	test researchbuff
+c03630	runtime	Construct a node during research buff insertion	test researchbuff
+c036a6	runtime	Research buff node constructor unwind releases partially built node then rethrows (EH reference 1459af4)	test researchbuff
+c036c0	runtime	Bare return consuming one stack word	test wordops
+c036d0	runtime	Bare return with no observed data effect	test wordops
+c036e0	runtime	Release one research buff node via bbc8a0, isolated compiler wrapper without known caller	test researchbuff
+c036f0	runtime	Bare return with no observed data effect	test wordops
+c03700	runtime	Store a 32-bit register value	test wordops
+c03710	runtime	Predecrement research buff map iterator	test researchbuff
+c03720	runtime	Store a 32-bit stack argument	test wordops
+c03730	runtime	Erase and rebalance a single research buff map node	test researchbuff
+c03a00	runtime	Clear research buff map but retain its sentinel	test researchbuff
+c03a30	runtime	Construct research buff sentinel during map initialization	test researchbuff
+c03ab7	runtime	Research buff sentinel unwind releases raw header then rethrows (EH reference 1453758)	test researchbuff
+c03ad0	runtime	Bare return consuming one stack word	test wordops
+c03ae0	runtime	Return 32-bit allocator element limit for 48-byte values	test researchbuff
+c03af0	runtime	Allocate one 64-byte x86 research buff node, isolated compiler wrapper without known caller	test researchbuff
+c03b00	runtime	Postincrement research buff map iterator	test researchbuff
+c03b10	runtime	Find preceding research buff map node	test researchbuff
+c03b70	runtime	Construct research buff node value in place	test researchbuff
+c03bd0	runtime	Copy string key and retain LuaObject in research buff node	test researchbuff
+c03c60	runtime	Destroy research buff subtree and release bound values	test researchbuff
+c03cd0	runtime	Find maximum research buff subtree key	test researchbuff
+c03cf0	runtime	Find minimum research buff subtree key	test researchbuff
+c03d10	runtime	Bare return consuming one stack word	test wordops
+c03d20	runtime	Destroy research buff value at node offset 12	test researchbuff
+c03d60	runtime	Copy one word to a non-null destination	test wordops
+c03d70	runtime	Preincrement research buff map iterator	test researchbuff
+c03d80	runtime	Bare return consuming two stack words	test wordops
+c03d90	runtime	Find next research buff map node	test researchbuff
+c03de0	runtime	Bare return consuming one stack word	test wordops
+c03df0	runtime	Construct a pair of strings from two C strings	test researchbuff
+c03e90	runtime	Make temporary research buff key and LuaObject pair	test researchbuff
+c03f60	runtime	Copy research buff pair with const key	test researchbuff
+c03ff0	runtime	Bare return with no observed data effect	test wordops
+c04000	runtime	Bare return with no observed data effect	test wordops
+c04010	runtime	Guard count against UINT32_MAX / 64 before allocating x86 nodes, no verified caller	test researchbuff
+c04050	runtime	Bare return with no observed data effect	test wordops
+c04060	runtime	Destroy research buff value at node offset 12	test researchbuff
+c040a0	runtime	Copy one word to a non-null destination	test wordops
+c040b0	runtime	Destroy research buff node value and return node pointer	test researchbuff
+c040f0	runtime	Destroy research buff node value with stack cleanup	test researchbuff
+c04130	runtime	Construct temporary string and LuaObject pair from two arguments	test researchbuff
+c041c0	ported	ui::Element secondary hit-test flag setter	test scenedefaults
+c041d0	ported	ui::NewLabel packed label defaults	test scenedefaults
+c04220	ported	ui::NewImage packed image defaults	test scenedefaults
+c04250	ported	Dynamic control name copy	test scenedefaults
+c04280	ported	Common control definition initial values	test scenedefaults
+c042e0	ported	ui::NewButton packed button defaults	test scenedefaults
+c04310	ported	Reticle world area selection enabled setter	test stretchcursorarea
+c04320	ported	Reticle world paint radius setter	test stretchcursorarea
+c04330	ported	Reticle world paint brush color setter	test stretchcursorarea
+c04370	ported	UIReticleManager::Visible logical display state	test stretchcursor
+c04380	ported	UIReticleManager::AreaMode shared controller state	test stretchcursor
+c04390	ported	UIReticleManager::Widget strategic overlay target getter	test stretchcursorhit
+c043a0	ported	UIReticleManager::Target weak unit getter	test stretchcursorhit
+c043d0	ported	ReticleHost::viewMode controller hint at +0x830	test stretchcursorcontroller
+c043e0	ported	Strategic clump visibility check on cursor movement	test stretchcursorhit
+c043f0	ported	Strategic clump widget reference under cursor	test stretchcursorhit
+c04400	ported	UIReticleManager construction and initial cursor ID	test stretchcursor
+c04570	ported	UIReticleManager Lua and selection release	test stretchcursor
+c046b0	ported	UIReticleManager::Initialize reticle, button, pointer and painting settings	test stretchcursor
+c051a0	ported	UIReticleManager::Shutdown detach cursor controls	test stretchcursor
+c051d0	ported	UIReticleManager::Update connector, controller prompts, brush transition and painting	test stretchcursorline
+c05570	ported	UIReticleManager::Center controller cursor recenter and enemy texture	test stretchcursorhit
+c056f0	ported	UIReticleManager::Position strategic widget snapping and hover	test stretchcursorhit
+c05830	ported	UIReticleManager::PaintArea merged sphere and screen selection, individual or formation attack, and highlights	test stretchcursorpaint
+c06070	ported	UIReticleManager::UpdateController command pointer, button state, order icon and floating Y	test stretchcursorcontroller
+c06c60	ported	UIReticleManager::Enable visibility transitions and hidden user view	test stretchcursor
+c06cb0	ported	UIReticleManager::SetTarget weak unit selection and ownership gate	test stretchcursorhit
+c06e30	ported	UIReticleManager::IsEnemy focus army query	test stretchcursorhit
+c06e80	ported	UIReticleManager::ActivateOverlay dispatch click 22	test stretchcursorhit
+c06ef0	ported	UIReticleManager::ClearOverlay release borrowed widget	test stretchcursorhit
+c06f00	ported	UIReticleManager::ResetDash switch to non-tiled normal texture	test stretchcursorhit
 c06f30	ported	WorldViewPanel::Show	test viewgestures
+c06f50	ported	UIReticleManager::PaintColor unpack ARGB and scale float RGBA	test stretchcursorarea
+c06fb0	ported	UIReticleManager::SetArea desktop or controller brush and attack mode	test stretchcursorarea
+c07330	ported	StretchCursorHasEnemyTarget Lua callback	test stretchcursorhit
+c07340	ported	StretchCursorHasEnemyTarget User binder	test stretchcursorhit
+c073a0	ported	UIReticleManager::HasEnemyTarget strategic or weak target gate	test stretchcursorhit
+c073f0	ported	Reticle sphere query forwarding to SpatialTree::Query	test stretchcursorpaint
+c07400	ported	UIReticleManager::SameSelection weak pair traversal	test stretchcursorhit
+c075a0	ported	Reticle brush scale four channels by .003921f	test stretchcursorarea
+c075e0	ported	Reticle brush indexed channel getter	test stretchcursorarea
+c075f0	ported	Reticle connector texture tiling flag setter	test stretchcursorhit
+c07600	ported	Connector UV rectangle read	test stretchcursorline
+c07630	ported	ui::Scoreboard::CanChallenge check bets enabled without free focus	test scoreboardstats
+c07650	ported	ui::ScoreboardPlayer record default member initialization	test scoreboardorder
+c07700	ported	ScoreboardRow empty control handles and army sentinel	test scoreboard
+c07730	ported	Scoreboard::timers storage accessor	test scoreboard
+c07740	ported	Scoreboard::scene current scene accessor	test scoreboard
+c07750	ported	Scoreboard construction with eight rows, order, lookup and timers	test scoreboard
+c07880	runtime	ScoreboardPlayer destruction of name and two texture strings	test scoreboardorder
+c07930	runtime	Scoreboard cleanup of the army-to-record index	test scoreboard
 c07990	inline	MatchmakingRows faction background destructor	test matchrows
+c079f0	runtime	Scoreboard cleanup of the elapsed voice timers	test scoreboard
+c07a50	ported	Scoreboard destructor releases player records and member containers	test scoreboard
+c07b50	ported	Scoreboard::Initialize binds platform-specific controls, populates noncivilian rows, sizes desktop background	test scoreboard
+c08c00	ported	Scoreboard::Shutdown removes platform actions, scene alias and player storage	test scoreboard
+c08d10	ported	Scoreboard::Activate loads session teams and flags, sets challenge, title, navigation and world visibility	test scoreboardactions
+c093a0	ported	Scoreboard::Update challenge visibility, localized prompt, eligibility and multiplier	test scoreboardstats
+c095e0	ported	Scoreboard::UpdateConnections latency, simulation speed, elimination marker and microphone expiry	test scoreboardstats
+c09b60	ported	Scoreboard::Speaking locates player and restarts army timer	test scoreboardstats
+c09c20	ported	Scoreboard::Mute resolves row owner, ignores local army, toggles remote icon and mute state	test scoreboardstats
+c09c80	ported	Scoreboard::Voice refreshes speaking texture and remembers mute state	test scoreboardstats
+c09d60	ported	Moho::FactionFlag scoreboard and skirmish faction palette lookup by iteration position	test skirmishflags
+c0a0d0	ported	Scoreboard::Refresh reorders players and updates bars, faction, team, mic and multiplayer visibility	test scoreboardactions
+c0a600	runtime	ScoreboardPlayer independent three-string copy and remaining field preservation	test scoreboardorder
+c0a6d0	ported	Scoreboard::SetScore validates army and campaign mode and refreshes changed scores	test scoreboardactions
+c0a7d0	ported	Scoreboard::Navigate applies visible-row bounds, highlights and gamer card selection	test scoreboardactions
+c0a8e0	ported	Scoreboard::Close deactivates the current scoreboard	test scoreboardactions
+c0a8f0	ported	Scoreboard::Toggle preserves opening and closing cue order	test scoreboardactions
+c0aa20	ported	RequestMuteToggle primary action	test scoreboardstats
+c0aaa0	ported	CollapseScore primary action	test scoreboardactions
+c0ab20	ported	RequestBet checks local army and round limit before driver request	test scoreboardstats
+c0abd0	ported	ScoreAnalogHandler vertical stick thresholds	test scoreboardactions
+c0ac80	ported	ScoreButtonHandler Back, B and Start dispatch	test scoreboardactions
+c0ad10	runtime	UpdateUIScore Lua binding dispatch	test scoreboardactions
+c0ad20	ported	Scoreboard::Register User group UpdateUIScore form	test scoreboardactions
+c0ad80	ported	UpdateUIScore converts one-based army index and signed score	test scoreboardactions
+c0ae10	ported	UIToggleScoreboard session and campaign gate	test scoreboardactions
+c0ae50	ported	Scoreboard::Register User group UIToggleScoreboard form	test scoreboardactions
+c0aee0	runtime	scoreboard player order begin iterator	test scoreboardstorage
+c0aef0	runtime	scoreboard player order end iterator	test scoreboardstorage
+c0af00	runtime	empty scoreboard order vector	test scoreboardstorage
+c0af10	runtime	release borrowed player pointer array	test scoreboardstorage
+c0af40	runtime	scoreboard player order begin alias	test scoreboardstorage
+c0af50	runtime	scoreboard player order end alias	test scoreboardstorage
+c0af60	runtime	scoreboard pointer slot count	test scoreboardstorage
+c0af70	runtime	scoreboard player slot access	test scoreboardstorage
+c0af80	runtime	SimVectorInsert<4> append scoreboard player pointer	test scoreboardstorage
+c0b000	runtime	army index empty map with sentinel	test scoreboardstorage
+c0b060	runtime	army index MapSlot<8> lookup or default insertion	test scoreboardstorage
+c0b0d0	runtime	army index destructor releases tree and sentinel	test scoreboardstorage
 c0b100	inline	MatchmakingRows faction background constructor	test matchrows
 c0b160	dup	MatchmakingRows faction background destructor alias	test matchrows
+c0b190	runtime	voice timer empty map with sentinel	test scoreboardstorage
+c0b1f0	runtime	voice timer MapSlot<8> lookup or default insertion	test scoreboardstorage
+c0b260	runtime	voice timer destructor releases tree and sentinel	test scoreboardstorage
+c0b4e0	runtime	fill pointer slots and return end	test scoreboardstorage
+c0b590	runtime	army index hinted unique insertion	test scoreboardstorage
+c0b810	runtime	voice timer hinted unique insertion	test scoreboardstorage
+c0b970	runtime	timer map auxiliary destructor	test scoreboardstorage
+c0ba80	runtime	SimVectorCount<4> scoreboard order extent	test scoreboardstorage
+c0baa0	runtime	SimVectorInsert<4> positional player pointer insertion and capacity growth	test scoreboardstorage
+c0bbbd	runtime	order vector allocation rollback and shared rethrow	test scoreboardstorage
+c0bc80	runtime	SimVectorAppendCapacity<4> order length error	test scoreboardstorage
+c0bd10	runtime	scoreboard slot allocator release	test scoreboardstorage
+c0bd20	runtime	scoreboard slot allocator storage for four-byte pointers	test scoreboardstorage
+c0bde0	runtime	army index unhinted insertion fallback	test scoreboardstorage
+c0bea0	runtime	army index range erase and successor	test scoreboardstorage
+c0bf90	runtime	army index node insertion, balancing and length guard	test scoreboardstorage
 c0c210	inline	MatchmakingRows faction background range erase	test matchrows
 c0c2d0	dup	MatchmakingRows faction background constructor alias	test matchrows
+c0c3b0	runtime	voice timer unhinted insertion fallback	test scoreboardstorage
+c0c470	runtime	voice timer range erase and successor	test scoreboardstorage
+c0c560	runtime	voice timer node insertion, balancing and length guard	test scoreboardstorage
+c0c890	runtime	army index single erase and rebalance	test scoreboardstorage
+c0cb90	runtime	army index left rotation	test scoreboardstorage
+c0cbf0	runtime	army index right rotation	test scoreboardstorage
+c0cc40	runtime	army index sentinel allocation	test scoreboardstorage
+c0ccc7	runtime	army index sentinel construction rollback	test scoreboardstorage
+c0cce0	runtime	army index node allocation	test scoreboardstorage
+c0cd58	runtime	army index node construction rollback	test scoreboardstorage
 c0cda0	inline	MatchmakingRows faction background erase	test matchrows
 c0d0d0	runtime	std::map faction background sentinel allocation	test matchrows
 c0d157	runtime	std::map faction background sentinel allocation unwind	test matchrows
+c0d1b0	runtime	voice timer single erase and rebalance	test scoreboardstorage
+c0d4b0	runtime	voice timer left rotation	test scoreboardstorage
+c0d510	runtime	voice timer right rotation	test scoreboardstorage
+c0d560	runtime	voice timer sentinel allocation	test scoreboardstorage
+c0d5e7	runtime	voice timer sentinel construction rollback	test scoreboardstorage
+c0d600	runtime	voice timer node allocation	test scoreboardstorage
+c0d67c	runtime	voice timer node construction rollback	test scoreboardstorage
+c0d700	runtime	army index iterator predecessor	test scoreboardstorage
+c0d760	runtime	army index iterator successor	test scoreboardstorage
+c0d7f0	runtime	voice timer iterator predecessor	test scoreboardstorage
+c0d850	runtime	voice timer iterator successor	test scoreboardstorage
+c0d900	runtime	army index recursive tree release	test scoreboardstorage
+c0d940	runtime	army index rightmost node	test scoreboardstorage
+c0d960	runtime	army index leftmost node	test scoreboardstorage
 c0d9e0	runtime	std::map faction background subtree release	test matchrows
 c0da80	runtime	std::map faction background left rotation	test matchrows
 c0dad0	runtime	std::map faction background last	test matchrows
 c0daf0	runtime	std::map faction background first	test matchrows
 c0db10	runtime	std::map faction background right rotation	test matchrows
+c0dbd0	runtime	voice timer recursive tree release	test scoreboardstorage
+c0dc10	runtime	voice timer rightmost node	test scoreboardstorage
+c0dc30	runtime	voice timer leftmost node	test scoreboardstorage
+c0dcd0	runtime	army index key, value, links and color initialization	test scoreboardstorage
+c0dd00	runtime	voice timer key, value, links and color initialization	test scoreboardstorage
 c0dd60	runtime	std::map faction background next	test matchrows
+c0ddd0	ported	ui::SortScoreboard starts with the player count for its partition budget	test scoreboardorder
+c0ded0	runtime	copy player slots to new or uninitialized storage	test scoreboardstorage
+c0df00	runtime	fill inserted player pointer into existing storage	test scoreboardstorage
+c0df20	runtime	backward shift of overlapping player pointer slots	test scoreboardstorage
 c0e1f0	runtime	std::map faction background string pair release	test matchrows
+c0e260	runtime	GameSort descending scoreboard partition and fallback dispatch	test scoreboardorder
+c0e5a0	runtime	GameSort scoreboard equal-band partition	test scoreboardorder
+c0e7b0	runtime	GameSort scoreboard heap construction wrapper	test scoreboardorder
+c0e840	runtime	GameSort scoreboard heap removal wrapper	test scoreboardorder
+c0e8c0	runtime	GameSort scoreboard insertion sort wrapper	test scoreboardorder
+c0e9c0	runtime	scoreboard player iterator decrement	test scoreboardstorage
+c0ea30	runtime	GameSort scoreboard median selection for short and long partitions	test scoreboardorder
+c0ec10	runtime	GameSort scoreboard bottom-up heap construction	test scoreboardorder
+c0ecd0	runtime	GameSort scoreboard sort-heap loop	test scoreboardorder
+c0ed80	runtime	GameSort scoreboard pointer insertion sort	test scoreboardorder
+c0eeb0	runtime	GameSort scoreboard median-of-three comparison	test scoreboardorder
+c0ef70	runtime	GameSort scoreboard heap child selection and sift	test scoreboardorder
+c0f040	runtime	GameSort scoreboard pop-heap dispatch	test scoreboardorder
+c0f140	runtime	GameSort scoreboard upward heap adjustment	test scoreboardorder
+c0f1c0	runtime	GameSort scoreboard pop-heap value forwarding	test scoreboardorder
+c0f270	runtime	GameSort scoreboard backward pointer shift for insertion	test scoreboardorder
+c0f2b0	runtime	GameSort scoreboard heap root extraction and replacement	test scoreboardorder
 c0f350	ported	Intersection of current and drag selections	test worlddrag
 c0f3e0	ported	SelectionDragger2D start pixel and world origin	test worlddrag
 c0f470	adapted	SelectionDragger2D::End including shift toggle, visual box and priority, hosted control chain	test worlddrag
@@ -49586,6 +50237,7 @@ c19540	inline	ui::ConstructionTip::Describe construction role localization	test 
 c19610	inline	ui::ConstructionTip::Describe formatted time localization	test hovercost
 c19750	inline	ui::HoverView::Slot assign mass text and budget color	test hovercost
 c197e0	inline	ui::HoverView::Slot assign energy text and budget color	test hovercost
+c19940	ported	ui::ObjectiveTooltip::UseLarge retained layout and group switch	test objectivepanel
 c19a10	adapted	ui::HoverView::Slot PC transport title group via retained Scene controls	test hovercost
 c19ae0	adapted	ui::HoverView::Slot PC construction controls and group visibility	test hovercost
 c19d50	inline	ui::HoverView::Slot refresh cost controls while build group is active	test hovercost
@@ -51053,6 +51705,30 @@ c88b30	ported	UIDialog::Dispatch controller handler	test uidialog
 c88c60	inline	UIShowDialog Lua state thunk	test dialoglua
 c88c70	ported	UIDialogBindings::UIDialogBindings	test dialoglua
 c88cd0	ported	UIShowDialog	test dialoglua
+c891d0	inline	Moho::MoviePlayback::SetSkippable	test movieplay
+c891e0	inline	Moho::MoviePlayback::Skippable	test movieplay
+c891f0	inline	Moho::MoviePlayback::Initialized	test movieplay
+c89200	inline	Moho::MoviePlayback::SetFinished	test movieplay
+c89210	inline	Moho::MoviePlayback::Finished	test movieplay
+c89220	inline	Moho::MoviePlayback scene movie subtitle label setter	test movieplay
+c89230	ported	Moho::MoviePlayback constructor	test movieplay
+c892b0	ported	Moho::MoviePlayback destructor	test movieplay
+c89300	ported	Moho::MoviePlayback::Initialize	test movieplay
+c89400	ported	Moho::MoviePlayback::Shutdown	test movieplay
+c89450	ported	Moho::MoviePlayback::Activate	test movieplay
+c89670	ported	Moho::MoviePlayback::Update	test movieplay
+c89770	ported	Moho::MoviePlayback::Add	test movieplay
+c89810	ported	Moho::MoviePlayback::Skip	test movieplay
+c89850	ported	Moho::MoviePlayback::Subtitles	test movieplay
+c89880	ported	Moho::MoviePlayback::Handle	test movieplay
+c89900	inline	PlayMovies Lua adapter	test movieplay
+c89970	ported	PlayMovies	test movieplay
+c89ad0	inline	UIAreMoviesFinished Lua adapter	test movieplay
+c89ae0	inline	UIAreMoviesFinished binder	test movieplay
+c89b40	ported	UIAreMoviesFinished	test movieplay
+c89b90	inline	UIMoviePlaybackEnableSubtitles Lua adapter	test movieplay
+c89ba0	inline	UIMoviePlaybackEnableSubtitles binder	test movieplay
+c89c00	ported	UIMoviePlaybackEnableSubtitles	test movieplay
 c8c6b0	adapted	Moho::ui::SaveLoadPanel::Open and Close PC file manager controls	test savepanel
 c90850	adapted	Moho::ui::saveui::Manager::Accept save or load confirm event	test savepanel
 c909f0	adapted	Moho::ui::saveui::Manager::Cancel close event	test savepanel
@@ -55282,12 +55958,18 @@ fdf5c0	runtime	WorldViewTracking listener construction exception cleanup	test vi
 10904b0	runtime	Startup low flag mask at 152b7dc	test userglobals
 10904c0	runtime	Startup low flag mask at 152b7e4	test userglobals
 10904d0	runtime	Startup low flag mask at 152b7ec	test userglobals
+10904e0	runtime	CampaignSummary startup initializer and exit registration	test summarymenu
+1090500	inline	CampaignSummary::Register User script binder initialization	test summarymenu
 1090580	runtime	Startup zero flags at 18f3338	test userglobals
 10905a0	runtime	Startup low flag mask at 18f3340	test userglobals
 10905b0	runtime	Startup low flag mask at 152b7f4	test userglobals
 10905c0	runtime	Startup low flag mask at 152b7fc	test userglobals
 10905d0	runtime	Startup low flag mask at 152b804	test userglobals
+10905e0	runtime	InGameChat startup instance and exit registration	test ingamechat
+1090600	runtime	UIChatShow command creation and exit registration	test ingamechat
+1090630	runtime	UIChatHide command creation and exit registration	test ingamechat
 10907b0	adapted	ui::RegisterTooltipSettings ui_showconstructionttip default true registered on PC scene load	test hovercost
+10907e0	runtime	ConstructionController construction at startup	test constructscene
 10909a0	runtime	Startup zero flags at 18f3a6c	test userglobals
 10909c0	runtime	Startup low flag mask at 18f3a74	test userglobals
 10909d0	runtime	Startup low flag mask at 152b80c	test userglobals
@@ -55309,11 +55991,25 @@ fdf5c0	runtime	WorldViewTracking listener construction exception cleanup	test vi
 1091030	runtime	Startup low flag mask at 152b868	test userglobals
 1091040	runtime	Startup low flag mask at 152b870	test userglobals
 1091050	runtime	Loading screen owner initialization	test loadscreen
+1091070	inline	Moho::LoadingScreenLuaBindings UIShowLoadingScreen startup	test loadscreen
+1091080	inline	Moho::LoadingScreenLuaBindings UILoadingScreenLoadComplete startup	test loadscreen
+1091090	inline	Moho::LoadingScreenLuaBindings UILoadingScreenPushToFront startup	test loadscreen
+10910a0	inline	Moho::LoadingScreenLuaBindings UILoadingAllowPlayerReady startup	test loadscreen
+10910b0	inline	Moho::LoadingTransitionBinding UIGetTransitionToGame startup	test loadscreen
 1091130	runtime	Startup zero flags at 18f41a0	test userglobals
 1091150	runtime	Startup low flag mask at 18f41a8	test userglobals
 1091160	runtime	Startup low flag mask at 152b878	test userglobals
 1091170	runtime	Startup low flag mask at 152b880	test userglobals
 1091180	runtime	Startup low flag mask at 152b888	test userglobals
+1091220	ported	ConsoleDefaults ui_ObjectiveMsgTime	test objectivevars
+1091250	ported	ConsoleDefaults ui_ObjectiveMsgDelay	test objectivevars
+1091280	ported	ConsoleDefaults ui_ObjectiveBlinkSpeed	test objectivevars
+10912b0	inline	ui::ObjectiveHud lifetime via per-user owner	test objective
+10912d0	inline	SetObjectives User registration initializer	test objective
+10912e0	inline	SetObjectivesUpdate User registration initializer	test objective
+10913b0	adapted	TransmissionHud lifetime setup and exit registration	test transmission
+10913d0	inline	DisplayPIP registration thunk	test transmission
+10913e0	adapted	TransmissionHud::Register PreloadPIP user binding form	test transmission
 1091460	runtime	Startup zero flags at 18f452c	test userglobals
 1091480	runtime	Startup low flag mask at 18f4534	test userglobals
 1091490	runtime	Startup low flag mask at 152b890	test userglobals
@@ -55323,11 +56019,16 @@ fdf5c0	runtime	WorldViewTracking listener construction exception cleanup	test vi
 10915a0	dup	UIResearchLockHidden startup jump to c02d50	test researchactions
 10915b0	adapted	ResearchActions ToggleResearchMenu registration and automatic unregistration	test researchactions
 1091710	ported	ui_StretchCursorClumpRange console registration	test strategicsettings
+10918c0	ported	Reticle manager startup and cleanup registration	test stretchcursor
+10918e0	ported	StretchCursorHasEnemyTarget User registration at startup	test stretchcursorhit
 1091960	runtime	Startup zero flags at 18f49c0	test userglobals
 1091980	runtime	Startup low flag mask at 18f49c8	test userglobals
 1091990	runtime	Startup low flag mask at 152b8bc	test userglobals
 10919a0	runtime	Startup low flag mask at 152b8c4	test userglobals
 10919b0	runtime	Startup low flag mask at 152b8cc	test userglobals
+10919c0	runtime	Scoreboard owner initialization and exit registration through scoped lifetime	test scoreboard
+10919e0	runtime	UpdateUIScore startup registration in User group	test scoreboardactions
+10919f0	runtime	UIToggleScoreboard startup registration in User group	test scoreboardactions
 1091a70	ported	ui_DebugAltClick console variable startup	test worldclick
 1091ad0	ported	ui_DragSelectColor console variable	test worlddraw
 1091b20	ported	UI_SelectAnything console variable startup	test worldclick
@@ -55525,6 +56226,10 @@ fdf5c0	runtime	WorldViewTracking listener construction exception cleanup	test vi
 1093c40	runtime	Startup low flag mask at 152bb1c	test userglobals
 1093c50	runtime	Startup low flag mask at 152bb24	test userglobals
 1093c70	dup	UIDialogBindings startup registration alias	test dialoglua
+1093d10	inline	Movie playback startup	test movieplay
+1093d30	inline	PlayMovies startup	test movieplay
+1093d40	inline	UIAreMoviesFinished startup	test movieplay
+1093d50	inline	UIMoviePlaybackEnableSubtitles startup	test movieplay
 1093e20	runtime	Startup zero flags at 18f7338	test userglobals
 1093e40	runtime	Startup low flag mask at 18f7340	test userglobals
 1093e50	runtime	Startup low flag mask at 152bb2c	test userglobals
@@ -64186,8 +64891,20 @@ fdf5c0	runtime	WorldViewTracking listener construction exception cleanup	test vi
 #span 0x107d2b0 0x107d2c0
 #span 0x804760 0x8049a0
 #span 0x107d370 0x107d380
+10bfb90	runtime	CampaignSummary destructor startup cleanup	test summarymenu
+10bfbc0	runtime	InGameChat startup instance teardown	test ingamechat
+10bfbd0	runtime	UIChatShow command teardown	test ingamechat
+10bfbe0	runtime	UIChatHide command teardown	test ingamechat
+10bfc60	dup	ConstructionController exit cleanup forwarding to bd0350	test constructscene
 10bfe40	runtime	Loading screen owner teardown	test loadscreen
+10bfea0	inline	ui_ObjectiveMsgTime deregistration by TConVar	test objectivevars
+10bfeb0	inline	ui_ObjectiveMsgDelay deregistration by TConVar	test objectivevars
+10bfec0	inline	ui_ObjectiveBlinkSpeed deregistration by TConVar	test objectivevars
+10bfed0	inline	ui::ObjectiveHud shutdown by per-user owner	test objective
+10bff00	inline	TransmissionHud lifetime release thunk	test transmission
 10bfff0	ported	ui_StretchCursorClumpRange console deregistration	test strategicsettings
+10c0080	ported	Reticle manager exit thunk	test stretchcursor
+10c00b0	runtime	Scoreboard registered exit invokes scoped destruction	test scoreboard
 10c00e0	inline	ui_DebugAltClick console variable cleanup	test worldclick
 10c0100	runtime	ui_DragSelectColor unregister through TConVar	test worlddraw
 10c0120	inline	UI_SelectAnything console variable cleanup	test worldclick
@@ -65139,3 +65856,4 @@ fdf5c0	runtime	WorldViewTracking listener construction exception cleanup	test vi
 10c0850	inline	GameBrowserData owner cleanup	test browsergames
 10c0880	dup	LeaderboardMenu shutdown thunk	test boardmenu
 10c08b0	dup	LiveMenu shutdown destructor alias	test boardmenu
+10c0ba0	runtime	Movie playback shutdown	test movieplay

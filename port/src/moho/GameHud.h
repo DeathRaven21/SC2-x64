@@ -1,6 +1,8 @@
 #pragma once
 #include "HudStatus.h"
 #include "HudCommandBar.h"
+#include "HudCommandControls.h"
+#include "HudCommandPanel.h"
 #include "ConstructionBar.h"
 #include "SelectionBar.h"
 #include "UISceneDraw.h"
@@ -24,9 +26,11 @@ class GameHud {
     unsigned focus=~0u;
     float untilRefresh=0;
     std::array<std::vector<unsigned>,6> idle;
-    std::array<decltype(Element::Style::textures),3> fireTextures;
+    std::vector<unsigned> fireSelection;
+    int fireState=3;
     std::string error;
     HudCommandBar extras;
+    HudCommandPanel commandPanel;
 
     void Orders(const UserOrderContext&);
     void Builders(const UserOrderContext&,UserFrameReceiver&);
@@ -41,6 +45,7 @@ public:
     void ShowMenu(bool);
     void ConfirmExit(bool);
     void ToggleFireOptions();
+    void ChooseFire(const std::string&,UserOrderContext&);
     bool ShowingFireOptions() const { return fireOptions; }
     bool ConfirmingExit() const { return dialog.visible; }
     bool MenuVisible() const { return menu.visible; }
@@ -52,6 +57,7 @@ public:
 
     ScenePainter& Painter() { return painter; }
     ConstructionBar& Production() { return production; }
+    Scene& ProductionScene() { return tray; }
     const HudCommandBar& ExtraOrders() const { return extras; }
     SelectionBar& Groups() { return groups; }
     bool SelectionVisible() const { return selected.visible; }

@@ -63,6 +63,35 @@ template<class Probe> int Run(int argc,char** argv) {
     for (trial=0;trial<count;++trial) {
         draws=0;
         std::printf("%u",trial);
+        if (trial%4==1 || trial%4==2) {
+            Probe probe;
+            probe.BindLoading();
+            probe.Eval(std::string("UIShowLoadingScreen('")+Path()+"')");
+            probe.Show();
+            probe.Eval("UILoadingScreenPushToFront(); assert(not UIGetTransitionToGame())");
+            bool immediate=trial&16;
+            bool direct=trial&32;
+            if (direct) probe.DirectComplete(immediate);
+            else {
+                if (immediate) probe.Eval("assert(UILoadingAllowPlayerReady(true,44)==44)");
+                else probe.Eval("assert(UILoadingAllowPlayerReady(false)==false)");
+                probe.Eval("UILoadingScreenLoadComplete()");
+            }
+            probe.Show();
+            if (!immediate) {
+                probe.Eval("assert(not UIGetTransitionToGame())");
+                probe.Press(trial&64,true);
+                probe.Show();
+                probe.Eval("assert(UILoadingAllowPlayerReady(true))");
+                probe.Press(trial&64,true);
+            }
+            probe.Eval("assert(UIGetTransitionToGame()==true)");
+            probe.Show();
+            probe.Tick(.125f);
+            probe.Eval("assert(UIGetTransitionToGame()==true)");
+            probe.Show();
+            draws=0;
+        }
         {
             Probe probe;
             probe.Initialize();

@@ -1,6 +1,7 @@
 #include "UISceneConsole.h"
 #include "UISceneMovie.h"
 #include "UISceneRadio.h"
+#include "UISceneRadial.h"
 #include "UISceneButton.h"
 #include "UISceneScrollBar.h"
 #include "UISceneSlider.h"
@@ -39,6 +40,18 @@ SceneRuntime::SceneRuntime(gpg::BdfIO& files,SceneDisplay& display)
         auto dispatch=[this](Element& target,const MauiEvent& next) {
             return ticks.Dispatch(target,next);
         };
+        if (item.kind==Kind::Radial) {
+            auto& wheel=item.style.widget.Radial();
+            const Scene* scene=nullptr;
+            if (wheel.pointerId || wheel.sectorId) for (auto& entry:stack.Entries()) {
+                const auto& layers=entry.scene->Layers();
+                if (std::find(layers.begin(),layers.end(),&item)!=layers.end()) {
+                    scene=entry.scene.get();
+                    break;
+                }
+            }
+            return wheel.Handle(item,scene,ticks,event);
+        }
         if (item.kind==Kind::Edit) {
             const LayerList* layers=nullptr;
             if (event.type==MET_Char && event.keyCode==9) {

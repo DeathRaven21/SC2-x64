@@ -20,6 +20,7 @@
 #include "../src/moho/SimBeat.h"
 #include "../src/moho/SimResources.h"
 #include "../src/moho/VirtualFileSystem.h"
+#include "../src/moho/WldLoadTask.h"
 #include <cmath>
 #include <cstring>
 #include <functional>
@@ -331,12 +332,29 @@ inline void Skirmish(Sim& sim,freshproduction::LocalClient& client) {
     Require(false,"AI match did not finish");
 }
 
+// Rendering and input stay on the window thread. Reuse the session
+// loader's scoped task for jobs that own no renderer or simulation state.
+// Without a window, fixtures use the direct synchronous entry points.
+struct Loading {
+    std::function<void(unsigned)> wait;
+    LuaInitGroups* groups=nullptr;
+    std::function<void()> mountMission;
+    template<class Fn>
+    void Run(const char* name,Fn fn) const {
+        if (!wait) return fn(nullptr);
+        WldLoadTask task(name,[&](CBackgroundTaskControl& control) { fn(&control); });
+        task.Finish(wait);
+        wait(0);
+    }
+};
+
 inline int Run(bool ai,std::function<void(Sim&,freshproduction::LocalClient&)> checkpoint={},
                const char* gameData=nullptr,const char* shaders=nullptr,
                CD3DDeviceResources* devices=nullptr,bool checkOutcome=true,const Match* choice=nullptr,
                const std::function<void(LaunchInfoNew&)>& capture={},
                const std::function<int(RRuleGameRulesImpl&,CDiskWatchHost&)>& resume={},
-               const std::function<std::unique_ptr<IClientManager>()>& connect={}) {
+               const std::function<std::unique_ptr<IClientManager>()>& connect={},
+               const Loading& loading={}) {
     SCM_RegisterReflection();
     SCA_RegisterReflection();
     CScmResourceFactory meshes(&ResourceManager::Get());
@@ -356,21 +374,28 @@ inline int Run(bool ai,std::function<void(Sim&,freshproduction::LocalClient&)> c
     }
     if (devices) devices->RegisterTextureFactories();
     bindtest::Entities host;
-    DISK_SetFileSystem(DISK_CreateFileSystem({},"."));
-    auto* fs=DISK_GetFileSystem();
-    fs->AddSearchPath("data","/",true);
-    for (auto name:{"bp.scd","lua.old","loc_US.scd","models.scd"}) fs->AddSearchPath(name,"/",false);
-    // Rendering tests opt in to read-only game archives at the supplied path.
-    // Keep the staged scenario, scripts and models first in the search order.
-    if (gameData) {
-        for (auto name:{"maps.scd","textures.scd","ui.scd","fonts.scd","z_diff1.scd","units.scd","props.scd","meshes.scd",
-                       "env.scd","z_dlc1.scd","z_dlc1_map_shared.scd"}) {
-            auto path=std::string(gameData)+"/"+name;
-            fs->AddSearchPath(path.c_str(),"/",false);
+    // Only publish a complete search path. The loading movie and fonts
+    // can still refer to the menu's current archive mounts during this work.
+    auto fs=DISK_CreateFileSystem({},".");
+    loading.Run("Mount Game Data",[&](CBackgroundTaskControl*) {
+        fs->AddSearchPath("data","/",true);
+        for (auto name:{"bp.scd","lua.old","loc_US.scd","models.scd"}) fs->AddSearchPath(name,"/",false);
+        // Rendering tests opt in to read-only game archives at the supplied path.
+        // Keep the staged scenario, scripts and models first in the search order.
+        if (gameData) {
+            for (auto name:{"maps.scd","textures.scd","ui.scd","fonts.scd","z_diff1.scd","units.scd","props.scd","meshes.scd",
+                           "env.scd","z_dlc1.scd","z_dlc1_map_shared.scd"}) {
+                auto path=std::string(gameData)+"/"+name;
+                fs->AddSearchPath(path.c_str(),"/",false);
+            }
         }
-    }
-    if (shaders) fs->AddSearchPath(shaders,"/",false);
-    auto rules=RRuleGameRulesImpl::Create({},nullptr,{&watch});
+        if (shaders) fs->AddSearchPath(shaders,"/",false);
+    });
+    DISK_SetFileSystem(std::move(fs));
+    std::unique_ptr<RRuleGameRulesImpl> rules;
+    loading.Run("GameRules Loader",[&](CBackgroundTaskControl* task) {
+        rules=RRuleGameRulesImpl::Create({},task,{&watch});
+    });
     Require(rules!=nullptr,"rules failed to load");
     Errors errors;
     if (resume) {
@@ -382,7 +407,9 @@ inline int Run(bool ai,std::function<void(Sim&,freshproduction::LocalClient&)> c
     LaunchInfoNew launch;
     const std::string terrain=choice?choice->Base()+".scmap":"/maps/sc2_mp_001/sc2_mp_001.scmap";
     const char* path=terrain.c_str();
-    launch.mMap=STIMap::LoadTerrain(path);
+    loading.Run("Preload Terrain",[&](CBackgroundTaskControl*) {
+        launch.mMap=STIMap::LoadTerrain(path);
+    });
     Require(launch.mMap!=nullptr,"missing map");
     launch.mUnknown6c="us";
     launch.mRandomSeed=choice?choice->seed:73531;

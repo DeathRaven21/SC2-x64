@@ -17,20 +17,6 @@ struct Stack {
     int top=lua_gettop(L);
     ~Stack() { lua_settop(L,top); }
 };
-LuaObject ReadTable(lua_State* L,const char* path,const char* field) {
-    Stack stack{L};
-    lua_newtable(L);
-    lua_getglobal(L,"doscript");
-    lua_pushstring(L,path);
-    lua_pushvalue(L,-3);
-    if (lua_pcall(L,2,0,0)) {
-        auto* reason=lua_tostring(L,-1);
-        throw LuaRuntimeError(reason?reason:path);
-    }
-    lua_getfield(L,-1,field);
-    if (!lua_istable(L,-1)) throw LuaRuntimeError(path);
-    return {L,-1};
-}
 std::string Text(const LuaObject& object) {
     if (!object.Push()) return {};
     auto* L=object.State();
@@ -66,25 +52,39 @@ std::vector<std::string> Prerequisites(const std::string& s) {
 }
 } // namespace
 
+LuaObject ResearchPanel::ReadScript(lua_State* L,const char* path,const char* field) {
+    Stack stack{L};
+    lua_newtable(L);
+    lua_getglobal(L,"doscript");
+    lua_pushstring(L,path);
+    lua_pushvalue(L,-3);
+    if (lua_pcall(L,2,0,0)) {
+        auto* reason=lua_tostring(L,-1);
+        throw LuaRuntimeError(reason?reason:path);
+    }
+    lua_getfield(L,-1,field);
+    if (!lua_istable(L,-1)) throw LuaRuntimeError(path);
+    return {L,-1};
+}
+
 void ResearchPanel::Load() {
-    auto definitions=ReadTable(mState,"/lua/sim/Research.lua","ResearchDefinitions");
-    auto layout=ReadTable(mState,"/lua/ui/game/research/research_layout.lua","research_layout");
-    auto grid=ReadTable(mState,"/lua/ui/game/research/research_grid.lua","research_grid");
+    auto definitions=ReadScript(mState,"/lua/sim/Research.lua","ResearchDefinitions");
+    auto layout=ReadScript(mState,"/lua/ui/game/research/research_layout.lua","research_layout");
+    auto grid=ReadScript(mState,"/lua/ui/game/research/research_grid.lua","research_grid");
     Load(definitions,layout,grid);
 }
 
-void ResearchPanel::Load(const LuaObject& definitions,const LuaObject& layout,const LuaObject& grid) {
-    if (!LuaIsTable(definitions) || !LuaIsTable(layout) || !LuaIsTable(grid))
-        throw LuaRuntimeError("Expected research definitions, layout and grid");
-    auto pc=LuaRawField(grid,"pc_researchtree");
-    if (!LuaIsTable(pc)) throw LuaRuntimeError("Missing PC research grid");
+ResearchPanel::GridData ResearchPanel::ReadGrid(const LuaObject& grid,bool controller) {
+    auto style=LuaRawField(grid,controller?"x360_researchtree":"pc_researchtree");
+    if (!LuaIsTable(style)) throw LuaRuntimeError(controller?"Missing controller research grid":
+                                                          "Missing PC research grid");
     GridData data;
-    data.unitWidth=Number(pc,"grid_unit_width");
-    data.unitHeight=Number(pc,"grid_unit_height");
-    data.elementWidth=Number(pc,"element_width");
-    data.elementHeight=Number(pc,"element_height");
-    data.iconWidth=Number(pc,"icon_width");
-    data.iconHeight=Number(pc,"icon_height");
+    data.unitWidth=Number(style,"grid_unit_width");
+    data.unitHeight=Number(style,"grid_unit_height");
+    data.elementWidth=Number(style,"element_width");
+    data.elementHeight=Number(style,"element_height");
+    data.iconWidth=Number(style,"icon_width");
+    data.iconHeight=Number(style,"icon_height");
     data.levelX=Number(grid,"level_label_x_offset");
     data.levelY=Number(grid,"level_label_y_offset");
     data.levelFont=Text(grid,"level_label_font");
@@ -95,7 +95,18 @@ void ResearchPanel::Load(const LuaObject& definitions,const LuaObject& layout,co
     data.sounds=Pairs(LuaRawField(grid,"sounds"));
     data.colors=Pairs(LuaRawField(grid,"state_colors"));
     auto images=LuaRawField(grid,"button_images");
-    if (LuaIsTable(images)) data.images=Pairs(LuaRawField(images,"pc"));
+    if (LuaIsTable(images)) data.images=Pairs(LuaRawField(images,controller?"x360":"pc"));
+    return data;
+}
+
+void ResearchPanel::Load(const LuaObject& definitions,const LuaObject& layout,const LuaObject& grid) {
+    if (!LuaIsTable(definitions) || !LuaIsTable(layout) || !LuaIsTable(grid))
+        throw LuaRuntimeError("Expected research definitions, layout and grid");
+    LoadLayout(definitions,layout,ReadGrid(grid,false),{});
+}
+
+void ResearchPanel::LoadLayout(const LuaObject& definitions,const LuaObject& layout,GridData data,
+                               const std::string& localizedIcon) {
     std::map<std::string,Definition> catalog;
     for (LuaTableIterator it(definitions);it;++it) {
         const auto& value=it.Value();
@@ -132,14 +143,18 @@ void ResearchPanel::Load(const LuaObject& definitions,const LuaObject& layout,co
             if (def==catalog.end()) continue;
             auto& node=entries.emplace_back();
             node.tech=std::move(key);
-            node.icon=Text(it.Value(),"icon");
+            auto icon=localizedIcon.empty()?LuaObject{}:LuaRawField(it.Value(),localizedIcon.c_str());
+            node.icon=icon.State() && !LuaIsNil(icon)?Text(icon):Text(it.Value(),"icon");
             node.column=Number(it.Value(),"col");
             node.row=Number(it.Value(),"row");
             node.label=def->second.label;
             node.info=def->second.info;
             node.type=def->second.type;
             node.affects=def->second.affects;
-            node.prerequisites=def->second.prerequisites;
+            // The UI keeps spaces in comma-separated control names (0xbfd9c0,
+            // 0xbff40d). Only the unlock predicate trims the complete field.
+            auto raw=Text(LuaRawField(definitions,node.tech.c_str()),"PREREQUISITES");
+            if (!raw.empty()) gpg::STR_GetTokens(raw.c_str(),",",&node.prerequisites);
         }
     }
     mGrid=std::move(data);

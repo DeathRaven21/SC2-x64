@@ -8,6 +8,36 @@ extern "C" {
 }
 
 namespace Moho::ui {
+namespace {
+void TargetOrder(UserOrderContext& orders,const char* name) {
+    auto* L=orders.view.lua;
+    if (!L) return;
+    lua_newtable(L);
+    lua_pushstring(L,name);
+    lua_setfield(L,-2,"name");
+    LuaObject data(L,-1);
+    lua_pop(L,1);
+    StartUserCommandMode(L,{"order",data});
+}
+} // namespace
+
+bool CommandButton(UserOrderContext& orders,const std::string& action,int button) {
+    const char* order;
+    if (action=="CommandAttack") order="RULEUCC_Attack";                        // 0xbce530
+    else if (action=="CommandStop") {                                          // 0xbce600
+        if (button==1) {
+            auto selected=orders.Selected();
+            orders.Issue(selected,SUnitCommand(UNITCOMMAND_Stop),true,false);
+        }
+        return true;
+    } else if (action=="CommandPatrol") order="RULEUCC_Patrol";                // 0xbce6f0
+    else if (action=="CommandAssist") order="RULEUCC_Guard";                   // 0xbce7c0
+    else if (action=="CommandMove") order="RULEUCC_Move";                      // 0xbce890
+    else return false;
+    if (button==1) TargetOrder(orders,order);
+    return true;
+}
+
 void ActivateOrder(UserOrderContext& orders,const std::string& name,const std::string& behavior) {
     auto cap=HudCommandCap(name);
     if (cap==RULEUCC_Invalid || cap==RULEUCC_Ability || behavior.empty()) return;
@@ -18,14 +48,7 @@ void ActivateOrder(UserOrderContext& orders,const std::string& name,const std::s
         orders.Issue(selected,SUnitCommand(CommandForAction(cap)),true,false);
         return;
     }
-    auto* L=orders.view.lua;
-    if (!L) return;
-    lua_newtable(L);
-    lua_pushstring(L,names.front().c_str());
-    lua_setfield(L,-2,"name");
-    LuaObject data(L,-1);
-    lua_pop(L,1);
-    StartUserCommandMode(L,{"order",data});
+    TargetOrder(orders,names.front().c_str());
 }
 
 void ActivateAbility(UserOrderContext& orders,const RAbilityBlueprint& bp) {

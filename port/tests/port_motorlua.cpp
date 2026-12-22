@@ -26,7 +26,10 @@ struct Native {
         Check(!MotorFallDown::InstanceCount() && !MotorSinkAway::InstanceCount());
     }
     void Run(const std::string& s) {
-        if (vm.Run(s.c_str(),"@fixture")) {
+        // Also request motion from a thread, as unit effects do in game.
+        bool thread=(anires::sequence%3==0) && (s.rfind("start(",0)==0 || s.rfind("replace(",0)==0);
+        auto code=thread?"coroutine.wrap(function() "+s+" end)()":s;
+        if (vm.Run(code.c_str(),"@fixture")) {
             std::fprintf(stderr,"%s\n",lua_tostring(L,-1));
             std::abort();
         }

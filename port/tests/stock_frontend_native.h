@@ -30,7 +30,10 @@ using namespace Moho;
 // bindings and script order. The caller owns the mounted menu archives.
 struct Context {
     CommandLine command{0,nullptr};
-    CUserPrefs prefs;
+    // The title can be recreated after a match without discarding the
+    // player's preferences. A standalone frontend owns a private profile.
+    std::unique_ptr<CUserPrefs> localPrefs;
+    CUserPrefs& prefs;
     UserPrefsLua bindings{prefs};
     UserDumpLua dump{prefs};
     ScriptState vm;
@@ -48,7 +51,9 @@ struct Context {
             throw std::runtime_error(msg?msg:"stock script error");
         }
     }
-    Context() {
+    explicit Context(CUserPrefs* profile=nullptr)
+        :localPrefs(profile?nullptr:std::make_unique<CUserPrefs>()),
+         prefs(profile?*profile:*localPrefs) {
         RegisterGameDataBindings(L);
         RegisterUserPlatform(L);
         LOC_RegisterLua(L);

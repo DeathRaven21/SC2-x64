@@ -46,6 +46,24 @@ end
 result=result.." "
 local cargo=unit_methods.GetCargo(builder)
 for _,unit in ipairs(cargo) do record(unit) end
+-- Campaign aura and transport scripts access these tables on Lua threads.
+local expected={e.GetAIBrain(builder),e.GetAIBrain(actor),e.GetAIBrain(blip)}
+function checkIdentity()
+    for i,x in ipairs({builder,actor,blip}) do
+        local brain=e.GetAIBrain(x)
+        assert(brain==expected[i])
+        result=result..(brain==receiver and 'B' or '-')
+    end
+    local loaded=unit_methods.GetCargo(builder)
+    assert(table.getn(loaded)==table.getn(cargo))
+    for i,unit in ipairs(loaded) do
+        assert(unit==cargo[i])
+        result=result..'+'
+    end
+end
+local co=identityThread or coroutine.create(checkIdentity)
+assert(coroutine.resume(co))
+assert(coroutine.status(co)=='dead')
 local mixed={builder,"pArEnT",actor,false,17,{},"child",actor,"missing",blip,builder}
 local keys={[builder]="B",[actor]="A",[blip]="L",pArEnT="P",child="C"}
 for _,list in ipairs({{},mixed,{builder,builder,actor,"child"}}) do
