@@ -1,5 +1,6 @@
 #include "UIScene.h"
 #include "UISceneMenu.h"
+#include "UISceneEdit.h"
 #include "GameSort.h"
 #include "MauiEvent.h"
 #include "SimVectorCount.h"
@@ -88,6 +89,21 @@ struct Section {
         case Kind::List:
             s.color=Read(p+120);
             return String(p+108,s.font);
+        case Kind::Edit: {                                                    // 0xb14e10
+            if (!String(p+112,s.font) || !String(p+132,s.text)) return false;
+            auto& box=s.edit.Ensure();
+            s.color=Read(p+116);
+            box.selectedColor=Read(p+120);
+            box.highlight=Read(p+124);
+            s.shadow=Read(p+128)!=0;
+            box.caretColor=Read(p+136);
+            box.period=Real(p+140);
+            box.low=Real(p+144);
+            box.high=Real(p+148);
+            EditBox(e).SetText(s.text);
+            box.caret.limit=int(Read(p+152));
+            return true;
+        }
         case Kind::Movie:
             s.opacity=Real(p+112);
             s.movieLoop=Read(p+116)==1;

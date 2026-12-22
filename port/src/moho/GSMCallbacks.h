@@ -54,7 +54,7 @@ public:
     void DisconnectQuit() const;                                             // 0xaf12c0
 
 private:
-    void Disconnect(const Notice&,const char*) const;
+    void Disconnect(const Notice&,void (GameSessionManager::*)()) const;
     struct Wiring;
     std::shared_ptr<GSMConnection> mLink;
     std::unique_ptr<Wiring> mMenu,mWorld,mJoinRequests,mJoinResults;

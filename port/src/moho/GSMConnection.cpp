@@ -24,7 +24,17 @@ bool GSMConnection::Detach(GameSessionManager* manager) {
     Reset();
     return true;
 }
+void GSMConnection::ForwardText(std::string message) const {
+    std::lock_guard lock(mMutex);
+    if (mCurrent) mCurrent->ReceiveText(message);
+}
 } // namespace Moho
+
+void GameSessionManager::ReceiveText(std::string) const {
+    // This entry takes ownership of a copy and only synchronizes with
+    // the manager. The chat path dispatches its own separate event.
+    std::lock_guard lock(mMutex);
+}
 
 GameSessionManager::~GameSessionManager() {
     if (mTransport && mTransport->connection) mTransport->connection->Detach(this);

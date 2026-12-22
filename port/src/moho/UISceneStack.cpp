@@ -1,6 +1,7 @@
 #include "UISceneStack.h"
 #include "UISceneCheckbox.h"
 #include "UISceneDisplay.h"
+#include "UISceneEdit.h"
 #include "UISceneTextures.h"
 #include "UISceneTicks.h"
 #include "../gpg/FloatMath.h"
@@ -175,6 +176,7 @@ void SceneStack::Update(float elapsed) {                                       /
     for (auto& entry:entries) if (entry.scene->active) {
         for (auto* item:entry.scene->Layers()) if (item->enabled) {
             if (item->kind==Kind::Image) item->style.image.Update(*item,elapsed);
+            if (item->kind==Kind::Edit) item->style.edit.Ensure().Tick(elapsed);
             if (host.update) host.update(*item,elapsed);
         }
         for (auto& animation:entry.animations.items) animation->Update(elapsed);

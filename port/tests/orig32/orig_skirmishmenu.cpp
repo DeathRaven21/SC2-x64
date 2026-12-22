@@ -118,6 +118,7 @@ struct Original {
     }
     void Dump() {
         for (U option=Word(self+0x28);option!=Word(self+0x2c);option+=0xa8) {
+            Check(Word(option+0xa0)==Word(option+0xa4));
             Option(int(Word(option)),int(Word(option+4)),int(Word(option+8)));
             for (U j=0;j<5;++j) DumpString(option+0xc+28*j);
             for (U p=Word(option+0x9c);p!=Word(option+0xa0);p+=0x54)

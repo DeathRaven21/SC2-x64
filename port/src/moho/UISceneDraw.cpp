@@ -4,6 +4,7 @@
 #include "UISceneImageDraw.h"
 #include "UISceneCheckboxDraw.h"
 #include "UISceneLabel.h"
+#include "UISceneEditDraw.h"
 #include "UISceneLabelFont.h"
 #include "UISceneDisplay.h"
 #include "UIStatusBar.h"
@@ -143,6 +144,22 @@ struct ScenePainter::Graphics {
         if (r.x0>=r.x1 || r.y0>=r.y1) return true;
         auto& s=e.style;
         if (e.kind==Kind::Label) return Label(batch,e);
+        if (e.kind==Kind::Edit) {
+            auto* data=s.edit.Get();
+            if (!data || !data->face.font) return true;
+            auto& font=*data->face.font;
+            DrawEdit(e,font.Metrics().ascent,font.Metrics().descent,
+                [&](const char* text) { return font.Width(text); },
+                [&](const char* text,float x,float y,unsigned color) {
+                    font.Draw(text,batch,{x,y},color);
+                },
+                [&](unsigned texture,const TextureVertex& a,const TextureVertex& b,
+                    const TextureVertex& c,const TextureVertex& d) {
+                    batch.SetTexture(BatchTextureCache::Get().Solid(texture));
+                    batch.DrawQuad(a,b,c,d);
+                });
+            return true;
+        }
         if (state.surface && (e.kind==Kind::Movie || (e.kind==Kind::Image && s.textures[0].empty()))) {
             batch.Flush();
             if (!state.surface(e) || !Screen(batch,state)) return Fail("Custom image "+e.name);
@@ -292,6 +309,14 @@ bool ScenePainter::Load(Scene& scene,lua_State* L,const char* name,int w,int h) 
     scene=std::move(next);
     return true;
 }
+bool ScenePainter::Prepare(Element& e) {
+    if (e.kind==Kind::Edit) {
+        auto fetch=[this](int size,const char* family) { return g->cache.Get(size,family); };
+        e.style.edit.Ensure().Prepare(e,g->families,fetch);
+    }
+    return g->Prepare(e);
+}
+
 bool ScenePainter::Prepare(const Element& e) { return g->Prepare(e); }
 unsigned ScenePainter::Color(const char* name,unsigned fallback) const {
     auto it=g->colors.find(name);

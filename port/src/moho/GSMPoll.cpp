@@ -140,12 +140,13 @@ void GSMConnection::Poll(float seconds,SessionExit& exit,const GSMUpdateServices
     }
     lock.unlock();
     if (host.updateVoice) host.updateVoice();
-    if (host.updateManager) {
-        lock.lock();
-        auto* current=mCurrent;
-        auto owner=current?current->weak_from_this().lock():nullptr;
-        lock.unlock();
-        if (current) host.updateManager(*current,seconds);                     // +0x30, no-op in the base
+    lock.lock();
+    auto* current=mCurrent;
+    auto owner=current?current->weak_from_this().lock():nullptr;
+    lock.unlock();
+    if (current) {
+        if (host.updateManager) host.updateManager(*current,seconds);
+        else current->SessionUpdate(seconds);
     }
 }
 } // namespace Moho

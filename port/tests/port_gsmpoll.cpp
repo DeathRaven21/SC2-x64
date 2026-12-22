@@ -7,6 +7,7 @@
 #include "SessionExit.h"
 #include "gsmpoll_fixture.h"
 
+std::uint32_t PLAT_GetTickCount() { return std::uint32_t(std::uint64_t(gsmpoll::now)*1000u/1024u); }
 void PLAT_QueryPerformanceCounter(std::int64_t* value) { *value=gsmpoll::now; }
 void PLAT_QueryPerformanceFrequency(std::int64_t* value) { *value=1024; }
 
@@ -60,6 +61,35 @@ struct Factory final : NetConnectorFactory {
     INetConnector* CreateTCP(uint16_t) override { std::abort(); }
     INetConnector* CreateSteam() override { return probe.get(); }
 };
+void CheckDispatch() {
+    struct Manager final : GameSessionManager {
+        U count=0;
+        void SessionUpdate(float seconds) override {
+            Check(seconds==.25f);
+            ++count;
+        }
+    };
+    auto owner=std::make_shared<GSMConnection>();
+    auto manager=std::make_shared<Manager>();
+    SessionPhase phase{};
+    SessionExit exit{phase};
+    GSMUpdateServices services;
+    Check(owner->Attach(manager.get()));
+    owner->Poll(.25f,exit,services);
+    Check(manager->count==1);
+    bool called=false;
+    services.updateManager=[&](GameSessionManager& session,float seconds) {
+        Check(&session==manager.get() && seconds==.75f);
+        called=true;
+    };
+    owner->Poll(.75f,exit,services);
+    Check(manager->count==1 && called);
+    Check(owner->Detach(manager.get()));
+    services.updateManager={};
+    owner->Poll(1.f,exit,services);
+    Check(manager->count==1);
+}
+
 struct Native {
     Endpoint peers[8];
     std::shared_ptr<GameSessionManager> manager;
@@ -142,4 +172,7 @@ struct Native {
 };
 } // namespace gsmpoll
 
-int main(int argc,char** argv) { return gsmpoll::Run<gsmpoll::Native>(argc,argv); }
+int main(int argc,char** argv) {
+    gsmpoll::CheckDispatch();
+    return gsmpoll::Run<gsmpoll::Native>(argc,argv);
+}

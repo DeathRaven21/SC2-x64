@@ -22,6 +22,7 @@ public:
     ScenePainter& operator=(const ScenePainter&)=delete;
     bool Initialize(lua_State*);
     bool Load(Scene&,lua_State*,const char* name,int w,int h);
+    bool Prepare(Element&);
     bool Prepare(const Element&);
     unsigned Color(const char* name,unsigned fallback) const;
     const std::string& Error() const;

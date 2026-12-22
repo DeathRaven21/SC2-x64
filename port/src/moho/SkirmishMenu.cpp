@@ -3,7 +3,7 @@
 #include "Localization.h"
 #include "LuaTable.h"
 #include "LuaUtility.h"
-#include "SimVectorCount.h"
+#include "SkirmishOptionVector.h"
 #include "UIMap.h"
 #include "UISceneButton.h"
 #include "gpg/ByteString.h"
@@ -50,7 +50,7 @@ void SkirmishMenu::Shutdown() {
         preload.reset();
     }
     host.remove("skirmish_menu");
-    options.clear();
+    skirmish::EraseOptions(options,0,options.size());
     loaded=initialized=false;
     menu=nullptr;
     controllerFocus=nullptr;
@@ -84,9 +84,7 @@ void SkirmishMenu::LoadOptions() {
             choice.help=LOC(host.lua,Text(entry,"help").c_str());
             choice.name=LOC(host.lua,Text(entry,"text").c_str());
             auto& choices=option.values;
-            if (choices.size()==choices.capacity())
-                choices.reserve(SimVectorAppendCapacity<0x54>(choices.size()));
-            choices.push_back(std::move(choice));
+            skirmish::InsertChoice(choices,choices.size(),choice);
             // The original consults the current preference again for every
             // value, so the last match wins when keys occur more than once.
             if (host.preferenceText) {
@@ -96,9 +94,7 @@ void SkirmishMenu::LoadOptions() {
                     option.selected=int(choices.size()-1);
             }
         }
-        if (options.size()==options.capacity())
-            options.reserve(SimVectorAppendCapacity<0xa8>(options.size()));
-        options.push_back(std::move(option));
+        skirmish::InsertOption(options,options.size(),option);
     }
     name.clear();
     names.Load(host.lua);

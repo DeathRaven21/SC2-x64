@@ -1,6 +1,7 @@
 #include "custom_ai_owners.h"
 #include "../customaicategory_fixture.h"
 #include "vector_length.h"
+#include "menu_vector_cleanup.h"
 
 namespace customaicategory {
 struct Original {
@@ -73,35 +74,17 @@ struct Original {
     }
 };
 
-void Cleanup(U operation,std::initializer_list<U> handlers) {
-    using vector32::Read;
-    U thunk=Read(operation+6);
-    Check((Read(thunk)&255)==0xb8);
-    U info=Read(thunk+1);
-    Check(Read(info)==0x19930522 && Read(info+12)==handlers.size());
-    U block=Read(info+16);
-    for (U handler:handlers) {
-        U entry=Read(block+16);
-        Check(Read(block+12)==1 && !Read(entry) && !Read(entry+4) && !Read(entry+8));
-        Check(Read(entry+12)==handler);
-        bool rethrown=false;
-        for (U pc=handler;pc<handler+80;++pc)
-            if ((Read(pc)&255)==0xe8 && pc+5+Read(pc+1)==0xf0dc2a) rethrown=true;
-        Check(rethrown);
-        block+=20;
-    }
-}
 } // namespace customaicategory
 
 int main(int argc,char** argv) {
     if (!LoadOriginal(OriginalPath(argc,argv))) return 2;
     bvser32::Redirect();
     using namespace customaicategory;
-    Cleanup(0xc3be00,{0xc3be95});
-    Cleanup(0xc3f3f0,{0xc3f50d,0xc3f519});
-    Cleanup(0xc3f6f0,{0xc3f87a,0xc3f95c});
-    Cleanup(0xc44870,{0xc448e3});
-    Cleanup(0xc44be0,{0xc44c46});
-    Cleanup(0xc44ee0,{0xc44f54});
+    menu32::Cleanup(0xc3be00,{0xc3be95});
+    menu32::Cleanup(0xc3f3f0,{0xc3f50d,0xc3f519});
+    menu32::Cleanup(0xc3f6f0,{0xc3f87a,0xc3f95c});
+    menu32::Cleanup(0xc44870,{0xc448e3});
+    menu32::Cleanup(0xc44be0,{0xc44c46});
+    menu32::Cleanup(0xc44ee0,{0xc44f54});
     return customaicategory::Run<Original>(argc,argv);
 }

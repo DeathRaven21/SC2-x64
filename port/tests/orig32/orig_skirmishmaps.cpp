@@ -16,6 +16,14 @@ static void Script(const std::string& text) {
 static U __cdecl NoPlatform() { return 0; }
 static U __cdecl Lua() { return P(state->wrapper); }
 static void __cdecl Once() {}
+static U cleanup=0;
+static int __cdecl RegisterCleanup(U action) {
+    if (action==0x10bede0) {
+        if (cleanup) std::abort();
+        cleanup=action;
+    }
+    return 0;
+}
 static U pref[29]{},vtable[15]{},reads;
 static int __thiscall Profile(U self,Text* key,int fallback) {
     if (self!=P(pref) || std::strcmp(key->c_str(),"profile.current") || fallback) std::abort();
@@ -60,7 +68,8 @@ struct Original {
         table[6]=P(reinterpret_cast<void*>(&Files));
         disk[0x58/4]=P(&vt);
         Word(0x18ca488)=P(disk);
-        owner=reinterpret_cast<U*>(Call(0xac1650));
+        owner=reinterpret_cast<U*>(Call(0xaff250));
+        if (!cleanup || P(owner)!=Call(0xaff250)) std::abort();
         if (P(owner)!=0x18f95a0 || owner[1] || owner[2] || owner[3] ||
             owner[5] || owner[6] || owner[7] || !owner[9] || owner[10] || owner[11])
             std::abort();
@@ -70,12 +79,8 @@ struct Original {
         Word(0x18f1c90)=P(pref);
     }
     ~Original() {
-        for (auto index:{0,4}) {
-            auto* list=owner+index;
-            for (U m=list[1];m!=list[2];m+=0x114) Call(0xac36a0,{0,0,0,0,m});
-            if (list[1]) Call(0xbbc8a0,{},{list[1]});
-        }
-        Call(0x5e0110,{P(owner+8)});
+        Call(cleanup);
+        if (owner[1] || owner[5] || owner[9]) std::abort();
         Word(0x18ca488)=0;
         Word(0x18f1c90)=0;
         state=nullptr;
@@ -83,6 +88,7 @@ struct Original {
     void Script(const std::string& text) { skirmishmaps::Script(text); }
     void Read() {
         Call(0xac1c80,{},{P(owner),1,0});
+        if (P(owner)!=Call(0xaff250)) std::abort();
         auto& metadata=Word(0x18ca650);
         if (!metadata) std::abort();
         Call(0xabea70,{0,metadata},{1});
@@ -150,5 +156,6 @@ int main(int argc,char** argv) {
     HookJump(0xac1100,reinterpret_cast<void*>(Lua));
     HookJump(0x503590,reinterpret_cast<void*>(Read));
     HookJump(0x41f790,reinterpret_cast<void*>(NoPlatform));
+    HookJump(0xefdfec,reinterpret_cast<void*>(RegisterCleanup));
     return Run<Original>(argc,argv);
 }

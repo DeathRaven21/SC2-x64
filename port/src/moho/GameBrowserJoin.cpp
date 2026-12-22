@@ -4,21 +4,20 @@
 #include "GameSessionManager.h"
 #include "GSMConnection.h"
 #include "UIDialog.h"
+#include "UISceneEdit.h"
+#include "UISceneEditInput.h"
 
 namespace Moho {
-// The original uses one static browser. In native sessions a game manager
-// or dialog can remain alive after the menu that requested the join.
-struct GameBrowser::CallbackTarget {
-    std::recursive_mutex mutex;
-    GameBrowser* menu=nullptr;
-};
-
-GameBrowser::~GameBrowser() {
-    if (callbacks) {
-        std::lock_guard lock(callbacks->mutex);
-        callbacks->menu=nullptr;
-    }
+void GameBrowserHost::BindEdits(ui::SceneEditInput& edits) {
+    editFocus=[&edits] { return edits.Current(); };
+    acquireEdit=[&edits](ui::Element& item) { edits.Acquire(item); };
+    releaseInput=[&edits] { edits.Release(); };
+    selectAll=[](ui::Element& item) { ui::EditBox(item).SelectAll(); };
+    setEdit=[](ui::Element& item,const std::string& value) { ui::EditBox(item).SetText(value); };
 }
+
+// Retire both search and join deliveries before any menu members go away.
+GameBrowser::~GameBrowser() { ReleaseCallbacks(); }
 
 void GameBrowser::ResetSession() {
     if (host.resetSession) host.resetSession();
@@ -73,11 +72,7 @@ void GameBrowser::BeginJoin() {
         manager->SetTransport(std::move(transport));
     }
     session.Set(manager);
-    if (!callbacks) {
-        callbacks=std::make_shared<CallbackTarget>();
-        callbacks->menu=this;
-    }
-    std::weak_ptr<CallbackTarget> target=callbacks;
+    auto target=Target(this);
     manager->AddListener(GameSessionManager::Event::JoinResult,[target](const auto& event) {
         if (auto receiver=target.lock()) {
             std::lock_guard lock(receiver->mutex);

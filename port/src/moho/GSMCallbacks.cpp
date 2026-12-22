@@ -133,33 +133,50 @@ void GSMCallbacks::HostResult(bool success,unsigned reason) const {
 
 void GSMCallbacks::PendingPlayer(unsigned id) const {
     std::lock_guard lock(mLink->mMutex);
-    if (auto* manager=mLink->mCurrent)
+    if (auto* manager=mLink->mCurrent) {
         if (auto callback=handlers.pendingPlayer) callback(*manager,id);
+        else manager->PendingPlayer(id);
+    }
 }
 
 void GSMCallbacks::Payload(unsigned id,const PayloadData& data) const {
     std::lock_guard lock(mLink->mMutex);
-    if (auto* manager=mLink->mCurrent)
+    if (auto* manager=mLink->mCurrent) {
         if (auto callback=handlers.payload) callback(*manager,id,data);
+        else manager->Payload(id,data);
+    }
 }
 
 void GSMCallbacks::Desync(int tick,const Names& names) const {
     std::lock_guard lock(mLink->mMutex);
-    if (auto* manager=mLink->mCurrent)
-        if (auto callback=handlers.desync) callback(*manager,tick,names);
-}
-
-void GSMCallbacks::Disconnect(const Notice& handler,const char* name) const {
-    std::lock_guard lock(mLink->mMutex);
     if (auto* manager=mLink->mCurrent) {
-        if (auto callback=handler) callback(*manager);
-        else gpg::LOG_Printf("GameSessionManager::%s called. You should implement this function in your child class.",name);
+        if (auto callback=handlers.desync) callback(*manager,tick,names);
+        else manager->Desync(tick,names);
     }
 }
 
-void GSMCallbacks::DisconnectDetected() const { Disconnect(handlers.detected,"DisconnectDetected"); }
-void GSMCallbacks::DisconnectCleared() const { Disconnect(handlers.cleared,"DisconnectCleared"); }
-void GSMCallbacks::DisconnectDismissed() const { Disconnect(handlers.dismissed,"DisconnectDismissed"); }
-void GSMCallbacks::DisconnectQuit() const { Disconnect(handlers.quit,"DisconnectQuit"); }
+void GSMCallbacks::Disconnect(const Notice& handler,void (GameSessionManager::*fallback)()) const {
+    std::lock_guard lock(mLink->mMutex);
+    if (auto* manager=mLink->mCurrent) {
+        if (auto callback=handler) callback(*manager);
+        else (manager->*fallback)();
+    }
+}
+
+void GSMCallbacks::DisconnectDetected() const { Disconnect(handlers.detected,&GameSessionManager::DisconnectDetected); }
+void GSMCallbacks::DisconnectCleared() const { Disconnect(handlers.cleared,&GameSessionManager::DisconnectCleared); }
+void GSMCallbacks::DisconnectDismissed() const { Disconnect(handlers.dismissed,&GameSessionManager::DisconnectDismissed); }
+void GSMCallbacks::DisconnectQuit() const { Disconnect(handlers.quit,&GameSessionManager::DisconnectQuit); }
 
 } // namespace Moho
+
+namespace {
+void BaseNotice(const char* name) {
+    gpg::LOG_Printf("GameSessionManager::%s called. You should implement this function in your child class.",name);
+}
+}
+
+void GameSessionManager::DisconnectDetected() { BaseNotice("DisconnectDetected"); }
+void GameSessionManager::DisconnectCleared() { BaseNotice("DisconnectCleared"); }
+void GameSessionManager::DisconnectDismissed() { BaseNotice("DisconnectDismissed"); }
+void GameSessionManager::DisconnectQuit() { BaseNotice("DisconnectQuit"); }

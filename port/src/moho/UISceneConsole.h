@@ -3,6 +3,7 @@
 #include "UISceneBuiltins.h"
 #include "UISceneScripts.h"
 #include "UISceneStack.h"
+#include "UISceneEditInput.h"
 #include "UISceneTextures.h"
 #include "UISceneTicks.h"
 
@@ -37,6 +38,7 @@ public:
     bool disabled=false;                                                      // 0x18f25ac
     std::function<void(bool)> inputChanged;                                    // 0x18f24c8
     std::function<SceneMovie*(Element&)> movie;
+    SceneEditInput edits;
 
     void Initialize(SceneScriptHost);
     void ResumeMovies() const;                                                // 0xb270c0

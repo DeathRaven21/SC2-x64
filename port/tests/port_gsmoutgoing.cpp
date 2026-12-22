@@ -6,6 +6,7 @@
 #include "NetConnector.h"
 #include "gsmoutgoing_fixture.h"
 
+std::uint32_t PLAT_GetTickCount() { return std::uint32_t(std::uint64_t(gsmoutgoing::now)*1000u/1024u); }
 void PLAT_QueryPerformanceCounter(std::int64_t* value) { *value=gsmoutgoing::now; }
 void PLAT_QueryPerformanceFrequency(std::int64_t* value) { *value=1024; }
 

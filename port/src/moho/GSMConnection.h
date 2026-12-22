@@ -45,6 +45,7 @@ public:
     unsigned HostId() const;
     GameSessionManager* CreateLobbyHost(const GSMGameData&,const GSMPlayerData&); // 0xaeec40
     void ReleaseLobbyHost(const std::function<void(GameSessionManager*)>& release); // 0xaeebc0
+    void ForwardText(std::string) const;                                      // 0xaf0720
     void SubmitScores(const ArmyScoreTable&,const GSMScoreServices&);         // 0xaf07d0
     void Victory(ArmyScoreTable,const GSMScoreServices&);                      // 0xaf08b0
     void Eliminated(ArmyScoreTable,const GSMScoreServices&);                   // 0xaf09a0

@@ -13,6 +13,7 @@ class SharedRandom;
 // launch state. All strings and coordinates below survive the frontend VM.
 class SkirmishSetup {
 public:
+    static SkirmishSetup& Get();                                              // 0xaff250, 0xaff1c0
     struct Start {
         std::string army;                                                       // ARMY_1, ...
         int x=0,z=0;                                                           // map coordinates

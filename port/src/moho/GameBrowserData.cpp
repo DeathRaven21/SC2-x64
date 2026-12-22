@@ -4,6 +4,29 @@
 #include <stdexcept>
 
 namespace Moho {
+GameBrowserData::~GameBrowserData() { ReleaseCallbacks(); }
+std::weak_ptr<GameBrowserData::CallbackTarget> GameBrowserData::Target(GameBrowser* menu) {
+    if (!callbacks) callbacks=std::make_shared<CallbackTarget>();
+    std::lock_guard lock(callbacks->mutex);
+    callbacks->data=this;
+    if (menu) callbacks->menu=menu;
+    return callbacks;
+}
+void GameBrowserData::ReleaseCallbacks() {
+    if (!callbacks) return;
+    std::lock_guard lock(callbacks->mutex);
+    callbacks->menu=nullptr;
+    callbacks->data=nullptr;
+}
+std::function<void(const GSMGameData&)> GameBrowserData::Receiver(bool second) {
+    return [target=Target(),second](const GSMGameData& game) {
+        if (auto receiver=target.lock()) {
+            std::lock_guard lock(receiver->mutex);
+            if (receiver->data) receiver->data->Receive(second,game);
+        }
+    };
+}
+
 std::int64_t GameBrowserData::Now() const {
     return clock?clock():gpg::time::GetTicks();
 }

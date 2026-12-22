@@ -7,6 +7,7 @@
 #include "NetConnector.h"
 #include "gsmjoined_fixture.h"
 
+std::uint32_t PLAT_GetTickCount() { return std::uint32_t(std::uint64_t(gsmjoined::timestamp)/1000u); }
 void PLAT_QueryPerformanceCounter(std::int64_t* counter) { *counter=gsmjoined::timestamp; }
 void PLAT_QueryPerformanceFrequency(std::int64_t* frequency) { *frequency=1000000; }
 

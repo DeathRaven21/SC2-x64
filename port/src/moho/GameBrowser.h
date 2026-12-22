@@ -7,7 +7,7 @@
 struct lua_State;
 class GameSessionManager;
 namespace Moho {
-namespace ui { struct SceneRadio; struct SceneCheckbox; }
+namespace ui { struct SceneRadio; struct SceneCheckbox; class SceneEditInput; }
 struct FrontendPlayer;
 class FrontendSession;
 struct DialogRequest;
@@ -19,6 +19,7 @@ enum class GameBrowserAction {
 };
 
 struct GameBrowserHost : FrontendMenuHost<GameBrowserAction> {
+    void BindEdits(ui::SceneEditInput&);
     ui::SceneRadio* radio=nullptr;
     std::function<void(ui::Element&,GameBrowser&)> configureScrollbar;
     std::function<void(ui::Element&,const std::array<float,4>&)> scrollbarRange;
@@ -76,8 +77,6 @@ public:
     void SortGames(List&);                                                     // 0xc4fd20
 private:
     GameBrowserHost& host;
-    struct CallbackTarget;
-    std::shared_ptr<CallbackTarget> callbacks;
     void Acquire(ui::Element&);
     void SelectPassword();
     void SearchTab(bool copyText);

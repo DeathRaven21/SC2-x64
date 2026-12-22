@@ -13,6 +13,8 @@ extern std::string gLogIndent;        // 0x18caf74: depth * width spaces. Writte
 extern int gLogIndentDepth;           // 0x18caf90
 extern int gLogIndentWidth;           // 0x18caf94: 4
 
+// Push and pop update the shared depth and text together. The returned
+// address is stable. Inspect the contents only while all writers are idle.
 std::string* LogIndentInit();         // 0x406120: what the exe's start-up code runs for these three globals
 std::string* LogIndentPush();         // 0x406170
 std::string* LogIndentPop();          // 0x406210

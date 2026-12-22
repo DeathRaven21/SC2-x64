@@ -9,12 +9,13 @@ extern "C" {
 namespace skirmishmaps {
 struct Native {
     Moho::ScriptState vm;
-    Moho::SkirmishSetup setup;
+    Moho::SkirmishSetup& setup=Moho::SkirmishSetup::Get();
     void Script(const std::string& script) {
         if (vm.Run(script,"@skirmish")) std::abort();
     }
     void Read() {
         setup.Load(vm.Get(),Paths());
+        if (&Moho::SkirmishSetup::Get()!=&setup) std::abort();
         if (lua_gettop(vm.Get())) std::abort();
         for (const auto* maps:{&setup.Maps(),&setup.OtherMaps()}) {
             std::printf("%u ",U(maps->size()));

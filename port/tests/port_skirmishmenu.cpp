@@ -74,6 +74,7 @@ struct Native {
     }
     void Dump() {
         for (const auto& o:state->options) {
+            Check(o.values.capacity()==o.values.size());
             Option(o.selected,o.initial,o.index);
             for (const auto* text:{&o.label,&o.help,&o.key,&o.pref,&o.controllerOverride}) ItemText(*text);
             for (const auto& choice:o.values) {

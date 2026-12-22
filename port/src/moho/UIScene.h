@@ -1,6 +1,7 @@
 #pragma once
 #include "UIControl.h"
 #include "UISceneImage.h"
+#include "UISceneEditStorage.h"
 #include <array>
 #include <map>
 #include <memory>
@@ -50,6 +51,7 @@ struct Element : Control {
         int radioAxis=0,barDirection=1;
         float fill=0,barStep=10;
         SceneImage image;
+        SceneEditStorage edit;
     } style;
 };
 

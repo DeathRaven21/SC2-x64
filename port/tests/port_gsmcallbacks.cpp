@@ -27,6 +27,23 @@ struct Factory final : NetConnectorFactory {
     INetConnector* CreateTCP(unsigned short) override { std::abort(); }
     INetConnector* CreateSteam() override { std::abort(); }
 };
+// A child method may be reached only when the matching handler is absent.
+struct Child final : GameSessionManager {
+    bool blocked=false;
+    void PendingPlayer(U id) override { Check(!blocked);gsmcallbacks::Event(id); }
+    void Payload(U id,const gpg::MemBuffer<const char>& bytes) override {
+        Check(!blocked);
+        gsmcallbacks::Payload(id,bytes.mBegin,U(bytes.Size()));
+    }
+    void Desync(int tick,std::vector<std::string> names) override {
+        Check(!blocked);
+        Names(U(tick),names);
+    }
+    void DisconnectDetected() override { Check(!blocked);gsmcallbacks::Event(1); }
+    void DisconnectCleared() override { Check(!blocked);gsmcallbacks::Event(2); }
+    void DisconnectDismissed() override { Check(!blocked);gsmcallbacks::Event(3); }
+    void DisconnectQuit() override { Check(!blocked);gsmcallbacks::Event(4); }
+};
 struct Native : gpg::LogTarget {
     std::shared_ptr<GSMConnection> link=std::make_shared<GSMConnection>();
     CWldUiInterface receiver;
@@ -90,11 +107,13 @@ struct Native : gpg::LogTarget {
         Show();
     }
     void World(Trial t) {
-        auto manager=GameSessionManager::Create();
+        auto child=t.Child()?std::make_shared<Child>():nullptr;
+        auto manager=child?std::shared_ptr<GameSessionManager>(child):GameSessionManager::Create();
         Check(manager->AddListener(0,[](const auto& event) { Host(event.success,event.value); return true; }));
         if (t.Attached()) Check(link->Attach(manager.get()));
         callbacks.HostResult(t.Accept(),t.Id());
-        if (t.Child()) {
+        if (t.Child() && t.Accept()) {
+            child->blocked=true;
             auto& h=callbacks.handlers;
             h.pendingPlayer=[](auto&,U id){ Event(id); };
             h.payload=[](auto&,U id,const auto& bytes) { Payload(id,bytes.mBegin,U(bytes.Size())); };

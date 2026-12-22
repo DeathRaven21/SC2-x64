@@ -2,6 +2,7 @@
 #include "UISceneMovie.h"
 #include "UISceneRadio.h"
 #include "UISceneCheckbox.h"
+#include <algorithm>
 
 namespace Moho::ui {
 namespace {
@@ -31,6 +32,19 @@ SceneRuntime::SceneRuntime(gpg::BdfIO& files,SceneDisplay& display)
         auto dispatch=[this](Element& target,const MauiEvent& next) {
             return ticks.Dispatch(target,next);
         };
+        if (item.kind==Kind::Edit) {
+            const LayerList* layers=nullptr;
+            if (event.type==MET_Char && event.keyCode==9) {
+                for (auto& entry:stack.Entries()) {
+                    auto& list=entry.scene->Layers();
+                    if (std::find(list.begin(),list.end(),&item)!=list.end()) {
+                        layers=&list;
+                        break;
+                    }
+                }
+            }
+            return edits.Handle(item,event,layers,ticks.actions);
+        }
         if (item.kind==Kind::Checkbox) {
             SceneCheckbox checkbox;
             checkbox.device=host.device;

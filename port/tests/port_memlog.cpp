@@ -3,6 +3,9 @@
 #include "gpg/Log.h"
 #include <cstdint>
 #include <cstdlib>
+#include <condition_variable>
+#include <mutex>
+#include <thread>
 
 typedef Moho::MemLogScope Scope;
 static void M_init() { Moho::LogIndentInit(); }
@@ -26,7 +29,49 @@ struct TranscriptTarget : gpg::LogTarget {
     void OnMessage(int category, const std::string& text, const std::vector<std::string>&, int) override { LogLine(category, text.c_str()); }
 };
 
+// Native workers share one indentation string. Check it at two quiescent
+// points, while all workers hold nested scopes and after they leave.
+static void CheckParallelIndent() {
+    constexpr int workers=8, levels=8;
+    std::mutex mutex;
+    std::condition_variable changed;
+    int ready=0,entered=0;
+    bool begin=false,leave=false;
+    M_init();
+    std::thread threads[workers];
+    for (auto& worker:threads) worker=std::thread([&] {
+        {
+            std::unique_lock lock(mutex);
+            ++ready;
+            changed.notify_all();
+            changed.wait(lock,[&] { return begin; });
+        }
+        for (int j=0;j<levels;++j) M_push();
+        {
+            std::unique_lock lock(mutex);
+            ++entered;
+            changed.notify_all();
+            changed.wait(lock,[&] { return leave; });
+        }
+        for (int j=0;j<levels;++j) M_pop();
+    });
+    {
+        std::unique_lock lock(mutex);
+        changed.wait(lock,[&] { return ready==workers; });
+        begin=true;
+        changed.notify_all();
+        changed.wait(lock,[&] { return entered==workers; });
+        if (M_depth()!=workers*levels ||
+            Moho::gLogIndent!=std::string(workers*levels*M_width(),' ')) std::abort();
+        leave=true;
+        changed.notify_all();
+    }
+    for (auto& worker:threads) worker.join();
+    if (M_depth() || !Moho::gLogIndent.empty()) std::abort();
+}
+
 int main(int argc, char** argv) {
+    CheckParallelIndent();
     static TranscriptTarget target;
     gpg::GetLogBuffer()->AddTarget(&target);
     int r = RunScript(argc > 1 ? atoi(argv[1]) : 2000);

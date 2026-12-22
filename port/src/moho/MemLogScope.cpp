@@ -3,8 +3,15 @@
 #include "gpg/Str.h"
 #include "gpg/Log.h"
 #include <cstring>
+#include <mutex>
 
 namespace Moho {
+
+namespace {
+// Both rule preload workers enter memory log scopes. Only the indentation
+// update is shared. Do not hold this across the load or a log callback.
+std::mutex indentMutex;
+}
 
 std::string gLogIndent;
 int gLogIndentDepth = 0;
@@ -12,6 +19,7 @@ int gLogIndentWidth = 4;
 
 // 0x406120: empty string, depth 0, width 4.
 std::string* LogIndentInit() {
+    std::lock_guard lock(indentMutex);
     gLogIndent.assign(static_cast<size_t>(0), ' ');
     gLogIndentDepth = 0;
     gLogIndentWidth = 4;
@@ -20,6 +28,7 @@ std::string* LogIndentInit() {
 
 // 0x406170: one level deeper; the indent string becomes width * depth spaces.
 std::string* LogIndentPush() {
+    std::lock_guard lock(indentMutex);
     ++gLogIndentDepth;
     std::string spaces;
     spaces.assign(static_cast<size_t>(gLogIndentWidth * gLogIndentDepth), ' ');
@@ -29,6 +38,7 @@ std::string* LogIndentPush() {
 
 // 0x406210: one level back.
 std::string* LogIndentPop() {
+    std::lock_guard lock(indentMutex);
     --gLogIndentDepth;
     std::string spaces;
     spaces.assign(static_cast<size_t>(gLogIndentWidth * gLogIndentDepth), ' ');

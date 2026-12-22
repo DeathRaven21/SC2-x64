@@ -195,6 +195,11 @@ Map ReadMap(lua_State* L,const std::string& path) {                            /
 }
 } // namespace
 
+SkirmishSetup& SkirmishSetup::Get() {
+    static SkirmishSetup setup;
+    return setup;
+}
+
 void SkirmishSetup::Load() {
     ScriptState vm;
     RegisterDoScript(vm.Get());

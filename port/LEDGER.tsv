@@ -43631,7 +43631,9 @@ ad5090	ported	GameSessionManager::CheckListener copies and discards the list	tes
 ad5170	ported	GameSessionManager::Listeners returns a snapshot by event	test gsmsignals
 ad53c0	ported	GameSessionManager::Create default	test gsmgame
 ad5420	ported	GameSessionManager::Create from saved data	test gsmgame
+ad5490	inline	GameSessionManager::DefaultHook0C returns zero	test gsmdefaults
 ad54a0	ported	GameSessionManager::Host for a local session	test gsmgame
+ad5600	runtime	release the player in a temporary slot and player pair	test gsmdefaults
 ad5610	ported	GameSessionManager::StartHostedGame	test gsmstart
 ad56d0	ported	GameSessionManager::BeginHost	test gsmhost
 ad58b0	ported	GameSessionManager::RemovePlayer	test gsmslots
@@ -43649,6 +43651,8 @@ ad65f0	ported	GameSessionManager::SubmitPlayer	test gsmsubmit
 ad6760	ported	GameSessionManager::SubmitGame	test gsmsubmit
 ad68c0	ported	GameSessionManager::RequestObserve	test gsmrequests
 ad69b0	inline	GameSessionManager::Observe base accepts the request	test gsmrequests
+ad69c0	inline	GameSessionManager::DefaultHook70 ignores one argument	test gsmdefaults
+ad69d0	inline	GameSessionManager::DefaultHook74 ignores one argument	test gsmdefaults
 ad69e0	ported	Moho::ScenarioPath	test gsmoptions
 ad6a50	ported	Moho::gsm::DefaultOptions	test gsmoptions
 ad6b70	ported	Moho::gsm::EmptyOptions	test gsmoptions
@@ -43688,6 +43692,7 @@ ad95e0	ported	GameSessionManager::RefreshMap	test gsmmap
 ad9bc0	ported	GameSessionManager::StartMatch	test gsmsession
 adb320	runtime	copy an army name, player IDs, flags and rotating cursor	test gsmsession
 adb390	ported	GameSessionManager::DefaultAITeam	test gsmslots
+adb3a0	inline	GameSessionManager::DefaultHook6C has no effect	test gsmdefaults
 adb3b0	ported	GameSessionManager::HandleRemoval	test gsmrequests
 adb660	ported	GameSessionManager::NotifyChat	test gsmrequests
 adb7e0	ported	GameSessionManager::NotifyState5 clears session state	test gsmsignals
@@ -43704,6 +43709,7 @@ adbfd0	inline	Moho::GSMCallbacks::Payload base no-op	test gsmcallbacks
 adbfe0	ported	GameSessionManager::NotifyPlayer	test gsmsignals
 adc080	ported	GameSessionManager::PlayerCount	test gsmroster
 adc0c0	ported	GameSessionManager::TeamCount	test gsmroster
+adc260	ported	GameSessionManager::ReceiveText holds the manager lock for the copied string	test gsmdefaults
 adc2d0	runtime	Moho::GSMCallbacks::Desync base name vector release	test gsmcallbacks
 adc320	ported	GSMGameData type registration	test gsmgame
 adc380	inline	GSMGameData type init	test gsmgame
@@ -43728,6 +43734,7 @@ adc6d0	inline	GSMPlayerData serializer registration	test gsmplayer
 adc700	runtime	GSMPlayerData serializer unlink	test gsmplayer
 adc730	runtime	GSMPlayerData serializer destructor	test gsmplayer
 adc760	runtime	signed key lookup in the army score table	test gsmscores
+adc7d0	runtime	insert a slot and player pair and return its iterator	test gsmdefaults
 adc820	inline	GameSessionManager::FindSlot lower bound over duplicate slot keys	test gsmroster
 adc8c0	inline	GameSessionManager::TrimPlayers upper bound by slot	test gsmslots
 adc990	inline	event map insert with position hint	test gsmsignals
@@ -43736,6 +43743,7 @@ adcbc0	inline	append an army group to the game session	test gsmsession
 adccc0	inline	listener list snapshot construction	test gsmsignals
 adcd26	runtime	release incomplete listener snapshot on copy failure	test gsmsignals
 adcd40	runtime	listener snapshot destruction	test gsmsignals
+adcdd0	runtime	copy a slot and player into a temporary pair	test gsmdefaults
 adce20	ported	Moho::InsertScore	test gsmplayerscore
 adcf30	inline	collect the FFA scenario army names	test gsmsession
 add080	inline	MatchmakingResult::Players constructor	test matchinbox
@@ -43828,12 +43836,16 @@ ae27d0	runtime	game snapshot shared reference disposal	test gsmgame
 ae27f0	runtime	game snapshot absent custom deleter	test gsmgame
 ae2800	runtime	game snapshot shared control destruction	test gsmgame
 ae2850	runtime	game snapshot checked deletion	test gsmgame
+ae2870	runtime	partition launch player pointers around an equal range	test gsmlaunchorder
 ae2ac0	ported	GSMGameData read fields	test gsmgame
 ae2f20	ported	GSMGameData write fields	test gsmgame
 ae3310	ported	GSMPlayerData read fields	test gsmplayer
 ae3460	ported	GSMPlayerData write fields	test gsmplayer
 ae35c0	inline	MatchmakingResult::Players copy construction	test matchinbox
 ae3623	runtime	GSM player vector copy-construction unwind	test matchinbox
+ae3b50	runtime	select a launch player pivot using three or nine samples	test gsmlaunchorder
+ae3c30	runtime	build the heap for an exhausted player sort budget	test gsmlaunchorder
+ae3c80	runtime	extract launch player pointers from the heap	test gsmlaunchorder
 ae3cd0	runtime	sort a short range of launch player pointers	test gsmsession
 ae3d90	inline	GSMPlayerData read forwarding	test gsmplayer
 ae3dd0	inline	GSMGameData string set read forwarding	test gsmgame
@@ -43844,8 +43856,12 @@ ae3f50	inline	GSMPlayerData write field	test gsmplayer
 ae3f90	inline	GSMGameData string set read field	test gsmgame
 ae3fc0	inline	GSMGameData string set write field	test gsmgame
 ae4000	inline	GSMGameData string set type lookup	test gsmgame
+ae4020	runtime	order three player pointers by unsigned player ID	test gsmlaunchorder
+ae40c0	runtime	sift a player during heap adjustment	test gsmlaunchorder
 ae4350	inline	MatchmakingResult::Players uninitialized range copy	test matchinbox
 ae43af	runtime	GSM player vector uninitialized range unwind	test matchinbox
+ae43f0	runtime	insert a launch player in a heap hole	test gsmlaunchorder
+ae44a0	runtime	shift already ordered players during insertion	test gsmlaunchorder
 ae4600	ported	Moho::AsyncThreadedNetworkCall::Start	test asyncnetwork
 ae46c0	ported	Moho::AsyncThreadedNetworkCall::Wait	test asyncnetwork
 ae47b0	ported	Moho::AsyncThreadedNetworkCall::Stop	test asyncnetwork
@@ -43977,6 +43993,7 @@ af0610	ported	Moho::GSMCallbacks::BindMenu accept requests flag	test gsmcallback
 af0650	ported	Moho::GSMCallbacks::NoConnector	test gsmcallbacks
 af0670	ported	Moho::GSMCallbacks::CanAcceptRequest	test gsmcallbacks
 af06a0	ported	Moho::GSMCallbacks::HostResult	test gsmcallbacks
+af0720	ported	Moho::GSMConnection::ForwardText copies a string to the current session	test gsmdefaults
 af07d0	ported	Moho::GSMConnection::SubmitScores	test gsmscores
 af08b0	ported	Moho::GSMConnection::Victory closes and flags the game before submitting eligible scores	test gsmscores
 af09a0	ported	Moho::GSMConnection::Eliminated ends the game for this player without marking a victory	test gsmscores
@@ -44149,6 +44166,7 @@ af8c80	runtime	Moho::LanConnObject::Transport invoke bound worker	test lanprovid
 af8ce0	runtime	Moho::LanConnObject::Transport bind worker member and owner	test lanprovider
 af8dd0	runtime	Moho::LanConnObject::Transport release worker state and wait handle	test lanprovider
 af8ea0	ported	Moho::IsValidSteamId	test gamefinder
+af8f20	runtime	Moho::InviteAccepter deleting destructor	test inviteaccepter
 af8f50	ported	Moho::GameFinder::GameFinder	test gamefinder
 af9070	runtime	Moho::GameFinder deleting destructor	test gamefinder
 af90f0	ported	Moho::GameFinder::NameThread	test gamefinder
@@ -44172,8 +44190,39 @@ afa5d0	ported	Moho::GameFinder::SetFound	test gamefinder
 afa640	ported	Moho::GameFinder::SetDone	test gamefinder
 afa680	ported	Moho::GameFinder::Find	test gamefinder
 afa7c0	ported	Moho::GameFinder::DataUpdate	test gamefinder
+afa830	ported	Moho::SteamConnectionMonitor::NameThread	test steammonitor
+afa840	ported	Moho::SteamConnectionMonitor::Execute	test steammonitor
+afa880	adapted	Moho::SteamConnectionMonitor::Poll with supplied platform functions	test steammonitor
+afa960	ported	Moho::FriendFinder::FriendFinder	test friendfinder
+afa9f0	runtime	Moho::FriendFinder deleting destructor	test friendfinder
+afaa10	ported	Moho::FriendFinder::NameThread	test friendfinder
+afaa20	ported	Moho::FriendFinder::ResetResults	test friendfinder
+afaac0	ported	Moho::FriendFinder::Execute	test friendfinder
+afab10	adapted	Moho::FriendFinder::Poll through supplied friend and matchmaking providers	test friendfinder
+afadd0	ported	Moho::FriendFinder::AddLobby	test friendfinder
+afb330	ported	Moho::FriendFinder::Cancelled	test friendfinder
+afb3b0	ported	Moho::FriendFinder::StartRequest	test friendfinder
+afb420	ported	Moho::FriendFinder::ClearResults	test friendfinder
+afb4a0	ported	Moho::FriendFinder::Search	test friendfinder
+afb520	ported	Moho::FriendFinder::Replay	test friendfinder
+afb5e0	ported	Moho::FriendFinder::SetFound	test friendfinder
+afb650	ported	Moho::FriendFinder::Find	test friendfinder
+afb790	ported	Moho::SteamConnectionMonitor::~SteamConnectionMonitor	test steammonitor
+afb810	runtime	Moho::SteamConnectionMonitor deleting destructor	test steammonitor
 afb830	ported	Moho::GameFinder::~GameFinder	test gamefinder
+afb980	ported	Moho::FriendFinder::~FriendFinder	test friendfinder
+afba50	ported	Moho::InviteAccepter::NameThread	test inviteaccepter
+afba60	adapted	Moho::InviteAccepter::Execute deferred session exit	test inviteaccepter
+afbae0	adapted	Moho::InviteAccepter::Poll gated local player and invite queue dispatch	test inviteaccepter
+afbc60	inline	Moho::InviteAccepter::Cancelled	test inviteaccepter
+afbc70	ported	Moho::InviteAccepter::Begin	test inviteaccepter
+afbc80	ported	Moho::InviteAccepter::Accept single lobby ID	test inviteaccepter
+afbcc0	ported	Moho::InviteAccepter::Accept sender and lobby ID	test inviteaccepter
+afbd10	ported	Moho::InviteAccepter::SetReady true	test inviteaccepter
+afbd50	ported	Moho::InviteAccepter::SetReady false	test inviteaccepter
+afbd90	ported	Moho::InviteAccepter::~InviteAccepter	test inviteaccepter
 afbe90	runtime	Moho::GameFinder filter map insertion with duplicate rejection	test gamefinder
+afc040	runtime	Moho::FriendFinder listing append	test friendfinder
 afc070	runtime	Moho::GameFinder listed game release	test gamefinder
 afc120	runtime	Moho::GameFinder known lobby ID insertion	test gamefinder
 afc210	runtime	Moho::GameFinder known lobby ID lookup	test gamefinder
@@ -44208,14 +44257,99 @@ afdcc0	runtime	Moho::GameFinder known lobby ID tree sentinel	test gamefinder
 afdd40	runtime	Moho::GameFinder filter predecessor	test gamefinder
 afddb0	runtime	Moho::GameFinder known lobby ID predecessor	test gamefinder
 afde70	runtime	Moho::GameFinder filter pair copy for tree	test gamefinder
+afe380	ported	Moho::SteamCallbackQueue::Dispatch	test steamqueue
+afe470	ported	Moho::SteamCallbackQueue::Post	test steamqueue
+afe500	adapted	Moho::SteamLobbyEvents lobby entered dispatch	test steamqueue
+afe530	adapted	Moho::SteamLobbyEvents lobby created dispatch	test steamqueue
+afe5a0	adapted	Moho::SteamLobbyEvents invite accepted dispatch	test steamqueue
+afe5d0	adapted	Moho::SteamLobbyEvents launch from invite dispatch	test steamqueue
+afe630	runtime	Moho::SteamCallbackQueue pending work front	test steamqueue
+afe6b0	dup	Moho::SteamCallbackQueue pending work front duplicate	test steamqueue
+afe710	runtime	Moho::SteamCallbackQueue work insertion	test steamqueue
+afe7a0	runtime	Moho::SteamCallbackQueue block map growth	test steamqueue
+afe970	adapted	Moho::SteamCallbackQueue::CheckPush original deque length limit	test steamqueue
+afea30	runtime	Moho::SteamCallbackQueue iterator dereference	test steamqueue
+afeb20	runtime	Moho::SteamCallbackQueue pending work block ownership	test steamqueue
+afeb90	runtime	Moho::SteamCallbackQueue block map ownership	test steamqueue
+afedf0	runtime	SteamInviteAcceptedCallback work release	test steamqueue
+afee40	runtime	SteamLaunchedFromInviteCallback work release	test steamqueue
+afee90	runtime	SteamLobbyEnteredCallback work release	test steamqueue
+afeee0	runtime	SteamLobbyCreatedCallback work release	test steamqueue
+afef10	ported	Moho::InviteAccepter::InviteAccepter	test inviteaccepter
 afef90	ported	LeaderboardInfo group and suffix constructor	test leaderhandle
 aff040	inline	LeaderboardInfo name constructor	test leaderhandle
 aff090	inline	CLeaderboardHandle constructor	test leaderhandle
 aff130	runtime	CLeaderboardHandle deleting destructor	test leaderhandle
 aff150	runtime	LeaderboardInfo string teardown	test leaderhandle
 aff180	inline	LeaderboardEntry default user ID initialization	test leaderhandle
+aff1c0	runtime	Moho::SkirmishSetup process catalog destruction	test skirmishmaps
+aff250	ported	Moho::SkirmishSetup::Get	test skirmishmaps
+aff2b0	adapted	Moho::SteamConnObject::Warn platform warning hook	test steamowner
+aff2c0	adapted	Moho::SteamConnObject::SteamConnObject injected platform initialization	test steamowner
+aff760	runtime	Moho::SteamCallbackQueue destruction after callback delivery	test steamcallback
+aff7e0	adapted	Moho::SteamConnObject::OnConnected	test steamowner
+affa20	ported	Moho::SteamConnectionCallback current player count	test steamcallback
+affa70	ported	Moho::SteamConnObject::OnDisconnected	test steamowner
+affac0	adapted	Moho::SteamConnObject::~SteamConnObject	test steamowner
+affcf0	inline	Moho::SteamConnObject::Connected	test steamowner
+affd00	ported	Moho::SteamConnObject::Acknowledge	test steamowner
+b000f0	ported	Moho::SteamLobbyEvents::LaunchedFromInvite	test steamqueue
+b00140	ported	Moho::SteamLobbyEvents::OnInviteAccepted	test steamqueue
+b001a0	ported	Moho::SteamLobbyEvents::OnLobbyEntered	test steamqueue
+b00220	ported	Moho::SteamConnectionCallback lobby data notification	test steamcallback
+b027a0	ported	Moho::SteamLobbyEvents::OnLobbyCreated	test steamqueue
 b02e40	ported	FrontendPlayer::PlatformName	test frontplayer
 b02ef0	ported	Moho::GetLobbyRating	test gsmhost
+b03040	ported	Moho::SteamConnObject::LocalIdText	test steamowner
+b03130	ported	Moho::SteamConnObject::SetInviteReady true	test steamowner
+b03170	ported	Moho::SteamConnObject::SetInviteReady false	test steamowner
+b031b0	ported	Moho::SteamConnectionCallback servers connected	test steamcallback
+b031d0	ported	Moho::SteamConnectionCallback servers disconnected	test steamcallback
+b031f0	adapted	Moho::FriendFinder optional local account ID with zero fallback	test friendfinder
+b03260	ported	Moho::SteamConnObject::ClearQuery	test steamsearch
+b032d0	ported	Moho::SteamConnObject::TagKeys	test steamsearch
+b03510	ported	Moho::SteamConnObject::AddQuery	test steamsearch
+b03730	ported	Moho::SteamConnObject::StringFilter	test steamsearch
+b03810	ported	Moho::SteamConnObject::NumericFilter	test steamsearch
+b038c0	ported	Moho::SteamConnObject::NearFilter	test steamsearch
+b03960	adapted	Moho::SteamConnObject::BeginFind injected game and friend requests	test steamsearch
+b03c40	ported	Moho::SteamConnObject::StopFind	test steamsearch
+b03ca0	inline	Moho::SteamConnObject::BeginFind completion binding	test steamsearch
+b03cb0	ported	Moho::SteamConnObject::CompleteFind	test steamsearch
+b03d40	adapted	Moho::SteamConnObject::Overlay community	test steamowner
+b03d60	adapted	Moho::SteamConnObject::Leaderboards original language query	test steamowner
+b03e40	adapted	Moho::SteamConnObject::Chat fixed group	test steamowner
+b03e80	adapted	Moho::SteamConnObject::ShowProfile	test steamowner
+b03eb0	inline	DisplayAchievementScreen returns no Lua results	test steamachievements
+b03ec0	ported	Moho::SteamAchievementBindings registers DisplayAchievementScreen	test steamachievements
+b03f30	inline	SetOnlineAchievement dispatch from the user Lua state	test steamachievements
+b03f40	ported	Moho::SteamAchievementBindings registers SetOnlineAchievement	test steamachievements
+b03fa0	ported	Lua SetOnlineAchievement truncates the supplied achievement index	test steamachievements
+b04010	inline	SaveOnlineAchievements returns no Lua results	test steamachievements
+b04020	ported	Moho::SteamAchievementBindings registers SaveOnlineAchievements	test steamachievements
+b04090	ported	Moho::SteamAchievements::Set sets a ready achievement and stores it	test steamachievements
+b051f0	ported	Moho::AdjustSteamRatings computes both results from the starting ratings	test steamrating
+b05290	ported	Moho::SteamRatingMean resets the running mean and count	test steamrating
+b052a0	ported	Moho::SteamRatingMean::Add uses a single-precision weighted mean	test steamrating
+b058a0	ported	Moho::SteamPlayerStats initializes the 181-entry profile and requests data	test steamstats
+b05960	runtime	deleting destructor for a player statistic owner	test steamstats
+b05980	ported	Moho::SteamPlayerStats unregisters stored and received callbacks	test steamstats
+b059e0	ported	Moho::SteamPlayerStats::Request clears the applicable counters before a new request	test steamstats
+b05ab0	ported	Moho::SteamPlayerStats::Store writes counters and reads back updated averages	test steamstats
+b05bc0	ported	Moho::SteamPlayerStats::AddInteger	test steamstats
+b05c50	ported	Moho::SteamPlayerStats::SetFloat	test steamstats
+b05c80	ported	Moho::SteamPlayerStats::SetInteger	test steamstats
+b05ce0	ported	Moho::SteamPlayerStats::Float	test steamstats
+b05d10	ported	Moho::SteamPlayerStats::Integer	test steamstats
+b05d70	ported	Moho::SteamPlayerStats::OnReceived matches the game and reads all counters	test steamstats
+b05eb0	ported	Moho::SteamPlayerStats::OnStored refreshes invalid values or requests new stats	test steamstats
+b05fa0	ported	Moho::SteamAchievements initializes 47 records and requests local state	test steamachievements
+b06080	runtime	deleting destructor of the achievement owner	test steamachievements
+b060a0	ported	Moho::SteamAchievements unregisters both notifications and the active request	test steamachievements
+b06120	ported	Moho::SteamAchievements::Request checks user and statistics interfaces	test steamachievements
+b061d0	ported	Moho::SteamAchievements::OnReceived fills earned flags and localized text	test steamachievements
+b062f0	ported	Moho::SteamAchievements::OnStored	test steamachievements
+b06360	ported	Moho::SteamAchievements::OnAchievementStored	test steamachievements
 b08fd0	ported	LeaderboardCatalog::RequestMaps	test mapboards
 b0ab10	ported	LeaderboardCatalog::Ready	test mapboards
 b0ab50	ported	LeaderboardCatalog::RefreshReady	test mapboards
@@ -44229,6 +44363,31 @@ b0b070	inline	CLeaderboardHandle::Entry	test leaderhandle
 b0b0a0	ported	CLeaderboardHandle::Write	test leaderhandle
 b0b0f0	ported	CLeaderboardHandle::Increment	test leaderhandle
 b0b170	inline	CLeaderboardHandle::Name	test leaderhandle
+b0bdb0	ported	Moho::SteamProfileCallback::Set replaces the outstanding stats request	test steamstats
+b0be00	runtime	unregister a pending player stats result	test steamstats
+b0be30	ported	Moho::SteamProfileCallback::Run clears the pending request before dispatch	test steamstats
+b0be50	ported	Moho::SteamProfileCallback::Run rejects stale request handles	test steamstats
+b0be90	inline	size of the PC user stats received event	test steamstats
+b0bea0	ported	Moho::SteamProfileCallback binds player stats stored notifications	test steamstats
+b0bee0	runtime	release player stats stored callback registration	test steamstats
+b0bf10	inline	dispatch a stored player stats event	test steamstats
+b0bf20	inline	forward an extended stats stored notification without a request check	test steamstats
+b0bf40	inline	size of the PC user stats stored event	test steamstats
+b0bf70	ported	replace the achievement data request and associate its handler	test steamachievements
+b0bfc0	runtime	release a pending achievement data request	test steamachievements
+b0bff0	inline	deliver an achievement data reply without a handle	test steamachievements
+b0c010	ported	dispatch only the matching achievement data reply	test steamachievements
+b0c050	inline	size of the achievement data reply	test steamachievements
+b0c060	ported	create a stored stats notification for achievements	test steamachievements
+b0c0a0	runtime	release the stored stats notification for achievements	test steamachievements
+b0c0d0	inline	deliver the stored stats notification for achievements	test steamachievements
+b0c0e0	inline	deliver extended stored stats notification for achievements	test steamachievements
+b0c100	inline	size of the stored stats notification for achievements	test steamachievements
+b0c110	ported	construct a stored achievement notification	test steamachievements
+b0c150	runtime	release a stored achievement notification	test steamachievements
+b0c180	inline	deliver a stored achievement notification	test steamachievements
+b0c190	inline	deliver an extended stored achievement notification	test steamachievements
+b0c1b0	inline	size of a stored achievement notification	test steamachievements
 b0c1e0	ported	CLeaderboardHandle::Listen Find	test leaderhandle
 b0c230	inline	CLeaderboardHandle::Listen Find teardown	test leaderhandle
 b0c260	ported	CLeaderboardHandle::Found unkeyed	test leaderhandle
@@ -44247,8 +44406,50 @@ b0c450	runtime	LeaderboardCatalog::Table std::map::end	test mapboards
 b0c460	ported	LeaderboardCatalog::Add	test mapboards
 b0c520	runtime	LeaderboardCatalog::Table std::map::clear	test mapboards
 b0c550	ported	LeaderboardCatalog::Find	test mapboards
+b0c5d0	ported	Moho::SteamConnectionCallback current players request binding	test steamcallback
+b0c620	runtime	Moho::SteamConnectionCallback current players unregister on destruction	test steamcallback
+b0c650	ported	Moho::SteamConnectionCallback current players simple dispatch	test steamcallback
+b0c670	ported	Moho::SteamConnectionCallback current players checked request dispatch	test steamcallback
+b0c6b0	inline	Moho::SteamConnectionCallback current players payload size	test steamcallback
+b0c6c0	ported	Moho::SteamConnectionCallback servers connected registration constructor	test steamcallback
+b0c700	runtime	Moho::SteamConnectionCallback servers connected unregister on destruction	test steamcallback
+b0c720	ported	Moho::SteamConnectionCallback servers connected simple dispatch	test steamcallback
+b0c730	ported	Moho::SteamConnectionCallback servers connected extended dispatch	test steamcallback
+b0c750	inline	Moho::SteamConnectionCallback servers connected payload size	test steamcallback
+b0c760	ported	Moho::SteamConnectionCallback servers disconnected registration constructor	test steamcallback
+b0c7a0	runtime	Moho::SteamConnectionCallback servers disconnected unregister on destruction	test steamcallback
+b0c7c0	ported	Moho::SteamConnectionCallback servers disconnected simple dispatch	test steamcallback
+b0c7d0	ported	Moho::SteamConnectionCallback servers disconnected extended dispatch	test steamcallback
+b0c7f0	inline	Moho::SteamConnectionCallback servers disconnected payload size	test steamcallback
+b0c820	ported	Moho::SteamConnectionCallback lobby created request binding	test steamcallback
+b0c870	runtime	Moho::SteamConnectionCallback lobby created unregister on destruction	test steamcallback
+b0c8a0	ported	Moho::SteamConnectionCallback lobby created simple dispatch	test steamcallback
+b0c8c0	ported	Moho::SteamConnectionCallback lobby created checked request dispatch	test steamcallback
+b0c900	inline	Moho::SteamConnectionCallback lobby created payload size	test steamcallback
+b0c930	ported	Moho::SteamConnectionCallback lobby entered request binding	test steamcallback
+b0c980	runtime	Moho::SteamConnectionCallback lobby entered unregister on destruction	test steamcallback
+b0c9b0	ported	Moho::SteamConnectionCallback lobby entered simple dispatch	test steamcallback
+b0c9d0	ported	Moho::SteamConnectionCallback lobby entered checked request dispatch	test steamcallback
+b0ca10	inline	Moho::SteamConnectionCallback lobby entered payload size	test steamcallback
+b0ca40	ported	Moho::SteamConnectionCallback lobby data request binding	test steamcallback
+b0ca90	runtime	Moho::SteamConnectionCallback lobby data unregister on destruction	test steamcallback
+b0cac0	ported	Moho::SteamConnectionCallback lobby data simple dispatch	test steamcallback
+b0cae0	ported	Moho::SteamConnectionCallback lobby data checked request dispatch	test steamcallback
+b0cb20	inline	Moho::SteamConnectionCallback lobby data payload size	test steamcallback
+b0cb30	ported	Moho::SteamConnectionCallback invite registration constructor	test steamcallback
+b0cb70	runtime	Moho::SteamConnectionCallback invite unregister on destruction	test steamcallback
+b0cb90	ported	Moho::SteamConnectionCallback invite simple dispatch	test steamcallback
+b0cba0	ported	Moho::SteamConnectionCallback invite extended dispatch	test steamcallback
+b0cbc0	inline	Moho::SteamConnectionCallback invite payload size	test steamcallback
+b0cef0	runtime	Moho::SteamCallbackQueue deque teardown	test steamcallback
+b0cf70	ported	Moho::SteamProfileCallback::Register replaces a stored player stats registration	test steamstats
+b0cfb0	ported	register or re-register the stored stats notification for achievements	test steamachievements
+b0cff0	ported	register or re-register the stored achievement notification	test steamachievements
 b0d0d0	runtime	LeaderboardCatalog::Table std::map subtree deletion	test mapboards
 b0d110	runtime	LeaderboardCatalog::Table std::map insertion and balancing	test mapboards
+b0d360	adapted	Moho::SteamConnectionCallback::Register servers connected with supplied watcher	test steamcallback
+b0d3b0	adapted	Moho::SteamConnectionCallback::Register servers disconnected with supplied watcher	test steamcallback
+b0d400	adapted	Moho::SteamConnectionCallback::Register invite with supplied watcher	test steamcallback
 b0d7c0	runtime	LeaderboardCatalog::Table std::map::erase range	test mapboards
 b0d8e0	runtime	LeaderboardCatalog::Table std::map left rotation	test mapboards
 b0d930	runtime	LeaderboardCatalog::Table std::map right rotation	test mapboards
@@ -44389,7 +44590,43 @@ b149e0	runtime	Copy actions backward	test sceneactions
 b14a20	dup	Alternate placement copy of an action	test sceneactions
 b14b50	runtime	Transfer action range while reallocating	test sceneactions
 b14ba7	runtime	Unwind partially transferred actions	test sceneactions
-b15bd0	adapted	Moho::ui::saveui::Manager::Edit PC save name and full selection	test savepanel
+b14bf0	ported	EditColor opacity replacing alpha	test editdraw
+b14c30	inline	Element::Style edit opacity	test editinit
+b14c40	inline	Edit control enabled flag	test editinit
+b14c50	ported	SceneEditStorage::Ensure and SceneEditData defaults	test editinit
+b14d00	runtime	UIEditBox deleting destructor	test editinit
+b14d20	runtime	SceneEditStorage and edit font/string release	test editinit
+b14e10	ported	Scene packed edit initialization	test editinit
+b14f10	ported	SceneCaret::Tick	test scenecaret
+b14fc0	ported	DrawEdit text runs, selection and cursor	test editdraw
+b15bd0	ported	Moho::ui::SceneEdit::SetText resets the visible text and fits the cursor at the end	test scenecaret
+b15c40	ported	SceneEdit::Clear	test scenecaret
+b15c70	ported	SceneEdit::Selection	test scenecaret
+b15d40	inline	SceneCaret::Deselect	test scenecaret
+b15d50	ported	SceneEdit::SelectAll	test scenecaret
+b15d70	ported	SceneEditData font assignment via SceneLabelFont::Set	test editinit
+b15e50	ported	SceneEditData font resolution via SceneLabelFont::Resolve	test editinit
+b15ee0	ported	SceneEditInput::Acquire	test editinput
+b15f10	ported	SceneEditInput::Release	test editinput
+b15f50	inline	SceneCaret::GainFocus	test scenecaret
+b15f60	inline	SceneCaret::LoseFocus	test scenecaret
+b15f80	ported	SceneEditInput::Handle	test editinput
+b15fd0	ported	SceneEditInput::Button	test editinput
+b16150	ported	SceneEditInput::Character	test editinput
+b16890	inline	SceneCaret::Selected	test scenecaret
+b168b0	ported	SceneEdit::EraseSelection	test scenecaret
+b16990	ported	SceneEdit::Insert single UTF-16 unit	test scenecaret
+b16a10	ported	SceneEdit::Insert UTF-8 string	test scenecaret
+b16ca0	ported	SceneEdit::Erase	test scenecaret
+b16e90	ported	SceneEdit::FitRight	test scenecaret
+b170d0	ported	SceneEdit::FitLeft	test scenecaret
+b172a0	ported	SceneEdit::Move	test scenecaret
+b17340	ported	SceneEdit::Left	test scenecaret
+b17360	ported	SceneEdit::Right	test scenecaret
+b17380	ported	SceneEdit::SelectLeft	test scenecaret
+b17400	ported	SceneEdit::SelectRight	test scenecaret
+b17480	ported	SceneEdit::Drag	test scenecaret
+b175b0	ported	SceneEdit::Drop	test scenecaret
 b177d0	inline	ui::Scene::Load group initialization	test scenestack
 b177f0	runtime	ui::Element group deleting destructor	test scenestack
 b17820	inline	ui::SceneStack::Load group skipHit after common setup	test scenestack
@@ -49828,7 +50065,57 @@ c55ac0	ported	GameSorter BrowserOrder push heap	test browsersort
 c55c60	ported	GameSorter BrowserOrder pop heap	test browsersort
 c55d10	inline	GameSorter BrowserOrder insertion shift	test browsersort
 c55dc0	ported	GameSorter BrowserOrder replace heap root	test browsersort
+c55ee0	inline	LeaderboardRow ten empty controls	test boardmenu
+c55f10	ported	LeaderboardMenu::LeaderboardMenu	test boardmenu
+c56000	ported	LeaderboardUpdater constructor	test boardworker
+c56050	runtime	LeaderboardUpdater deleting destructor	test boardworker
+c56070	ported	LeaderboardMenu destructor, stop updater before results	test boardmenu
+c56100	ported	LeaderboardMenu::Initialize	test boardmenu
+c57280	ported	LeaderboardMenu::Shutdown	test boardmenu
+c572c0	ported	LeaderboardMenu::Close	test boardmenu
+c57320	ported	LeaderboardMenu::UpdateTitle	test boardmenu
+c574e0	ported	LeaderboardMenu::Refresh	test boardmenu
+c57530	ported	LeaderboardMenu::Select	test boardmenu
+c575a0	ported	LeaderboardMenu::SwitchCategory right trigger	test boardmenu
+c57610	dup	LeaderboardMenu::SwitchCategory left trigger	test boardmenu
+c576a0	ported	LeaderboardMenu::SetOption skill	test boardmenu
+c576d0	ported	LeaderboardMenu::SetOption wins	test boardmenu
+c57700	ported	LeaderboardMenu::SetOption campaign	test boardmenu
+c57730	ported	LeaderboardMenu::Step previous	test boardmenu
+c577e0	ported	LeaderboardMenu::Step next	test boardmenu
+c57860	ported	LeaderboardMenu::Up	test boardmenu
+c57880	ported	LeaderboardMenu::Down	test boardmenu
+c578c0	ported	LeaderboardMenu::ToggleFilter	test boardmenu
+c57930	ported	LeaderboardMenu::Analog	test boardmenu
+c57a60	ported	LeaderboardMenu::Button	test boardmenu
+c57c50	ported	LeaderboardMenu::Update	test boardmenu
+c57ca0	ported	LeaderboardUpdater::Execute	test boardworker
+c57d10	ported	LeaderboardUpdater::Poll	test boardworker
+c57d80	ported	LeaderboardUpdater::NameThread	test boardworker
+c57d90	ported	LeaderboardUpdater::Reset	test boardworker
+c57e00	ported	LeaderboardUpdater::Running	test boardworker
+c57e70	ported	LeaderboardUpdater::Complete	test boardworker
+c57ee0	ported	LeaderboardUpdater destructor	test boardworker
+c57f30	ported	LeaderboardUpdater::Cancelled	test boardworker
+c57f70	inline	LeaderboardResults empty initialization	test boardresults
+c57f80	ported	LeaderboardResults::Release	test boardresults
+c58000	dup	LeaderboardResults::Release alias	test boardresults
+c58070	inline	LeaderboardResults::Count original maximum	test boardresults
+c58080	runtime	LeaderboardEntry destruction range adapter	test boardresults
+c58090	runtime	LeaderboardResults::Count std::length_error	test boardresults
+c58100	runtime	Unused no-op thunk adjacent to vector allocator	test boardresults
+c58140	inline	LeaderboardResults::Count allocator limit	test boardresults
+c58150	dup	LeaderboardEntry destruction range alternate	test boardresults
+c581c0	runtime	std::vector<LeaderboardEntry> destroy range	test boardresults
+c58230	runtime	LeaderboardEntry single element destruction	test boardresults
+c58240	dup	LeaderboardEntry single element destruction alias	test boardresults
+c58250	runtime	LeaderboardEntry destruction returning input	test boardresults
+c58260	runtime	LeaderboardEntry owned string destruction	test boardresults
+c582d0	inline	LiveMenu::Initialize configureWheel false	test boardmenu
+c582e0	inline	LiveMenu::menu	test boardmenu
 c582f0	inline	SessionModSettings::MarkChanged alias	test modsettings
+c58300	adapted	LiveMenu initialize and omit unused critical section	test boardmenu
+c58360	runtime	LiveMenu cleanup of unused critical section	test boardmenu
 c583a0	ported	LiveMenu::Initialize	test livemenu
 c58540	ported	LiveMenu::Shutdown	test livemenu
 c585b0	ported	LiveMenu::Activate	test livemenu
@@ -50308,6 +50595,12 @@ c81460	ported	SkirmishMenu::FillMapList	test skirmishmapui
 c81560	ported	SkirmishMenu latch launch	test skirmishsignals
 c815d0	ported	SkirmishMenu latch removal	test skirmishsignals
 c81640	ported	SkirmishMenu latch connection loss	test skirmishsignals
+c816e0	inline	SkirmishSetup::Choice vector copy constructs only live nested rows	test skirmishvectors
+c81786	runtime	Choice vector failed copy tears down partial storage and rethrows	test skirmishvectors
+c817a0	inline	Choice vector destruction wrapper	test skirmishvectors
+c81800	inline	LoadOptions appends a Choice in place or grows using 0x54 byte records	test skirmishvectors
+c81890	inline	Option vector destruction wrapper	test skirmishvectors
+c818e0	inline	LoadOptions appends a copied Option in place or grows using 0xa8 byte records	test skirmishvectors
 c81990	inline	PlayerNames::names empty map constructor	test customainames
 c819f0	ported	UICustomAI::PlayerNames::Group lookup or create	test customainames
 c81ad0	inline	PlayerNames::names complete destruction	test customainames
@@ -50317,6 +50610,14 @@ c81bd0	inline	Slot map full erase and header destruction	test skirmishtrees
 c81c30	inline	SkirmishMenu::Levels independent map copy with fresh header	test skirmishtrees
 c81ca6	runtime	Levels header release on copy failure before rethrow	test skirmishtrees
 c81da0	inline	PlayerNames pair destructor releases NameFlags member	test skirmishtrees
+c81ea0	inline	InsertChoice saves the index across storage replacement	test skirmishvectors
+c81f00	inline	Choice assignment allocates exactly the larger incoming size	test skirmishvectors
+c81f30	inline	Choice vector element destruction and storage release	test skirmishvectors
+c81f80	inline	Choice uninitialized fill with returned end	test skirmishvectors
+c82030	inline	InsertOption saves the index across storage replacement	test skirmishvectors
+c820a0	inline	EraseOptions copies the suffix forward and destroys vacated rows	test skirmishvectors
+c82130	inline	Option vector element destruction and storage release	test skirmishvectors
+c82180	inline	Option uninitialized fill with returned end	test skirmishvectors
 c82230	inline	PlayerNames::Group hinted map insert	test customainames
 c82390	dup	PlayerNames::names alternate destructor	test customainames
 c82430	inline	Slot map hinted insertion with ordered neighbor and duplicate handling	test skirmishtrees
@@ -50325,6 +50626,18 @@ c82670	inline	Levels clone installs root and endpoints and copies element count	
 c827a0	inline	NameFlags clone with size and extrema	test customainames
 c82870	inline	PlayerNames key and default map pair construction	test customainames
 c82900	inline	NameFlags pair member copy through 0xc83b60	test skirmishtrees
+c82960	inline	Destroy a Choice range while replacing or releasing storage	test skirmishvectors
+c82980	inline	InsertChoice growth and in-place insertion with aliased source	test skirmishvectors
+c82b00	runtime	Choice insertion releases partially built replacement ranges before rethrow	test skirmishvectors
+c82bdf	runtime	Choice insertion destroys the uncommitted tail before rethrow	test skirmishvectors
+c82c60	runtime	Choice vector length error at its x86 limit	test skirmishvectors
+c82cf0	inline	Allocate vector storage for 0x54 byte Choice records	test skirmishvectors
+c82d50	inline	Destroy a range of Options including nested lists	test skirmishvectors
+c82d70	inline	InsertOption growth and in-place insertion with aliased source	test skirmishvectors
+c82efd	runtime	Option insertion releases partially built replacement ranges before rethrow	test skirmishvectors
+c82ffa	runtime	Option insertion destroys the uncommitted tail before rethrow	test skirmishvectors
+c83090	runtime	Option vector length error at its x86 limit	test skirmishvectors
+c83130	inline	Allocate vector storage for 0xa8 byte Option records	test skirmishvectors
 c831f0	inline	PlayerNames insert with unusable hint	test customainames
 c832b0	inline	PlayerNames range erase and full clear	test customainames
 c83370	inline	PlayerNames::names empty map sentinel setup	test customainames
@@ -50340,6 +50653,7 @@ c83c00	inline	NameFlags nested string node tree copy	test customainames
 c83c97	runtime	NameFlags partial tree copy unwind	test customainames
 c83d00	inline	Slot tree iterator construction from a node	test skirmishtrees
 c83d10	inline	Slot tree default iterator construction	test skirmishtrees
+c83d50	inline	Choice copy construction of three independent strings	test skirmishvectors
 c83e40	inline	PlayerNames individual node erase	test customainames
 c84160	inline	PlayerNames tree left rotation	test customainames
 c841c0	inline	PlayerNames tree right rotation	test customainames
@@ -50368,7 +50682,34 @@ c84c70	inline	Slot tree key and flag node initialization with child and parent l
 c84ca0	inline	PlayerNames copy key and nested map pair	test customainames
 c84d30	inline	First field address of a two-double record as used at 0xdae220	test skirmishtrees
 c84d40	inline	Second field address at offset eight as used at 0xdae220	test skirmishtrees
+c84d50	inline	Choice vector copy dispatches to uninitialized range construction	test skirmishvectors
+c84da0	inline	Copy-assign the following Options over an erased range	test skirmishvectors
+c84e20	inline	Choice insertion uninitialized range copy wrapper	test skirmishvectors
+c84e60	inline	Choice insertion backward assignment wrapper	test skirmishvectors
+c84ef0	inline	Option insertion uninitialized range copy wrapper	test skirmishvectors
+c84f20	inline	Fill existing Option positions from the saved insertion value	test skirmishvectors
+c84f50	inline	Shift existing Option positions backward using copy assignment	test skirmishvectors
 c850f0	inline	PlayerNames tree node destructor releases the nested NameFlags member	test skirmishtrees
+c85180	inline	Construct repeated Choice values in uninitialized storage	test skirmishvectors
+c851f3	runtime	Partial Choice fill destruction and rethrow	test skirmishvectors
+c85270	inline	Construct repeated Option values in uninitialized storage	test skirmishvectors
+c852ec	runtime	Partial Option fill destruction and rethrow	test skirmishvectors
+c85360	inline	Fill existing Choice positions with three-string assignment	test skirmishvectors
+c854c0	inline	Option copy assignment of indices, five strings and nested choices	test skirmishvectors
+c85580	inline	Choice vector assignment handles self-copy, size changes and retained capacity	test skirmishvectors
+c85750	inline	Choice range erase shifts remaining values and destroys the tail	test skirmishvectors
+c857e0	inline	Choice copy constructs a complete destination range	test skirmishvectors
+c8585c	runtime	Choice copy constructor releases partially copied rows and rethrows	test skirmishvectors
+c858b0	inline	Shift existing Choice positions backward with three-string assignment	test skirmishvectors
+c85960	inline	Choice vector assignment dispatches to forward copy	test skirmishvectors
+c85990	inline	Choice vector assignment copies the uninitialized tail	test skirmishvectors
+c859c0	inline	Allocator construction of a Choice by copy	test skirmishvectors
+c85a20	inline	Allocator construction of an Option by copy	test skirmishvectors
+c85b00	inline	Copy-assign Choice strings in forward order	test skirmishvectors
+c85b50	inline	Copy-construct a Choice subrange on growth or assignment	test skirmishvectors
+c85bc4	runtime	Partial Choice range destruction and rethrow	test skirmishvectors
+c85bf0	inline	Copy-construct an Option subrange on growth	test skirmishvectors
+c85c6c	runtime	Partial Option range destruction and rethrow	test skirmishvectors
 c85ca0	inline	SkirmishPlayerMenu::menu	test skirmishstate
 c85cb0	ported	SkirmishPlayerMenu construction	test skirmishpopup
 c85d30	ported	SkirmishPlayerMenu destruction	test skirmishpopup
@@ -50410,6 +50751,27 @@ c8c6b0	adapted	Moho::ui::SaveLoadPanel::Open and Close PC file manager controls	
 c90850	adapted	Moho::ui::saveui::Manager::Accept save or load confirm event	test savepanel
 c909f0	adapted	Moho::ui::saveui::Manager::Cancel close event	test savepanel
 c90a70	ported	Moho::ui::saveui::Manager::Select list selection to edit text	test savepanel
+c90ef0	ported	SCGameSessionManager::DefaultOptions fresh game-specific resource and lock table	test scgameowner
+c90fc0	dup	SCGameSessionManager::EmptyOptions uses the shared empty table constructor	test scgameowner
+c91020	inline	SCGameSessionManager::PlayerLess compares unsigned player IDs from tree nodes	test scgameowner
+c91040	ported	SCGameSessionManager::RefreshMap counts FFA starts and reorders active rosters	test scgamemap
+c91920	ported	SCGameSessionManager::BeginCountdown sets mode-dependent delay and launch prompt	test scgameowner
+c91a20	ported	SCGameSessionManager::ShowLaunching leaves an already visible dialog in place	test scgameowner
+c91b30	ported	SCGameSessionManager::Launch assigns random starts and requests finalization	test scgamestarts
+c91da0	ported	SCGameSessionManager::StartMatch builds the PC campaign or multiplayer launch and notifies the queue	test scgamesession
+c942e0	inline	SCGameSessionManager::DefaultHook0C returns one	test scgameowner
+c942f0	ported	SCGameSessionManager::Create allocates the game-specific session owner	test scgameowner
+c94350	ported	SCGameSessionManager construction and initial launch timer state	test scgameowner
+c943f0	runtime	SCGameSessionManager destruction and optional owner release	test scgameowner
+c94480	ported	SCGameSessionManager::CanLaunch delegates to the base connection check after the empty duplicate lookup	test scgamestarts
+c96310	inline	Temporary map-refresh player list sentinel	test scgamemap
+c96376	runtime	Free player list header on construction failure before rethrow	test scgamemap
+c965a0	inline	Destroy copied player records and clear temporary list	test scgamemap
+c96620	inline	Copy a GSMPlayerData record into a linked list node	test scgamemap
+c966a5	runtime	Free player list node on copy failure before rethrow	test scgamemap
+c966c0	inline	SCGameSessionManager::CheckPlayerListSize preserves the 0xa4-byte x86 payload limit	test scgamemap
+c97010	inline	gsm::launch::CampaignSetup invokes the Lua session setup with player, difficulty and three switches	test scgamesession
+c973a0	ported	SCGameSessionManager::ShuffleStarts uses the original forward swaps and fifteen-bit draws	test scgamestarts
 ca5210	adapted	ui::CaptureSkirmishReport take the units, resources and research subsets from army counters	test postgame
 ca6c60	adapted	ui::CaptureSkirmishReport PC local survivors, team partition and focus army result, excludes ranked and platform profile data	test postgame
 ca7520	ported	FrontendSummaryState game-ended listener	test frontlaunch
@@ -54380,6 +54742,7 @@ fdf5c0	runtime	WorldViewTracking listener construction exception cleanup	test vi
 108eab0	runtime	GSMPlayerData serializer startup	test gsmplayer
 108eaf0	runtime	GSMGameData string set startup	test gsmgame
 108eb70	inline	Moho::GSMLobby owner startup	test gsmlobby
+108ed80	inline	CD3DFont::Draw unbounded advance for edit fields	test editdraw
 108eda0	inline	CD3DFont::Draw unbounded advance quiet NaN	test labeldraw
 108ee10	inline	ConsoleDefaults joy_uiAnalogRepeatRate	test sceneticks
 108ee50	adapted	ui::SceneRuntime scoped manager initialization	test sceneruntime
@@ -54525,6 +54888,8 @@ fdf5c0	runtime	WorldViewTracking listener construction exception cleanup	test vi
 10931a0	inline	GameBrowser::SortGames ascending arrow path	test browsersort
 10931c0	inline	GameBrowser::SortGames descending arrow path	test browsersort
 10931e0	inline	GameBrowserData owner startup	test browsergames
+10932d0	inline	LeaderboardMenu constructor and scheduled destruction	test boardmenu
+10933c0	inline	LiveMenu constructor and scheduled destruction	test boardmenu
 1093c70	dup	UIDialogBindings startup registration alias	test dialoglua
 1097ec0	inline	Moho::draw zero vector initialization	test geometree
 1098040	inline	Moho::draw::Pi	test luavectormath
@@ -64112,3 +64477,5 @@ fdf5c0	runtime	WorldViewTracking listener construction exception cleanup	test vi
 10c07f0	runtime	GameBrowser ascending arrow string cleanup	test browsersort
 10c0820	runtime	GameBrowser descending arrow string cleanup	test browsersort
 10c0850	inline	GameBrowserData owner cleanup	test browsergames
+10c0880	dup	LeaderboardMenu shutdown thunk	test boardmenu
+10c08b0	dup	LiveMenu shutdown destructor alias	test boardmenu

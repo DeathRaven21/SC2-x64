@@ -1,4 +1,5 @@
 #include "GameFinder.h"
+#include "LobbyMetadata.h"
 #include "gpg/Log.h"
 #include <cstdlib>
 #include <utility>
@@ -30,22 +31,7 @@ void GameFinder::AddLobby(Id lobby) {
     game.mId=static_cast<long long>(lobby);
     game.mUnknown38=lobby;
     game.mUnknown84=text("name");
-    game.mUnknown08=static_cast<long long>(std::strtoull(text("OwnerId").c_str(),nullptr,10));
-    game.mUnknown48=text("ScenarioName");
-    game.mUnknown64=text("ScenarioFilePath");
-    game.mVictory=text("VictoryCondition");
-    game.mUnknownD0=text("CheatsEnabled")=="1";
-    game.mUnknown100=text("FogOfWar");
-    game.mUnknown11C=text("PreBuiltUnits");
-    game.mUnknown138=text("NoRushOption");
-    game.mUnknown154=text("AllowObservers")=="1";
-    game.mUnknown24=static_cast<unsigned char>(number("MaxSlots"));
-    game.mUnknown25=static_cast<unsigned char>(number("SlotsInUse"));
-    game.mUnknownD4=number("Timeouts");
-    game.mUnitCap=number("Unitcap");
-    game.mUnknown17C=number("HasPassword")==1;
-    game.mUnknown180=text("Password");
-    game.mUnknown19C=number("PrivateGame")==1;
+    ReadLobbyOptions(game,text);
     game.mUnknown1A5=number("Ranked")==1;
     game.mUnknown1A0=unsigned(number("GSMLobbyType"));
     game.mUnknown1A8=float(number("MinRanking"));
