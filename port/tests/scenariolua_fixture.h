@@ -62,6 +62,11 @@ r6=Random(18,nil)
 r7=Random(0,1,n)
 r8=Random(-2147483648,2147483648)
 r9=Random()
+for j=1,math.mod(n,19)+1 do
+    local q=GenerateRandomOrientation()
+    assert(q[1]==q.x and q[2]==q.y and q[3]==q.z)
+    q1,q2,q3,q4=q[1],q[2],q[3],q[4]
+end
 local flag=math.mod(n,6)
 if flag==0 then SetSkirmishLandMap(false)
 elseif flag==1 then SetSkirmishAmphibiousMap(false)

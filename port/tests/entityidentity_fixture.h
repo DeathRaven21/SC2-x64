@@ -13,6 +13,8 @@ struct Trial : Case {
     bool Ownerless() const { return n%5==2; }
     bool Missing() const { return n%7==0; }
     U Mask() const { return (n*53+3)&31; }
+    float X() const { return float(n%17)-8.f; }
+    float Z() const { return float(n%9)-4.f; }
     bool Cargo(U i) const { return n&(4u<<i); }
 };
 inline constexpr char script[]=R"(
@@ -44,6 +46,18 @@ end
 result=result.." "
 local cargo=unit_methods.GetCargo(builder)
 for _,unit in ipairs(cargo) do record(unit) end
+local mixed={builder,"pArEnT",actor,false,17,{},"child",actor,"missing",blip,builder}
+local keys={[builder]="B",[actor]="A",[blip]="L",pArEnT="P",child="C"}
+for _,list in ipairs({{},mixed,{builder,builder,actor,"child"}}) do
+    local filtered=EntityCategoryFilterDown(selection,list)
+    local count=EntityCategoryCount(selection,list)
+    result=result.."/"..count..":"
+    for _,v in ipairs(filtered) do result=result..(keys[v] or "?") end
+    for _,r in ipairs({0,1,5,5.001,-5,12,"6"}) do
+        local near=EntityCategoryCountAroundPosition(selection,list,{1,800,-1},r)
+        result=result..","..near
+    end
+end
 )";
 inline constexpr char tables[]="blip={} a={} b={} c={} prop={} projectile={}";
 inline const char* names[]={"a","b","c"};

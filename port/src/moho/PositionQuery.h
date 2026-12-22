@@ -1,5 +1,6 @@
 #pragma once
 #include "SimulationEnums.h"
+#include "PositionList.h"
 #include "gpg/Geometry.h"
 #include "gpg/RType.h"
 #include <functional>
@@ -25,7 +26,7 @@ public:
     virtual ~PositionQuery()=default;                                         // 0x856190
 
     void Reset();                                                             // 0x856210
-    void SetCandidates(const std::vector<Point>& p) { mCandidates=p; }         // 0x857c90
+    void SetCandidates(const std::vector<Point>& p) { AssignPositions(mCandidates,p); } // 0x857c90
     enum class Compare { Greater,Less };
     void SortNearest(Point);                                                  // 0x856260
     void SortPathDistance(Point,const std::string& graph);                     // 0x8562a0

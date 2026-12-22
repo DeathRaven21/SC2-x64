@@ -1,12 +1,14 @@
 #include "../src/moho/AiEventVector.h"
 #include "../src/moho/AiSkirmishEvent.h"
+#include "../src/moho/Platoon.h"
 #include "eventvector_fixture.h"
 #include <type_traits>
 
 namespace eventvector {
 using namespace Moho;
-template<bool Response> struct Native {
-    using T=std::conditional_t<Response,AiSkirmishResponse,AiSkirmishEvent>;
+template<Link L> struct Native {
+    using T=std::conditional_t<L==Link::Platoon,CPlatoon,
+        std::conditional_t<L==Link::Response,AiSkirmishResponse,AiSkirmishEvent>>;
     inline static T targets[7]{};
     std::vector<T*> v;
     Native(U n,U seed) {
@@ -19,6 +21,7 @@ template<bool Response> struct Native {
     void Reserve(U n) { ReserveEventLinks(v,n); }
     void Insert(U index,U count,U source) { InsertEventLinks(v,index,count,v[source]); }
     void Assign(const Native& other) { v=other.v; }
+    void Swap(Native& other,U) { v.swap(other.v); }
     void Trace() const {
         Show(U(v.size()));Show(U(v.capacity()));
         for (auto* p:v) Show(p?U(p-targets)+1:0);

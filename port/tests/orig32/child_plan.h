@@ -13,7 +13,7 @@ struct Descriptor {
     U lookup,bindNew,bindBoth;
     bool stackReader=false,versioned=false;
     U baseReader=0;
-    bool stackWriter=false;
+    bool stackWriter=false,needsOwner=false;
 };
 struct DefaultBindings {
     static void Start() { rootplan32::Register(); }
@@ -44,10 +44,10 @@ template<class Plans,class Bindings=DefaultBindings> struct Original {
                 Require(!std::memcmp(copy,slots,sizeof slots));
             }
             U ref[2]{},buffer[256]{};
-            // Neural plan destructors inspect their platoon's training flag
-            // even when invoked on a blank reflected instance.
+            // Neural plans consult the training flag and transport plans
+            // restore the platoon flag, even on a blank instance.
             U owner[0x140/4]{};
-            auto prepare=[&] { if (d.versioned) Word(ref[0]+0x1c)=P(owner); };
+            auto prepare=[&] { if (d.versioned || d.needsOwner) Word(ref[0]+0x1c)=P(owner); };
             Require(d.size<=sizeof buffer);
             Call(Word(t+0x48),{},{P(ref)});
             Require(ref[0] && ref[1]==t && Word(ref[0])==d.vft);

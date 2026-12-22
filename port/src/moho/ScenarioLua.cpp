@@ -4,7 +4,10 @@
 #include "ArmyImpl.h"
 #include "CAiBrain.h"
 #include "LuaVectors.h"
+#include "RotationMath.h"
 #include "Sim.h"
+#include "SimConsole.h"
+#include "gpg/Time.h"
 #include "SimArmy.h"
 #include "SimLuaContext.h"
 #include "STIMap.h"
@@ -115,6 +118,43 @@ int GetClosestMarker(lua_State* L) {                                          //
     return 1;
 }
 
+int SelectedUnit(lua_State* L) {                                             // 0x893610
+    lua_getglobal(L,"__selected_unit");
+    return 1;
+}
+
+int SimConExecute(lua_State* L) {                                            // 0x893690, 0x893740
+    auto* sim=FindLuaSimulation(L);
+    if (!sim || SIM_CheckCheats(*sim))
+        Console::Get().Execute(LuaArgument(L,1).ToString());
+    return 0;
+}
+
+int GenerateRandomOrientation(lua_State* L) {                                // 0x894820
+    auto* rng=RequireLuaSimulation(L).mRandom;
+    if (!rng) throw LuaRuntimeError("No simulation random stream");
+    // The stream is consumed in Lua x,y,z,w order before normalization.
+    draw::Rotation q;
+    q.x=float(rng->Gaussian());
+    q.y=float(rng->Gaussian());
+    q.z=float(rng->Gaussian());
+    q.w=float(rng->Gaussian());
+    draw::Normalize(q);
+    SCR_VectorObject(L,q).PushArgument(L);
+    return 1;
+}
+
+int GetGameTick(lua_State* L) {                                              // 0x8949e0, 0x894a90
+    lua_pushnumber(L,float(unsigned(RequireLuaSimulation(L).mTick)));
+    return 1;
+}
+
+int GetSystemTimeSecondsOnlyForProfileUse(lua_State* L) {                    // 0x894b40
+    gpg::time::Timer timer{*gpg::time::GetStartTicks()};
+    lua_pushnumber(L,float(timer.ElapsedSeconds()));
+    return 1;
+}
+
 int GetGameTimeSeconds(lua_State* L) {                                        // 0x894960
     auto* sim=FindLuaSimulation(L);
     // The engine multiplies the unsigned tick by a single-precision constant
@@ -167,9 +207,20 @@ const LuaBinding globals[]={
     {"InitializeArmyAI","army",Invoke<InitializeArmyAI>},
     {"ArmyInitializePrebuiltUnits","army",Invoke<ArmyInitializePrebuiltUnits>},
     {"Random","Random([[min,] max])",Invoke<Random>},
+    {"SelectedUnit",
+        "unit = SelectedUnit() -- Returns the currently selected unit. For use at the lua console, so you can call Lua methods on a unit.",
+        Invoke<SelectedUnit>},
+    {"SimConExecute","SimConExecute('command string') -- Perform a console command",Invoke<SimConExecute>},
+    {"GenerateRandomOrientation","rotation = GenerateRandomOrientation()",Invoke<GenerateRandomOrientation>},
     {"GetGameTimeSeconds",
         "Get the current game time in seconds. The game time is the simulation time, that stops when the game is paused.",
         Invoke<GetGameTimeSeconds>},
+    {"GetGameTick",
+        "Get the current game time in ticks. The game time is the simulation time, that stops when the game is paused.",
+        Invoke<GetGameTick>},
+    {"GetSystemTimeSecondsOnlyForProfileUse",
+        "float GetSystemTimeSecondsOnlyForProfileUse() - returns System time in seconds",
+        Invoke<GetSystemTimeSecondsOnlyForProfileUse>},
     {"AddMarker","AddMarker(type, position)",Invoke<AddMarker>},
     {"GetClosestMarker","GetClosestMarker(type, position)",Invoke<GetClosestMarker>},
     {"SetSkirmishLandMap","SetSkirmishLandMap(bool)",Invoke<SetSkirmishMap<true>>},

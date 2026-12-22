@@ -2,7 +2,9 @@
 #include "gpg/Archive.h"
 #include "gpg/RSharedPointerType.h"
 #include "gpg/Str.h"
+#include <map>
 #include <optional>
+#include <stdexcept>
 #include <type_traits>
 #include <utility>
 
@@ -43,13 +45,25 @@ template<class T> struct RVectorType final : RType,RIndexed {
         } else return REF_Make(&v[index]);
     }
     int GetCount(void* p) const override { return int(static_cast<Vector*>(p)->size()); }
-    void SetCount(void* p,unsigned n) const override { static_cast<Vector*>(p)->resize(n); }
+    // Preserve the original four-byte blueprint pointer slots and
+    // twelve-byte construction maps (0x90ecb0, 0x90e390).
+    static unsigned CheckCount(unsigned n) {
+        if constexpr (std::is_pointer_v<T>) {
+            if (n>0x3fffffffu) throw std::length_error("vector<T> too long");
+        } else if constexpr (std::is_same_v<T,std::map<std::string,std::string>>) {
+            if (n>0x15555555u) throw std::length_error("vector<T> too long");
+        }
+        return n;
+    }
+    void SetCount(void* p,unsigned n) const override {
+        static_cast<Vector*>(p)->resize(CheckCount(n));
+    }
 
     static void Load(ReadArchive* a,void* p,int,RRef*) {
         Vector data;
         unsigned n=0;
         a->ReadUInt(&n);
-        data.reserve(n);
+        data.reserve(CheckCount(n));
         for (unsigned i=0;i<n;++i) {
             T item{};
             if constexpr (std::is_same_v<T,std::string>) a->ReadString(&item);

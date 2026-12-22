@@ -1,5 +1,6 @@
 #include "AiConstructionMaps.h"
 #include "AiConstructionUtility.h"
+#include "BlueprintPointer.h"
 #include "BuilderSites.h"
 #include "STIStringMap.h"
 #include "gpg/RMapType.h"
@@ -10,6 +11,11 @@ void CONSTRUCTION_RegisterMaps() {
     STI_RegisterStringMap();
     UNIT_RegisterBlueprintReflection();
     gpg::RPointerType<RUnitBlueprint>::Get();
+    // Factory options reference the rules' blueprints. The archive tracks
+    // their dynamic type but never takes ownership of a vector element.
+    BlueprintPointerType();
+    gpg::RTYPE_RegisterVector<RBlueprint*>(                                    // 0x1083b70
+        ".?AV?$vector@PBVRBlueprint@Moho@@V?$allocator@PBVRBlueprint@Moho@@@std@@@std@@");
     gpg::RTYPE_RegisterVector<AiConstructionUtility::StringMap>(                 // 0x1083b90
         ".?AV?$vector@V?$map@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@V12@U?$less@"
         "V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@2@V?$allocator@U?$pair@"

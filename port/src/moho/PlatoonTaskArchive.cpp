@@ -60,6 +60,7 @@ void PLATOON_RegisterTasks() {
     plan_archive::RegisterStructures();
     plan_archive::RegisterSurface();
     plan_archive::RegisterSilos();
+    plan_archive::RegisterTravel();
     plan_archive::RegisterCommander();
     plan_archive::RegisterScouts();
     plan_archive::RegisterNeural();

@@ -8,6 +8,7 @@ using U=std::uint32_t;
 inline void Check(bool ok,int line=__builtin_LINE()) {
     if (!ok) { std::fprintf(stderr,"eventvector line %d\n",line);std::abort(); }
 }
+enum class Link { Event,Response,Platoon };
 inline void Show(U v) { std::printf("%u ",v); }
 template<class Driver> void Trial(U i) {
     Driver d(4,i),one(1,i+10),empty(0,i);
@@ -23,6 +24,10 @@ template<class Driver> void Trial(U i) {
     d.Trace();
     d.Reserve(19+i%7);
     d.Trace();
+    d.Swap(copy,i%7);
+    d.Trace();
+    d.Swap(d,i%7);
+    d.Swap(copy,i%7);
     d.Assign(d);
     d.Assign(one);
     d.Trace();
@@ -35,16 +40,18 @@ template<class Driver> void Trial(U i) {
     copy.Trace();
     none.Trace();
 }
-template<template<bool> class Driver> int Cases(int argc,char** argv) {
+template<template<Link> class Driver> int Cases(int argc,char** argv) {
     U n=argc>1?U(std::atoi(argv[1])):512;
     for (U i=0;i<n;++i) {
         Show(i);
-        Trial<Driver<false>>(i);
-        Trial<Driver<true>>(i*3+7);
+        Trial<Driver<Link::Event>>(i);
+        Trial<Driver<Link::Response>>(i*3+7);
+        Trial<Driver<Link::Platoon>>(i*5+1);
         std::putchar('\n');
     }
-    Driver<false>::Limits();
-    Driver<true>::Limits();
+    Driver<Link::Event>::Limits();
+    Driver<Link::Response>::Limits();
+    Driver<Link::Platoon>::Limits();
     return 0;
 }
 } // namespace eventvector

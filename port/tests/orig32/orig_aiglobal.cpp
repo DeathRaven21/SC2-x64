@@ -81,6 +81,13 @@ struct Original {
             U ref[2]{};
             Call(Slot(index,0),{0,index},{P(ref),p,i});
             Require(ref[0]==Word(p+4)+Word(item+8)*i && ref[1]==item);
+            U wrapper=list==positions?0x943ac0:list==weakPlatoons?0x943b00:
+                      list==weakUnits?0x943b30:list==ptrs?0x943b60:0;
+            if (wrapper) {
+                U copy[2]{};
+                Require(Call(wrapper,{ref[0],0,0,0,P(copy)})==P(copy));
+                Require(copy[0]==ref[0] && copy[1]==ref[1]);
+            }
             visit(ref[0],i);
         }
     }

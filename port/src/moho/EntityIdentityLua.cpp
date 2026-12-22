@@ -6,6 +6,7 @@
 #include "EntityClass.h"
 #include "EntityLua.h"
 #include "GameRules.h"
+#include "LuaVectors.h"
 #include "ReconBlip.h"
 #include "ResourceId.h"
 #include "SimArmy.h"
@@ -71,6 +72,46 @@ int CategoryContains(lua_State* L) {                                           /
     return 1;
 }
 
+// FilterDown and Count accept entity tables or blueprint ID strings. The
+// distance variant only accepts entities and ignores the vertical component.
+enum class CategoryQuery { Filter,Count,Around };
+template<CategoryQuery query> int QueryCategory(lua_State* L) {              // 0x893e40, 0x8941c0, 0x8944b0
+    auto* sim=FindLuaSimulation(L);
+    auto& category=AsEntityCategory(LuaObject(L,1));
+    gpg::Vector3 center{};
+    float radiusSquared=0.f;
+    if constexpr (query==CategoryQuery::Around) {
+        center=SCR_ReadVector3(LuaObject(L,3));
+        auto radius=LuaArgument(L,4).ToNumber();
+        radiusSquared=radius*radius;
+    }
+    int count=0;
+    if constexpr (query==CategoryQuery::Filter) lua_newtable(L);
+    if (lua_istable(L,2)) for (int i=1;i<=int(lua_objlen(L,2));++i) {
+        lua_rawgeti(L,2,i);
+        REntityBlueprint* bp=nullptr;
+        if (query!=CategoryQuery::Around && lua_type(L,-1)==LUA_TSTRING) {
+            if (sim && sim->mRules) bp=sim->mRules->FindEntity(RResId(lua_tostring(L,-1)));
+        } else if (auto* entity=OptionalEntity(L,-1)) {
+            if constexpr (query==CategoryQuery::Around) {
+                auto& pos=entity->mVariable.mTransform28.position;
+                float dx=center.x-pos.x,dz=center.z-pos.z;
+                if (dx*dx+dz*dz<radiusSquared) bp=entity->mConstant.mBlueprint;
+            } else bp=entity->mConstant.mBlueprint;
+        }
+        if (bp && category.mSet.Contains(unsigned(bp->mBlueprintOrdinal))) {
+            ++count;
+            if constexpr (query==CategoryQuery::Filter) {
+                lua_rawseti(L,-2,count);
+                continue;
+            }
+        }
+        lua_pop(L,1);
+    }
+    if constexpr (query!=CategoryQuery::Filter) lua_pushnumber(L,float(count));
+    return 1;
+}
+
 int GetCargo(lua_State* L) {                                                   // 0x7c04a0
     auto* transport=Unit::Require(L,1)->mTransport;
     if (!transport) throw LuaRuntimeError("Unit has no transport component");
@@ -96,8 +137,15 @@ const LuaBinding methods[]={
     {"GetArmy","GetArmy(self)",Invoke<GetArmy>},
     {"GetEntityId","Entity:GetEntityId()",Invoke<GetEntityId>},
 };
-const LuaBinding contains{"EntityCategoryContains","See if a unit category contains this unit",
-                          Invoke<CategoryContains>};
+const LuaBinding categories[]={
+    {"EntityCategoryContains","See if a unit category contains this unit",Invoke<CategoryContains>},
+    {"EntityCategoryFilterDown","Filter a list of units to only those found in the category",
+        Invoke<QueryCategory<CategoryQuery::Filter>>},
+    {"EntityCategoryCount","Count how many units fit the specified category",
+        Invoke<QueryCategory<CategoryQuery::Count>>},
+    {"EntityCategoryCountAroundPosition","Count how many units fit the specified category around a position",
+        Invoke<QueryCategory<CategoryQuery::Around>>},
+};
 const LuaBinding cargo{"GetCargo","GetCargo(self)",Invoke<GetCargo>};
 } // namespace
 
@@ -107,7 +155,8 @@ EntityIdentityBindings::EntityIdentityBindings(LuaInitGroups& groups,Sim* sim) {
     ENTITYCATEGORY_RegisterReflection();
     for (auto& method:methods)
         mForms.emplace_back(std::make_unique<CScrLuaBinder>(groups.sim,method,"Entity",&EntityMethods()));
-    mForms.emplace_back(std::make_unique<CScrLuaBinder>(groups.sim,contains,"<global>",nullptr,sim));
+    for (auto& query:categories)
+        mForms.emplace_back(std::make_unique<CScrLuaBinder>(groups.sim,query,"<global>",nullptr,sim));
     mForms.emplace_back(std::make_unique<CScrLuaBinder>(groups.sim,cargo,"Unit",&UnitMethods()));
     for (auto& query:queries) mForms.emplace_back(std::make_unique<CScrLuaBinder>(groups.sim,query));
 }

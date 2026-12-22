@@ -61,7 +61,7 @@ bool AiSkirmishGlobalUtility::TryGrant(Unit& unit) {
 bool AiSkirmishGlobalUtility::CopyPositions(unsigned slot,std::vector<gpg::Vector3>& out) const {
     out.clear();
     if (slot>=mPositions.size()) return false;
-    out=mPositions[slot].points;
+    AssignPositions(out,mPositions[slot].points);
     return true;
 }
 
@@ -71,7 +71,10 @@ unsigned AiSkirmishGlobalUtility::CachePositions(gpg::Vector3 center,int jumps,i
         // A naval request may reuse an existing land grid, and vice versa.
         if (!draw::CompareVectorBytes(c.center,center) && c.jumps==jumps && c.step==step) return i;
     }
-    SkirmishPositions entry{center,{},jumps,step};
+    SkirmishPositions entry;
+    entry.center=center;
+    entry.jumps=jumps;
+    entry.step=step;
     if (jumps>=0) {
         std::size_t width=2*std::size_t(jumps)+1;
         if (width>entry.points.max_size()/width) throw std::length_error("skirmish position grid");
@@ -98,7 +101,7 @@ unsigned AiSkirmishGlobalUtility::CachePositions(gpg::Vector3 center,int jumps,i
             }
         }
     }
-    mPositions.push_back(std::move(entry));
+    InsertSkirmishPositions(mPositions,mPositions.size(),1,entry);
     return unsigned(mPositions.size()-1);
 }
 

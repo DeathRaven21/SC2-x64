@@ -34,6 +34,9 @@ struct World : transferlua::Native {
         lua_getglobal(L,"blip");Check(blip.CScriptObject::Attach(LuaObject(L,-1)));lua_settop(L,0);
         blip.mArmy=&army;blip.mConstant.mEntity.value=0xaffeaffeu;
         blip.mConstant.mBlueprint=&bp;
+        builder.mVariable.mTransform28.position={4.f,-800.f,3.f};
+        actor.mVariable.mTransform28.position={q.X(),700.f,q.Z()};
+        blip.mVariable.mTransform28.position={1.f,900.f,-1.f};
         blip.mSource.Set(q.Missing()?nullptr:&actor);
         builder.mAttachedEntities.clear();
         for (U i=0;i<3;++i) {

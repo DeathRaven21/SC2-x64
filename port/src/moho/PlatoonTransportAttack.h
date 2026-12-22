@@ -5,6 +5,7 @@
 namespace Moho {
 class PlatoonTransportAttackTask final : public PlatoonTask {
 public:
+    PlatoonTransportAttackTask()=default;                                     // 0x902a30
     explicit PlatoonTransportAttackTask(PlatoonTask& parent);                  // 0x901ef0
     int Execute() override;                                                   // 0x902310
 

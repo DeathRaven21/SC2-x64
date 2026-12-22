@@ -1363,3 +1363,10 @@ framealloc 512
 eventvector 512
 simownerfree 256
 eventindex 512
+weakqueues 512
+simchunk 512
+travelplan 1280
+gridvector 512
+blueprintvec 512
+constructionvec 512
+constructionops 1024

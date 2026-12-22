@@ -35,6 +35,14 @@ static void Play(U sim,const Trial& d) {
         Show(Word(top-4));
         Call(0x426690,{},{L,1});
     }
+    for (char c='1';c<='4';++c) {
+        char name[]={'q',c,0};
+        Call(0x46f8c0,{},{L,P(name)});
+        auto top=Word(L+0x20);
+        Verify(Word(top-8)==3);
+        Show(Word(top-4));
+        Call(0x426690,{},{L,1});
+    }
     Show(Call(0x4114a0,{0,0,Word(sim+0x924)}));
     for (U i=0;i<d.count;++i) {
         U army=Word(Word(sim+0x938)+4*i);
@@ -52,5 +60,6 @@ static void Play(U sim,const Trial& d) {
 int main(int argc,char** argv) {
     return freshscript::Cases<scenariolua::Trial>(argc,argv,
         {0x1083d40,0xb661b0,0x1066630,0x81e370,0x81e500,0x81e680,0x81e7c0,0x81e880,
-         0x81e9e0,0x81eab0,0x893240,0x10801b0,0x895e00,0x895f90,0x896190,0x8962a0,0x8963b0,0x896f30,0x897460},scenariolua::Play);
+         0x81e9e0,0x81eab0,0x893240,0x10800c0,0x10800d0,0x10801a0,0x10801b0,0x10801c0,0x10801d0,
+         0x1080230,0x1080240,0x1080250,0x1080260,0x1080270,0x1080300,0x1080330},scenariolua::Play);
 }

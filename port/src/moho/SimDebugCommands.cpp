@@ -1,6 +1,8 @@
 #include "SimDebugCommands.h"
 #include "AiReconDB.h"
 #include "CommandUnits.h"
+#include "Entity.h"
+#include "LuaBinder.h"
 #include "LuaCallObserver.h"
 #include "LuaTable.h"
 #include "Sim.h"
@@ -112,6 +114,28 @@ void ScenarioMethod(Sim& sim,const ConsoleArgs& args,SimCommandArgs) {        //
     lua_settop(L,top);
 }
 
+void SimLua(Sim& sim,const ConsoleArgs& args,SimCommandArgs context) {        // 0x893780
+    if (args.size()<2 || !SIM_CheckCheats(sim)) return;
+    auto* L=sim.mLua;
+    if (!L) return;
+    auto* units=context.units;
+    auto* selected=units && !units->mMembers.empty() ? units->mMembers[0]:nullptr;
+    if (!selected || !selected->Table().PushArgument(L).IsPresent()) lua_pushnil(L);
+    lua_setglobal(L,"__selected_unit");
+
+    // Restore token separators without quoting the arguments. The selection
+    // is temporary, even if the chunk reassigns the global or fails to load.
+    std::string source=args[1].c_str();
+    for (std::size_t i=2;i<args.size();++i) {
+        source+=' ';
+        source+=args[i].c_str();
+    }
+    SIM_Message(sim,"%s",source.c_str());
+    TryLuaChunk(L,source.c_str());
+    lua_pushnil(L);
+    lua_setglobal(L,"__selected_unit");
+}
+
 thread_local LogCommands::Handler diagnostic;
 template<bool debug>
 void SimCrash(Sim& sim,const ConsoleArgs& args,SimCommandArgs) {             // 0x862860, 0x87efc0
@@ -140,6 +164,7 @@ void SIM_RegisterDebugCommands() {
     static CSimConFunc check("SimAssert",false,EmptyDiagnostic);             // 0x107f720
     static CSimConFunc crash("SimCrash",false,SimCrash<false>);                     // 0x107f790
     static CSimConFunc method("ScenarioMethod",true,ScenarioMethod);          // 0x107fe80
-    static CSimConFunc debug("sim_DebugCrash",false,SimCrash<true>);              // 0x107ff00, 0x87efc0
+    static CSimConFunc debug("sim_DebugCrash",false,SimCrash<true>);        // 0x107ff00, 0x87efc0
+    static CSimConFunc chunk("SimLua",false,SimLua);                        // 0x1080110
 }
 } // namespace Moho

@@ -29,6 +29,7 @@ void RegisterAir();
 void RegisterStructures();
 void RegisterSurface();
 void RegisterSilos();
+void RegisterTravel();
 void RegisterCommander();
 void RegisterScouts();
 void RegisterNeural();

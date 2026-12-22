@@ -30631,15 +30631,33 @@
 8933e0	inline	Moho::TerrainLuaBindings FlattenMapRect adapter	test terrainlua
 8933f0	ported	Moho::TerrainLuaBindings FlattenMapRect registration	test terrainlua
 893450	ported	Moho::TerrainLuaBindings FlattenMapRect	test terrainlua
+8935b0	inline	SelectedUnit Lua global registration	test simchunk
+893610	ported	SelectedUnit retrieves the temporary selection	test simchunk
+893690	inline	SimConExecute Lua adapter and cheat gate	test simchunk
+8936e0	inline	SimConExecute Lua global registration	test simchunk
+893740	ported	SimConExecute dispatches a console string	test simchunk
 893a20	inline	ParseEntityCategory Lua stack adapter	test simforms
 893a30	inline	ParseEntityCategory simulation registration	test simforms
 893a90	ported	ParseEntityCategory Lua method	test simforms
 893b80	inline	EntityCategoryContains stack adapter	test entityidentity
 893b90	inline	EntityCategoryContains registration	test entityidentity
 893bf0	ported	EntityCategoryContains entity or blueprint ID	test entityidentity
+893dd0	inline	EntityCategoryFilterDown Lua adapter	test entityidentity
+893e40	ported	EntityCategoryFilterDown preserves member order and script values	test entityidentity
+894150	inline	EntityCategoryCount Lua adapter	test entityidentity
+8941c0	ported	EntityCategoryCount by entity or blueprint ID	test entityidentity
+894440	inline	EntityCategoryCountAroundPosition Lua adapter	test entityidentity
+8944b0	ported	EntityCategoryCountAroundPosition with a strict XZ distance	test entityidentity
+8947b0	inline	GenerateRandomOrientation Lua adapter	test scenariolua
+8947c0	inline	GenerateRandomOrientation registration	test scenariolua
+894820	ported	GenerateRandomOrientation from four Gaussian samples	test scenariolua
 8948f0	inline	GetGameTimeSeconds Lua stack adapter	test scenariolua
 894900	inline	GetGameTimeSeconds simulation registration	test scenariolua
 894960	ported	GetGameTimeSeconds Lua method	test scenariolua
+8949e0	ported	GetGameTick unsigned tick as Lua number	test simchunk
+894a30	inline	GetGameTick Lua global registration	test simchunk
+894a90	dup	GetGameTick direct entry	test simchunk
+894b40	ported	GetSystemTimeSecondsOnlyForProfileUse elapsed timer	test simchunk
 895780	inline	ChangeUnitArmy Lua stack adapter and registration	test transferlua
 8957f0	ported	ChangeUnitArmy simulation Lua global	test transferlua
 895ab0	inline	Warp stack adapter	test entitystate
@@ -33455,13 +33473,36 @@
 901e70	inline	gpg::REF_UpcastStatic<Moho::EPlatoonResult>	test rootplan
 901ef0	ported	PlatoonTransportAttackTask construction	test transportattack
 901f50	ported	PlatoonTransportAttackTask deleting destructor	test transportattack
+901f80	inline	PlatoonTransportAttackTask type registration	test travelplan
+901fe0	inline	PlatoonTransportAttackTask type setup	test travelplan
+902020	inline	PlatoonTransportAttackTask type name	test travelplan
+902030	inline	PlatoonTransportAttackTask type release	test travelplan
+902100	inline	PlatoonTransportAttackTask load adapter	test travelplan
+902110	inline	PlatoonTransportAttackTask save adapter	test travelplan
 9021c0	ported	PlatoonTransportAttackTask category priorities and weapon range	test transportattack
 902310	ported	PlatoonTransportAttackTask::Execute landing site, crew availability and attack	test transportattack
 902910	ported	RootPlatoonTask TransportAttack factory	test transportattack
+9029c0	inline	PlatoonTransportAttackTask helper binding	test travelplan
+9029f0	inline	PlatoonTransportAttackTask install heap and placement allocation	test travelplan
+902a30	inline	PlatoonTransportAttackTask new	test travelplan
+902ac0	inline	PlatoonTransportAttackTask delete	test travelplan
+902ae0	inline	PlatoonTransportAttackTask placement new	test travelplan
+902b50	inline	PlatoonTransportAttackTask in-place destructor	test travelplan
+902b60	inline	PlatoonTransportAttackTask PlatoonTask base	test travelplan
+902be0	inline	PlatoonTransportAttackTask placement reference	test travelplan
+902c30	inline	PlatoonTransportAttackTask reflected allocation reference	test travelplan
+902de0	ported	PlatoonTransportAttackTask read fields	test travelplan
+902e80	ported	PlatoonTransportAttackTask write fields	test travelplan
 902f20	ported	PlatoonTransportTask default construction	test platoonflight
 902f70	ported	PlatoonTransportTask attached construction	test platoonflight
 903040	ported	PlatoonTransportTask::~PlatoonTransportTask restore platoon flag and unlink entity set	test platoonflight
 9030a0	inline	PlatoonTransportTask deleting destructor	test platoonflight
+9030c0	inline	PlatoonTransportTask type registration	test travelplan
+903120	inline	PlatoonTransportTask type setup	test travelplan
+903160	inline	PlatoonTransportTask type name	test travelplan
+903170	inline	PlatoonTransportTask type release	test travelplan
+903240	inline	PlatoonTransportTask load adapter	test travelplan
+903250	inline	PlatoonTransportTask save adapter	test travelplan
 903300	ported	PlatoonTransportTask capture pickup location and tracked passenger set	test platoonflight
 903410	ported	Moho::UnloadPlatoonTransports	test platooncargo
 9036f0	ported	PlatoonTransportTask::Execute	test platoonflight
@@ -33470,6 +33511,12 @@
 904a40	ported	PlatoonUseTeleportTask attached constructor	test platoonteleport
 904ad0	ported	PlatoonUseTeleportTask destructor and launch gate reset	test platoonteleport
 904c40	inline	PlatoonUseTeleportTask deleting destructor	test platoonteleport
+904c60	inline	PlatoonUseTeleportTask type registration	test travelplan
+904cc0	inline	PlatoonUseTeleportTask type setup	test travelplan
+904d00	inline	PlatoonUseTeleportTask type name	test travelplan
+904d10	inline	PlatoonUseTeleportTask type release	test travelplan
+904de0	inline	PlatoonUseTeleportTask load adapter	test travelplan
+904df0	inline	PlatoonUseTeleportTask save adapter	test travelplan
 904ea0	ported	PlatoonUseTeleportTask initialize gate and latch	test platoonteleport
 904ef0	ported	PlatoonUseTeleportTask::Execute	test platoonteleport
 905320	ported	Start a PlatoonUseTeleportTask	test platoonteleport
@@ -33479,7 +33526,43 @@
 905460	inline	PlatoonTeleporterResetTask deleting destructor	test platoonteleport
 9054a0	ported	PlatoonTeleporterResetTask select living gate	test platoonteleport
 905580	ported	PlatoonTeleporterResetTask::Execute	test platoonteleport
+905810	inline	PlatoonTeleporterResetTask type registration	test travelplan
+905870	inline	PlatoonTeleporterResetTask type setup	test travelplan
+9058b0	inline	PlatoonTeleporterResetTask type name	test travelplan
+9058c0	inline	PlatoonTeleporterResetTask type release	test travelplan
+905990	inline	PlatoonTeleporterResetTask load adapter	test travelplan
+9059a0	inline	PlatoonTeleporterResetTask save adapter	test travelplan
 905a40	ported	RootPlatoonTask start PlatoonTeleporterResetTask	test platoonteleport
+905af0	inline	PlatoonTransportTask helper binding	test travelplan
+905b70	inline	PlatoonUseTeleportTask helper binding	test travelplan
+905bf0	inline	PlatoonTeleporterResetTask helper binding	test travelplan
+905ce0	inline	PlatoonTransportTask new	test travelplan
+905d60	inline	PlatoonTransportTask delete	test travelplan
+905d80	inline	PlatoonTransportTask placement new	test travelplan
+905de0	inline	PlatoonTransportTask in-place destructor	test travelplan
+905df0	inline	PlatoonUseTeleportTask new	test travelplan
+905e80	inline	PlatoonUseTeleportTask delete	test travelplan
+905ea0	inline	PlatoonUseTeleportTask placement new	test travelplan
+905f10	inline	PlatoonUseTeleportTask in-place destructor	test travelplan
+905f20	inline	PlatoonTeleporterResetTask new	test travelplan
+905fb0	inline	PlatoonTeleporterResetTask delete	test travelplan
+905fd0	inline	PlatoonTeleporterResetTask placement new	test travelplan
+906040	inline	PlatoonTeleporterResetTask in-place destructor	test travelplan
+906050	inline	PlatoonTransportTask PlatoonTask base	test travelplan
+9060d0	inline	PlatoonUseTeleportTask PlatoonTask base	test travelplan
+906150	inline	PlatoonTeleporterResetTask PlatoonTask base	test travelplan
+9061d0	inline	PlatoonTransportTask placement reference	test travelplan
+906200	inline	PlatoonUseTeleportTask placement reference	test travelplan
+906230	inline	PlatoonTeleporterResetTask placement reference	test travelplan
+9062c0	inline	PlatoonTransportTask reflected allocation reference	test travelplan
+906470	inline	PlatoonUseTeleportTask reflected allocation reference	test travelplan
+906620	inline	PlatoonTeleporterResetTask reflected allocation reference	test travelplan
+9067d0	ported	PlatoonTransportTask read fields	test travelplan
+906940	ported	PlatoonTransportTask write fields	test travelplan
+906ad0	ported	PlatoonUseTeleportTask read fields	test travelplan
+906be0	ported	PlatoonUseTeleportTask write fields	test travelplan
+906d00	ported	PlatoonTeleporterResetTask read fields	test travelplan
+906d80	ported	PlatoonTeleporterResetTask write fields	test travelplan
 906e10	ported	Moho::SelectCarriers army pool nearest regular and experimental transports	test platooncarriers
 907560	inline	CarrierDistance point copy	test platooncarriers
 907580	ported	CarrierDistance::operator()	test platooncarriers
@@ -33504,12 +33587,30 @@
 909210	dup	GameSorter distance sift toward root	test platooncarriers
 9092e0	inline	Carrier distance pop heap unchecked	test platooncarriers
 909330	inline	Carrier distance move root and adjust heap	test platooncarriers
+909380	inline	PlatoonUseAbilityTask blank constructor	test travelplan
 909420	ported	Moho::PlatoonUseAbilityTask construction on the parent thread	test platoonpower
 909530	ported	Moho::PlatoonUseAbilityTask releases its target category, ability name and weak unit	test platoonpower
 9095b0	runtime	Moho::PlatoonUseAbilityTask scalar deletion	test platoonpower
+9095d0	inline	PlatoonUseAbilityTask type registration	test travelplan
+909630	inline	PlatoonUseAbilityTask type setup	test travelplan
+909670	inline	PlatoonUseAbilityTask type name	test travelplan
+909680	inline	PlatoonUseAbilityTask type release	test travelplan
+909750	inline	PlatoonUseAbilityTask load adapter	test travelplan
+909760	inline	PlatoonUseAbilityTask save adapter	test travelplan
+909810	runtime	Single return instruction adjacent to PlatoonUseAbilityTask helpers	test travelplan
 909820	ported	Moho::PlatoonUseAbilityTask::Execute counts nearby enemies, checks readiness and energy, then submits the power	test platoonpower
 909af0	ported	Moho::PlatoonUseAbilityTask allocation with copied filter and name	test platoonpower
 909c40	ported	Moho::StartPlatoonAbilities selects Pull In Smash, Bomb Bouncer or Stealth Field plans	test platoonpower
+90a0b0	inline	PlatoonUseAbilityTask helper binding	test travelplan
+90a120	inline	PlatoonUseAbilityTask new	test travelplan
+90a1a0	inline	PlatoonUseAbilityTask delete	test travelplan
+90a1c0	inline	PlatoonUseAbilityTask placement new	test travelplan
+90a220	inline	PlatoonUseAbilityTask in-place destructor	test travelplan
+90a230	inline	PlatoonUseAbilityTask PlatoonTask base	test travelplan
+90a2b0	inline	PlatoonUseAbilityTask placement reference	test travelplan
+90a300	inline	PlatoonUseAbilityTask reflected allocation reference	test travelplan
+90a4b0	ported	PlatoonUseAbilityTask read fields	test travelplan
+90a5c0	ported	PlatoonUseAbilityTask write fields	test travelplan
 90a840	inline	PlatoonWaitTask scalar deleting destructor	test platoontask
 90a870	inline	Moho::PlatoonWaitTask descriptor construction	test commandplan
 90a8d0	inline	Moho::PlatoonWaitTask descriptor initialization	test commandplan
@@ -33578,11 +33679,23 @@
 90c550	dup	gpg::SerSaveLoadHelper<Moho::AiConstructionUtility> unlink	test constructionser
 90c580	inline	AiConstructionUtility allocation and Sim-bound construction	test aiconstruction
 90c5e0	inline	AiConstructionUtility faction map find	test aiconstruction
+90c660	runtime	Release AiConstructionUtility faction map vector storage	test constructionops
 90c6b0	inline	AiConstructionUtility append faction map	test aiconstruction
 90c740	inline	Moho::AiConstructionUtility::mTemplates empty map constructor	test constructionmaps
 90c770	inline	AiConstructionUtility template map operator[]	test aiconstruction
 90c830	dup	Moho::AiConstructionUtility::mTemplates destructor	test constructionmaps
 90c870	inline	AiConstructionUtility template map find	test aiconstruction
+90c8e0	runtime	Initialize empty blueprint pointer vector	test blueprintvec
+90c8f0	runtime	Copy blueprint pointer vector	test blueprintvec
+90c999	runtime	Unwind partial pointer vector copy	test blueprintvec
+90c9b0	runtime	Release pointer vector allocation	test blueprintvec
+90cad0	ported	gpg::RVectorType<Moho::RBlueprint*>::GetName	test blueprintvec
+90cb50	ported	gpg::RVectorType<Moho::RBlueprint*>::Init	test blueprintvec
+90cb70	ported	gpg::RVectorType<Moho::RBlueprint*>::GetLexical	test blueprintvec
+90cc00	ported	gpg::RVectorType<Moho::RBlueprint*>::IsIndexed	test blueprintvec
+90cc10	ported	gpg::RVectorType<Moho::RBlueprint*>::GetCount	test blueprintvec
+90cc20	ported	gpg::RVectorType<Moho::RBlueprint*>::SetCount	test blueprintvec
+90cc70	ported	gpg::RVectorType<Moho::RBlueprint*>::SubscriptIndex	test blueprintvec
 90ccb0	ported	gpg::RVectorType<Moho::STIStringMap>::GetName	test constructionmaps
 90cd50	ported	gpg::RVectorType<Moho::STIStringMap>::Init	test constructionmaps
 90cd70	ported	gpg::RVectorType<Moho::STIStringMap>::GetLexical	test constructionmaps
@@ -33596,61 +33709,137 @@
 90d020	inline	Moho::BlueprintType<Moho::AiConstructionUtility>::Defaults	test constructionser
 90d040	dup	gpg::SerSaveLoadHelper<Moho::AiConstructionUtility>::SerSaveLoadHelper	test constructionser
 90d070	ported	gpg::SerSaveLoadHelper<Moho::AiConstructionUtility>::Init	test constructionser
+90d0b0	runtime	Destroy temporary construction string and reset small buffer	test constructionops
 90d160	dup	gpg::RVectorType<Moho::STIStringMap>::SetCount	test constructionmaps
 90d1b0	inline	std::vector<Moho::STIStringMap>::size	test constructionmaps
 90d1d0	inline	AiConstructionUtility faction vector insert	test aiconstruction
+90d240	runtime	Allocate checked faction map vector storage	test constructionvec
+90d290	runtime	Release faction map vector storage	test constructionvec
+90d2d0	runtime	Fill uninitialized tail of faction map vector on insertion	test constructionops
 90d370	inline	AiConstructionUtility template map insert hint	test aiconstruction
+90d630	runtime	Allocate checked blueprint pointer vector storage	test blueprintvec
+90d670	dup	Reset released pointer vector storage	test blueprintvec
+90d6a0	runtime	Fill uninitialized pointer vector slots	test blueprintvec
+90d7b0	ported	gpg::RVectorType<Moho::RBlueprint*>::Load	test blueprintvec
+90d900	ported	gpg::RVectorType<Moho::RBlueprint*>::Save	test blueprintvec
 90d960	ported	gpg::RVectorType<Moho::STIStringMap>::Load	test constructionmaps
 90db40	ported	gpg::RVectorType<Moho::STIStringMap>::Save	test constructionmaps
 90dc00	ported	gpg::RMapType<std::string,Moho::RUnitBlueprint*>::Load	test constructionmaps
 90dd80	ported	gpg::RMapType<std::string,Moho::RUnitBlueprint*>::Save	test constructionmaps
 90de00	inline	Moho::AiConstructionUtility archive constructor installation	test constructionser
 90de10	inline	Moho::AiConstructionUtility archive destructor installation	test constructionser
+90de20	runtime	Reserve faction map vector storage on read	test constructionops
+90df22	runtime	Release faction map reserve block on copy failure	test constructionops
 90df50	runtime	std::vector<Moho::STIStringMap>::resize	test constructionmaps
+90e020	runtime	Destroy a constructed range of faction maps	test constructionvec
 90e040	inline	AiConstructionUtility faction vector growth	test aiconstruction
+90e20f	runtime	Clean partially constructed maps after allocating insert	test constructionops
+90e2ea	runtime	Roll back in-place faction map insertion	test constructionops
+90e390	inline	Enforce 32-bit construction string map vector length	test constructionops
 90e4e0	runtime	Moho::AiConstructionUtility::mTemplates insert unique key	test constructionmaps
 90e5e0	inline	AiConstructionUtility template map clear range	test aiconstruction
 90e700	inline	AiConstructionUtility template map node insertion and balancing	test aiconstruction
 90e8b0	inline	AiConstructionUtility template map lower_bound	test aiconstruction
+90e900	inline	Construction tree header rightmost slot accessor	test constructionops
+90e910	runtime	No-op helper with one stack argument in construction vector code	test constructionops
+90e960	runtime	Reserve blueprint pointer vector for deserialization	test blueprintvec
+90ea2b	runtime	Unwind failed pointer vector reserve	test blueprintvec
 90ead0	runtime	AiFactoryOptions vector growth	test skirmdemand
+90ecb0	ported	gpg::RVectorType<Moho::RBlueprint*>::CheckCount length failure	test blueprintvec
 90ee10	ported	Moho::BlueprintType<Moho::AiConstructionUtility>::New	test constructionser
 90ee90	ported	Moho::BlueprintType<Moho::AiConstructionUtility>::Delete	test constructionser
 90eeb0	ported	Moho::BlueprintType<Moho::AiConstructionUtility>::Construct	test constructionser
 90ef10	ported	Moho::BlueprintType<Moho::AiConstructionUtility>::Destroy	test constructionser
 90ef70	runtime	std::vector<Moho::STIStringMap>::erase range	test constructionmaps
+90f010	runtime	Erase one construction template node and rebalance	test constructionops
 90f300	inline	AiConstructionUtility template map subtree cleanup	test aiconstruction
 90f370	runtime	Moho::AiConstructionUtility::mTemplates left rotation	test constructionmaps
 90f3d0	runtime	Moho::AiConstructionUtility::mTemplates right rotation	test constructionmaps
 90f420	inline	AiConstructionUtility template map sentinel allocation	test aiconstruction
+90f460	runtime	Allocate and initialize a construction template node	test constructionops
+90f4cd	runtime	Release a failed construction template allocation	test constructionops
+90f500	runtime	Erase pointer vector subrange	test blueprintvec
 90f590	runtime	Moho::AiConstructionUtility::mTemplates iterator decrement	test constructionmaps
 90f5f0	runtime	Moho::AiConstructionUtility::mTemplates iterator increment	test constructionmaps
+90f680	runtime	Find last construction template under subtree	test constructionops
+90f6a0	runtime	Find first construction template under subtree	test constructionops
+90f770	runtime	Copy construction template key, blueprint and tree links	test constructionops
 90f820	inline	Moho::AiConstructionUtility archive load adapter	test constructionser
 90f830	inline	Moho::AiConstructionUtility archive save adapter	test constructionser
+90f870	inline	gpg::REF_Make for blueprint pointer slot	test blueprintvec
+90f8b0	inline	Forward uninitialized faction map fill	test constructionvec
+90f8f0	inline	Read an unowned blueprint pointer slot	test blueprintvec
+90f900	inline	Swap pointer vector storage adapter	test blueprintvec
+90f910	inline	Write an unowned blueprint pointer slot	test blueprintvec
 90f940	inline	gpg::ReadArchive::Read Moho::STIStringMap	test constructionmaps
+90f980	runtime	Swap pointer vector storage	test blueprintvec
 90f9d0	inline	gpg::WriteArchive::Write Moho::STIStringMap	test constructionmaps
+90fa60	inline	Forward uninitialized faction map move	test constructionvec
+90faa0	inline	Forward backward faction map swaps	test constructionvec
+90fad0	runtime	Allocate array of 12-byte construction string maps	test constructionops
+90fb70	runtime	Copy pointer slots forward	test blueprintvec
+90fba0	runtime	Fill pointer subrange	test blueprintvec
+90fbc0	runtime	Shift pointer slots backward	test blueprintvec
+90fbf0	runtime	Allocate storage for four-byte source pointer slots	test blueprintvec
+90fc40	inline	Forward faction map assignment into retained storage	test constructionvec
+90fc80	dup	Copy assigned prefix into retained storage	test blueprintvec
 90fcc0	inline	AiConstructionUtility template map node allocator	test aiconstruction
+90fe70	dup	Swap vector storage	test blueprintvec
+90fec0	runtime	Commit decoded blueprint vector by swap	test blueprintvec
+90ff30	ported	gpg::RVectorType<Moho::RBlueprint*> constructor	test blueprintvec
 90ffa0	ported	gpg::RVectorType<Moho::STIStringMap>::RVectorType	test constructionmaps
 910010	ported	gpg::RMapType<std::string,Moho::RUnitBlueprint*>::RMapType	test constructionmaps
 9100b0	inline	Moho::archive_fields::Field<Moho::STIStringMap> read	test constructionmaps
 9100e0	inline	Moho::archive_fields::Field<Moho::STIStringMap> write	test constructionmaps
+910120	runtime	gpg::RVectorType<Moho::RBlueprint*> deleting destructor	test blueprintvec
 910180	runtime	gpg::RVectorType<Moho::STIStringMap> deleting destructor	test constructionmaps
 9101e0	runtime	gpg::RMapType<std::string,Moho::RUnitBlueprint*> deleting destructor	test constructionmaps
+910240	runtime	Copy construct faction map vector	test constructionvec
+9102d5	runtime	Unwind partial faction map vector copy	test constructionvec
+9102f0	runtime	Assign faction map vector	test constructionvec
+910450	runtime	Assign blueprint pointer vector	test blueprintvec
+910560	runtime	Clear faction map vector without releasing storage	test constructionvec
+910580	runtime	Clear pointer vector retaining capacity	test blueprintvec
 9105c0	dup	Moho::AiConstructionUtility archive load adapter	test constructionser
 9105d0	dup	Moho::AiConstructionUtility archive save adapter	test constructionser
+910610	inline	gpg::REF_Make for indexed blueprint slot	test blueprintvec
 9107a0	inline	AiConstructionUtility construct faction maps uninitialized	test aiconstruction
+9107f8	runtime	Unwind partial faction map fill	test constructionvec
 910890	inline	AiConstructionUtility destroy faction map range	test aiconstruction
+9108f0	runtime	Fill faction map assignment range	test constructionvec
+910950	runtime	Swap overlapping faction maps backward	test constructionvec
+910ab0	runtime	Copy assigned faction map range forward	test constructionvec
+910b40	inline	gpg::RPointerType<Moho::RBlueprint>::AssignPointer	test blueprintvec
+910bd0	inline	Uninitialized faction map copy adapter	test constructionvec
+910c00	inline	Uninitialized assignment tail copy adapter	test constructionvec
+910c30	dup	Copy pointer vector tail	test blueprintvec
+910cc0	runtime	Placement copy construct a faction map	test constructionvec
+910d10	runtime	Release faction map tree and sentinel	test constructionvec
 910d40	ported	Moho::AiConstructionUtility archive read fields	test constructionser
 910e20	ported	Moho::AiConstructionUtility archive write fields	test constructionser
+910f30	runtime	Uninitialized pointer slot copy	test blueprintvec
+910f80	runtime	Move faction maps into uninitialized storage	test constructionvec
+91102e	runtime	Unwind partial faction map moves	test constructionvec
+911090	dup	Move faction maps into uninitialized storage	test constructionvec
+911130	dup	Unwind partial faction map moves	test constructionvec
+911190	inline	Forward faction map swap	test constructionvec
+9112f0	dup	Placement copy construct a faction map	test constructionvec
 9113f0	inline	gpg::ReadArchive::Read construction faction maps	test constructionmaps
 911430	inline	gpg::ReadArchive::Read construction template map	test constructionmaps
 911470	inline	gpg::WriteArchive::Write construction faction maps	test constructionmaps
 9114b0	inline	gpg::WriteArchive::Write construction template map	test constructionmaps
+911580	runtime	Copy faction maps to uninitialized storage	test constructionvec
+9115de	runtime	Unwind partial faction map copies	test constructionvec
+911620	dup	Copy faction maps to uninitialized storage	test constructionvec
+911678	dup	Unwind partial faction map copies	test constructionvec
+9116f0	runtime	Exchange two faction map trees	test constructionvec
 911750	inline	Moho::archive_fields::Field construction faction maps read	test constructionmaps
 911780	inline	Moho::archive_fields::Field construction faction maps write	test constructionmaps
 9117c0	inline	Moho::archive_fields::Field construction template map read	test constructionmaps
 9117f0	inline	Moho::archive_fields::Field construction template map write	test constructionmaps
 911830	inline	gpg::RTYPE_Of<std::vector<Moho::STIStringMap>>	test constructionmaps
 911850	inline	gpg::RTYPE_Of<std::map<std::string,Moho::RUnitBlueprint*>>	test constructionmaps
+9118a0	dup	Uninitialized pointer slot copy for reserve	test blueprintvec
 911910	inline	Named STreeNode construction with initialized position	test mapmarkers
 9119c0	runtime	STreeNode adjacency push back	test mapmarkers
 9119f0	inline	Moho::SGraphTree::SGraphTree	test grapharchive
@@ -34739,6 +34928,7 @@
 93eba0	ported	Moho::AiSkirmishGlobalUtility::ProcessPlatoon	test skirmqueue
 93ec30	ported	AiSkirmishGlobalUtility::CopyPositions	test skirmgrid
 93ec90	ported	AiSkirmishGlobalUtility::CachePositions	test skirmgrid
+93f1c0	runtime	temporary skirmish grid point array release	test gridvector
 93f1f0	inline	Moho::PositionQueryPositions registration	test aiglobal
 93f250	inline	Moho::PositionQueryPositions type initialization	test aiglobal
 93f260	inline	Moho::PositionQueryPositions type name	test aiglobal
@@ -34759,8 +34949,10 @@
 93f5e0	runtime	Moho::AiSkirmishGlobalUtility field helper detach	test aiglobal
 93f610	ported	AiSkirmishGlobalUtility::Create	test skirmgrid
 93f670	inline	expansion army queue erase	test skirmexpand
+93f6c0	runtime	weak Unit queue destruction	test weakqueues
 93f740	inline	idle unit weak queue append	test skirmidle
 93f7b0	inline	idle unit weak queue erase	test skirmidle
+93f810	runtime	skirmish grid vector destruction	test gridvector
 93f880	inline	vector<SkirmishPositions> append grid	test skirmgrid
 93f930	inline	ScopedWeakPtr<CPlatoon>::~ScopedWeakPtr	test skirmqueue
 93f950	inline	ScopedWeakPtr<CPlatoon>::operator=(const ScopedWeakPtr&)	test skirmqueue
@@ -34817,9 +35009,17 @@
 940620	inline	gpg::RVectorType<CPlatoon*> subscript	test aiglobal
 940660	inline	Moho::AiSkirmishGlobalUtility field helper construction	test aiglobal
 940690	inline	Moho::AiSkirmishGlobalUtility read/write callback installer	test aiglobal
+940730	inline	weak Unit queue resize with an empty link	test weakqueues
+9407a0	runtime	weak Unit queue storage allocation	test weakqueues
+9407f0	runtime	weak Unit queue copy destruction	test weakqueues
 940830	inline	idle unit append range	test skirmidle
 9408f0	inline	vector<SkirmishPositions> single insert	test skirmgrid
+940960	runtime	skirmish grid vector allocation	test gridvector
+9409b0	runtime	skirmish grid copy storage release	test gridvector
 9409f0	inline	vector<SkirmishPositions> construct inserted range	test skirmgrid
+940a80	inline	weak CPlatoon queue resize with an empty link	test weakqueues
+940b00	runtime	weak CPlatoon queue storage allocation	test weakqueues
+940b50	runtime	weak CPlatoon queue destruction	test weakqueues
 940b90	inline	Uninitialized fill of weak platoon slots	test skirmqueue
 940c50	inline	gpg::RVectorType<PositionQueryPositions> load	test aiglobal
 940df0	inline	gpg::RVectorType<PositionQueryPositions> save	test aiglobal
@@ -34833,19 +35033,34 @@
 941580	ported	gpg::RVectorType<CPlatoon*> save	test aiglobal
 941620	inline	Moho::CPlatoon* type lookup	test aiglobal
 941750	runtime	WeakPtr<Unit> vector reserve on load	test aiglobal
+941829	runtime	weak Unit queue reserve cleanup	test weakqueues
 941840	runtime	WeakPtr<Unit> vector resize	test aiglobal
 9418f0	inline	idle unit queue vector growth	test skirmidle
+941a61	runtime	weak Unit queue reallocation rollback	test weakqueues
+941b2b	runtime	weak Unit queue in-place insertion rollback	test weakqueues
+941be0	runtime	weak Unit queue length error	test weakqueues
 941cb0	runtime	PositionQueryPositions vector reserve on load	test aiglobal
+941dad	runtime	skirmish grid reserve rollback	test gridvector
 941de0	runtime	PositionQueryPositions vector resize	test aiglobal
+941e90	runtime	destroy skirmish grid range wrapper	test gridvector
 941eb0	inline	vector<SkirmishPositions> reallocate and insert grid	test skirmgrid
+94206c	runtime	skirmish grid vector reallocation rollback	test gridvector
+94213f	runtime	skirmish grid in-place insertion rollback	test gridvector
+9421d0	runtime	skirmish grid vector length error	test gridvector
 9422a0	runtime	WeakPtr<CPlatoon> vector reserve on load	test aiglobal
+942379	runtime	weak CPlatoon queue reserve cleanup	test weakqueues
 942390	runtime	WeakPtr<CPlatoon> vector resize	test aiglobal
 942440	inline	InsertWeak<CPlatoon> growth and insertion	test skirmqueue
+9425b1	runtime	weak CPlatoon queue reallocation rollback	test weakqueues
+94267b	runtime	weak CPlatoon queue in-place insertion rollback	test weakqueues
+942730	runtime	weak CPlatoon queue length error	test weakqueues
 942870	inline	Moho::AiSkirmishGlobalUtility allocation	test aiglobal
 9428f0	inline	Moho::AiSkirmishGlobalUtility deletion	test aiglobal
 942910	inline	Moho::AiSkirmishGlobalUtility placement construction	test aiglobal
 942970	inline	Moho::AiSkirmishGlobalUtility placement destruction	test aiglobal
+9429e0	runtime	platoon pointer storage release	test eventvector
 942a10	runtime	CPlatoon* vector reserve on load	test aiglobal
+942adb	runtime	platoon pointer reserve rollback	test eventvector
 942bb0	inline	Moho::CPlatoon* type name	test aiglobal
 942ca0	inline	Moho::CPlatoon* registration	test aiglobal
 942d10	inline	Moho::CPlatoon* lifetime callbacks	test aiglobal
@@ -34855,12 +35070,17 @@
 942ee0	inline	Moho::CPlatoon* count	test aiglobal
 942ef0	inline	Moho::CPlatoon* subscript	test aiglobal
 942f30	inline	Moho::CPlatoon* assign	test aiglobal
+942f80	ported	SkirmishPositions deep copy	test gridvector
 942fc0	runtime	Moho::CPlatoon* type release	test aiglobal
 943020	runtime	WeakPtr<Unit> vector erase	test aiglobal
 943080	runtime	PositionQueryPositions vector erase	test aiglobal
 943100	runtime	WeakPtr<CPlatoon> vector erase	test aiglobal
 943240	runtime	CPlatoon* vector erase	test aiglobal
+943290	runtime	platoon pointer vector allocation	test eventvector
+9432e0	runtime	platoon pointer copy storage release	test eventvector
 943310	runtime	CPlatoon* vector insertion	test aiglobal
+9434f0	runtime	platoon pointer uninitialized fill	test eventvector
+943520	runtime	platoon pointer length error	test eventvector
 943720	runtime	Moho::CPlatoon* slot delete	test aiglobal
 9437a0	inline	Moho::CPlatoon* slot new	test aiglobal
 9437e0	inline	Moho::CPlatoon* slot copy	test aiglobal
@@ -34868,19 +35088,58 @@
 9438a0	inline	Moho::CPlatoon* slot placement copy	test aiglobal
 943900	ported	Moho::PositionQueryPositions load	test aiglobal
 9439a0	ported	Moho::PositionQueryPositions save	test aiglobal
+943a60	inline	weak Unit queue assignment prefix copy	test weakqueues
+943a90	inline	weak CPlatoon queue assignment prefix copy	test weakqueues
+943ac0	inline	SkirmishPositions element reference	test aiglobal
+943b00	inline	CPlatoon weak slot element reference	test aiglobal
+943b30	inline	Unit weak slot element reference	test aiglobal
+943b60	inline	CPlatoon pointer slot element reference	test aiglobal
+943c50	runtime	AI vector storage swap	test eventvector
+943d20	dup	AI vector storage swap as at 943c50	test eventvector
+943db0	dup	AI vector storage swap as at 943c50	test eventvector
+943e40	inline	weak Unit queue insertion tail copy	test weakqueues
+943e70	inline	weak Unit queue backward shift wrapper	test weakqueues
 943ea0	runtime	idle weak vector allocate	test skirmidle
+943f40	inline	skirmish grid insertion tail copy	test gridvector
+943f80	inline	skirmish grid backward shift wrapper	test gridvector
 943fb0	runtime	vector<SkirmishPositions> allocation	test skirmgrid
+944030	inline	weak CPlatoon queue insertion tail copy	test weakqueues
+944060	inline	weak CPlatoon queue backward shift wrapper	test weakqueues
 944090	inline	Allocate weak platoon slots	test skirmqueue
+944120	inline	skirmish grid assignment prefix copy	test gridvector
+944150	runtime	platoon pointer assignment prefix copy	test eventvector
+944190	runtime	platoon pointer insertion tail copy	test eventvector
+9441c0	runtime	platoon pointer insertion fill	test eventvector
+9441e0	runtime	platoon pointer backward shift	test eventvector
+944230	runtime	platoon pointer array allocator	test eventvector
+9443d0	dup	AI vector storage swap as at 943c50	test eventvector
+944420	dup	AI vector storage swap as at 943c50	test eventvector
+944470	dup	AI vector storage swap as at 943c50	test eventvector
 9444c0	inline	gpg::RVectorType<PositionQueryPositions> registration	test aiglobal
 944530	inline	Moho::WeakPtr<CPlatoon> type registration	test aiglobal
 9445a0	inline	gpg::RVectorType<WeakPtr<CPlatoon>> registration	test aiglobal
 944610	inline	gpg::RVectorType<WeakPtr<Unit>> registration	test aiglobal
 944680	inline	gpg::RVectorType<CPlatoon*> registration	test aiglobal
+9446f0	inline	platoon pointer vector swap	test eventvector
 944840	runtime	gpg::RVectorType<PositionQueryPositions> type release	test aiglobal
 9448a0	runtime	Moho::WeakPtr<CPlatoon> type release	test aiglobal
 944900	runtime	gpg::RVectorType<WeakPtr<CPlatoon>> type release	test aiglobal
 944960	runtime	gpg::RVectorType<WeakPtr<Unit>> type release	test aiglobal
 9449c0	runtime	gpg::RVectorType<CPlatoon*> type release	test aiglobal
+944a20	runtime	weak Unit queue copy construction	test weakqueues
+944ac9	runtime	weak Unit queue copy rollback	test weakqueues
+944ae0	runtime	weak Unit queue assignment	test weakqueues
+944c10	runtime	skirmish grid vector copy construction	test gridvector
+944ca6	runtime	skirmish grid vector copy rollback	test gridvector
+944cc0	runtime	skirmish grid vector assignment	test gridvector
+944e30	runtime	weak CPlatoon queue copy construction	test weakqueues
+944ed9	runtime	weak CPlatoon queue copy rollback	test weakqueues
+944ef0	runtime	weak CPlatoon queue assignment	test weakqueues
+945020	runtime	platoon pointer vector copy constructor	test eventvector
+9450c9	runtime	platoon pointer copy rollback	test eventvector
+9450e0	runtime	platoon pointer vector assignment	test eventvector
+945230	inline	skirmish grid vector clear	test gridvector
+9452b0	runtime	platoon pointer vector clear	test eventvector
 945330	inline	idle weak links shift	test skirmidle
 9453a0	inline	Copy weak platoon slots on erase	test skirmqueue
 9453f0	inline	gpg::RVectorType<PositionQueryPositions> element reference	test aiglobal
@@ -34890,12 +35149,26 @@
 945a50	inline	idle weak links unlink	test skirmidle
 945a80	inline	idle weak links fill	test skirmidle
 945ac0	inline	vector<SkirmishPositions> uninitialized fill	test skirmgrid
+945b05	runtime	partial grid fill cleanup	test gridvector
 945b40	inline	Destroy weak platoon slot range	test skirmqueue
 945b70	inline	Construct weak platoon slot copies	test skirmqueue
+945bf0	inline	assign repeated weak Unit links	test weakqueues
 945cb0	inline	vector<SkirmishPositions> destroy range with nested point vectors	test skirmgrid
+945d20	inline	repeated assignment of skirmish grids	test gridvector
+945e10	inline	assign repeated weak CPlatoon links	test weakqueues
+945ed0	ported	SkirmishPositions forward assignment	test gridvector
 945fe0	inline	Moho::CPlatoon* slot upcast	test aiglobal
+9460c0	inline	weak Unit queue assignment tail copy	test weakqueues
+946110	inline	skirmish grid assignment tail copy	test gridvector
+946170	inline	weak CPlatoon queue assignment tail copy	test weakqueues
+9461c0	runtime	platoon pointer assignment tail copy	test eventvector
+946270	runtime	skirmish grid point storage cleanup	test gridvector
 9462e0	ported	Moho::AiSkirmishGlobalUtility load	test aiglobal
 9464d0	ported	Moho::AiSkirmishGlobalUtility save	test aiglobal
+946750	inline	weak Unit queue backward shift	test weakqueues
+946800	inline	skirmish grid backward assignment	test gridvector
+946850	inline	weak CPlatoon reserve copy wrapper	test weakqueues
+9468a0	inline	weak CPlatoon queue backward shift	test weakqueues
 946b00	inline	SkirmishPositions value construction with owned candidate array	test skirmgrid
 946c50	inline	Moho::PositionQueryPositions vector read	test aiglobal
 946c90	inline	Moho::SimArmy* vector read	test aiglobal
@@ -34905,9 +35178,15 @@
 946d90	inline	Moho::SimArmy* vector write	test aiglobal
 946dd0	inline	Moho::CPlatoon weak vector write	test aiglobal
 946e10	inline	Moho::Unit weak vector write	test aiglobal
+946f50	inline	construct weak Unit links for a copy	test weakqueues
 946fa0	inline	idle weak links copy	test skirmidle
+946fe0	inline	skirmish grid uninitialized copy	test gridvector
+94702c	runtime	partial grid copy cleanup	test gridvector
 947060	inline	vector<SkirmishPositions> transfer prior entries	test skirmgrid
+9470a7	runtime	partial grid relocation cleanup	test gridvector
+9470f0	inline	construct weak CPlatoon links for a copy	test weakqueues
 947140	inline	Uninitialized copy of weak platoon slots	test skirmqueue
+947180	runtime	platoon pointer uninitialized copy	test eventvector
 947240	inline	Moho::PositionQueryPositions vector read	test aiglobal
 947270	inline	Moho::PositionQueryPositions vector write	test aiglobal
 9472b0	inline	Moho::SimArmy* vector read	test aiglobal
@@ -34920,6 +35199,11 @@
 947420	inline	Moho::SimArmy* vector type reference	test aiglobal
 947440	inline	Moho::CPlatoon weak vector type reference	test aiglobal
 947460	inline	Moho::Unit weak vector type reference	test aiglobal
+947490	inline	construct weak Unit links on reserve	test weakqueues
+9474f0	inline	skirmish grid relocation on reserve	test gridvector
+94753c	runtime	partial grid reserve copy cleanup	test gridvector
+947580	inline	construct weak CPlatoon links on reserve	test weakqueues
+9475e0	runtime	platoon pointer reserve relocation	test eventvector
 9476e0	inline	gpg::RTYPE_Of<AiSkirmishItem>	test unitailinks
 947700	inline	AiSkirmishItem class	test itemroles
 947720	inline	AiSkirmishItem dynamic object reference	test itemroles
@@ -44126,11 +44410,28 @@ eee0e0	ported	luaB_ipairs	test koreiter
 1080080	inline	SourceAndDestPathableAmphibious startup	test skirmopen
 1080090	inline	SourceAndDestPathableLand startup	test skirmopen
 10800b0	inline	Moho::TerrainLuaBindings FlattenMapRect startup	test terrainlua
+10800c0	inline	SelectedUnit registration startup	test simchunk
+10800d0	inline	SimConExecute registration startup	test simchunk
 10800e0	inline	Add SimLua alias to the user console	test simalias
+1080110	inline	SimLua restricted simulation command startup and callback 0x893780	test simchunk
 1080150	inline	ParseEntityCategory registration startup	test simforms
+1080160	inline	EntityCategoryContains registration startup	test entityidentity
+1080170	inline	EntityCategoryFilterDown registration startup	test entityidentity
+1080180	inline	EntityCategoryCount registration startup	test entityidentity
+1080190	inline	EntityCategoryCountAroundPosition registration startup	test entityidentity
+10801a0	inline	GenerateRandomOrientation startup	test scenariolua
 10801b0	inline	GetGameTimeSeconds global startup	test scenariolua
+10801c0	inline	GetGameTick registration startup	test simchunk
+10801d0	inline	GetSystemTimeSecondsOnlyForProfileUse startup	test simchunk
 1080220	inline	Warp startup	test entitystate
+1080230	inline	AddMarker startup	test scenariolua
+1080240	inline	GetClosestMarker startup	test scenariolua
+1080250	inline	SetSkirmishLandMap startup	test scenariolua
+1080260	inline	SetSkirmishAmphibiousMap startup	test scenariolua
+1080270	inline	SetSkirmishResearchNotRequired startup	test scenariolua
 10802b0	inline	GetWaterHeight registration startup	test terrainlua
+1080300	inline	SetPlayableRect startup	test scenariolua
+1080330	inline	GetFocusArmy startup	test scenariolua
 1080360	inline	Sim AudioSetLanguage static init	test uilanguage
 1080370	inline	Sim HasLocalizedVO static init	test uilanguage
 10803a0	inline	Add DebugSetPlayableRect alias to the user console	test simalias
@@ -44356,11 +44657,22 @@ eee0e0	ported	luaB_ipairs	test koreiter
 1083770	inline	Moho::RootPlatoonTask type startup	test rootplan
 1083790	inline	gpg::SerConstructHelper<Moho::RootPlatoonTask> startup	test rootplan
 10837d0	inline	gpg::SerSaveLoadHelper<Moho::RootPlatoonTask> startup	test rootplan
+1083820	inline	PlatoonTransportAttackTask register descriptor on startup	test travelplan
+1083840	inline	PlatoonTransportAttackTask register save helper on startup	test travelplan
+1083890	inline	PlatoonTransportTask register descriptor on startup	test travelplan
+10838b0	inline	PlatoonTransportTask register save helper on startup	test travelplan
+10838f0	inline	PlatoonUseTeleportTask register descriptor on startup	test travelplan
+1083910	inline	PlatoonUseTeleportTask register save helper on startup	test travelplan
+1083950	inline	PlatoonTeleporterResetTask register descriptor on startup	test travelplan
+1083970	inline	PlatoonTeleporterResetTask register save helper on startup	test travelplan
+10839d0	inline	PlatoonUseAbilityTask register descriptor on startup	test travelplan
+10839f0	inline	PlatoonUseAbilityTask register save helper on startup	test travelplan
 1083a60	inline	Moho::PlatoonWaitTask descriptor startup	test commandplan
 1083a80	inline	Moho::PlatoonWaitTask construction helper startup	test commandplan
 1083ac0	inline	Moho::PlatoonWaitTask field helper startup	test commandplan
 1083b10	ported	Moho::AiConstructionUtility::RegisterArchive descriptor	test constructionser
 1083b30	ported	Moho::AiConstructionUtility::RegisterArchive serializer	test constructionser
+1083b70	ported	Moho::CONSTRUCTION_RegisterMaps blueprint pointer vector	test blueprintvec
 1083b90	ported	Moho::CONSTRUCTION_RegisterMaps faction maps	test constructionmaps
 1083bb0	ported	Moho::CONSTRUCTION_RegisterMaps template map	test constructionmaps
 1083c20	ported	Moho::GRAPH_RegisterArchive STreeNode descriptor	test grapharchive
@@ -46151,6 +46463,16 @@ eee0e0	ported	luaB_ipairs	test koreiter
 10b5d50	inline	Moho::RootPlatoonTask type shutdown	test rootplan
 10b5db0	inline	gpg::SerConstructHelper<Moho::RootPlatoonTask> shutdown	test rootplan
 10b5de0	inline	gpg::SerSaveLoadHelper<Moho::RootPlatoonTask> shutdown	test rootplan
+10b5e30	inline	PlatoonTransportAttackTask release descriptor on shutdown	test travelplan
+10b5e90	inline	PlatoonTransportAttackTask release save helper on shutdown	test travelplan
+10b5ee0	inline	PlatoonTransportTask release descriptor on shutdown	test travelplan
+10b5f40	inline	PlatoonTransportTask release save helper on shutdown	test travelplan
+10b5f70	inline	PlatoonUseTeleportTask release descriptor on shutdown	test travelplan
+10b5fd0	inline	PlatoonUseTeleportTask release save helper on shutdown	test travelplan
+10b6000	inline	PlatoonTeleporterResetTask release descriptor on shutdown	test travelplan
+10b6060	inline	PlatoonTeleporterResetTask release save helper on shutdown	test travelplan
+10b60d0	inline	PlatoonUseAbilityTask release descriptor on shutdown	test travelplan
+10b6130	inline	PlatoonUseAbilityTask release save helper on shutdown	test travelplan
 10b6180	runtime	Moho::PlatoonWaitTask descriptor shutdown	test commandplan
 10b61e0	runtime	Moho::PlatoonWaitTask construction helper shutdown	test commandplan
 10b6210	runtime	Moho::PlatoonWaitTask field helper shutdown	test commandplan
@@ -46158,8 +46480,10 @@ eee0e0	ported	luaB_ipairs	test koreiter
 10b62c0	runtime	gpg::SerSaveLoadHelper<Moho::AiConstructionUtility> static teardown	test constructionser
 10b62f0	runtime	gpg::RMapType<std::string,Moho::RUnitBlueprint*> cached name teardown	test constructionmaps
 10b6320	runtime	gpg::RVectorType<Moho::STIStringMap> cached name teardown	test constructionmaps
+10b6350	runtime	Blueprint pointer vector cached name teardown	test blueprintvec
 10b6380	runtime	gpg::RMapType<std::string,Moho::RUnitBlueprint*> static teardown	test constructionmaps
 10b63e0	runtime	gpg::RVectorType<Moho::STIStringMap> static teardown	test constructionmaps
+10b6440	runtime	Blueprint pointer vector type teardown	test blueprintvec
 10b64a0	runtime	Moho::BlueprintType<Moho::STreeNode> static teardown	test grapharchive
 10b6500	runtime	gpg::SerSaveLoadHelper<Moho::STreeNode> static teardown	test grapharchive
 10b6530	runtime	Moho::BlueprintType<Moho::SGraphTree> static teardown	test grapharchive

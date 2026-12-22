@@ -34,6 +34,12 @@ struct World : transferlua::Original {
         scripttask32::Attach(vm,contact,"blip");
         Word(contact+0x1a8)=P(&army);Word(contact+0x190)=0xaffeaffeu;
         Word(contact+0x194)=P(bp[1]);Word(contact+0x1a4)=s;
+        auto position=[](U p,float x,float y,float z) {
+            Word(p+0xa8)=Bits(x);Word(p+0xac)=Bits(y);Word(p+0xb0)=Bits(z);
+        };
+        position(b+8,4.f,-800.f,3.f);
+        position(t+8,q.X(),700.f,q.Z());
+        position(contact,1.f,900.f,-1.f);
         Call(0x630860,{contact+0x2cc,0,0,0,q.Missing()?0:t});
         U count=0;
         for (U i=0;i<3;++i) {

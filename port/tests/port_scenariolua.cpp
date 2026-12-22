@@ -30,6 +30,13 @@ static void Play(Sim& sim,const Trial& d) {
         Show(Bits(lua_tonumber(sim.mLua,-1)));
         lua_pop(sim.mLua,1);
     }
+    for (char c='1';c<='4';++c) {
+        char name[]={'q',c,0};
+        lua_getglobal(sim.mLua,name);
+        Verify(lua_type(sim.mLua,-1)==LUA_TNUMBER);
+        Show(Bits(lua_tonumber(sim.mLua,-1)));
+        lua_pop(sim.mLua,1);
+    }
     Show(sim.mRandom->mTwister.Next());
     for (auto* army:sim.mArmies) {
         auto pos=army->GetStartPosition();
