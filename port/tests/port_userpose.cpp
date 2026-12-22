@@ -77,6 +77,7 @@ struct Native {
         auto viewModel=models.Inspect(record);
         auto* mesh=viewModel.model;
         Check(mesh && mesh->Animated() && mesh->resource);
+        Check(pose.use_count()==5 && mesh->body->endpoints[0]==pose && mesh->body->endpoints[1]==pose);
         Words(&mesh->transform,28);
         auto& current=(*UserEntityPoses(record.object.get()))[1];
         for (unsigned mode=0;mode<4;++mode) {
@@ -102,11 +103,16 @@ struct Native {
         frame.mEntityPoses.emplace_back(id,other);
         receiver.Apply(frame);
         frame.mEntityPoses.clear();
-        Check(pose.use_count()==1 && other.use_count()==3);
+        // Delivery replaces the actor pair. Preparing the render set
+        // releases the preceding model pair and retains the new one.
+        Check(pose.use_count()==3 && other.use_count()==3);
+        models.Prepare(receiver,host,camera,s.fraction);
+        Check(pose.use_count()==1 && other.use_count()==5);
         frame.mHiddenEntities.push_back(id);
         frame.mEntityPoses.emplace_back(id,pose);
         receiver.Apply(frame);
         frame.mEntityPoses.clear();
+        models.Prepare(receiver,host,camera,s.fraction);
         Check(pose.use_count()==1 && other.use_count()==1 && receiver.Entries().empty());
     }
 };

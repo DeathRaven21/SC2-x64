@@ -48,6 +48,11 @@ void UserMeshMotion::SetTransforms(unsigned tick,const VTransform& previous,cons
     if (entry && entry->Attached()) entry->Update(mBounds);
 }
 
+draw::Box3f UserMeshMotion::ScaledBox(const RScmResource& scm,gpg::Vector3 scale,
+                                      gpg::Vector3 boundsScale) const {
+    return draw::TransformBox(Scaled(Scaled(scm.Bounds(),scale),boundsScale),mTransform);
+}
+
 bool UserMeshMotion::Update(unsigned tick,float fraction,const RScmResource& scm,gpg::Vector3 scale,
                             bool animated,const UserMeshAttachment* attachment) { // 0x9e0e30
     // The fraction is compared as a word, so signed zeroes are distinct here.
@@ -60,7 +65,7 @@ bool UserMeshMotion::Update(unsigned tick,float fraction,const RScmResource& scm
         mTransform=VTransform::Load(mPrevious);
         mActive=false;
     } else mTransform=Interpolate(mPrevious,mCurrent,fraction);
-    mBox=draw::TransformBox(Scaled(scm.Bounds(),scale),mTransform);
+    mBox=ScaledBox(scm,scale);
     mRadius=scm.Size()*std::max({scale.x,scale.y,scale.z})*.5f;
     return true;
 }

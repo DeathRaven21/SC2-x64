@@ -43,6 +43,8 @@ struct Native {
             Words(&m.Transform(),28);
             Words(&m.Box(),60);
             floats::Print(Bits(m.Radius()));
+            auto expanded=m.ScaledBox(*primary,scale,expand);
+            Words(&expanded,60);
         };
         set(end);
         sample(s.tick,s.fraction);

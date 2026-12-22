@@ -33,6 +33,9 @@ struct Original {
     }
     static void Setup() {
         registry=new scm32::Registry;
+        // Unit endpoints use the engine's initialized identity quaternion.
+        Call(0x1097ec0);
+        Call(0x1098220);
         Call(0x106af80);
         Call(0x106af60);
         HookJump(0x4d86c0,reinterpret_cast<void*>(Asset));
@@ -78,7 +81,24 @@ struct Original {
             End(reinterpret_cast<void*>(pose+0xc),scale);
         }
         U current=actor[0x24/4];
-        Call(0x9e0b90,{0,p},{P(s.start),P(s.end),1,actor[0x1c/4],0,current,0});
+        U a=actor[0x20/4],b=actor[0x28/4];
+        Check(a && b);
+        ++Word(a+4);
+        ++Word(b+4);
+        Call(0x9e0b90,{0,p},{P(s.start),P(s.end),1,actor[0x1c/4],a,current,b});
+        Check(Word(p+0xd4)==a && Word(p+0xdc)==b);
+        Word(0x18ca55c)=Bits(s.fraction);
+        ++Word(0x18ca560);
+        Call(0x9e0e30,{0,0,0,0,0,p});
+        Check(Word(p+0xc8)&0xff0000);
+        U pose=Word(p+0xe0);
+        Check(Call(0x9d3ce0,{0,0,0,0,p})==p+0xe0);
+        Check(!(Word(p+0xc8)&0xff0000));
+        Words(reinterpret_cast<void*>(pose+0xc),28);
+        Words(reinterpret_cast<void*>(pose32::Bone(pose,0)+0x38),28);
+        Word(pose+0x1c)=Bits(31.25f);
+        Check(Call(0x9d3ce0,{0,0,0,0,p})==p+0xe0);
+        floats::Print(Word(pose+0x1c));
         for (U phase=0;phase<12;++phase) {
             Contact f(phase);
             actor[0x288/4]=f.movement;
@@ -89,6 +109,10 @@ struct Original {
             Word(pose32::Bone(current,0)+0x48)=Bits(-f.x);
             Call(0xab7070,{0,P(actor)});
             U render=Word(p+0xe0);
+            U result[2]{};
+            Check(Call(0x9e0920,{},{p,P(result)})==P(result));
+            Check(result[0]==((Word(p+0xcc)&255)?0:render));
+            Call(0x9d9af0,{P(result)});
             ShowFrame(!(Word(p+0x9c)&255),Word(p+0xcc)&255,
                       reinterpret_cast<void*>(render+0xc),
                       reinterpret_cast<void*>(pose32::Bone(render,0)+0x38));

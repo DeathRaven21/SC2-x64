@@ -1,5 +1,8 @@
 #include "CameraConsole.h"
 #include "CameraList.h"
+#include "MatrixOps.h"
+#include "gpg/Decimal.h"
+#include "gpg/Log.h"
 #include <type_traits>
 
 namespace Moho::draw {
@@ -66,5 +69,36 @@ CameraCommands::CameraCommands(Console& console,CameraList& list) {
     control("dbg_ShowCameraTargetPos","Show/draw camera target info",&CameraControls::showTarget);
     control("cam_MinNearClip","Set the camera minimum near clip value",&CameraControls::minNearClip);
     global("cam_MinNearClipNIS","Set the camera minimum near clip value for the NIS",CameraMinNearClipNIS);
+
+    auto action=[&](const char* name,const char* help,CConFunc::Callback callback) {
+        commands.push_back(std::make_unique<CConFunc>(console,name,help,std::move(callback)));
+    };
+    action("UI_ResetView","Reset a named camera to the default view",           // 0x9c5620
+           [&list](const ConsoleArgs& args) {
+        for (std::size_t i=1;i<args.size();++i) {
+            auto* c=list.Find(args[i].c_str());
+            if (c && c->tracking.terrain) c->ResetWorld(*c->tracking.terrain);
+        }
+    });
+    action("cam_SetLOD","Set the lod scale factor for a camera",               // 0x9c5690
+           [&list](const ConsoleArgs& args) {
+        if (args.size()<3) return;
+        if (auto* c=list.Find(args[1].c_str())) c->SetLOD(float(gpg::STR_Atof(args[2].c_str())));
+    });
+    action("DumpCamera","Dump out camera position data for the editor",         // 0x9c5710
+           [&list](const ConsoleArgs&) {
+        if (auto* c=list.Find("WorldCamera")) {
+            gpg::LOG_Printf("Camera:");
+            gpg::LOG_Printf("  TargetPos: %s",Format(c->Target()).c_str());
+            gpg::LOG_Printf("  Orientation: %f, %f, 0.0",c->Yaw(),c->Pitch());
+            gpg::LOG_Printf("  Zoom: %f",c->Distance());
+        }
+    });
+    action("ReloadCameraDefaults","Reload Camera defaults from CameraDefaults.lua",
+           [&list](const ConsoleArgs&) {                                      // 0x9c5810
+        auto* c=list.Find("WorldCamera");
+        if (!c || !c->tracking.terrain) return;
+        if (auto* L=c->Table().State()) list.Defaults().ResetWorldCamera(L,list,*c->tracking.terrain);
+    });
 }
 } // namespace Moho::draw

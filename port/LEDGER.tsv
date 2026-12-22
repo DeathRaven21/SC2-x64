@@ -38697,6 +38697,9 @@
 9c5540	inline	GetCameraRotationAngle Lua adapter	test cammethod
 9c5550	inline	GetCameraRotationAngle Lua registration	test cammethod
 9c55b0	ported	GetCameraRotationAngle script method	test cammethod
+9c5620	ported	UI_ResetView reset each named camera	test camconsole
+9c5690	ported	cam_SetLOD change both view scales	test camconsole
+9c5710	ported	DumpCamera editor log output	test camconsole
 9c5810	adapted	CameraDefaults::ResetWorldCamera — takes the local player VM, camera list and terrain as parameters	test cameradefaults
 9c5910	inline	EnableReticleDrift Lua adapter	test cammethod
 9c5960	inline	EnableReticleDrift Lua registration	test cammethod
@@ -38826,6 +38829,7 @@
 9d3940	inline	Copy ground item pointers into a new list	test groundmaterials
 9d3b90	inline	Copy projected vertices into reserved storage	test groundvertices
 9d3c10	inline	Copy projected vertices into newly grown slots	test groundvertices
+9d3ce0	ported	UserMesh::ResolvePose samples a dirty skeleton once	test modelgather
 9d3d90	ported	Initialize the player dynamic light table and spatial tree	test scenelight
 9d3e00	ported	Destroy player dynamic lights, release IDs and dispose of the tree	test scenelight
 9d3ea0	ported	Clear all light entries including pending allocations in creation order	test scenelight
@@ -38927,6 +38931,7 @@
 9d98d0	runtime	Shift candidate lights backward by one	test unitqueue
 9d9930	runtime	Pop the best heap root to the end and restore heap order	test unitlightorder
 9d9a20	ported	Compare render keys by sort order, animation, level, lights, texture set, colors and water mask	test unitqueue
+9d9af0	runtime	Drop a temporary shared pose after sampling	test modelgather
 9d9e20	ported	UnitSurface::UnitSurface	test unitmaterial
 9da820	ported	UnitSurface::Load	test unitmaterial
 9db490	ported	Bind feedback material diffuse and normal paths with default samplers and Unit shader state	test markerunit
@@ -38943,15 +38948,18 @@
 9e0840	inline	Update the render instance hidden flag	test meshprops
 9e0860	ported	Latch weighted transforms on entering a frozen contact and invalidate interpolation on return	test modelgather
 9e08b0	inline	Return the primary skeleton bone count for animated instances and zero for static actors	test modelgather
+9e0920	ported	UserMesh::RefreshPose rebuilds interpolation for an active unfrozen model	test modelgather
 9e0a20	ported	Set the three independent scale components of a static instance	test meshprops
 9e0a40	inline	Copy the primary and secondary packed colors into the model draw key	test unitvisibility
 9e0a50	inline	Restrict the instance shadow flag	test meshprops
 9e0a60	inline	Read the current instance shadow flag	test meshprops
 9e0a70	ported	Copy all variable UV manipulators into the render instance	test meshprops
 9e0a90	ported	Assign two render transforms, invalidate sampling and move the spatial entry	test meshmotion
+9e0b90	ported	Retain shared animation endpoints, build interpolation and refresh model motion	test modelgather
 9e0e30	ported	Resolve static, interpolated or parented transforms and update model box and radius	test meshmotion
 9e1140	ported	Interpolate the active render pose against the primary skeleton	test usermesh
 9e1200	ported	Combine scaled previous and current model bounds for the render spatial tree	test meshmotion
+9e1340	ported	UserMeshMotion::ScaledBox applies model scale and cull scale before rotation	test meshmotion
 9e1b10	runtime	Own a render instance and retain its primary geometry while registered	test meshprops
 9e1c30	runtime	Remove an owned model from the render tree and destroy it	test meshprops
 9e1c40	ported	Collect models from the render tree for a camera pass and build sorted draw groups	test unitvisibility
@@ -39000,6 +39008,8 @@
 9fc450	ported	Filter the reflected scene vertically and restore the main screen texel offset	test waterpass
 9fc810	ported	Generate 15 Gaussian taps with rotated texture offsets and an adjustable weight scale	test waterpass
 9fcba0	ported	Generate four quarter-weight samples at the source half-texel offsets	test bloompass
+a002b0	ported	draw::SceneTargets::AllocateVisibility	test scenetargets
+a004d0	ported	draw::SceneTargets::ReleaseVisibility	test scenetargets
 a00830	inline	Moho::draw::MiniMap::Draw world viewport delegation	test minimap
 a008b0	ported	draw::SceneDepth::Draw	test scenedepth
 a00f00	ported	Copy the active display color into the refraction source surface	test scenefx
@@ -39011,6 +39021,7 @@ a01ab0	ported	Convert depth-of-field and sharpening settings to view-relative sh
 a01b80	ported	Refresh WATER_QUALITY and recompile affected Water programs only when their define changes	test waterpass
 a03860	adapted	Moho::draw::MiniMap::Draw fog layout, indicator viewport and active camera dispatch with explicit HUD inputs	test minimap
 a046a0	ported	Moho::draw::mini::DrawOutline	test minimap
+a04d80	adapted	draw::SceneMapBinding::SetMap borrowing the selected world map	test scenetargets
 a055c0	ported	TConVar<uint32>::TConVar	test consolevars
 a055f0	ported	TConVar<uint32>::Execute	test consolevars
 a06a30	adapted	Moho::draw::SelectionStyle::Load — imported RenderSelectParams for the player session	test selectstyle
@@ -47576,6 +47587,10 @@ eee0e0	ported	luaB_ipairs	test koreiter
 1088070	inline	Camera:SetAbsoluteFOV startup	test cammethod
 1088080	inline	GetCameraPositionAndZoom startup	test cammethod
 1088090	inline	GetCameraRotationAngle startup	test cammethod
+10880a0	inline	UI_ResetView startup	test camconsole
+10880e0	inline	cam_SetLOD startup	test camconsole
+1088120	inline	DumpCamera startup	test camconsole
+1088160	inline	ReloadCameraDefaults startup	test camconsole
 10881a0	inline	EnableReticleDrift startup	test cammethod
 10881b0	inline	CameraSetMinNearClipNIS startup	test cammethod
 10881c0	inline	CameraImpl script factory index	test cammethod
@@ -49481,6 +49496,10 @@ eee0e0	ported	luaB_ipairs	test koreiter
 10ba440	inline	Unregister cam_MinNearClip	test camera
 10ba470	runtime	cam_MinNearClipNIS command lifetime	test camera
 10ba4b0	runtime	CameraImpl type teardown	test camref
+10ba510	runtime	UI_ResetView teardown	test camconsole
+10ba540	runtime	cam_SetLOD teardown	test camconsole
+10ba570	runtime	DumpCamera teardown	test camconsole
+10ba5a0	runtime	ReloadCameraDefaults teardown	test camconsole
 10ba780	dup	Ground material shutdown jump to 9cf150	test groundmaterials
 10ba790	dup	Player light shutdown jump to 9d3e00	test scenelight
 10bbb30	ported	ren_SelectionMeshes console deregistration	test indicatorvars

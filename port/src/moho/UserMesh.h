@@ -33,6 +33,10 @@ public:
     // view. Resolve its transform without selecting a render LOD.
     bool SampleAttachment(const UserFrameReceiver::Record&,unsigned tick,float fraction,int bone,
                           VTransform& out,const AnimCamera* camera=nullptr);
+    // Resolve the dirty pose once for attachments or palette upload. A
+    // separate depth pass can request a fresh blend of the same endpoints.
+    CAniPose& ResolvePose(unsigned tick,const AnimCamera* camera=nullptr); // 0x9d3ce0
+    CAniPose* RefreshPose(unsigned tick,const AnimCamera* camera=nullptr); // 0x9e0920
     void Release();                                                            // 0xaab770
     bool Update(const UserFrameReceiver::Record&,ResourceFactoryHost&,const draw::Camera&,
                 unsigned tick,float fraction,const UserMeshOptions& options={});
@@ -75,6 +79,8 @@ public:
         float rate=1;
         unsigned stamp=0;
         std::optional<UserMeshMotion> motion{};
+        std::array<std::shared_ptr<CAniPose>,2> endpoints{};                  // 0x9e0b90
+        bool poseDirty=false;
     };
     std::optional<Body> body;
     bool castShadow=true;
@@ -87,6 +93,6 @@ public:
     }
 private:
     void SampleTransform(const SSTIEntityVariableData&,float fraction);
-    void SamplePose(const UserFrameReceiver::Record&,unsigned tick,float fraction,const AnimCamera*);
+    void InterpolatePose(unsigned tick,float fraction,const AnimCamera*);
 };
 } // namespace Moho

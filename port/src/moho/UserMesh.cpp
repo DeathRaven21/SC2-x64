@@ -158,6 +158,12 @@ bool UserMesh::Bind(const UserFrameReceiver::Record& record,const UserArmy* owne
             body->secondaryColor=owner->mVariable.mPlayerColor2;
         }
     } else if (!animated) body->axes=record.pose.Scale();                       // 0xaabf10
+    if (animated) {                                                           // 0x9e0b90
+        body->endpoints=poses ? *poses : UserPosePair{};
+        auto& [previous,current]=body->endpoints;
+        pose.SyncUserAnimations(data.mUserAnimations);
+        if (previous && current) pose.BuildInterpolation(*previous,*current);
+    }
     // 0xaabfbe. A scale-only update changes the static instance matrix.
     // Its sampled cull box is retained until another transform sample.
     if (!animated) {
@@ -201,6 +207,8 @@ void UserMesh::SampleTransform(const SSTIEntityVariableData& data,float fraction
     const auto& primary=body->primary;
     const auto& from=data.mTransform44;
     const auto& to=data.mTransform28;
+    this->fraction=fraction;
+    body->poseDirty=Animated() && !body->frozen;
     if (!Animated()) {
         body->motion->Update(++body->stamp,fraction,*primary,body->axes,false);
         transform=body->motion->Transform();
@@ -210,27 +218,32 @@ void UserMesh::SampleTransform(const SSTIEntityVariableData& data,float fraction
     }
 }
 
-void UserMesh::SamplePose(const UserFrameReceiver::Record& record,unsigned tick,float fraction,
-                          const AnimCamera* camera) {
-    const auto& data=record.data;
-    const auto* poses=UserEntityPoses(record.object.get());
-    const auto& primary=body->primary;
-    if (Animated() && !body->frozen) {
-        const UserPosePair empty{};
-        pose.SyncUserAnimations(data.mUserAnimations);
-        const auto& endpoints=poses ? *poses : empty;
-        auto& previous=endpoints[0];
-        auto& current=endpoints[1];
-        pose.SetTransform(transform);
-        if (previous && current) {
-            pose.BuildInterpolation(*previous,*current);                          // 0x9e0b90
-            pose.Interpolate(fraction,*previous,*current,int(primary->Header().bones),
-                             tick,camera);                                        // 0x9e1140
-        } else {
-            pose.ResetBones();
-            pose.UpdateUserAnimations(tick,fraction);
-        }
+void UserMesh::InterpolatePose(unsigned tick,float fraction,const AnimCamera* camera) {
+    auto& [previous,current]=body->endpoints;
+    if (previous && current) {
+        pose.Interpolate(fraction,*previous,*current,int(body->primary->Header().bones),
+                         tick,camera);
+    } else {
+        pose.ResetBones();
+        pose.UpdateUserAnimations(tick,fraction);
     }
+}
+
+CAniPose& UserMesh::ResolvePose(unsigned tick,const AnimCamera* camera) {
+    if (body && body->poseDirty) {
+        pose.SetTransform(transform);                                         // 0x9e1140
+        InterpolatePose(tick,fraction,camera);
+        body->poseDirty=false;
+    }
+    return pose;
+}
+
+CAniPose* UserMesh::RefreshPose(unsigned tick,const AnimCamera* camera) {
+    if (!body || !body->animated || body->frozen) return nullptr;
+    auto& [previous,current]=body->endpoints;
+    if (previous && current) pose.BuildInterpolation(*previous,*current);
+    InterpolatePose(tick,fraction,camera);
+    return &pose;
 }
 
 bool UserMesh::SampleAttachment(const UserFrameReceiver::Record& record,unsigned tick,float fraction,
@@ -238,8 +251,7 @@ bool UserMesh::SampleAttachment(const UserFrameReceiver::Record& record,unsigned
     if (!Bind(record)) return false;
     SampleTransform(record.data,fraction);
     if (bone!=-1 && Animated()) {
-        SamplePose(record,tick,fraction,camera);
-        out=VTransform::Load(pose.World(bone));
+        out=VTransform::Load(ResolvePose(tick,camera).World(bone));
     } else out=transform;
     return true;
 }
@@ -256,7 +268,7 @@ bool UserMesh::Update(const UserFrameReceiver::Record& record,ResourceFactoryHos
     const auto& primary=body->primary;
     bool selected=SelectGeometry(*data.mMesh,primary,materialSet,resources,camera,settings);
     if (!selected && data.mOrnaments.empty()) return false;
-    SamplePose(record,tick,fraction,settings.animationCamera);
+    ResolvePose(tick,settings.animationCamera);
     if (Animated() && selected) UpdatePalette(pose);
     this->tick=tick;
     this->fraction=fraction;

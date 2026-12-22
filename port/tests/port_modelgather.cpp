@@ -249,6 +249,15 @@ struct Native {
         }
         auto& subject=static_cast<UserUnit&>(*record.object);
         auto& current=*subject.mPoses[1];
+        VTransform root{};
+        Check(model.SampleAttachment(record,s.tick,s.fraction,-1,root));
+        Check(model.body->endpoints==subject.mPoses && model.body->poseDirty);
+        auto& sampled=model.ResolvePose(s.tick);
+        Check(!model.body->poseDirty);
+        Words(&sampled.mTransform,28);
+        Words(&sampled.mBones[0].mOffset,28);
+        sampled.mTransform.position.x=31.25f;
+        floats::Print(Bits(model.ResolvePose(s.tick).mTransform.position.x));
         for (U phase=0;phase<12;++phase) {
             Contact f(phase);
             subject.mUnitVariable.mMovement=ERuleBPUnitMovementType(f.movement);
@@ -258,6 +267,7 @@ struct Native {
             current.mTransform.position.x=f.x;
             current.mBones[0].mOffset.position.x=-f.x;
             model.ApplyUnitVisibility(subject,data);
+            Check(model.RefreshPose(s.tick)==(model.body->frozen?nullptr:&model.pose));
             ShowFrame(model.body->shown,model.body->frozen,&model.pose.mTransform,
                       &model.pose.mBones[0].mOffset);
         }

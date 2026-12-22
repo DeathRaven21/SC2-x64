@@ -54,6 +54,9 @@ struct Original {
             Words(actor+0x114/4,60);
             Check(!std::memcmp(actor+0xe8/4,actor+0x114/4,12));
             floats::Print(Word(p+0xf4));
+            U expanded[15]{};
+            Check(Call(0x9e1340,{p,0,0,0,0,P(expanded)})==P(expanded));
+            Words(expanded,60);
         };
         set(s.end);
         sample(s.tick,s.fraction);

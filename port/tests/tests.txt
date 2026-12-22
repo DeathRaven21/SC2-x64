@@ -1448,3 +1448,5 @@ camcursor 16384
 mauiitemlist 1024
 camtrack 4096
 camview 8192
+scenetargets 512
+camconsole 4096

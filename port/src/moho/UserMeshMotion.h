@@ -34,6 +34,8 @@ public:
     const gpg::AxisAlignedBox& Bounds() const { return mBounds; }
     const draw::Box3f& Box() const { return mBox; }
     float Radius() const { return mRadius; }
+    draw::Box3f ScaledBox(const RScmResource&,gpg::Vector3 scale,
+                         gpg::Vector3 boundsScale={1,1,1}) const;              // 0x9e1340
     static VTransform Interpolate(const VTransform&,const VTransform&,float);
 private:
     VTransform mPrevious{{1,0,0,0},{}},mCurrent=mPrevious,mTransform=mPrevious;
