@@ -9,6 +9,9 @@ struct Native {
         for (auto& e:entries)
             source.Add({{float(source.mTemplate.size()),floats::FromBits(e.y),floats::FromBits(e.z)},e.index,e.name});
         auto& values=source.mTemplate;
+        // Exercise the sort with raw signaling offsets independently of
+        // the x87 copies that normally occur when inserting entries.
+        for (U i=0;i<values.size();++i) values[i].offset.y=floats::FromBits(entries[i].y);
         auto first=values.begin(),last=values.end();
         detail::TemplateSorter sorter;
         if (kind==1 || kind==2) sorter.Sort(first,last,int(kind-1));

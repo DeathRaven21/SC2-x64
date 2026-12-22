@@ -82,6 +82,9 @@ static void Prepare() {
     std::free(tokens.begin);
     Call(0x40b880, {0, 0, 0, 0, P(&tree)});
 }
+static U registered;
+static int __cdecl RegisterCleanup(U fn) { registered=fn;return 0; }
+
 static void Finish() {
     auto& stats = GetStats();
     Check(Call(0x40b810) == P(&stats));
@@ -110,6 +113,26 @@ static void Finish() {
             Check(Call(0x40b810) == P(test));
             Call(0x40b600, {0});
         }
+    }
+
+    // Each renderer translation unit registers a separate optional owner.
+    HookJump(0xefdfec,reinterpret_cast<void*>(RegisterCleanup));
+    struct Owner { U init,cleanup,slot; };
+    for (auto& owner : {Owner{0x1089b00,0x10bb900,0x18ed49c},
+                        Owner{0x1089fe0,0x10bbd00,0x18ed4d4},
+                        Owner{0x108a070,0x10bbd80,0x18ed4e0},
+                        Owner{0x108a110,0x10bbda0,0x18ed4f8}}) {
+        U& slot=*reinterpret_cast<U*>(owner.slot);
+        Call(owner.init);
+        Check(registered==owner.cleanup && !slot);
+        Call(registered);
+        auto* tree=static_cast<Engine*>(std::malloc(sizeof(Engine)));
+        Check(tree && Call(0x40b790,{},{P(tree)})==P(tree));
+        slot=P(tree);
+        auto* child=stats32::Lookup(*tree,"Renderer");
+        Check(child && child->Parent()==tree->Root());
+        Call(registered);
+        slot=0;
     }
 }
 

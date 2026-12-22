@@ -1,5 +1,8 @@
 #include "WldTerrainRes.h"
 #include "DrawMath.h"
+#include "HeightMap.h"
+#include <algorithm>
+#include <limits>
 #include "PathSearch.h"
 #include "gpg/Bdf.h"
 #include "../gpg/FloatMath.h"
@@ -17,6 +20,29 @@ gpg::Vector4 Load(gpg::Vector4 v) {
 float Reciprocal(float value) {
     return std::fabs(value)<1.e-6f ? 0 : 1.f/value;
 }
+}
+
+std::array<float,2> CWldTerrainRes::HeightLimits(int x,int z,int lod) const {
+    auto range=Heights().Range(x,z,lod);
+    return {range.low*(1.f/128.f),range.high*(1.f/128.f)};
+}
+
+gpg::AxisAlignedBox CWldTerrainRes::TileBounds(int x,int z,int lod) const {
+    const auto range=HeightLimits(x,z,lod);
+    const auto span=1u<<(unsigned(lod)&31);
+    const float dx=float(std::min(span,unsigned(Heights().Width()-1)));
+    const float dz=float(std::min(span,unsigned(Heights().Height()-1)));
+    auto next=[](int value) {
+        return value==std::numeric_limits<int>::max()?std::numeric_limits<int>::min():value+1;
+    };
+    // Only the tile size is limited to the map dimensions. The x86
+    // path multiplies X in SSE and Z in extended precision.
+    return {{float(x)*dx,range[0],float(double(z)*dz)},
+            {float(next(x))*dx,range[1],float(double(next(z))*dz)}};
+}
+
+gpg::AxisAlignedBox CWldTerrainRes::Bounds() const {
+    return TileBounds(0,0,Heights().LevelCount());
 }
 
 void CWldTerrainRes::SetSunDirection(gpg::Vector3 v) {

@@ -68,6 +68,15 @@ std::string Format(U address,bool shifted) {
     Call(0x4034a0,{0,P(text)});
     return s;
 }
+std::string Replace(const char* source,U pos,U count,const char* replacement) {
+    U t[7]={0,0,0,0,0,0,15};
+    Call(0x405770,{0,P(t)},{P(source),U(std::strlen(source))});
+    if (Call(0xa1af30,{0,0,P(replacement)},{P(t),pos,count})!=P(t)) std::abort();
+    const char* data=reinterpret_cast<const char*>(t[6]<16 ? P(t+1):t[1]);
+    std::string result(data,t[5]);
+    Call(0x4034a0,{0,P(t)});
+    return result;
+}
 U Parse(const char* text) {
     U t[7]={0,0,0,0,0,0,15};
     Call(0x405770,{0,P(t)},{P(text),U(std::strlen(text))});

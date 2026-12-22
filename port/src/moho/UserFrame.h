@@ -31,6 +31,7 @@ public:
     void ApplyAt(const SimFrame&,float fraction,Broadcaster<UserUnit*>* healthChanges=nullptr);
     const std::map<unsigned,Record>& Entries() const { return mRecords; }
     SpatialTree& Scene() { return mScene; }
+    const SpatialTree& Scene() const { return mScene; }
     UserEntity* Pick(const draw::Camera&,draw::Point2 screen,float distance,
                      float radius=4,float fraction=1);                         // 0xc21830
     VTransform Interpolate(const UserEntity&,float fraction,int bone=-1);
@@ -38,6 +39,7 @@ public:
     std::vector<UserEntity*> Visible(const draw::Camera&) const;
     UserUnit* FindUnit(EntId) const;
     UserArmyContext& Player() { return mPlayer; }
+    const UserArmyContext& Player() const { return mPlayer; }
     Broadcaster<UserUnit*>& UnitCreated() { return mUnitCreated; }             // +0x10
 
     VisionDB* vision=nullptr;                                                 // optional, borrowed

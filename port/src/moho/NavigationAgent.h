@@ -79,6 +79,7 @@ public:
     bool HasGroup() const { return !mGroup.expired(); }                       // 0x6d3930
 
     std::uint8_t mTag=0;                                                      // [agent+8]+0x35
+    std::uint8_t mDebugFlags=0;                                               // +0x04
     std::weak_ptr<NavigationGroup> mGroup;                                     // +0x44
     float mUnknown50=0;
     std::uint8_t mFlags=0;                                                    // +0x54

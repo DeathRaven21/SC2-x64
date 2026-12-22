@@ -2,6 +2,7 @@
 #include "ViewportIndicators.h"
 #include "DrawBounds.h"
 #include "SpatialTree.h"
+#include "UserPicking.h"
 #include "gpg/fastvector.h"
 
 namespace Moho {
@@ -41,9 +42,7 @@ struct IndicatorWires {
             Box3f box;
             gpg::Vector3 p;
             if (!batch.Selection(*unit,fraction,box,p)) continue;
-            const auto& pixel=camera.pixel;
-            // Expand by four screen pixels at the interpolated position.
-            const float amount=(((pixel.z*p.z+pixel.y*p.y)+pixel.x*p.x)+pixel.w)*4.f;
+            const float amount=camera.PixelSize(p)*SelectTolerance;
             for (int i=0;i<3;++i) box.extent[i]+=amount;
             batch.Box(box,0xff00ff00);
         }

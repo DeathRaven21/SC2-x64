@@ -1,4 +1,5 @@
 #include "NavigationManager.h"
+#include "NavigationConsole.h"
 #include "NavigationGoal.h"
 #include "NavigationGroupRoute.h"
 #include "NavigationSteer.h"
@@ -58,7 +59,11 @@ public:
         mUnknownA4=.5f;
         mFlagsD8=1;mUnknownDC=1;
     }
+    NavigationDebugCommands* debugOwner=nullptr;
     ~ManagedAgent() override {
+        // 0xb419bb clears +0x60 before a released slot can be recycled.
+        if (debugOwner && debugOwner->manager==&owner && debugOwner->debugAgent==mAgentId)
+            debugOwner->debugAgent=0;
         // Session teardown can free agents before a retired unit reaches
         // deferred deletion. Preserve a replacement agent if one was assigned.
         if (auto* unit=mUnit.Get(); unit && unit->mNavigationAgent==this)
@@ -118,6 +123,19 @@ NavigationAgent& NavigationManager::CreateAgent(SCoordsVec2 p,SCoordsVec2 direct
 
 NavigationAgent* NavigationManager::Agent(unsigned id) const {
     return id<mAgents.size() ? mAgents[id].get():nullptr;
+}
+
+void NavigationManager::SelectDebugAgent(NavigationDebugCommands& console,NavigationAgent* next) {
+    if (auto* old=Agent(console.debugAgent)) {
+        old->mDebugFlags&=~1u;
+        static_cast<ManagedAgent*>(old)->debugOwner=nullptr;
+    }
+    console.debugAgent=0;
+    if (next && Agent(next->mAgentId)==next) {
+        next->mDebugFlags|=1;
+        static_cast<ManagedAgent*>(next)->debugOwner=&console;
+        console.debugAgent=next->mAgentId;
+    }
 }
 
 bool NavigationManager::RemoveAgent(NavigationAgent* a) {

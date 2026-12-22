@@ -65,7 +65,7 @@ struct WorldOrderServices {
     std::function<void(const char*)> sound;
     std::function<void(gpg::Vector3,const char*,unsigned,float,bool)> message;
     lua_State* preferences=nullptr;                                           // optional separate user VM, 0x18ca654
-    const BuildTemplate* buildTemplate=nullptr;                                // borrowed from the active view
+    BuildTemplate* buildTemplate=nullptr;                                // borrowed from the active view
 };
 
 EUnitCommandType CommandForAction(ERuleBPUnitCommandCaps action);             // 0xa214e0

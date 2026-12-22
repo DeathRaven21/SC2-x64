@@ -31,6 +31,7 @@ struct Probe : Host,Resolver {
 
 std::string Format(uint32_t address,bool shifted);
 uint32_t Parse(const char* text);
+std::string Replace(const char*,unsigned,unsigned,const char*);
 
 void RunAddresses(unsigned n) {
     Probe errors;
@@ -60,6 +61,10 @@ void RunAddresses(unsigned n) {
         auto shifted=Format(p.address,true);
         std::printf("%08x %s %s %08x %08x ",p.address,Format(p.address,false).c_str(),
                     shifted.c_str(),Parse(shifted.c_str()),Parse(samples[i%15]));
+        const auto& source=names[i%12];
+        unsigned pos=(i&1)?unsigned((seed>>11)%(std::string(source).size()+1)):0;
+        auto replaced=Replace(source,pos,i%3?i%40:~0u,names[(i/12)%12]);
+        std::printf("%u %s ",unsigned(replaced.size()),replaced.c_str());
         uint32_t out=0xabcd1234;
         uint16_t port=0x1357;
         bool ok=p.Lookup(names[i%12],uint16_t(i*257),i%3!=1,out,port);

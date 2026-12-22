@@ -152,9 +152,8 @@ bool DrawTerrain(Render& renderer,Shaders& shaders,ID3DDeviceResources& resource
         std::vector<const TerrainLight*> candidates;
         lights->Query(chunk.tree.root->box,candidates);
         bool active=false;
-        std::vector<TerrainMesh::Range> ranges;
         for (auto* light:candidates) {
-            ranges.clear();
+            std::vector<TerrainMesh::Range> ranges;
             auto p=light->position;
             chunk.tree.VisibleRanges({p,light->radius},camera.world,ranges);
             if (ranges.empty()) continue;

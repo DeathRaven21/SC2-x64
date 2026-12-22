@@ -5,6 +5,7 @@
 
 namespace Moho {
 class Unit;
+class NavigationDebugCommands;
 class NavigationManager : public NavigationPlanner {
 public:
     NavigationManager();                                                      // 0xb41770
@@ -32,6 +33,8 @@ public:
     const std::vector<unsigned>& GroupOrder() const { return mGroupOrder; }
 private:
     friend class NavigationDebugCommands;
+    friend class GpNavConsole;
+    void SelectDebugAgent(NavigationDebugCommands&,NavigationAgent*);
     friend class RDebugGpNav;
     NavigationGroup& SlotDefaults();
     std::vector<std::unique_ptr<NavigationAgent>> mAgents;

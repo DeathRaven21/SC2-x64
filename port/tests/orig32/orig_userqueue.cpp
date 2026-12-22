@@ -25,9 +25,12 @@ struct Original {
     void Clear(U beat) { queue.Clear(beat); }
     void Write(U p) { Show(p?Word(p+0xb0):~0u); }
     void Read() {
-        auto entries=queue.Commands();
-        Show((Word(entries+4)-Word(entries))/8);
-        for (U link=Word(entries);link<Word(entries+4);link+=8) Write(Word(link));
+        U n=Call(0xa1db00,{queue.Address()});
+        U first=Call(0xa1db20,{queue.Address()}),end=Call(0xa1db30,{queue.Address()});
+        Check(first==Word(queue.Commands()) && end==Word(queue.Commands()+4) && n==(end-first)/8);
+        Show(n);
+        for (U link=first;link<end;link+=8) Write(Word(link));
+        Write(n ? Call(0xa1db40,{queue.Address()}):0);
         Write(queue.First());Write(queue.Last());
         for (U k=0;k<8;++k) {
             U c=db.Find(k);

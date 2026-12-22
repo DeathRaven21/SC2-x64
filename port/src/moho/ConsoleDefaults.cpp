@@ -26,6 +26,7 @@
 #include "UserWorldInput.h"
 #include "LogConsole.h"
 #include "NavigationConsole.h"
+#include "GpNavConsole.h"
 #include "MapProps.h"
 #include "ParticleCommands.h"
 #include "PerforceConsole.h"
@@ -123,6 +124,7 @@ auto& GetDefaults() {
         AnimCommands animation{registry};
         LogCommands logs{registry};
         NavigationDebugCommands navigation{registry};
+        GpNavConsole gpnav{registry,simCommands.context,navigation,cameras};
         ParticleCommands particles{registry};
         ResourceCommands resources{registry};
         SoundCommands sounds{registry};
@@ -138,6 +140,7 @@ auto& GetDefaults() {
 Console& Console::Get() { return GetDefaults().registry; }
 UserSpawnConsole& UserSpawnConsole::Get() { return GetDefaults().spawn; }
 CameraList& CameraList::Get() { return GetDefaults().cameras; }
+GpNavConsole& GpNavConsole::Get() { return GetDefaults().gpnav; }
 NavigationDebugCommands& NavigationDebugCommands::Get() { return GetDefaults().navigation; }
 EmitterConsole& EmitterConsole::Get() { return GetDefaults().emitters; }
 SimConsoleCommands& SimConsoleCommands::Get() { return GetDefaults().simCommands; }

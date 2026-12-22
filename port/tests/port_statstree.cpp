@@ -2,6 +2,7 @@
 #include "../src/moho/Task.h"
 #include "statstree_fixture.h"
 #include <thread>
+#include <memory>
 using Node = Moho::StatItem;
 using Moho::EngineStats;
 
@@ -52,6 +53,14 @@ static void Finish() {
     for (int i = 0; i < 1500; ++i) stats.Remove("Instance Counts");
     reader.join();
     Check(!TaskCount(0) && !TaskCount(1));
+
+    for (unsigned i=0;i<4;++i) {
+        std::unique_ptr<EngineStats> owner;
+        owner.reset();
+        owner=std::make_unique<EngineStats>();
+        auto* child=owner->GetItem("Renderer",true);
+        Check(child && child->Parent()==owner->Root());
+    }
 }
 #include "statstree_script.inc"
 int main(int argc, char** argv) { return Run(argc > 1 ? std::atoi(argv[1]) : 1000); }

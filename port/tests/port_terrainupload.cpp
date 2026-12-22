@@ -122,6 +122,25 @@ struct Native {
         Scene scene{*mesh,gpu,device,library,Moho::draw::TerrainLights{}};
         Draws<Moho::draw::Camera>(serial,scene);
     }
+    static void Ranges(U* words,U n,U first,U last) {
+        using Range=Moho::TerrainMesh::Range;
+        static_assert(sizeof(Range)==16);
+        std::vector<Range> ranges;
+        ranges.reserve(n+1);
+        ranges.resize(n);
+        if (n) std::memcpy(ranges.data(),words,n*sizeof(Range));
+        auto pos=ranges.erase(ranges.begin()+first,ranges.begin()+last);
+        Check(pos==ranges.begin()+first && ranges.size()==n+first-last);
+        for (const auto& range:ranges) Print(range);
+        ranges.clear();
+        Check(ranges.capacity()>=n+1);
+
+        std::vector<const U*> lights;
+        lights.reserve(n+1);
+        for (U j=0;j<n;++j) lights.push_back(words+j);
+        Print(U(lights.empty()));
+        for (auto* light:lights) Print(*light);
+    }
     static void Axis(U value) {
         Print(Moho::DecodeTerrainAxis(value));
         U packed[2]{};

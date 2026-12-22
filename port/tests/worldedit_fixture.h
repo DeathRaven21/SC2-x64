@@ -8,6 +8,8 @@ function import(name)
     if name=='/lua/ui/game/commandmode.lua' then
         return {GetCommandMode=function() return nil end}
     end
+    if name=='/lua/ui/game/commandgraphparams.lua' or
+       name=='/lua/ui/game/commandwaypoint.lua' then return {} end
     assert(name=='/lua/ui/game/commandgraph.lua')
     return {
         OnCommandDragBegin=function(...) result=result..'B'..select('#',...) end,

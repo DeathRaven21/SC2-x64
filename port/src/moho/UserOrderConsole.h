@@ -13,9 +13,10 @@ private:
     void Issue(EUnitCommandType,bool clear,bool reselect=false);
     void IssueCommand(const ConsoleArgs&);
     void StartMode(const ConsoleArgs&);
+    void Template(bool generate);
     void Teleport();
     void ProcessInfoPair(const ConsoleArgs&);
     SimConsoleContext& mView;
-    CConFunc mIssue,mMode,mKill,mDestroy,mTeleport,mInfo;
+    CConFunc mIssue,mMode,mKill,mDestroy,mGenerate,mClear,mTeleport,mInfo;
 };
 } // namespace Moho

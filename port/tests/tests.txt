@@ -1523,3 +1523,10 @@ shadowplanes 1024
 templatesort 2048
 armyslots 1024
 commandghost 512
+templatecopy 1024
+terrainrnm 2048
+worldbounds 1024
+navpick 512
+commandrefresh 1024
+templategen 512
+worldowner 1024

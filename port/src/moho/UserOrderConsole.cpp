@@ -1,4 +1,5 @@
 #include "UserOrderConsole.h"
+#include "BuildTemplate.h"
 #include "Localization.h"
 #include "LuaTable.h"
 #include "STIMap.h"
@@ -21,6 +22,11 @@ UserOrderConsole::UserOrderConsole(Console& console,SimConsoleContext& view)
             [this](const ConsoleArgs&) { if (Active()) Issue(UNITCOMMAND_KillSelf,true); }),
       mDestroy(console,"DestroySelectedUnits","destroy selected units.",
                [this](const ConsoleArgs&) { if (Active()) Issue(UNITCOMMAND_DestroySelf,true); }),
+      mGenerate(console,"DebugGenerateBuildTemplateFromSelection",
+                "debug generate and enable build templates from the current selection.",
+                [this](const ConsoleArgs&) { Template(true); }),
+      mClear(console,"DebugClearBuildTemplates","debug clear and disable the build templates.",
+             [this](const ConsoleArgs&) { Template(false); }),
       mTeleport(console,"TeleportSelectedUnits","teleport selected units.",
                 [this](const ConsoleArgs&) { Teleport(); }),
       mInfo(console,"ProcessInfoPair","set the assist mode flag for the selected units.",
@@ -81,6 +87,14 @@ void UserOrderConsole::StartMode(const ConsoleArgs& args) {                    /
         StartUserCommandMode(L,mode);
         return;
     }
+}
+
+void UserOrderConsole::Template(bool generate) {                              // 0xa32c20, 0xa32cc0
+    if (!Active()) return;
+    auto* placement=mView.world->Services().buildTemplate;
+    if (!placement) return;
+    if (generate) placement->GenerateFromSelection(mView.world->Orders());
+    else placement->ClearTemplate();
 }
 
 void UserOrderConsole::Teleport() {                                            // 0xa32d60

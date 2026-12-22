@@ -27,9 +27,13 @@ struct Native {
     void Clear(U beat) { queue.Clear(beat); }
     void Write(UserCommand* c) { Show(c?U(c->mConstant.mId):~0u); }
     void Read() {
-        const auto& entries=queue.Commands();
-        Show(U(entries.size()));
-        for (auto& link:entries) Write(link.Get());
+        const auto n=queue.Count();
+        const auto* first=queue.Commands().begin();
+        const auto* end=queue.Commands().end();
+        Check(n==U(end-first));
+        Show(n);
+        for (auto* link=first;link!=end;++link) Write(link->Get());
+        Write(queue.Back());
         Write(queue.First());Write(queue.Last());
         for (U k=0;k<8;++k) {
             auto* command=db.Find(k);

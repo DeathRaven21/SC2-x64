@@ -1,4 +1,5 @@
 #include "UICommandGraph.h"
+#include "D3DFont.h"
 #include "Camera.h"
 #include "LuaTable.h"
 #include "LuaUtility.h"

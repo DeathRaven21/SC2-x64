@@ -17,6 +17,12 @@ public:
     void Clear(unsigned beat);                                                 // 0xaa9860
     void Remove(UserCommand&,unsigned beat);                                   // 0xaa98e0
     const Entries& Commands();                                                 // 0xaa9970
+    unsigned Count() { return unsigned(Commands().size()); }                    // 0xa1db00
+    // The raw tail can expire even while an earlier command remains live.
+    UserCommand* Back() {                                                      // 0xa1db40
+        const auto& slots=Commands();
+        return slots.size() ? slots.end()[-1].Get():nullptr;
+    }
     UserCommand* First();                                                      // 0xaa9d00
     UserCommand* Last();                                                       // 0xaa9d40
     void Advance(unsigned beat);                                               // 0xaa9d70

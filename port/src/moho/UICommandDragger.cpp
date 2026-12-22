@@ -1,6 +1,8 @@
 #include "UICommandDragger.h"
 #include "STIMap.h"
 #include "UserWorldInput.h"
+#include "UserFrame.h"
+#include "CommandStyles.h"
 #include "LuaTable.h"
 #include "LuaUtility.h"
 extern "C" {
@@ -59,8 +61,9 @@ UICommandGraph& UserWorldInput::CommandGraph() {
     if (!mGraph) {
         mGraph=std::make_shared<UICommandGraph>(mOrders,mView,mServices);
         mGraph->scene=selection.scene;
-        mGraph->ReadWaypointParams();
-        mGraph->Show(true);
+        auto* frames=mOrders.view.frames;
+        mGraph->Initialize({},frames?unsigned(frames->tick):0);
+        mOrders.refresh=std::shared_ptr<bool>(mGraph,&mGraph->mDirty);
     } else mGraph->scene=selection.scene;
     return *mGraph;
 }

@@ -1,4 +1,5 @@
 #include "UICommandGraph.h"
+#include "D3DFont.h"
 #include "BoundsReflect.h"
 #include "NavigationGoal.h"
 #include "SpatialTree.h"

@@ -7,6 +7,7 @@
 #include "UnitBlueprint.h"
 #include "UserCommandMode.h"
 #include "UserFrame.h"
+#include "UserPicking.h"
 #include "UserWorldInput.h"
 #include <algorithm>
 #include <stdexcept>
@@ -86,7 +87,7 @@ void UserWorldInput::UpdateCursor(WorldCursorState& state,draw::Point2 screen) {
             float distance=camera?camera->Distance():state.viewDistance;
             return state.receiver->Pick(*view,screen,distance,radius,state.fraction);
         };
-        auto* precise=pick(4.f);
+        auto* precise=pick(draw::SelectTolerance);
         if (state.allowTargets) {
             hit.target.Set(precise);
             if (state.allowCommands && mGraph && mGraph->Visible())

@@ -1,13 +1,16 @@
 #pragma once
 #include "UserWorldView.h"
 #include "GraphTable.h"
+#include "CountedObject.h"
 #include "GraphLines.h"
 #include "WaypointStyle.h"
 #include "gpg/fastvector.h"
 
 namespace Moho {
 class SpatialTree;
+class CD3DFont;
 struct CommandTextures;
+struct CommandGhostResources;
 namespace draw { struct Camera; struct Point2; class MeshInstance; }
 
 struct CommandWaypointParams {
@@ -52,6 +55,11 @@ public:
     ~UICommandGraph();
     UICommandGraph(const UICommandGraph&)=delete;
     UICommandGraph& operator=(const UICommandGraph&)=delete;
+    void Initialize(const CommandTextures&,unsigned tick,unsigned hoveredId=~0u,
+                    CommandGhostResources* resources=nullptr);                // 0xa23db0
+    void Invalidate() { mDirty=true; }                                         // 0xa8c140
+    bool Dirty() const { return mDirty; }
+    void Update(unsigned tick,unsigned hoveredId=~0u,CommandGhostResources* resources=nullptr); // 0xa28d40
     void Show(bool);                                                            // 0xa23c60
     bool Visible() const { return mVisible; }
     void LoadStyles(const CommandTextures&);
@@ -84,6 +92,8 @@ private:
     CommandStyles mStyles;
     GraphLines mLines;
     CommandWaypointParams mParams;
-    bool mVisible=false;
+    friend class UserWorldInput;
+    bool mVisible=false,mDirty=true;
+    CountedPtr<CD3DFont> mFont;
 };
 } // namespace Moho

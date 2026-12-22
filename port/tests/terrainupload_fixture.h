@@ -83,6 +83,12 @@ int Run(int argc,char** argv) {
         std::memcpy(&nv,file.Data(1)+4,4);
         std::memcpy(&ni,file.Data(1)+12,4);
         if (!real) {
+            // Copy arbitrary 16-byte ranges, then erase an interior span and
+            // walk the remaining ranges and the independent light candidates.
+            U words[4*32],n=i%33;
+            for (U j=0;j<n*4;++j) words[j]=(i*0xf1b42a5du+j)*0x1b873593u;
+            U first=(i/3)%(n+1),last=first+(i/7)%(n+1-first);
+            Device::Ranges(words,n,first,last);
             auto* src=const_cast<uint8_t*>(file.Resolve(1,8));
             Check(src && nv<512);
             for (U j=0;j<nv*32;j+=4) {

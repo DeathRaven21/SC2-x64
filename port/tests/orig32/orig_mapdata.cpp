@@ -23,14 +23,16 @@ struct Map {
         Check(Get(0,0)==1 && Get(Width()-1,Height()-1)==1);
         // The two transfers in 0xa95c01..0xa95c4f use relocated BDF slots.
         std::memcpy(Heights().Data(),f.Resolve(0,16),w*h*2);
-        auto cells=reinterpret_cast<void*>(raw[0x1428/4]);
+        auto slot=Call(0xa94b20,{Self()});
+        Check(slot==Self()+0x1428);
+        auto cells=reinterpret_cast<void*>(*reinterpret_cast<U*>(slot));
         auto n=(w-1)*(h-1);
         if (Word(f,0)==1) std::memset(cells,0,n);
         else std::memcpy(cells,f.Resolve(0,24),n);
         Heights().UpdateRanges({0,0,INT32_MAX,INT32_MAX});
         Call(0xa94b30,{Self(),U(Word(info,0x30)!=0)});
         Call(0xa94b40,{Self(),0,0,0,0,0,Word(info,0xd8)});
-        std::memcpy(raw+0x153c/4,info.Data(0)+0xdc,16);
+        for (U i=0;i<4;++i) Call(0xa94b50+i*16,{Self(),0,0,0,0,0,Word(info,0xdc+i*4)});
     }
     Map(const Map& other) {
         Check(Call(0x626e30,{},{Self(),other.Self()})==Self());

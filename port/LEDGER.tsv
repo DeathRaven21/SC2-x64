@@ -39864,13 +39864,16 @@ a13760	ported	TerrainLayer Depth selects Z, depth or visibility from output flag
 a137e0	ported	TerrainLayer Opaque selects the decal variant from the two maps	test terrainupload
 a13860	ported	TerrainLayer Blended uses the base pass without frame targets	test terrainupload
 a138c0	ported	TerrainLayer Water supplies fog, depth, refraction and reflection in view zero	test terrainupload
+a13930	ported	Moho::TerrainRnmSession::Change	test terrainrnm
 a13970	ported	DrawTerrain per-view geometry, indexed and additive light submissions	test terrainupload
 a13f50	inline	TerrainSurface default flags resources and six invalid pass indices	test terrainupload
 a14090	runtime	TerrainSurface automatic handle, shader definition and string destruction	test terrainupload
 a144d0	ported	TerrainMaterial append every preload in pass order	test terrainview
 a14c40	ported	TerrainSurface texture loads and pass definitions for water and terrain	test terrainupload
+a16a70	ported	Moho::ChangeMaterial	test terrainrnm
 a16bd0	ported	ApplyTerrain local textures, shadow targets and frame sampler state	test terrainupload
 a17e00	ported	TerrainPass compile program and resolve 22 texture sampler bindings	test terrainupload
+a18b70	ported	Moho::ReplaceSlice	test terrainrnm
 a18dc0	ported	Initialize an empty projected decal scene with no packed geometry	test groundatlas
 a18eb0	adapted	Bind the projected decal tree to owned 76-byte vertices and 32-bit indices	test groundatlas
 a18fc0	runtime	Release the decal scene targets, vertex formats, GPU buffers and texture sheets	test groundatlas
@@ -39881,8 +39884,28 @@ a1a580	ported	Release both projected texture pairs for both display heads	test g
 a1a630	ported	Cull static ranges and dynamic groups, project into diffuse and normal outputs over terrain depth	test groundatlas
 a1a830	ported	Submit visible atlas ranges with the selected material and static layout	test groundatlas
 a1ab50	ported	Bind and submit visible dynamic terrain decal batches and samplers	test groundpass
+a1af30	runtime	std::string replace with zero-terminated source	test netaddress
 a1af90	runtime	Terrain visible range vector initialization	test terrainview
 a1afa0	runtime	Terrain visible range destruction	test terrainview
+a1afd0	inline	Terrain geometry range vector begin	test terrainupload
+a1afe0	inline	Terrain geometry range vector end	test terrainupload
+a1aff0	runtime	Terrain geometry range vector clear	test terrainupload
+a1b020	inline	Terrain geometry range iterator increment	test terrainupload
+a1b030	inline	Terrain geometry range iterators differ	test terrainupload
+a1b040	runtime	Terrain light pointer vector construction	test terrainupload
+a1b050	runtime	Terrain light candidate vector destruction on DrawTerrain unwind	test terrainupload
+a1b080	inline	Terrain light pointer vector empty	test terrainupload
+a1b090	inline	Terrain light pointer iterator dereference	test terrainupload
+a1b0a0	inline	Terrain light pointer iterator increment	test terrainupload
+a1b0b0	inline	Terrain light pointer iterators differ	test terrainupload
+a1b0e0	runtime	Terrain geometry range erase	test terrainupload
+a1b120	runtime	Terrain geometry range vector allocation	test terrainupload
+a1b170	runtime	Terrain geometry range vector storage release	test terrainupload
+a1b1d0	inline	Terrain light pointer iterator equality	test terrainupload
+a1b1e0	runtime	Terrain light pointer vector allocation	test terrainupload
+a1b230	runtime	Terrain light pointer vector storage release	test terrainupload
+a1b310	runtime	Terrain geometry range copy dispatch	test terrainupload
+a1b340	runtime	Terrain geometry range forward copy	test terrainupload
 a1b470	ported	Moho::VisionDB::Node::Append	test vision
 a1b490	ported	Moho::VisionDB::Node::Detach	test vision
 a1b510	ported	Moho::VisionDB::Node::Contains	test vision
@@ -39929,6 +39952,10 @@ a1d320	ported	Moho::draw::VisionGeometry::Reset	test visionpass
 a1d430	ported	Moho::draw::VisionGeometry::Draw	test visionpass
 a1d940	inline	gpg::fastvector_n<Moho::VisionDB::Circle,250>::ResetStorage	test visionpass
 a1da50	ported	WorldOrderEvent cursor and keys constructor	test worldevents
+a1db00	inline	Moho::UserCommandQueue::Count	test userqueue
+a1db20	inline	Moho::UserCommandQueue::Commands begin	test userqueue
+a1db30	inline	Moho::UserCommandQueue::Commands end	test userqueue
+a1db40	inline	Moho::UserCommandQueue::Back	test userqueue
 a1db50	ported	Moho::UserWorldView::HasAttacker	test worldtarget
 a1dc30	ported	Moho::UserWorldView::CanBoard	test worldtarget
 a1e170	ported	Moho::UserWorldView::CanPickUp	test worldtarget
@@ -39992,6 +40019,7 @@ a23ba0	inline	Release the shared construction preview	test commandghost
 a23be0	inline	CommandWaypoint::Position normalizes accumulated coordinates by weight	test worldgraph
 a23c60	ported	Script OnCommandGraphShow with a boolean visibility flag	test worldgraph
 a23da7	runtime	OnCommandGraphShow protected cleanup continuation	test worldgraph
+a23db0	ported	UICommandGraph::Initialize	test commandrefresh
 a23f50	runtime	WaypointStyle releases arrow, node and line textures	test commandstyles
 a24030	inline	GraphTable<UserCommand*,CommandWaypoint> destructor	test graphtable
 a24070	inline	GraphTable<Ends,CommandEdge> destructor	test graphtable
@@ -40022,6 +40050,7 @@ a28070	ported	CommandGraphDraw::Node scales the waypoint icon and resolves a hig
 a283c0	ported	CommandGraphDraw::Label	test commandlabel
 a28690	ported	CommandGraphDraw::Line animates the path and applies its glow mask	test commanddraw
 a28b50	ported	MoveCommandGhost	test commandghost
+a28d40	ported	UICommandGraph::Update	test commandrefresh
 a29390	ported	UICommandGraph::Pick projects, clips and ranks command waypoint hits	test worldgraph
 a29640	ported	UICommandGraph::Move edit preview, queued construction, target choice and order submission	test worldedit
 a29ba0	ported	UICommandGraph::Cancel reset to predicted target	test worldedit
@@ -40179,6 +40208,10 @@ a32130	ported	UserOrderConsole::StartMode	test orderconsole
 a324a0	ported	UserCommandMode default constructor	test worldbuttons
 a324c0	ported	KillSelectedUnits via Issue(UNITCOMMAND_KillSelf)	test orderconsole
 a325b0	ported	DestroySelectedUnits via Issue(UNITCOMMAND_DestroySelf)	test orderconsole
+a326a0	ported	GpNavConsole::Toggle debug unit selection and overlay	test navpick
+a32c10	runtime	Line and box intersector base destructor thunk	test navpick
+a32c20	ported	DebugGenerateBuildTemplateFromSelection	test templategen
+a32cc0	ported	DebugClearBuildTemplates	test templategen
 a32d60	ported	UserOrderConsole::Teleport	test orderconsole
 a33010	ported	UserOrderConsole::ProcessInfoPair	test orderconsole
 a33220	adapted	Moho::CameraTrackingConsole UI_TrackUnit using the active view and camera list	test cameracommands
@@ -40242,10 +40275,13 @@ a45e20	inline	SetOverlayFilters user binder	test overlaylua
 a45e80	ported	SetOverlayFilters	test overlaylua
 a47090	runtime	copy active selection	test worldorders
 a470d0	runtime	erase user selection iterator and advance	test worldclick
+a47130	inline	BuildTemplate::Add appends one placement entry	test templategen
 a472d0	runtime	append authorized unit	test worldscript
 a47460	runtime	Append a staging platform to the distance or capacity list	test userdock
 a47550	runtime	script authorized unit list initialization	test worldscript
 a47570	runtime	release script authorized unit list	test worldscript
+a47700	ported	BuildTemplate::Insert preserves placement range order and capacity	test templatecopy
+a47860	inline	Initialize 16 inline placement slots	test templatecopy
 a47880	inline	Begin a borrowed player army pointer range	test armyslots
 a47890	inline	End a borrowed player army pointer range	test armyslots
 a478a0	runtime	Allocate a checked player army pointer vector	test armyslots
@@ -40253,6 +40289,8 @@ a47900	runtime	Release the player army pointer vector	test armyslots
 a47970	runtime	grow authorized unit list	test worldscript
 a47ad0	runtime	VerifyScriptCommand reserve unit pointer list	test usermode
 a47c10	runtime	Dock candidate vector insertion	test userdock
+a47ec0	runtime	Grow placement storage around a new range	test templatecopy
+a47f50	runtime	Construct a string-owning template entry range	test templatecopy
 a48010	runtime	Report an oversized four-byte pointer vector	test armyslots
 a481e0	runtime	Grow and insert into dock candidate storage	test userdock
 a48530	runtime	Advance the player entity map iterator	test userdock
@@ -40269,6 +40307,7 @@ a49d60	inline	UserCommandEvent ESTITargetType reference	test usermode
 a49f40	runtime	Sort dock candidates by distance	test userdock
 a4a0a0	runtime	Sort dock candidates by available slots then distance	test userdock
 a4a200	runtime	gpg::REF_Make<Moho::EArmyCommandType>	test userarmylua
+a4a730	dup	Shift placement records backward into initialized slots	test templatecopy
 a4a7a0	ported	Shift placement records backward and preserve x87 float copies	test templatesort
 a4a880	runtime	Fill new dock candidate entries	test userdock
 a4aa30	runtime	Partition dock candidates by distance	test userdock
@@ -40601,6 +40640,7 @@ a8bc0e	runtime	ResetSelectionSets callback exception cleanup	test worldgroups
 a8bc20	ported	release restored selection set table	test worldgroups
 a8c070	adapted	CommandGraphSession::Acquire (graph constructor supplied by viewport)	test vieworders
 a8c140	inline	Moho::UserOrderContext::Issue (signal refresh through weak owner)	test userorders
+a8c1f0	ported	Snapshot selected unit IDs for debug fallback	test navpick
 a8c2a0	ported	Moho::UserOrderContext::Selected	test userselection
 a8c340	ported	Moho::UserWorldView::ValidAttackingUnits	test worldidle
 a8c3f0	ported	Moho::UserOrderContext::Select	test userselection
@@ -40612,6 +40652,8 @@ a8caf0	runtime	copy cargo selection	test worldorders
 a8cb40	ported	Moho::ui::construction::SelectPassenger start transport mode then insert	test cargobar
 a8cd90	ported	BuildTemplate::ClearTemplate resets entries and both spacings	test buildtemplate
 a8cdf0	inline	Snapshot of current placement template and spacing	test worldplace
+a8ce20	ported	Assign a template and its two unmodified spacings	test templatecopy
+a8ce90	ported	BuildTemplate::GenerateFromSelection	test templategen
 a8d2f0	ported	Moho::CaptureSessionGroups	test sessiongroups
 a8d530	runtime	Moho::SavedSelectionSets constructor	test sessionser
 a8d560	runtime	Moho::SavedSelectionSets mutable entry cleanup	test sessiongroups
@@ -40643,6 +40685,7 @@ a8fd10	runtime	UserCommandEvent entity ID lookup	test usermode
 a8fd90	ported	Moho::UserWorldInput::ToggleTarget erase selection	test worldpad
 a8fe30	runtime	UserSelection lookup in previous set	test userselection
 a8fee0	runtime	Construction of local placement template array	test worldplace
+a8ff40	inline	Index a placement template entry	test templatecopy
 a8ff50	inline	Initialize the player army vector with null pointers	test armyslots
 a90000	inline	Initialize a pointer slot for an iterator	test visibleindex
 a90010	runtime	Destroy an owned UserSelection if present	test guardselection
@@ -40704,6 +40747,8 @@ a91c10	runtime	Construct the entity map node and borrowed pointer	test visiblein
 a91c80	inline	Retrieve a map element count	test visibleindex
 a91ca0	runtime	Recursively copy the selection tree with independent weak references	test guardselection
 a91d30	runtime	Destroy a partially copied selection subtree before rethrow	test guardselection
+a91d70	runtime	Reserve the exact capacity for a larger template copy	test templatecopy
+a91db0	ported	BuildTemplate::Erase removes an entry range and shifts its tail	test templatecopy
 a91e40	ported	InsertUserUnit preserves aliased pointers and original growth	test usercreated
 a92030	inline	Initialize a saved selection set iterator	test sessionser
 a92040	inline	Access the node of a saved selection set iterator	test sessionser
@@ -40751,6 +40796,8 @@ a9376e	runtime	Delete the captured session on a failed control block allocation	
 a93780	inline	Moho::SSessionSaveData read fields wrapper	test sessionser
 a93790	inline	Moho::SSessionSaveData write fields wrapper	test sessionser
 a937a0	runtime	Copy a pointer range through the allocator	test usercreated
+a93810	ported	Copy assigned template entries and quiet their offsets	test templatecopy
+a93890	dup	Copy a placement tail forward when erasing	test templatecopy
 a939a0	runtime	Construct the shared session control block from a saved session	test sessiongroups
 a939c0	runtime	Moho::SSessionSaveData shared object disposal	test sessiongroups
 a93a00	runtime	Moho::SSessionSaveData shared deleter lookup	test sessiongroups
@@ -40789,12 +40836,30 @@ a94760	runtime	Construct a contiguous borrowed pointer range	test usercreated
 a94870	ported	Move a saved placement record up the heap	test templatesort
 a94970	ported	Pop a placement template heap	test templatesort
 a949f0	ported	Move the top placement record to the tail and sift its replacement	test templatesort
+a94b20	inline	Access STIMap terrain cells	test mapdata
 a94b30	inline	Moho::STIMap::SetWater enabled	test mapdata
 a94b40	inline	Moho::STIMap::SetWater elevation	test mapdata
+a94b50	inline	Store water level zero	test mapdata
+a94b60	inline	Store water level one	test mapdata
+a94b70	inline	Store water level two	test mapdata
+a94b80	inline	Store water level three	test mapdata
+a94ba0	inline	Access the world terrain map slot	test worldowner
+a94bb0	runtime	Release an owned STIMap on terrain base destruction	test worldowner
+a94bd0	inline	Access the terrain resource height map	test worldbounds
 a94be0	inline	Moho::CWldTerrainRes::PlayableArea	test worldinfo
+a94c10	ported	CWldTerrainRes::HeightLimits scales the sampled tile range	test worldbounds
+a94c60	ported	CWldTerrainRes::TileBounds limits each tile span to the terrain dimensions	test worldbounds
+a94d40	runtime	Destroy the base world terrain resource with optional deallocation	test worldowner
+a94e50	ported	CWldTerrainRes initializes the sky, sun, shadow, texture map and pending areas	test worldowner
+a94fa0	runtime	Release terrain resources before the owned STIMap	test worldowner
+a95150	inline	Get the const sky instance	test worldowner
+a95160	inline	Get the mutable sky instance	test worldowner
 a954e0	ported	Moho::CWldTerrainRes::ReadInfo environment, map, point cloud and wind parameters	test worldinfo
 a95f20	adapted	Read a map decal BDF, bind relocated geometry and append both available preload slots	test groundatlas
 a960b0	adapted	Reset packed map resources and select an empty decal scene	test groundatlas
+a96140	inline	Access the pending world height rectangles	test worldowner
+a96150	ported	QueueHeightChange appends a copy of the terrain rectangle	test worldowner
+a96880	ported	CWldTerrainRes::Bounds reads the top terrain tile without water expansion	test worldbounds
 a968d0	inline	Moho::CWldTerrainRes::SunDirection	test worldinfo
 a96900	ported	Moho::CWldTerrainRes::SetSunDirection and normalize	test worldinfo
 a96930	inline	Moho::CWldTerrainRes::ParametersA	test worldinfo
@@ -40832,6 +40897,27 @@ a96e40	inline	Moho::CWldTerrainRes::PointCloudPos	test worldinfo
 a96e70	inline	Moho::CWldTerrainRes::PointCloudScale	test worldinfo
 a96ea0	inline	Moho::CWldTerrainRes::Parameter1D0	test worldinfo
 a96eb0	inline	Moho::CWldTerrainRes::WindDirection	test worldinfo
+a96ee0	inline	Read the attached terrain mesh	test worldowner
+a96ef0	inline	Read the attached ground decal atlas	test worldowner
+a96f00	runtime	Destroy the world terrain resource with optional deallocation	test worldowner
+a96f20	inline	Initialize the terrain owner with an empty map slot	test worldowner
+a96f40	runtime	Release the world texture table	test worldowner
+a970c0	ported	CWldTerrainRes::Create	test worldowner
+a97140	runtime	Initialize the world texture table	test worldowner
+a976b0	runtime	Construct a pending height area list	test worldowner
+a976d0	runtime	Destroy the pending height area list	test worldowner
+a976f0	inline	Begin pending height change iteration	test worldowner
+a97700	inline	End pending height change iteration	test worldowner
+a97710	inline	Test whether a height change list is empty	test worldowner
+a97720	runtime	Append a pending area through the list wrapper	test worldowner
+a97750	runtime	Remove a pending area and return its successor	test worldowner
+a97de0	runtime	Construct the pending height list sentinel	test worldowner
+a985b0	inline	Access the height rectangle payload	test worldowner
+a985c0	runtime	Release the pending height rectangles	test worldowner
+a98600	runtime	Construct a height list node with the four rectangle coordinates	test worldowner
+a98650	ported	CheckTerrainChangeCount enforces the x86 list limit	test worldowner
+a98ba0	runtime	Allocate and initialize the texture map sentinel	test worldowner
+a990e0	runtime	Allocate a 24-byte x86 pending area node	test worldowner
 a99820	ported	GSMPlayerData constructor	test gsmplayer
 aa0cc0	ported	Moho::Contains (integer playable area)	test userorders
 aa0cf0	ported	Moho::EntityIds (UI selection)	test userorders
@@ -41045,6 +41131,9 @@ ab2800	ported	Moho::GetSelectedUnits	test userselection
 ab2a50	inline	SelectUnits binding entry	test userselection
 ab2a60	ported	SelectUnits binder	test userselection
 ab2ac0	ported	Moho::SelectUnits	test userselection
+ab3370	inline	ChangeTerrainRNMSet Lua state trampoline	test terrainrnm
+ab3380	ported	Moho::TerrainRnmLuaBindings	test terrainrnm
+ab33e0	adapted	Moho::ChangeSet	test terrainrnm
 ab3f10	adapted	GetResearchId Lua thunk via ani_lua::Invoke	test researchpanel
 ab3f20	adapted	Moho::ResearchPanel registers GetResearchId	test researchpanel
 ab3f80	adapted	GetResearchId callback for native user state	test researchpanel
@@ -45494,6 +45583,7 @@ daa610	ported	Moho::draw::IntrBox2Circle2 corner contact	test boxcircle
 daaa60	ported	Moho::draw::IntrBox2Circle2 side contact	test boxcircle
 daba20	runtime	IntrBox2Circle2 deleting destructor	test boxcircle
 daba50	runtime	DistVector2Box2 destructor	test boxcircle
+dabc40	inline	Bind the screen line and oriented box to draw::IntersectsLine	test navpick
 dabd00	ported	draw::IntersectsLine oriented box	test userpick
 dd6240	ported	Moho::draw::DistVector2Box2::DistVector2Box2	test boxcircle
 dd6280	ported	Moho::draw::DistVector2Box2::GetVector	test boxcircle
@@ -48814,6 +48904,7 @@ eee0e0	ported	luaB_ipairs	test koreiter
 1089a40	inline	depthOfFieldOverride registration	test sceneoverride
 1089a80	inline	shadowDepthOverride registration	test sceneoverride
 1089ac0	inline	Register fog_OffsetMultiplier	test scenevars
+1089b00	runtime	Register optional renderer EngineStats cleanup	test statstree
 1089b10	inline	Register ren_SelectionSizeFudge	test scenevars
 1089b50	inline	Register ren_SelectionHeightFudge	test scenevars
 1089b90	inline	Register ren_UnitSelectionScale	test scenevars
@@ -48836,10 +48927,18 @@ eee0e0	ported	luaB_ipairs	test koreiter
 1089f80	adapted	Moho::draw::SelectionPass additional set initialization per player	test selectionstore
 1089fc0	adapted	Selection style initialization marker lifetime registration	test selectionpaint
 1089fd0	inline	Startup forwarding to SelectionLuaBindings::SelectionLuaBindings	test selectionstore
+1089fe0	runtime	Register optional selection EngineStats cleanup	test statstree
 1089ff0	inline	Register ren_ShadowFitPercent	test scenevars
 108a030	inline	Register ren_ShadowUseClippingBox	test scenevars
+108a070	runtime	Register optional shadow EngineStats cleanup	test statstree
 108a080	inline	LightView negative infinity initialization	test shadowcamera
 108a0a0	inline	LightView positive infinity initialization	test shadowcamera
+108a0c0	runtime	Boost system_error_category reference	test mohoapp
+108a0d0	runtime	Boost generic_error_category reference	test mohoapp
+108a0e0	runtime	Boost generic_error_category reference	test mohoapp
+108a0f0	runtime	Boost generic_error_category reference	test mohoapp
+108a100	runtime	Boost system_error_category reference	test mohoapp
+108a110	runtime	Register optional terrain EngineStats cleanup	test statstree
 108a120	inline	EUIActionType startup registration	test uiaction
 108a3b0	inline	Positive infinity initial distance for command target search	test worldedit
 108a3d0	inline	Register CreateUnit	test userspawn
@@ -48849,6 +48948,9 @@ eee0e0	ported	luaB_ipairs	test koreiter
 108a4d0	inline	Register StartCommandMode	test orderconsole
 108a510	inline	Register KillSelectedUnits	test orderconsole
 108a550	inline	Register DestroySelectedUnits	test orderconsole
+108a590	inline	Register gpnav_Overlay	test navpick
+108a5d0	inline	Register DebugGenerateBuildTemplateFromSelection	test templategen
+108a610	inline	Register DebugClearBuildTemplates	test templategen
 108a650	inline	Register TeleportSelectedUnits	test orderconsole
 108a690	inline	Register ProcessInfoPair	test orderconsole
 108a6d0	adapted	Register UI_TrackUnit	test cameracommands
@@ -48926,6 +49028,7 @@ eee0e0	ported	luaB_ipairs	test koreiter
 108d8a0	runtime	Moho::SavedSelectionSets type startup	test sessionser
 108de50	dup	EntityCategoryContains startup jump to aae580	test userpanel
 108de60	dup	EntityCategoryFilterDown startup jump to aae7c0	test userpanel
+108e040	inline	Moho::TerrainRnmLuaBindings startup	test terrainrnm
 108e0e0	dup	GetResearchId startup thunk for ab3f20	test researchpanel
 108e0f0	dup	IsResearchInProgress startup thunk for ab4020	test researchpanel
 108e100	dup	GetResearchLevel startup thunk for ab40e0	test researchpanel
@@ -49011,6 +49114,7 @@ eee0e0	ported	luaB_ipairs	test koreiter
 1091e30	ported	ui_ClumpScaleLargeNumUnits console registration	test strategicsettings
 1091e60	ported	ui_ClumpFreezeWhenMouseover console registration	test strategicsettings
 10921c0	ported	cam_Free console registration	test indicatorvars
+10923a0	inline	Register ui_SelectTolerance	test navpick
 1092550	ported	ui_RenderIconOverlays console registration	test indicatorvars
 1092580	ported	ui_ZoomLowerBound console registration	test strategicsettings
 1097ec0	inline	Moho::draw zero vector initialization	test geometree
@@ -50874,6 +50978,7 @@ eee0e0	ported	luaB_ipairs	test koreiter
 10bb860	runtime	shadowDepthOverride unregister	test sceneoverride
 10bb890	runtime	independent screenshot readback texture cleanup	test framecapture
 10bb8d0	runtime	fog_OffsetMultiplier cleanup	test scenevars
+10bb900	runtime	Renderer EngineStats owner release	test statstree
 10bb920	runtime	ren_SelectionSizeFudge cleanup	test scenevars
 10bb950	runtime	ren_SelectionHeightFudge cleanup	test scenevars
 10bb980	runtime	ren_UnitSelectionScale cleanup	test scenevars
@@ -50895,8 +51000,11 @@ eee0e0	ported	luaB_ipairs	test koreiter
 10bbc80	runtime	SelectionPass::flashes ring teardown via std::list	test blinky
 10bbcb0	runtime	Moho::draw::SelectionPass additional set teardown	test selectionstore
 10bbcf0	adapted	Selection style initialization marker shutdown	test selectionpaint
+10bbd00	runtime	Selection EngineStats owner release	test statstree
 10bbd20	runtime	ren_ShadowFitPercent cleanup	test scenevars
 10bbd50	runtime	ren_ShadowUseClippingBox cleanup	test scenevars
+10bbd80	runtime	Shadow EngineStats owner release	test statstree
+10bbda0	runtime	Terrain EngineStats owner release	test statstree
 10bbdc0	runtime	EUIActionType exit cleanup	test uiaction
 10bbfe0	runtime	Unregister CreateUnit	test userspawn
 10bc010	runtime	Unregister LotsOfProps	test userspawn
@@ -50905,6 +51013,9 @@ eee0e0	ported	luaB_ipairs	test koreiter
 10bc0a0	runtime	Unregister StartCommandMode	test orderconsole
 10bc0d0	runtime	Unregister KillSelectedUnits	test orderconsole
 10bc100	runtime	Unregister DestroySelectedUnits	test orderconsole
+10bc130	runtime	Unregister gpnav_Overlay	test navpick
+10bc160	runtime	Unregister DebugGenerateBuildTemplateFromSelection	test templategen
+10bc190	runtime	Unregister DebugClearBuildTemplates	test templategen
 10bc1c0	runtime	Unregister TeleportSelectedUnits	test orderconsole
 10bc1f0	runtime	Unregister ProcessInfoPair	test orderconsole
 10bc220	runtime	Destroy UI_TrackUnit registration	test cameracommands
@@ -57898,6 +58009,7 @@ eee0e0	ported	luaB_ipairs	test koreiter
 10c0210	ported	ui_ClumpScaleLargeNumUnits console deregistration	test strategicsettings
 10c0220	ported	ui_ClumpFreezeWhenMouseover console deregistration	test strategicsettings
 10c0360	ported	cam_Free console deregistration	test indicatorvars
+10c0400	runtime	Unregister ui_SelectTolerance	test navpick
 10c0490	ported	ui_RenderIconOverlays console deregistration	test indicatorvars
 10c04a0	ported	ui_ZoomLowerBound console deregistration	test strategicsettings
 

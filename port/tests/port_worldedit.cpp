@@ -62,8 +62,11 @@ struct EditDriver : Native {
             if (on==captured) std::abort();
             captured=on;
         };
+        // The edit fixture starts with an empty graph and adds just the
+        // captured command. The scene is used when the drag retargets it.
+        auto& graph=input.CommandGraph();
+        auto* node=e.tracked?&graph.Track(cmd):nullptr;
         input.selection.scene=&scene;
-        auto* node=e.tracked?&input.CommandGraph().Track(cmd):nullptr;
         auto sample=[&] {
             if (!node) return;
             Point(&node->position.x);

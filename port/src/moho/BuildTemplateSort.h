@@ -1,7 +1,6 @@
 #pragma once
 #include "BuildTemplate.h"
 #include "GameSort.h"
-#include "../gpg/FloatMath.h"
 
 namespace Moho::detail {
 struct TemplateOrder {
@@ -15,8 +14,7 @@ struct TemplateMoves {
     using Entry=BuildTemplate::Entry;
     static void Copy(Entry* dest,const Entry& value) {
         *dest=value;
-        auto& p=dest->offset;
-        p={gpg::LoadX87(p.x),gpg::LoadX87(p.y),gpg::LoadX87(p.z)};
+        dest->QuietOffset();
     }
     static void Shift(Entry* first,Entry* last,Entry* dest) {                   // 0xa4a7a0
         while (first!=last) Copy(--dest,*--last);

@@ -149,6 +149,52 @@ struct Original {
         }
         for (auto& t:slots) Check(!t.ref.weak);
     }
+    static void Ranges(U* words,U n,U first,U last) {
+        struct Range { U values[4]; };
+        static_assert(sizeof(Range)==16);
+        Vector<Range> ranges{};
+        Check(Call(0xa1af90,{0,P(&ranges)})==P(&ranges));
+        Check(Call(0xa1b120,{n+1,0,0,0,0,P(&ranges)})&255);
+        Check(ranges.cap==ranges.begin+n+1 && ranges.begin==ranges.end);
+        U dst=P(ranges.begin);
+        U out=Call(0xa1b310,{},{P(words),P(words+4*n),dst});
+        Check(out==dst+16*n);
+        ranges.end=ranges.begin+n;
+        Range* pos=nullptr;
+        Check(Call(0xa1b0e0,{0,0,0,0,P(&pos),P(&ranges)},
+                   {dst+16*first,dst+16*last})==P(&pos));
+        Check(pos==ranges.begin+first && ranges.end==ranges.begin+(n-(last-first)));
+        Range *it=nullptr,*end=nullptr;
+        Call(0xa1afd0,{P(&it),P(&ranges)});
+        Call(0xa1afe0,{P(&end),P(&ranges)});
+        Check(it==ranges.begin && end==ranges.end);
+        while (Call(0xa1b030,{P(&it),0,P(&end)})&255) {
+            Print(*it);
+            Call(0xa1b020,{P(&it)});
+        }
+        Call(0xa1aff0,{0,0,0,0,P(&ranges)});
+        Check(ranges.end==ranges.begin && ranges.cap==ranges.begin+n+1);
+        Call(0xa1b170,{0,0,0,0,P(&ranges)});
+        Check(!ranges.begin && !ranges.end && !ranges.cap);
+
+        Vector<U*> lights{0x1234,nullptr,nullptr,nullptr};
+        Call(0xa1b040,{P(&lights)});
+        Check(lights.proxy==0x1234 && !lights.begin && !lights.end && !lights.cap);
+        Check(Call(0xa1b1e0,{0,0,0,0,n+1,P(&lights)})&255);
+        Check(lights.begin==lights.end && lights.cap==lights.begin+n+1);
+        for (U j=0;j<n;++j) *lights.end++=words+j;
+        Print(Call(0xa1b080,{0,P(&lights)})&255);
+        auto cur=lights.begin;
+        while (Call(0xa1b0b0,{P(&cur),0,P(&lights.end)})&255) {
+            Check(Call(0xa1b090,{P(&cur)})==P(cur));
+            Print(**cur);
+            Call(0xa1b0a0,{P(&cur)});
+        }
+        Check(Call(0xa1b1d0,{P(&cur),0,P(&lights.end)})&255);
+        Call(n%2?0xa1b050:0xa1b230,{0,0,0,0,P(&lights)});
+        Check(lights.proxy==0x1234 && !lights.begin && !lights.end && !lights.cap);
+        Call(0xa1b050,{0,0,0,0,P(&lights)});
+    }
     static void Axis(U value) {
         Vector3 axis{};
         Call(0x9cef50,{P(&value),0,0,0,P(&axis)});

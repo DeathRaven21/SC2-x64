@@ -134,6 +134,13 @@ static void Exercise() {
     Call(0x1067400);
     Call(0x1067410);
     Call(0x1067420);
+    // The terrain and decal startup entries retain references to the same
+    // two error categories used by the host.
+    for (U i=0;i<5;++i) {
+        U expected=(i==0 || i==4) ? 0x1688114:0x168811c;
+        Call(0x108a0c0+16*i);
+        Check(W(0x18ed4e4+4*i)==expected && W(expected));
+    }
     Call(0x1067430);
     Call(0x1067450);
     Call(0x522c50);

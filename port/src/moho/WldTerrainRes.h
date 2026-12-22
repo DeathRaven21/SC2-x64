@@ -1,16 +1,39 @@
 #pragma once
 #include "STIMap.h"
 #include <array>
+#include <list>
 
 namespace Moho {
+class TerrainMesh;
+namespace draw { class GroundDecalAtlas; class SkyDome; }
 
 // The view and the simulation map share the water levels and playable bounds.
 // Other settings in the map's info section belong to the rendering resource.
 class CWldTerrainRes {
 public:
     using Parameters=std::array<float,9>;
-    explicit CWldTerrainRes(STIMap& map) : mMap(map) {}
-    const STIMap& Map() const { return mMap; }
+    using PendingAreas=std::list<gpg::Rect2i>;
+    CWldTerrainRes();                                                          // 0xa94e50
+    explicit CWldTerrainRes(STIMap& borrowed);
+    ~CWldTerrainRes();                                                         // 0xa94fa0
+    CWldTerrainRes(const CWldTerrainRes&)=delete;
+    CWldTerrainRes& operator=(const CWldTerrainRes&)=delete;
+    static std::unique_ptr<CWldTerrainRes> Create();                            // 0xa970c0
+    bool HasMap() const { return mMap!=nullptr; }
+    void SetMap(std::unique_ptr<STIMap>);
+    STIMap& Map();
+    const STIMap& Map() const;
+    draw::SkyDome& Sky();                                                      // 0xa95160
+    const draw::SkyDome& Sky() const;                                          // 0xa95150
+    TerrainMesh* Mesh() const;                                                 // 0xa96ee0
+    draw::GroundDecalAtlas* Decals() const;                                     // 0xa96ef0
+    void QueueHeightChange(gpg::Rect2i);                                       // 0xa96150
+    const PendingAreas& PendingHeights() const;                                // 0xa96140
+
+    const HeightMap& Heights() const { return Map().Heights(); }                // 0xa94bd0
+    std::array<float,2> HeightLimits(int x,int z,int lod) const;                // 0xa94c10
+    gpg::AxisAlignedBox TileBounds(int x,int z,int lod) const;                 // 0xa94c60
+    gpg::AxisAlignedBox Bounds() const;                                         // 0xa96880
     bool ReadInfo(const gpg::Bdf&);                                           // 0xa954e0
     void SetSunDirection(gpg::Vector3);                                       // 0xa96900
     gpg::Vector3 SunDirection() const { return mSunDirection; }               // 0xa968d0
@@ -23,11 +46,11 @@ public:
     const Parameters& ParametersB() const { return mB; }                       // 0xa969a0
     void SetParametersA(const Parameters&);                                   // 0xa96940
     void SetParametersB(const Parameters&);                                   // 0xa969b0
-    void SetWaterEnabled(bool enabled) { mMap.mWater=enabled; }               // 0xa96ae0
-    void SetWaterElevation(float value) { mMap.mWaterElevation=value; }         // 0xa96af0
-    void SetWaterLevel(unsigned i,float value) { mMap.mLevels.at(i)=value; }   // 0xa96b10..0xa96b50
-    const gpg::Rect2i& PlayableArea() const { return mMap.PlayableArea(); }    // 0xa94be0
-    void SetPlayableArea(gpg::Rect2i area) { mMap.SetPlayableArea(area); }     // 0xa96b70
+    void SetWaterEnabled(bool enabled) { Map().mWater=enabled; }               // 0xa96ae0
+    void SetWaterElevation(float value) { Map().mWaterElevation=value; }         // 0xa96af0
+    void SetWaterLevel(unsigned i,float value) { Map().mLevels.at(i)=value; }   // 0xa96b10..0xa96b50
+    const gpg::Rect2i& PlayableArea() const { return Map().PlayableArea(); }    // 0xa94be0
+    void SetPlayableArea(gpg::Rect2i area) { Map().SetPlayableArea(area); }     // 0xa96b70
     bool InPlayableArea(gpg::Vector3 point) const;                            // 0xa96b80
 
     // Shader registers c13..c18 hold scroll xy and tile scale for two
@@ -45,9 +68,9 @@ public:
     float Parameter1D0() const { return mParameter1D0; }                       // 0xa96ea0
     gpg::Vector3 WindDirection() const { return mWindDirection; }             // 0xa96eb0
 private:
-    STIMap& mMap;
-    gpg::Vector3 mSunDirection{};
-    gpg::Vector4 mSunColor{},mShadowColor{};
+    STIMap* mMap=nullptr;
+    gpg::Vector3 mSunDirection{.707f,.707f,0};
+    gpg::Vector4 mSunColor{1,1,1,1},mShadowColor{.7f,.7f,.75f,1};
     float mParameterC4=0;
     Parameters mA{},mB{};
     std::array<gpg::Vector3,6> mMovement{};
@@ -58,5 +81,7 @@ private:
     gpg::Vector3 mPointCloudPos{},mPointCloudScale{};
     float mParameter1D0=0;
     gpg::Vector3 mWindDirection{};
+    struct State;
+    std::unique_ptr<State> mState;
 };
 } // namespace Moho
