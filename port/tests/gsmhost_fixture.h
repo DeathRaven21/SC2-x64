@@ -29,7 +29,6 @@ struct Input {
     bool Ready() const { return i%19>2; }
     U Id() const { return 125+i*11; }
     Byte Slot() const { return Byte(i%8); }
-    Byte JoinMode() const { return Byte((i*19)&255); }
     float Value(U index) const {
         const float values[]={-900.f,0.f,-2005.25f,199.99f,200.f,200.01f,1500.f,1756.75f};
         return values[(i/2+index*3)%8];

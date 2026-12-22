@@ -43611,6 +43611,7 @@ ad4350	runtime	User research weak links forward assignment	test userresearch
 ad43c0	runtime	User research weak links copy fill	test userresearch
 ad4410	runtime	User research weak links backward assignment	test userresearch
 ad4570	ported	UserFrameReceiver::CopyArmyScores deep copy of the score table	test armyscore
+ad45b0	ported	Moho::GSMPlayerScore defaults	test gsmplayerscore
 ad4660	ported	GameSessionManager construction from game and local player index	test gsmgame
 ad4740	inline	GameSessionManager owning release	test gsmlink
 ad4760	runtime	GameSessionManager listener map constructor unwind	test gsmsignals
@@ -43656,8 +43657,13 @@ ad6bf0	ported	GameSessionManager::CanLaunch	test gsmlaunch
 ad6c50	ported	GameSessionManager::Launch default readiness checks	test gsmlaunch
 ad6c60	ported	GameSessionManager::Launch forced or normal	test gsmlaunch
 ad6d80	ported	GameSessionManager::Disconnect	test gsmlink
+ad6e40	ported	GameSessionManager::SyncPlayerStats commits session counters to Lua and issues the local report	test gsmscores
 ad72d0	ported	GameSessionManager::MarkClosed	test gsmlink
+ad72f0	ported	GameSessionManager::EndMatch syncs once before closing	test gsmscores
 ad73c0	ported	GameSessionManager::IsParticipant	test gsmlink
+ad7470	ported	GameSessionManager::SubmitPlayerScores ranks human players and submits the local result once	test gsmscores
+ad7840	runtime	destroy the ordered player scores including their sentinel	test gsmplayerscore
+ad7870	ported	Moho::GSMPlayerScore from army counters and session player	test gsmplayerscore
 ad7fe0	ported	GameSessionManager::NotifyGameEnded	test gsmsignals
 ad8070	ported	GameSessionManager::MarkClosedOnce	test gsmlink
 ad8100	ported	GameSessionManager::ReadSlot	test gsmslots
@@ -43721,6 +43727,7 @@ adc6c0	inline	GSMPlayerData write fields wrapper	test gsmplayer
 adc6d0	inline	GSMPlayerData serializer registration	test gsmplayer
 adc700	runtime	GSMPlayerData serializer unlink	test gsmplayer
 adc730	runtime	GSMPlayerData serializer destructor	test gsmplayer
+adc760	runtime	signed key lookup in the army score table	test gsmscores
 adc820	inline	GameSessionManager::FindSlot lower bound over duplicate slot keys	test gsmroster
 adc8c0	inline	GameSessionManager::TrimPlayers upper bound by slot	test gsmslots
 adc990	inline	event map insert with position hint	test gsmsignals
@@ -43729,6 +43736,7 @@ adcbc0	inline	append an army group to the game session	test gsmsession
 adccc0	inline	listener list snapshot construction	test gsmsignals
 adcd26	runtime	release incomplete listener snapshot on copy failure	test gsmsignals
 adcd40	runtime	listener snapshot destruction	test gsmsignals
+adce20	ported	Moho::InsertScore	test gsmplayerscore
 adcf30	inline	collect the FFA scenario army names	test gsmsession
 add080	inline	MatchmakingResult::Players constructor	test matchinbox
 add090	inline	MatchmakingResult::Players copy constructor	test matchinbox
@@ -43748,6 +43756,7 @@ add7b0	runtime	standard event tree link and recolor	test gsmsignals
 adda00	runtime	insert a session army by offset and rebase its iterator	test gsmsession
 addc30	runtime	listener list empty sentinel construction	test gsmsignals
 addc50	runtime	destroy listener list in exception path	test gsmsignals
+addcb0	runtime	find the upper insertion position for a player score, retaining ties	test gsmplayerscore
 addec0	runtime	destroy temporary scenario army names	test gsmsession
 ade100	runtime	insert a remote record by offset and rebase its iterator	test gsmsession
 ade170	inline	MatchmakingResult::AssignPlayers reserve using x86 count	test matchinbox
@@ -43767,6 +43776,9 @@ adedb0	runtime	event tree successor	test gsmsignals
 adee20	runtime	release list nodes after event dispatch	test gsmsignals
 adee60	inline	append listener to event in registration order	test gsmsignals
 adeea0	runtime	listener list length guard	test gsmsignals
+adefe0	runtime	clear or erase a range of player scores	test gsmplayerscore
+adf0d0	runtime	link and rebalance an inserted player score node	test gsmplayerscore
+adf300	runtime	increment the ordered player score iterator	test gsmplayerscore
 adf3c0	runtime	grow the vector of scenario army names	test gsmsession
 adf780	runtime	grow launch player pointer list	test gsmsession
 adfaa0	runtime	GSM player vector tail destruction	test matchinbox
@@ -43784,12 +43796,21 @@ ae0250	runtime	erase and balance listener tree node	test gsmsignals
 ae0580	runtime	listener tree rightmost node	test gsmsignals
 ae05a0	runtime	listener tree leftmost node	test gsmsignals
 ae05c0	runtime	empty event tree sentinel	test gsmsignals
+ae06d0	runtime	remove one player score and repair the ordered tree	test gsmplayerscore
+ae09c0	runtime	rotate a player score node to the left	test gsmplayerscore
+ae0a10	runtime	leftmost node in an ordered player score subtree	test gsmplayerscore
+ae0a40	runtime	rotate a player score node to the right	test gsmplayerscore
+ae0a90	runtime	allocate the player score tree sentinel	test gsmplayerscore
+ae0ad0	runtime	construct a player score node	test gsmplayerscore
+ae0d70	runtime	free the player score subtree	test gsmplayerscore
+ae0db0	runtime	rightmost node in an ordered player score subtree	test gsmplayerscore
 ae0f90	ported	CampaignSetup via SetupCampaignSession	test gsmsession
 ae13e0	runtime	standard listener list node storage	test gsmsignals
 ae1680	runtime	GSM player vector checked record allocation	test matchinbox
 ae16d0	inline	GSMGameData reflected placement result	test gsmgame
 ae1700	inline	GSMPlayerData reflected placement result	test gsmplayer
 ae1740	runtime	standard event map node storage	test gsmsignals
+ae1810	runtime	allocate ordered player score nodes	test gsmplayerscore
 ae1920	ported	GSMGameData string set type registration	test gsmgame
 ae1980	runtime	GSMGameData string set deleting type destructor	test gsmgame
 ae19e0	runtime	game snapshot shared control allocation	test gsmgame
@@ -43825,6 +43846,21 @@ ae3fc0	inline	GSMGameData string set write field	test gsmgame
 ae4000	inline	GSMGameData string set type lookup	test gsmgame
 ae4350	inline	MatchmakingResult::Players uninitialized range copy	test matchinbox
 ae43af	runtime	GSM player vector uninitialized range unwind	test matchinbox
+ae4600	ported	Moho::AsyncThreadedNetworkCall::Start	test asyncnetwork
+ae46c0	ported	Moho::AsyncThreadedNetworkCall::Wait	test asyncnetwork
+ae47b0	ported	Moho::AsyncThreadedNetworkCall::Stop	test asyncnetwork
+ae4880	ported	Moho::AsyncThreadedNetworkCall::Run	test asyncnetwork
+ae4970	ported	Moho::AsyncThreadedNetworkCall::AsyncThreadedNetworkCall	test asyncnetwork
+ae49a0	runtime	Moho::AsyncThreadedNetworkCall::~AsyncThreadedNetworkCall	test asyncnetwork
+ae49e0	inline	Moho::AsyncThreadedNetworkCall::Poll empty base slot	test asyncnetwork
+ae49f0	inline	Moho::AsyncThreadedNetworkCall::Cancelled empty base slot	test asyncnetwork
+ae4a00	inline	Moho::AsyncThreadedNetworkCall::Completed empty base slot	test asyncnetwork
+ae4a10	ported	Moho::AsyncThreadedNetworkCall::NameThread	test asyncnetwork
+ae4a30	runtime	Moho::AsyncThreadedNetworkCall construct bound worker	test asyncnetwork
+ae4af0	runtime	Moho::AsyncThreadedNetworkCall retain worker closure	test asyncnetwork
+ae4b20	runtime	Moho::AsyncThreadedNetworkCall dispatch worker entry	test asyncnetwork
+ae4b80	runtime	Moho::AsyncThreadedNetworkCall bind handler and owner	test asyncnetwork
+ae4c70	runtime	Moho::AsyncThreadedNetworkCall release worker and event	test asyncnetwork
 ae4d20	inline	terminate outgoing lobby chat, including a null string	test gsmchat
 ae4db0	ported	Moho::GSMLobby::GSMLobby	test gsmlobby
 ae5060	runtime	Moho::GSMConnection::Peers ordered peer map owner cleanup	test gsmpeertree
@@ -43888,6 +43924,11 @@ aea910	ported	Moho::GSMConnection::Close	test gsmclose
 aea9c0	ported	Moho::GSMConnection::Reset	test gsmclose
 aeaa70	ported	Moho::GSMConnection::Detach	test gsmlink
 aeab30	ported	GSMConnection::Start	test gsmstart
+aeacb0	ported	Moho::GSMConnection::Acknowledge	test gsmfinalize
+aeace0	dup	identical lock and acknowledgement to 0xaeacb0	test gsmfinalize
+aead10	ported	Moho::GSMConnection::ConnectLobby	test gsmoutgoing
+aeae60	ported	Moho::GSMConnection::FailJoin	test gsmoutgoing
+aeaf00	ported	Moho::GSMConnection::JoinGame	test gsmoutgoing
 aeb360	ported	GSMConnection::Remove	test gsmpeers
 aeb5f0	ported	GSMConnection::SendTrim	test gsmpeers
 aeb740	ported	GSMConnection::SendMove	test gsmrequests
@@ -43898,7 +43939,10 @@ aebce0	ported	GSMConnection::CheckConnections	test gsmlaunch
 aebf10	ported	GSMConnection::CheckReady	test gsmlaunch
 aec080	ported	GSMConnection::CheckFinalized	test gsmlaunch
 aec1f0	ported	GSMConnection::CanLaunch	test gsmlaunch
+aec310	ported	Moho::GSMConnection::CancelFinalization	test gsmfinalize
+aec500	ported	Moho::GSMConnection::RequestFinalization	test gsmfinalize
 aec610	ported	GSMConnection::AnnounceLaunch	test gsmlaunch
+aec750	ported	Moho::GSMConnection::PeerLatency	test gsmfinalize
 aec880	ported	Moho::GSMConnection::SendChat	test gsmchat
 aecbe0	ported	Moho::GSMConnection::SendChatTo	test gsmchat
 aecd50	ported	Moho::WriteGSMGameData	test gsmgamewire
@@ -43908,6 +43952,8 @@ aee690	ported	Moho::GSMConnection::CreateClients	test gsmsession
 aeea30	inline	Moho::GSMConnection::PeerSnapshot value copy	test gsmpeertree
 aeea40	ported	Moho::GSMConnection::ReadGame	test gsmpeertree
 aeeb20	ported	GSMConnection::SetMode	test gsmmode
+aeebc0	ported	Moho::GSMConnection::ReleaseLobbyHost	test gsmlobbyhost
+aeec40	ported	Moho::GSMConnection::CreateLobbyHost	test gsmlobbyhost
 aeed50	ported	GSMConnection::OpenSteamConnector	test gsmstart
 aeee90	ported	Moho::GSMConnection::AcceptInvitation	test gsminvite
 aef090	ported	Moho::GSMConnection::QueueInvite	test gsminvite
@@ -43931,6 +43977,11 @@ af0610	ported	Moho::GSMCallbacks::BindMenu accept requests flag	test gsmcallback
 af0650	ported	Moho::GSMCallbacks::NoConnector	test gsmcallbacks
 af0670	ported	Moho::GSMCallbacks::CanAcceptRequest	test gsmcallbacks
 af06a0	ported	Moho::GSMCallbacks::HostResult	test gsmcallbacks
+af07d0	ported	Moho::GSMConnection::SubmitScores	test gsmscores
+af08b0	ported	Moho::GSMConnection::Victory closes and flags the game before submitting eligible scores	test gsmscores
+af09a0	ported	Moho::GSMConnection::Eliminated ends the game for this player without marking a victory	test gsmscores
+af0a70	ported	Moho::GSMConnection::EndMatch	test gsmscores
+af0ae0	ported	Moho::GSMConnectionAdapter::BroadcastNetworkTest	test gsmnettest
 af0d20	ported	Moho::GSMConnectionAdapter::BeginNetworkTest	test gsmpeerstate
 af0de0	ported	Moho::GSMConnection::RequestDisconnect	test gsminvite
 af0ef0	ported	Moho::GSMConnection::HandleProviderLoss	test gsminvite
@@ -44050,7 +44101,113 @@ af5c80	runtime	advance pending ID iterator	test gsmpendingtree
 af5df0	ported	Moho::Advertise write 64-bit platform ID	test gsmjoin
 af5e20	ported	Moho::GSMConnectionAdapter::Advertised read 64-bit platform ID	test gsmjoined
 af5e80	ported	Moho::Advertise write 16-bit port	test gsmjoin
+af6730	ported	Moho::LanConnObject::LanConnObject	test lanprovider
+af67d0	runtime	Moho::LanConnObject::Games destruction	test lanowners
+af6800	ported	Moho::LanConnObject::~LanConnObject	test lanprovider
+af6920	ported	Moho::LanConnObject::StartFind	test lanprovider
+af6a30	ported	Moho::LanConnObject::StopFind	test lanprovider
+af6aa0	ported	Moho::LanConnObject::EndFind	test lanprovider
+af6b40	ported	Moho::LanConnObject::StartListener	test lanprovider
+af6c20	ported	Moho::LanConnObject::EndHost	test lanprovider
+af6cf0	adapted	Moho::LanConnObject::Run finder worker using injected datagram and wait services	test lanprovider
+af6f10	adapted	Moho::LanConnObject::Run listener worker using injected datagram and wait services	test lanprovider
+af70f0	adapted	Moho::LanConnObject::Query warning and response with defined default record padding	test lanprovider
+af7380	ported	Moho::LanConnObject::Reply	test lanreply
+af77a0	runtime	Moho::LanConnObject::Entry release game and options	test lanowners
+af77b0	runtime	Moho::LanConnObject::Games::value_type destruction	test lanowners
+af77c0	dup	Moho::LanConnObject::Games::value_type second release wrapper	test lanowners
+af77d0	ported	Moho::LanConnObject::Entry update timestamp and game data	test lanreply
+af77f0	ported	Moho::LanConnObject::OnDatagram	test lanprovider
+af7900	ported	Moho::LanConnObject::Acknowledge lock and return true	test lanprovider
+af7930	ported	Moho::LanConnObject::Address	test lanprovider
+af7990	ported	Moho::LanConnObject::Close	test lanprovider
+af7a20	dup	Moho::LanConnObject::Acknowledge second lock and return true	test lanprovider
+af7a50	ported	Moho::LanConnObject::StartHost	test lanprovider
+af7b60	dup	Moho::LanConnObject::Games second destruction wrapper	test lanowners
+af7ba0	runtime	Moho::LanConnObject::Games insert endpoint	test lanreply
+af7c60	runtime	Moho::LanConnObject::Games find endpoint	test lanreply
+af7cc0	runtime	Moho::LanConnObject optional datagram socket release	test lanowners
+af7d30	runtime	Moho::LanConnObject::Games construct endpoint and game	test lanreply
+af7e40	runtime	Moho::LanConnObject::Games link and rebalance	test lanreply
 af8060	runtime	GameBrowserData::Listings std::less<uint64_t>	test browsergames
+af8120	runtime	Moho::LanConnObject::Games erase range	test lanreply
+af81e0	runtime	Moho::LanConnObject::Games lower bound	test lanreply
+af8230	runtime	Moho::LanConnObject::Games rotate left	test lanreply
+af8290	runtime	Moho::LanConnObject::Games rotate right	test lanreply
+af82f0	runtime	Moho::LanConnObject::Games construct node	test lanreply
+af8420	runtime	Moho::LanConnObject::Games erase and rebalance	test lanowners
+af87a0	runtime	Moho::LanConnObject::Games initialize sentinel links	test lanreply
+af8830	runtime	Moho::LanConnObject::Games predecessor	test lanreply
+af8930	runtime	Moho::LanConnObject::Games erase subtree	test lanreply
+af8980	runtime	Moho::LanConnObject::Games greatest endpoint	test lanowners
+af89a0	runtime	Moho::LanConnObject::Games least endpoint	test lanowners
+af8a10	runtime	Moho::LanConnObject::Games successor	test lanreply
+af8a90	runtime	Moho::LanConnObject::Transport construct owned worker callback	test lanprovider
+af8b00	runtime	Moho::LanConnObject::Games copy endpoint and game	test lanreply
+af8c50	runtime	Moho::LanConnObject::Transport capture shared worker state	test lanprovider
+af8c80	runtime	Moho::LanConnObject::Transport invoke bound worker	test lanprovider
+af8ce0	runtime	Moho::LanConnObject::Transport bind worker member and owner	test lanprovider
+af8dd0	runtime	Moho::LanConnObject::Transport release worker state and wait handle	test lanprovider
+af8ea0	ported	Moho::IsValidSteamId	test gamefinder
+af8f50	ported	Moho::GameFinder::GameFinder	test gamefinder
+af9070	runtime	Moho::GameFinder deleting destructor	test gamefinder
+af90f0	ported	Moho::GameFinder::NameThread	test gamefinder
+af9100	ported	Moho::GameFinder::ResetResults	test gamefinder
+af91a0	adapted	Moho::GameFinder::Execute through supplied matchmaking provider	test gamefinder
+af9470	ported	Moho::GameFinder::AcceptCount	test gamefinder
+af9500	ported	Moho::GameFinder::Poll	test gamefinder
+af96c0	ported	Moho::GameFinder::AddLobby metadata fields	test gamefinder
+af9d10	ported	Moho::GameFinder::Cancelled	test gamefinder
+af9dc0	ported	Moho::GameFinder::Completed	test gamefinder
+af9e40	ported	Moho::GameFinder::StartRequest	test gamefinder
+af9eb0	ported	Moho::GameFinder::ClearResults	test gamefinder
+af9f30	ported	Moho::GameFinder::Search	test gamefinder
+af9fc0	ported	Moho::GameFinder::Replay	test gamefinder
+afa080	ported	Moho::GameFinder::SetTerms	test gamefinder
+afa120	ported	Moho::GameFinder::ClearFilters	test gamefinder
+afa1d0	ported	Moho::GameFinder::StringFilter	test gamefinder
+afa3a0	ported	Moho::GameFinder::NumericFilter	test gamefinder
+afa4c0	ported	Moho::GameFinder::NearFilter	test gamefinder
+afa5d0	ported	Moho::GameFinder::SetFound	test gamefinder
+afa640	ported	Moho::GameFinder::SetDone	test gamefinder
+afa680	ported	Moho::GameFinder::Find	test gamefinder
+afa7c0	ported	Moho::GameFinder::DataUpdate	test gamefinder
+afb830	ported	Moho::GameFinder::~GameFinder	test gamefinder
+afbe90	runtime	Moho::GameFinder filter map insertion with duplicate rejection	test gamefinder
+afc070	runtime	Moho::GameFinder listed game release	test gamefinder
+afc120	runtime	Moho::GameFinder known lobby ID insertion	test gamefinder
+afc210	runtime	Moho::GameFinder known lobby ID lookup	test gamefinder
+afc2d0	runtime	Moho::GameFinder list result cancellation on release	test gamefinder
+afc300	ported	Moho::GameFinder::ListResult count overload	test gamefinder
+afc320	ported	Moho::GameFinder::ListResult checked request handle	test gamefinder
+afc360	inline	Moho::GameFinder four-byte list count callback	test gamefinder
+afc3e0	ported	Moho::GameFinder::DataUpdate basic callback	test gamefinder
+afc3f0	ported	Moho::GameFinder::DataUpdate extended callback	test gamefinder
+afc410	inline	Moho::GameFinder paired 64-bit IDs callback	test gamefinder
+afc490	runtime	Moho::GameFinder owned filter pair construction	test gamefinder
+afc660	runtime	Moho::GameFinder filter tree clear	test gamefinder
+afc6c0	runtime	Moho::GameFinder filter tree link and balance	test gamefinder
+afc950	runtime	Moho::GameFinder game list header construction	test gamefinder
+afca70	runtime	Moho::GameFinder known lobby ID tree clear	test gamefinder
+afcab0	runtime	Moho::GameFinder known lobby ID tree link and balance	test gamefinder
+afcd10	ported	Moho::GameFinder watch lobby data changes	test gamefinder
+afce90	runtime	Moho::GameFinder filter range release	test gamefinder
+afcf80	runtime	Moho::GameFinder filter tree rotate left	test gamefinder
+afcfd0	runtime	Moho::GameFinder filter tree rotate right	test gamefinder
+afd020	runtime	Moho::GameFinder filter node construction	test gamefinder
+afd130	runtime	Moho::GameFinder listing node construction	test gamefinder
+afd1d0	runtime	Moho::GameFinder listing append	test gamefinder
+afd2f0	runtime	Moho::GameFinder known lobby ID range release	test gamefinder
+afd3e0	runtime	Moho::GameFinder known lobby ID lower bound	test gamefinder
+afd420	runtime	Moho::GameFinder known lobby ID tree rotate left	test gamefinder
+afd470	runtime	Moho::GameFinder known lobby ID tree rotate right	test gamefinder
+afd4c0	runtime	Moho::GameFinder known lobby ID node construction	test gamefinder
+afd570	runtime	Moho::GameFinder filter iterator increment	test gamefinder
+afd910	runtime	Moho::GameFinder filter sentinel	test gamefinder
+afdcc0	runtime	Moho::GameFinder known lobby ID tree sentinel	test gamefinder
+afdd40	runtime	Moho::GameFinder filter predecessor	test gamefinder
+afddb0	runtime	Moho::GameFinder known lobby ID predecessor	test gamefinder
+afde70	runtime	Moho::GameFinder filter pair copy for tree	test gamefinder
 afef90	ported	LeaderboardInfo group and suffix constructor	test leaderhandle
 aff040	inline	LeaderboardInfo name constructor	test leaderhandle
 aff090	inline	CLeaderboardHandle constructor	test leaderhandle
@@ -44133,7 +44290,23 @@ b0f7b0	runtime	Zero four-float record	test sceneanim
 b0f7d0	inline	ui::Element default movie suspension no-op	test sceneruntime
 b10280	ported	AnimationValue::Apply button opacity	test sceneanim
 b102c0	inline	ui::SetButtonTextures	test skirmishframe
+b10380	inline	ui::Element::Style opacity for checkbox	test scenecheck
+b10390	inline	ui::Element::enabled for checkbox	test scenecheck
+b103a0	inline	ui::Element::Style color for checkbox	test scenecheck
+b103b0	inline	ui::Element::Style color assignment for checkbox	test scenecheck
+b103c0	inline	ui::Element checkbox construction	test scenecheck
+b10510	runtime	ui::Element checkbox deleting destructor	test scenecheck
+b10530	runtime	ui::Element checkbox texture strings and sheet destruction	test scenecheck
+b10730	ported	ui::Scene::Load Kind::Checkbox and SceneCheckbox::Initialize	test scenecheck
+b10b80	inline	ui::SceneStack::Update checkbox has no ticking work	test scenecheck
+b10b90	ported	ui::DrawCheckbox	test scenecheck
+b10d70	ported	ui::SceneCheckbox::SetTexture	test scenecheck
 b10ed0	adapted	StrategicView::Highlight updates widget state and sends hosted event 21 or 23	test worldclump
+b10f60	ported	ui::SceneCheckbox::Refresh	test scenecheck
+b11100	inline	ui::SceneCheckbox::Refresh virtual wrapper	test scenecheck
+b11110	ported	ui::SceneCheckbox::Handle	test scenecheck
+b112a0	ported	ui::SceneCheckbox::SetState	test scenecheck
+b112c0	ported	ui::SceneCheckbox::SetTextures	test scenecheck
 b11460	inline	ui::SceneTicks::Navigating	test sceneticks
 b11470	inline	ui::SceneTicks::LeftBlocked	test sceneticks
 b11480	inline	ui::SceneTicks::RightBlocked	test sceneticks
@@ -49524,21 +49697,61 @@ c4d0a0	runtime	GameBrowserData::Listings destruction	test browsergames
 c4d100	inline	GameBrowserData destruction	test browsergames
 c4d1e0	ported	GameBrowser::Initialize	test browsermenu
 c4da00	ported	GameBrowser::Shutdown	test browsermenu
+c4db10	ported	GameBrowser::Activate	test browserframe
+c4e040	inline	GameBrowser::Open LAN	test browserframe
+c4e060	inline	GameBrowser::Open online	test browserframe
+c4e080	ported	GameBrowser::Update	test browserframe
 c4e3b0	ported	GameBrowserData::Receive server	test browsergames
 c4e550	inline	GameBrowserData::Game creation and timestamp	test browsergames
+c4e5a0	runtime	GameBrowserData::Game destruction	test browsersort
 c4e5e0	runtime	GameBrowserData temporary pair destructor	test browsergames
 c4e630	runtime	GameBrowserData::Listings value_type destructor	test browsergames
 c4e680	inline	GameBrowserData::FilterType	test browsergames
 c4e6a0	ported	GameBrowserData::Receive friend	test browsergames
 c4e840	inline	GameBrowserData::Receive server callback	test browsergames
 c4e850	inline	GameBrowserData::Receive friend callback	test browsergames
+c4e860	inline	GameBrowser::Joined sequence inlined in Update	test browserframe
 c4e880	ported	GameBrowserData::JoinResult	test browsergames
+c4e8b0	ported	GameBrowser::FindByName	test browserframe
 c4ea00	ported	GameBrowser::UpdateTitle	test browsermenu
+c4ed30	ported	GameBrowserData::MapName	test browsersort
+c4ee20	ported	BrowserOrder game title	test browsersort
 c4f180	inline	GameBrowserData::Game copy	test browsergames
+c4f210	ported	BrowserOrder map name	test browsersort
+c4f600	ported	BrowserOrder victory	test browsersort
+c4f960	ported	BrowserOrder player count	test browsersort
+c4fb70	inline	GameBrowserData::SetSort	test browsersort
+c4fb90	ported	GameBrowser::Collect	test browsersort
+c4fd20	ported	GameBrowser::SortGames	test browsersort
+c4fee0	adapted	GameBrowser::Refresh preserves both passes and limits the friends pass to the thirteen owned controls	test browserrows
 c51080	ported	GameBrowser::SetScrollbarRange	test browsermenu
+c51110	ported	GameBrowser::CancelJoin	test browserjoin
+c51150	ported	GameBrowser::Join	test browserjoin
+c51240	ported	GameBrowser::BeginJoin	test browserjoin
+c51470	ported	GameBrowser::ConfirmPassword	test browserjoin
+c515d0	ported	GameBrowser::HidePassword	test browserjoin
+c51610	inline	GameBrowser::SearchTab copies the edit field	test browserframe
 c51630	ported	GameBrowser::ScrollLines	test browsermenu
 c51670	ported	GameBrowser::ScrollPages	test browsermenu
 c516c0	ported	GameBrowser::ScrollTo	test browsermenu
+c51760	ported	GameBrowser::Dispatch Back	test browserframe
+c51850	inline	GameBrowser::Dispatch EnterIp consumes event	test browserframe
+c518b0	inline	GameBrowser::Dispatch FilterServers consumes event	test browserframe
+c51910	ported	GameBrowser::Dispatch Refresh	test browserframe
+c51c00	ported	GameBrowser::Dispatch TabFriends	test browserframe
+c51d90	ported	GameBrowser::SearchTab	test browserframe
+c51eb0	ported	GameBrowser::Dispatch SortGameName	test browserframe
+c51f40	ported	GameBrowser::Dispatch SortMapName	test browserframe
+c51fe0	ported	GameBrowser::Dispatch SortPlayers	test browserframe
+c52080	ported	GameBrowser::Dispatch SortGameType	test browserframe
+c52120	ported	GameBrowser::Dispatch SelectRow	test browserframe
+c521a0	ported	GameBrowser::Dispatch Connect	test browserjoin
+c52220	ported	GameBrowser::Dispatch Cancel	test browserjoin
+c522a0	ported	GameBrowser::Dispatch PasswordFilter	test browserframe
+c523a0	ported	GameBrowser::Dispatch RegionFilter	test browserframe
+c52520	ported	GameBrowser::Dispatch EditFocus	test browserjoin
+c52590	ported	GameBrowser::Dispatch PasswordChar	test browserjoin
+c52660	ported	GameBrowser::Dispatch SearchChar	test browserframe
 c52740	runtime	GameBrowserData::Listings std::map construction	test browsergames
 c527a0	ported	GameBrowserData::GetGame	test browsergames
 c52870	runtime	GameBrowserData::Listings std::map destructor	test browsergames
@@ -49552,10 +49765,16 @@ c52a30	runtime	GameBrowserData::Listings std::map iterator dereference	test brow
 c52a40	runtime	GameBrowserData::Listings std::map iterator postincrement	test browsergames
 c52a50	runtime	GameBrowserData::Listings std::map iterator inequality	test browsergames
 c52a60	runtime	GameBrowserData temporary pair construction	test browsergames
+c52ad0	runtime	GameBrowserData::List std::vector destruction	test browsersort
+c52b10	runtime	GameBrowserData::List std::vector::begin	test browsersort
+c52b20	runtime	GameBrowserData::List std::vector::end	test browsersort
+c52b30	inline	GameBrowserData::Insert append	test browsersort
 c52cf0	runtime	GameBrowserData::Listings std::map hinted insertion	test browsergames
 c52e90	runtime	GameBrowserData::Listings std::map subtree release	test browsergames
 c52f20	runtime	GameBrowserData::Listings std::map balanced insertion	test browsergames
 c531c0	runtime	GameBrowserData::Listings std::map value_type construction	test browsergames
+c53280	ported	GameBrowserData::Insert	test browsersort
+c53360	runtime	GameBrowserData::List std::vector uninitialized fill	test browsersort
 c53440	runtime	GameBrowserData::Listings std::map::erase range	test browsergames
 c534d0	runtime	GameBrowserData::Listings std::map empty tree initialization	test browsergames
 c53500	runtime	GameBrowserData::Listings std::map::lower_bound	test browsergames
@@ -49565,6 +49784,11 @@ c535f0	runtime	GameBrowserData::Listings std::map node allocation	test browserga
 c53669	runtime	GameBrowserData::Listings std::map node construction unwind	test browsergames
 c536b0	runtime	GameBrowserData::Listings std::map node value destruction	test browsergames
 c53720	runtime	GameBrowserData::Listings std::map iterator increment	test browsergames
+c537a0	ported	GameBrowserData::Insert capacity and value copies	test browsersort
+c53939	runtime	GameBrowserData::List std::vector reallocation unwind	test browsersort
+c53a46	runtime	GameBrowserData::List std::vector insertion unwind	test browsersort
+c53af0	runtime	SimVectorAppendCapacity<0x1d0> length error	test browsersort
+c53b90	runtime	GameBrowserData::List std::vector storage	test browsersort
 c53c40	runtime	GameBrowserData::Listings std::map::erase iterator	test browsergames
 c53fb0	runtime	GameBrowserData::Listings std::map subtree minimum	test browsergames
 c53fd0	runtime	GameBrowserData::Listings std::map sentinel	test browsergames
@@ -49574,7 +49798,36 @@ c54150	runtime	GameBrowserData::Listings std::map node construction	test browser
 c541c0	runtime	GameBrowserData::Listings std::map value_type copy	test browsergames
 c54220	runtime	GameBrowserData::Listings std::map subtree maximum	test browsergames
 c54290	runtime	GameBrowserData::Listings std::map converting pair construction	test browsergames
+c542f0	inline	GameBrowserData::Order initial budget	test browsersort
+c54360	runtime	GameBrowserData::Listings pair teardown	test browsersort
+c543c0	runtime	GameBrowserData::List std::vector uninitialized copy	test browsersort
+c54400	runtime	GameBrowserData::List std::vector copy_backward wrapper	test browsersort
 c54520	runtime	GameBrowserData::Listings std::map node value teardown alias	test browsergames
+c54580	ported	GameSorter BrowserOrder::Sort	test browsersort
+c546e0	runtime	GameBrowserData::List std::vector value fill	test browsersort
+c5475d	runtime	GameBrowserData::List std::vector fill unwind	test browsersort
+c54790	runtime	GameBrowserData::List std::vector range destruction	test browsersort
+c54810	runtime	GameBrowserData::List std::vector element assignment	test browsersort
+c548d0	ported	GameBrowserData::Game::operator=	test browsersort
+c54930	runtime	GameBrowserData::Game unwind destructor	test browsersort
+c54970	ported	GameSorter BrowserOrder partition	test browsersort
+c54ec0	runtime	GameBrowserData::List std::vector insertion shift	test browsersort
+c54f40	runtime	GameBrowserData::Game placement copy	test browsersort
+c54f90	runtime	GameBrowserData::Game destructor alias	test browsersort
+c55090	ported	GameSorter BrowserOrder median selection	test browsersort
+c55190	ported	GameSorter BrowserOrder make heap	test browsersort
+c55250	ported	GameSorter BrowserOrder heap sort	test browsersort
+c552c0	ported	GameSorter BrowserOrder insertion sort	test browsersort
+c55590	ported	GameSorter BrowserOrder median of three	test browsersort
+c55710	inline	GameSorter BrowserOrder swap	test browsersort
+c55790	ported	GameSorter BrowserOrder sift	test browsersort
+c559e0	inline	GameSorter BrowserOrder insertion shift wrapper	test browsersort
+c55a20	runtime	GameBrowserData::List std::vector range copy	test browsersort
+c55a9b	runtime	GameBrowserData::List std::vector range copy unwind	test browsersort
+c55ac0	ported	GameSorter BrowserOrder push heap	test browsersort
+c55c60	ported	GameSorter BrowserOrder pop heap	test browsersort
+c55d10	inline	GameSorter BrowserOrder insertion shift	test browsersort
+c55dc0	ported	GameSorter BrowserOrder replace heap root	test browsersort
 c582f0	inline	SessionModSettings::MarkChanged alias	test modsettings
 c583a0	ported	LiveMenu::Initialize	test livemenu
 c58540	ported	LiveMenu::Shutdown	test livemenu
@@ -49587,6 +49840,9 @@ c58860	dup	RequestRankedMatch unhandled in PC build	test livemenu
 c588c0	dup	RequestLeaderboards unhandled in PC build	test livemenu
 c58920	inline	RequestMarketPlace consumes input	test livemenu
 c58980	ported	LiveJoystickButtonHandler and frame flag reset at c58af0	test livemenu
+c58b10	inline	LiveMenu::pending set	test menushortcuts
+c58b30	inline	MainMenu::menu	test menushortcuts
+c58b40	inline	MainMenuHost::creditsFinished callback assignment	test menushortcuts
 c58b50	ported	MainMenu construction with pending join state	test mainmulti
 c58bb0	runtime	MainMenu recursive join lock cleanup	test mainmulti
 c58bf0	ported	MainMenu::Initialize	test mainmenu
@@ -49603,6 +49859,7 @@ c59af0	ported	MainUpdateToolTip	test maininput
 c59bc0	inline	RequestContinueGame	test maininput
 c59c30	inline	RequestTutorialGame	test maininput
 c59ca0	ported	RequestCampaignMenu	test maininput
+c59d30	ported	MainMenu::RequestCampaign	test menushortcuts
 c59d50	ported	RequestSkirmishMenu	test maininput
 c59dd0	ported	MainMenu::RequestSkirmish	test maininput
 c59e90	ported	MainMenuClickAvatar	test mainmulti
@@ -49611,6 +49868,7 @@ c59f80	ported	MainMenuClickChat	test mainmulti
 c59ff0	ported	MainMenuSelectRanked	test mainmulti
 c5a090	adapted	MainMenuRequestQuickMatch with typed ScenarioPath	test mainmulti
 c5a390	inline	RequestLiveMenu consumes input without opening a scene	test maininput
+c5a3f0	ported	MainMenu::RequestLive	test menushortcuts
 c5a480	ported	RequestPublicGame	test mainmulti
 c5a520	ported	RequestPrivateGame	test mainmulti
 c5a5c0	ported	RequestHostMenu	test mainmulti
@@ -49618,6 +49876,7 @@ c5a660	ported	RequestLanGame	test mainmulti
 c5a6f0	dup	RequestExtrasMenu consumes input without opening a scene	test maininput
 c5a750	ported	RequestOptionsMenu	test maininput
 c5a7e0	ported	RequestExitDialog	test maininput
+c5a950	ported	MainMenu::ForceExitToWindows via host exit callback	test menushortcuts
 c5a9c0	inline	RequestLoadSkirmish	test maininput
 c5aa40	inline	RequestLoadCampaign	test maininput
 c5aac0	ported	ShowMainMenuGroup	test maininput
@@ -49628,6 +49887,8 @@ c5af80	ported	MainMenu::EndCredits	test maininput
 c5afc0	ported	MainMenuButtonHandler	test maininput
 c5b180	dup	Confirm controller exit	test maininput
 c5b190	ported	ToggleDLCEnabled	test maininput
+c5b240	inline	HostGameMenu::active	test menushortcuts
+c5b250	inline	HostGameMenu::menu	test menushortcuts
 c5b260	ported	HostGameMenu construction	test hostgame
 c5b2c0	runtime	HostGameMenu session arguments cleanup	test hostgame
 c5b300	ported	HostGameMenu::Initialize	test hostgame
@@ -49635,14 +49896,17 @@ c5b680	ported	HostGameMenu::Activate	test hostgame
 c5b8b0	ported	HostGameMenu::Update	test hostgame
 c5ba70	ported	HostGameMenu::ValidateTitle	test hostgame
 c5bb50	ported	HostGameMenu::ValidateKey	test hostgame
+c5bc00	ported	HostGameMenu::RequireKey	test menushortcuts
 c5bc20	ported	HostGameMenu::Shutdown	test hostgame
 c5bc60	ported	HostGameMenu::Request	test hostgame
 c5bee0	inline	FrontendSessionArgs copy assignment	test hostgame
+c5bf30	ported	HostGameMenu::TogglePrivate	test menushortcuts
 c5bf70	ported	RequestHostGame	test hostgame
 c5bff0	ported	CancelHostGame	test hostgame
 c5c070	ported	EditHost	test hostgame
 c5c1b0	ported	TogglePrivate	test hostgame
 c5c2c0	ported	HostGameCharHandler	test hostgame
+c5c3a0	inline	Checkbox enabled flag set	test menushortcuts
 c5c3b0	ported	RankedMenu construction	test rankedmenu
 c5c410	runtime	RankedMenu session arguments cleanup	test rankedmenu
 c5c450	ported	RankedMenu::Initialize	test rankedmenu
@@ -49661,12 +49925,25 @@ c5d070	ported	RatingRangeIncrease	test rankedmenu
 c5d100	ported	RatingRangeDecrease	test rankedmenu
 c5d190	ported	MatchRanked	test rankedmenu
 c5d220	ported	MatchUnranked	test rankedmenu
+c5d2b0	inline	RankedMenu::HasSelection	test menushortcuts
 c5d2d0	ported	RankedMenu::Reset	test rankedmenu
 c5d460	ported	RankedMenu::BuildRequest	test rankedmenu
 c5d720	ported	RankedMenu::Status	test rankedmenu
 c5df10	ported	RankedMenu::Matched	test rankedmenu
 c5df70	ported	CancelFindGame	test rankedmenu
 c5dff0	ported	CancelFindMatch	test rankedmenu
+c5e090	inline	OptionsMenuHost::adapterRestricted	test optionsstate
+c5e0a0	inline	OptionsMenu::menu	test optionsstate
+c5e0b0	inline	OptionsMenu::advanced	test optionsstate
+c5e0c0	inline	OptionsMenu::list read	test optionsstate
+c5e0d0	inline	OptionsMenu::list write	test optionsstate
+c5e0e0	inline	OptionsMenu::dropdown read	test optionsstate
+c5e0f0	inline	OptionsMenu::dropdown write	test optionsstate
+c5e100	inline	OptionsMenu::selected	test optionsstate
+c5e110	inline	OptionsMenu::keyOffset write	test optionsstate
+c5e120	inline	OptionsMenu::keyOffset read	test optionsstate
+c5e130	inline	OptionsMenu::KeyRow default member initialization	test optionsstate
+c5e140	inline	OptionsMenu::Choice default member initialization	test optionsstate
 c5e1a0	inline	OptionsMenu::Option initialization	test optionsvalues
 c5e2a0	ported	OptionsMenu construction	test optionsmenu
 c5e350	runtime	OptionsMenu cleanup	test optionsmenu
@@ -49683,6 +49960,8 @@ c61bf0	ported	OptionsMenu::SaveValues	test optionssave
 c62470	runtime	OptionsMenu string filter release	test optionssave
 c624f0	ported	OptionsMenu::SavePreferences	test optionssave
 c62520	ported	OptionsMenu::SelectTab	test optionsmenu
+c625a0	ported	OptionsMenu::Close with save	test optionsstate
+c625c0	ported	OptionsMenu::Close without save	test optionsstate
 c625d0	ported	OptionsMenu::OpenDropDown	test optionsdropdown
 c62890	ported	OptionsMenu::Choose	test optionsedit
 c628d0	ported	OptionsMenu::CycleRow	test optionsedit
@@ -49690,9 +49969,13 @@ c62b40	ported	OptionsMenu::SelectNumber	test optionsedit
 c62c30	ported	OptionsMenu::MarkChanged	test optionsedit
 c62c90	ported	OptionsMenu::CloseDropDown	test optionsmenu
 c62ce0	ported	OptionsMenu::StepSlider	test optionsedit
+c62e70	ported	OptionsMenu::ReadSlider	test optionsstate
 c62ed0	ported	OptionsMenu::ResetGroup	test optionsedit
 c62f70	ported	OptionsMenu::SelectRow	test optionsedit
 c63490	ported	OptionsMenu::SelectPage	test optionsmenu
+c63530	inline	OptionsMenu::SelectPage audio and video	test optionsstate
+c63540	inline	OptionsMenu::SelectPage controls	test optionsstate
+c63550	inline	OptionsMenu::SelectPage interface	test optionsstate
 c63560	ported	OptionsMenu::ShowLayout	test optionsmenu
 c635d0	ported	OptionsMenu::HideLayout	test optionsmenu
 c63640	ported	OptionsMenu::NextLayout	test optionsmenu
@@ -49700,6 +49983,7 @@ c63690	ported	OptionsMenu::PreviousLayout	test optionsmenu
 c636e0	ported	OptionsMenu::SetLayout	test optionsmenu
 c63810	ported	OptionsMenu::ShowBindings	test optionsmenu
 c63860	ported	OptionsMenu::HideBindings	test optionsmenu
+c638b0	inline	OptionsMenu::BindingsVisible	test optionsstate
 c638c0	ported	OptionsMenu::PopulateBindings	test optionskeys
 c64810	inline	OptionsKeyRows destruction	test optionskeyrows
 c64870	inline	OptionsKeyRows::Label construction	test optionskeys
@@ -49707,6 +49991,7 @@ c648c0	inline	OptionsKeyRows::Label destruction	test optionskeyrows
 c64940	inline	OptionsKeyRows::Label copy	test optionskeys
 c649c0	inline	OptionsKeyRows pair destruction	test optionskeyrows
 c64a00	dup	OptionsKeyRows pair destruction alias	test optionskeyrows
+c64a40	inline	OptionsMenu::keyCount	test optionsstate
 c64a50	ported	OptionsMenu::ScrollLines	test optionskeys
 c64a90	ported	OptionsMenu::ScrollPages	test optionskeys
 c64ae0	ported	OptionsMenu::ScrollTo	test optionskeys
@@ -49739,6 +50024,7 @@ c65f70	inline	UIOptionsSetValue User registration	test optionslua
 c65fd0	ported	UIOptionsSetValue	test optionslua
 c660b0	ported	UIShowKeyBindings	test optionslua
 c660c0	inline	UIShowKeyBindings User registration	test optionslua
+c66120	dup	UIShowKeyBindings body	test optionsstate
 c66140	dup	OptionsMenu choice vector release wrapper	test optionsrecords
 c661c0	inline	OptionsMenu string choice append	test optionsvalues
 c66230	dup	OptionsMenu option vector release wrapper	test optionsrecords
@@ -49840,9 +50126,15 @@ c69fe0	runtime	OptionsMenu key row uninitialized copy	test optionsmenu
 c6a045	runtime	OptionsMenu key row copy unwind	test optionsrecords
 c6a050	inline	OptionsMenu string filter result	test optionssave
 c6a0e0	inline	Key lookup by Lua action key	test optionskeys
+c6a140	inline	SkirmishMenu::multiplayer	test skirmishstate
+c6a150	inline	SkirmishExclusions::selected	test skirmishstate
+c6a160	inline	SkirmishExclusions::offset write	test skirmishstate
+c6a170	inline	SkirmishExclusions::offset read	test skirmishstate
+c6a180	inline	SkirmishExclusions::count	test skirmishstate
 c6a190	ported	SkirmishExclusions construction	test exclusions
 c6a210	runtime	SkirmishExclusions snapshot release	test exclusions
 c6a250	ported	SkirmishExclusions::Initialize	test exclusions
+c6a360	ported	SkirmishExclusions::Shutdown	test skirmishstate
 c6a390	ported	SkirmishExclusions::Activate	test exclusions
 c6a520	ported	SkirmishExclusions::Populate	test exclusions
 c6ab80	ported	SkirmishExclusions::Row	test exclusions
@@ -49876,8 +50168,19 @@ c6d550	runtime	ExclusionMessages maximum	test exclusionmessages
 c6d570	runtime	ExclusionMessages minimum	test exclusionmessages
 c6d660	runtime	ExclusionMessages node string release	test exclusionmessages
 c6d720	inline	SkirmishMenu::Option initial fields and owned strings	test skirmishmenu
+c6d7d0	inline	SkirmishMenu::menu	test skirmishstate
+c6d7e0	inline	SkirmishMenu::active	test skirmishstate
+c6d7f0	inline	SkirmishMenu::controllerRow	test skirmishstate
+c6d800	inline	SkirmishMenu::controllerFocus	test skirmishstate
 c6d810	ported	SkirmishMenu::CopyLevels	test skirmishmenu
+c6d870	inline	SkirmishMenu::triggerBlocked reset	test skirmishstate
+c6d880	inline	SkirmishMenu::triggerBlocked read	test skirmishstate
+c6d890	inline	SkirmishMenu::ClearHighlight	test skirmishstate
+c6d8a0	inline	SkirmishMenu::changed	test skirmishstate
 c6d8b0	inline	Copy the skirmish slot level map	test skirmishmenu
+c6d900	inline	SkirmishPlayerMenu::active	test skirmishstate
+c6d910	inline	SkirmishExclusions::active	test skirmishstate
+c6d920	inline	UICustomAI::Menu::open	test skirmishstate
 c6d930	ported	SkirmishMenu construction	test skirmishmenu
 c6daa0	runtime	Destroy per-faction name groups	test skirmishmenu
 c6db00	runtime	Destroy skirmish slot states	test skirmishmenu
@@ -49900,6 +50203,7 @@ c70ae0	ported	SkirmishMenu::UpdateStatus	test skirmishframe
 c70fa0	ported	SkirmishMenu::ShowSpeaker	test skirmishframe
 c71180	ported	SkirmishMenu::Speaking	test skirmishframe
 c71280	ported	SkirmishMenu::ApplyMap	test skirmishmapui
+c713b0	ported	SkirmishMenu::RefreshMapPreview	test skirmishstate
 c713d0	ported	SkirmishMenu::Resize	test skirmishmapui
 c71400	ported	SkirmishMenu::ShowStarts	test skirmishstarts
 c71850	ported	SkirmishMenu::RefreshPlayers	test skirmishroster
@@ -49943,12 +50247,12 @@ c7a420	ported	UICustomAI::PlayerNames::Load faction name lists	test customainame
 c7abe0	inline	NameFlags copy assignment with self-assignment check	test customainames
 c7ac10	ported	UICustomAI::PlayerNames::Pick random reservation	test customainames
 c7ad80	ported	UICustomAI::PlayerNames::Release matched flag only	test customainames
-c7ae20	adapted	SkirmishSetup::AI table length from cached aitypes	test skirmishoptions
-c7afc0	adapted	SkirmishSetup::AIKey indexes the loaded AI list, empty on a miss	test skirmishoptions
-c7b300	adapted	SkirmishSetup::AIName exact key lookup in the localized AI list	test skirmishoptions
-c7b7b0	adapted	SkirmishSetup::AI loads localized AI choices into the frontend catalog	test skirmishoptions
-c7bb50	adapted	SkirmishSetup::AIIndex returns a zero-based position or -1	test skirmishoptions
-c7bee0	adapted	SkirmishSetup::AI entry count for dense lobby arrays	test skirmishoptions
+c7ae20	ported	SkirmishAITypes::Length reads Lua length for the custom editor choice, -1 on script failure	test skirmishaitypes
+c7afc0	ported	SkirmishAITypes::Key reads an AI key by zero-based Lua iterator position	test skirmishaitypes
+c7b300	ported	SkirmishAITypes::Name localizes the first exact AI key match	test skirmishaitypes
+c7b7b0	ported	SkirmishAITypes::Names localizes AI choices in Lua traversal order	test skirmishaitypes
+c7bb50	ported	SkirmishAITypes::Index finds the first zero-based matching AI row or -1	test skirmishaitypes
+c7bee0	ported	SkirmishAITypes::Count includes named and sparse entries in the player editor	test skirmishaitypes
 c7c060	ported	SkirmishMenu::AnnounceOption	test skirmishsettings
 c7c240	ported	SkirmishMenu::Disconnected	test skirmishsignals
 c7c3b0	ported	SkirmishMenu::SubmitChat	test skirmishsignals
@@ -49963,8 +50267,10 @@ c7d810	ported	SkirmishMenu::ToggleVoice	test skirmishplayers
 c7d8b0	ported	SkirmishMenu::SetPlayerReady	test skirmishplayers
 c7d9b0	ported	SkirmishMenu::ObserveButton	test skirmishplayers
 c7dac0	ported	SkirmishMenu::SelectAvatar	test skirmishplayers
+c7dc10	ported	SkirmishMenu::SetSession	test skirmishstate
 c7dc30	ported	SkirmishMenu player update signal	test skirmishsignals
 c7dc40	ported	SkirmishMenu player added signal	test skirmishsignals
+c7dc50	ported	SkirmishMenu::RequestMapRefresh	test skirmishstate
 c7dc60	ported	SkirmishMenu player removed signal	test skirmishsignals
 c7dd00	ported	SkirmishMenu game changed signal	test skirmishsignals
 c7dd10	inline	SkirmishMenu player notice no-op	test skirmishsignals
@@ -50005,18 +50311,35 @@ c81640	ported	SkirmishMenu latch connection loss	test skirmishsignals
 c81990	inline	PlayerNames::names empty map constructor	test customainames
 c819f0	ported	UICustomAI::PlayerNames::Group lookup or create	test customainames
 c81ad0	inline	PlayerNames::names complete destruction	test customainames
+c81b00	inline	SkirmishMenu::slots empty map and header construction	test skirmishtrees
+c81b60	inline	SkirmishMenu::slots lower bound and default false insertion via ui::MapSlot<8>	test skirmishtrees
+c81bd0	inline	Slot map full erase and header destruction	test skirmishtrees
+c81c30	inline	SkirmishMenu::Levels independent map copy with fresh header	test skirmishtrees
+c81ca6	runtime	Levels header release on copy failure before rethrow	test skirmishtrees
+c81da0	inline	PlayerNames pair destructor releases NameFlags member	test skirmishtrees
 c82230	inline	PlayerNames::Group hinted map insert	test customainames
 c82390	dup	PlayerNames::names alternate destructor	test customainames
+c82430	inline	Slot map hinted insertion with ordered neighbor and duplicate handling	test skirmishtrees
+c82590	inline	Slot map subtree release	test skirmishtrees
+c82670	inline	Levels clone installs root and endpoints and copies element count	test skirmishtrees
 c827a0	inline	NameFlags clone with size and extrema	test customainames
 c82870	inline	PlayerNames key and default map pair construction	test customainames
+c82900	inline	NameFlags pair member copy through 0xc83b60	test skirmishtrees
 c831f0	inline	PlayerNames insert with unusable hint	test customainames
 c832b0	inline	PlayerNames range erase and full clear	test customainames
 c83370	inline	PlayerNames::names empty map sentinel setup	test customainames
 c833a0	inline	PlayerNames map insertion and checked x86 limit	test customainames
+c83640	inline	Slot map unique insertion after an unusable hint	test skirmishtrees
+c83700	inline	Slot map iterator range erase and full clear	test skirmishtrees
+c837f0	inline	Slot map node insertion with x86 size limit and tree rebalancing	test skirmishtrees
+c83a20	inline	Levels recursive key and float node clone	test skirmishtrees
+c83ab7	runtime	Levels partial subtree release and rethrow	test skirmishtrees
 c83b60	inline	NameFlags copy construction	test customainames
 c83be4	runtime	NameFlags failed copy sentinel unwind	test customainames
 c83c00	inline	NameFlags nested string node tree copy	test customainames
 c83c97	runtime	NameFlags partial tree copy unwind	test customainames
+c83d00	inline	Slot tree iterator construction from a node	test skirmishtrees
+c83d10	inline	Slot tree default iterator construction	test skirmishtrees
 c83e40	inline	PlayerNames individual node erase	test customainames
 c84160	inline	PlayerNames tree left rotation	test customainames
 c841c0	inline	PlayerNames tree right rotation	test customainames
@@ -50024,13 +50347,29 @@ c84210	inline	PlayerNames map sentinel allocation	test customainames
 c84297	runtime	PlayerNames sentinel construction unwind	test customainames
 c842b0	inline	PlayerNames map node allocation	test customainames
 c84326	runtime	PlayerNames node construction unwind	test customainames
+c84380	inline	Slot map single erase and successor selection	test skirmishtrees
+c84640	inline	Slot tree left rotation	test skirmishtrees
+c84690	inline	Slot tree right rotation	test skirmishtrees
+c846e0	inline	Slot map header node allocation	test skirmishtrees
+c84767	runtime	Slot map header construction failure releases node before rethrow	test skirmishtrees
+c84780	inline	Slot map value node allocation	test skirmishtrees
+c847f8	runtime	Slot map value construction failure releases node before rethrow	test skirmishtrees
 c848a0	inline	PlayerNames map iterator predecessor	test customainames
 c84900	inline	PlayerNames map iterator successor	test customainames
+c84990	inline	Slot tree predecessor including decrement of end	test skirmishtrees
+c849f0	inline	Slot tree successor	test skirmishtrees
 c84a60	inline	PlayerNames release nested map tree	test customainames
 c84ae0	inline	PlayerNames rightmost node	test customainames
 c84b00	inline	PlayerNames leftmost node	test customainames
+c84b70	inline	Slot tree rightmost node	test skirmishtrees
+c84b90	inline	Slot tree leftmost node	test skirmishtrees
 c84c10	inline	PlayerNames construct map node links and value	test customainames
+c84c70	inline	Slot tree key and flag node initialization with child and parent links	test skirmishtrees
 c84ca0	inline	PlayerNames copy key and nested map pair	test customainames
+c84d30	inline	First field address of a two-double record as used at 0xdae220	test skirmishtrees
+c84d40	inline	Second field address at offset eight as used at 0xdae220	test skirmishtrees
+c850f0	inline	PlayerNames tree node destructor releases the nested NameFlags member	test skirmishtrees
+c85ca0	inline	SkirmishPlayerMenu::menu	test skirmishstate
 c85cb0	ported	SkirmishPlayerMenu construction	test skirmishpopup
 c85d30	ported	SkirmishPlayerMenu destruction	test skirmishpopup
 c85d70	ported	SkirmishPlayerMenu::Initialize	test skirmishpopup
@@ -50048,6 +50387,9 @@ c87630	ported	SkirmishPlayerMenu::Difficulty	test skirmishedit
 c877a0	ported	SkirmishPlayerMenu::Confirm	test skirmishpopup
 c87810	ported	FrontendPopupButtonHandler	test skirmishpopup
 c87970	ported	FrontendPopupAnalogHandler	test skirmishpopup
+c87ad0	inline	UIDialog::Current	test dialogstate
+c87af0	inline	UIDialog construction	test dialogstate
+c87b40	dup	UIDialog::Shutdown tail call	test dialogstate
 c87b50	ported	UIDialog::Initialize	test uidialog
 c87d80	ported	UIDialog::Shutdown	test uidialog
 c87df0	ported	UIDialog::Update	test uidialog
@@ -54180,6 +54522,8 @@ fdf5c0	runtime	WorldViewTracking listener construction exception cleanup	test vi
 1093090	runtime	UIFrontEnd owner initialization	test frontlayer
 10930b0	inline	FrontendBindings UIFrontEndInit startup	test frontlife
 10930c0	inline	FrontendBindings UIFrontEndShutdown startup	test frontlife
+10931a0	inline	GameBrowser::SortGames ascending arrow path	test browsersort
+10931c0	inline	GameBrowser::SortGames descending arrow path	test browsersort
 10931e0	inline	GameBrowserData owner startup	test browsergames
 1093c70	dup	UIDialogBindings startup registration alias	test dialoglua
 1097ec0	inline	Moho::draw zero vector initialization	test geometree
@@ -63765,4 +64109,6 @@ fdf5c0	runtime	WorldViewTracking listener construction exception cleanup	test vi
 10c0770	runtime	Empty neighboring storage teardown	test customaistate
 10c0790	runtime	MatchmakingMenu owner exit thunk	test matchmenu
 10c07c0	runtime	UIFrontEnd owner teardown	test frontlayer
+10c07f0	runtime	GameBrowser ascending arrow string cleanup	test browsersort
+10c0820	runtime	GameBrowser descending arrow string cleanup	test browsersort
 10c0850	inline	GameBrowserData owner cleanup	test browsergames

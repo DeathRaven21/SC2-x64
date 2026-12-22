@@ -1,5 +1,6 @@
 #pragma once
 #include "GSMGameData.h"
+#include "ArmyScore.h"
 #include "LuaBinder.h"
 #include <functional>
 #include <memory>
@@ -11,6 +12,7 @@ struct SavedGameManager;
 class GSMConnection;
 class IClientManager;
 struct GSMHostServices;
+struct GSMScoreServices;
 class SessionLaunchQueue;
 }
 
@@ -64,6 +66,9 @@ public:
     bool Launch(bool force);                                                  // 0xad6c60
     bool StartMatch(lua_State*,Moho::SessionLaunchQueue&);                    // 0xad9bc0
     unsigned NextArmyPlayer(int index);                                       // 0xad8520
+    void SyncPlayerStats(bool repeat,const Moho::GSMScoreServices&);          // 0xad6e40
+    bool EndMatch(const Moho::GSMScoreServices&);                           // 0xad72f0
+    void SubmitPlayerScores(Moho::ArmyScoreTable,const Moho::GSMScoreServices&); // 0xad7470
     void MarkClosed();                                                        // 0xad72d0
     bool MarkClosedOnce();                                                    // 0xad8070
     bool Disconnect();                                                        // 0xad6d80
@@ -72,7 +77,7 @@ public:
     bool StartHostedGame(unsigned flags);                                    // 0xad5610
     bool BeginHost(const GSMGameData&,GSMPlayerData&);                         // 0xad56d0
     bool PrepareHost(const GSMGameData&,const GSMPlayerData&);                 // 0xad5bb0
-    void BeginJoin(const GSMGameData&,unsigned char mode);                     // 0xad5ad0
+    bool BeginJoin(const GSMGameData&,const GSMPlayerData&);                  // 0xad5ad0
     bool ReadGame(GSMGameData&) const;                                         // 0xad82d0
     bool Active() const;                                                       // 0xad8350
     bool IsCampaign() const;                                                   // 0xad8390
@@ -130,6 +135,7 @@ public:
     Moho::SavedGameManager ForSave() const;
 
 private:
+    friend class Moho::GSMConnection;
     unsigned char FirstOpenStart() const;
     void Publish();
     GSMGameData mGame;                                                         // +0x18
@@ -139,7 +145,7 @@ private:
     bool mActive=false;                                                        // +0x298
     bool mClosedOnce=false;                                                   // +0x299
     bool mReported=false;                                                     // +0x29a
-    bool mUnknown29B=false;
+    bool mScoresSubmitted=false;                                             // +0x29b
     int mState=0;                                                              // +0x29c
     std::map<int,ListenerList> mListeners;                                     // +0x08
     std::shared_ptr<const Transport> mTransport;

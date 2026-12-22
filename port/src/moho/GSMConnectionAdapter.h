@@ -49,10 +49,12 @@ public:
         float duration=0;
         unsigned messagesPerSecond=0;
     };
+    void BroadcastNetworkTest();                                             // 0xaf0ae0
     void BeginNetworkTest(float duration,float messagesPerSecond);           // 0xaf0d20
     NetworkTest TestSettings() const;
 private:
     friend class GSMConnection;
+    std::set<unsigned> RecipientIds() const;
     const GSMPlayerData& LocalPlayer() const;
     bool Joined(const CMessage&,INetConnection&);
     bool Advertised(const CMessage&);

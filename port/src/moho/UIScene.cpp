@@ -64,8 +64,9 @@ struct Section {
             s.radioAxis=int(Read(p+108));
             s.radioAnimate=Read(p+112)!=0;
             return true;
+        case Kind::Checkbox:
         case Kind::Toggle:
-            s.opacity=Real(p+108);
+            s.opacity=e.kind==Kind::Checkbox?gpg::LoadX87(Real(p+108)):Real(p+108);
             for (unsigned j=0;j<8;++j) if (!String(p+112+4*j,s.textures[j])) return false;
             e.checked=Read(p+144)==1;
             s.color=Read(p+152);

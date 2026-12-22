@@ -48,7 +48,7 @@ struct OptionsMenuHost : FrontendMenuHost<OptionsAction> {
 
 class OptionsMenu {
 public:
-    struct KeyRow { ui::Element *group,*binding,*action; };
+    struct KeyRow { ui::Element *group=nullptr,*binding=nullptr,*action=nullptr; };
     enum class Type { Boolean,Number,String };
     struct Choice {
         std::string text,key;
@@ -82,6 +82,7 @@ public:
     void DisplayValues();                                                      // 0xc615b0
     void SaveValues(bool forceAll,bool applyFlag);                             // 0xc61bf0
     void SavePreferences();                                                    // 0xc624f0
+    void Close(bool save);                                                     // 0xc625a0,0xc625c0
     void OpenDropDown(ui::Element&);                                           // 0xc625d0
     ui::ListBox& ListFor(ui::Element&);
     void Choose(int option,int choice);                                        // 0xc62890
@@ -103,6 +104,7 @@ public:
     void SetLayout(int);                                                       // 0xc636e0
     void ShowBindings();                                                       // 0xc63810
     void HideBindings();                                                       // 0xc63860
+    bool BindingsVisible() const { return layout && layout->visible; }          // 0xc638b0
     void PopulateBindings();                                                   // 0xc638c0
     void ScrollLines(float);                                                   // 0xc64a50
     void ScrollPages(float);                                                   // 0xc64a90

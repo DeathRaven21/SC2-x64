@@ -1,5 +1,6 @@
 #include "MainMenu.h"
 #include "FrontendSessionArgs.h"
+#include "LiveMenu.h"
 #include "MauiEvent.h"
 
 namespace Moho {
@@ -29,6 +30,22 @@ void MainMenu::ShowGroup(const std::string& name) {                             
     }
 }
 
+void MainMenu::RequestCampaign() {
+    Activate(false);
+    if (host.campaign) host.campaign(true);
+}
+
+// The separate controller transition is not the registered Live action.
+void MainMenu::RequestLive(LiveMenu& live) {
+    Activate(false);
+    if (host.controller) live.Activate(true);
+}
+
+bool MainMenu::ForceExitToWindows() const {
+    if (host.exit) host.exit();
+    return true;
+}
+
 void MainMenu::RequestSkirmish() {
     Activate(false);
     FrontendSessionArgs args;
@@ -52,10 +69,7 @@ bool MainMenu::Dispatch(MainMenuAction action,const MauiEvent& event,ui::Element
     case Action::Continue:if (host.resume) host.resume();break;                 // 0xc59bc0
     case Action::Tutorial:if (host.tutorial) host.tutorial();break;             // 0xc59c30
     case Action::Campaign:                                                      // 0xc59ca0
-        if (select) {
-            Activate(false);
-            if (host.campaign) host.campaign(true);
-        }
+        if (select) RequestCampaign();
         break;
     case Action::Skirmish:if (select) RequestSkirmish();break;                  // 0xc59d50
     case Action::Live:case Action::Extras:break;                                // 0xc5a390, 0xc5a6f0

@@ -41,7 +41,10 @@ void SkirmishMenu::Update(float elapsed) {
         return;
     }
     if (launch) {
-        if (Current() && host.launchSession) host.launchSession(true);
+        if (Current()) {
+            if (host.launchSession) host.launchSession(true);
+            else host.session->Launch(true);
+        }
         return;
     }
     if (refreshSlots || refreshMap) {

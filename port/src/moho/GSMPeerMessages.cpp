@@ -33,13 +33,19 @@ bool GSMConnectionAdapter::SendFailure(unsigned id) {
     return write(LocalPlayer().mUnknown10) && write(id) && mLink.SendTo(host,message);
 }
 
+// Called under the link lock. Host callbacks may mirror existing peers.
+std::set<unsigned> GSMConnectionAdapter::RecipientIds() const {
+    std::set<unsigned> ids;
+    for (const auto& entry:mLink.mPeers) ids.insert(entry.first);
+    if (mLink.mLobby) for (const auto& entry:mLink.mLobby->recipients) ids.insert(entry.first);
+    return ids;
+}
+
 bool GSMConnectionAdapter::SendConnections() {
     std::lock_guard lock(mLink.mMutex);
     const auto lobby=mLink.mLobby;
     const unsigned host=lobby?lobby->hostId:0;
-    std::set<unsigned> ids;
-    for (const auto& entry:mLink.mPeers) ids.insert(entry.first);
-    if (lobby) for (const auto& entry:lobby->recipients) ids.insert(entry.first);
+    auto ids=RecipientIds();
     if (!ids.count(host)) return false;
     CMessage message(0x89);
     CMessageStream out(message);
@@ -55,6 +61,22 @@ std::set<unsigned> GSMConnectionAdapter::Connections(unsigned id) const {
     const auto& rows=mLink.mLobby->connections;
     auto it=rows.find(id);
     return it==rows.end()?std::set<unsigned>{}:it->second;
+}
+
+void GSMConnectionAdapter::BroadcastNetworkTest() {
+    std::lock_guard lock(mLink.mMutex);
+    const auto ids=RecipientIds();
+    if (ids.empty()) return;
+    const auto n=unsigned(ids.size());
+    // Both products wrap independently before their unsigned x87 conversion.
+    constexpr float duration=5.0f;
+    const float rate=float((double((n+1)*n)+double(4*n))*10.0);
+    CMessage message(0x9c);
+    CMessageStream stream(message);
+    gsm_message::Writer write{stream};
+    if (!write(duration) || !write(rate)) return;
+    for (auto id:ids) mLink.SendTo(id,message);
+    BeginNetworkTest(duration,rate);
 }
 
 void GSMConnectionAdapter::BeginNetworkTest(float duration,float messagesPerSecond) {

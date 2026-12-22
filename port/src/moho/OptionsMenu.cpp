@@ -135,6 +135,11 @@ void OptionsMenu::SetVisible(bool show) {
     }
 }
 
+void OptionsMenu::Close(bool save) {
+    if (save) SaveValues(false,false);
+    Activate(false);
+}
+
 void OptionsMenu::SelectTab(ui::Element& button) {
     CloseDropDown();
     for (int i=0;i<4;++i) if (tabs[i]) tabs[i]->SetVisible(button.selectionIndex==i);
@@ -215,12 +220,11 @@ bool OptionsMenu::Dispatch(OptionsAction action,const MauiEvent& event,ui::Eleme
     case Action::Accept:                                                      // 0xc64ba0
         if (event.keyCode==1) {
             CloseDropDown();
-            SaveValues(false,false);
-            Activate(false);
+            Close(true);
         }
         break;
     case Action::Cancel:                                                      // 0xc64c30
-        if (event.keyCode==1) { CloseDropDown();Activate(false); }
+        if (event.keyCode==1) { CloseDropDown();Close(false); }
         break;
     case Action::Reset:                                                       // 0xc64cb0
         if (event.keyCode==1) { CloseDropDown();ResetGroup(argument); }

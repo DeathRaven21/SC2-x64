@@ -1,6 +1,7 @@
 #include "GSMCallbacks.h"
 #include "GSMConnectionAdapter.h"
 #include "GSMUpdate.h"
+#include "GSMScoreServices.h"
 #include "GameSessionManager.h"
 #include "MainMenu.h"
 #include "UserFrameServices.h"
@@ -99,6 +100,18 @@ void GSMCallbacks::BindWorld(CWldUiInterface& client,UserFrameServices& frames,W
     mWorld->Set(frames.desync,[this](int tick,const Names& names) { Desync(tick,names); });
     mWorld->Set(ui.showTimeout,[this] { DisconnectDetected(); });
     mWorld->Set(ui.hideTimeout,[this] { DisconnectCleared(); });
+}
+
+void GSMCallbacks::BindScores(UserFrameServices& frames,std::shared_ptr<const GSMScoreServices> scores) {
+    if (!scores) return;
+    if (!mWorld) mWorld=std::make_unique<Wiring>();
+    mWorld->Set(frames.endManager,[this] { mLink->NotifyGameEnded(); });
+    mWorld->Set(frames.eliminated,[this,scores](ArmyScoreTable table) {
+        mLink->Eliminated(std::move(table),*scores);
+    });
+    mWorld->Set(frames.victory,[this,scores](ArmyScoreTable table) {
+        mLink->Victory(std::move(table),*scores);
+    });
 }
 
 void GSMCallbacks::UnbindWorld() { mWorld.reset(); }

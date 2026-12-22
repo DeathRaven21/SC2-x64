@@ -39,10 +39,10 @@ class UIDialog {
     float remaining=0;
     std::array<std::function<void()>,3> responses;
     ui::Element* previous=nullptr;
-    ui::Scene* Current() const { return useTutorial?tutorial:normal; }
     void Progress(unsigned active);
 public:
-    explicit UIDialog(DialogHost& h) : host(h) {}
+    explicit UIDialog(DialogHost& h) : host(h) {}                             // 0xc87af0
+    ui::Scene* Current() const { return useTutorial?tutorial:normal; }          // 0xc87ad0
     void Initialize();                                                        // 0xc87b50
     void Shutdown();                                                          // 0xc87d80
     void Update(float);                                                       // 0xc87df0

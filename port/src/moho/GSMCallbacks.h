@@ -12,6 +12,7 @@ class GSMConnection;
 class MainMenu;
 class WldSessionUI;
 struct GSMUpdateServices;
+struct GSMScoreServices;
 struct MainMenuHost;
 struct UserFrameServices;
 
@@ -39,6 +40,7 @@ public:
     void BindMenu(MainMenu&,MainMenuHost&,GSMUpdateServices&);
     void UnbindMenu();
     void BindWorld(CWldUiInterface&,UserFrameServices&,WldSessionUI&);
+    void BindScores(UserFrameServices&,std::shared_ptr<const GSMScoreServices>);
     void UnbindWorld();
     bool NoConnector() const;                                                // 0xaf0650
     bool CanAcceptRequest() const;                                           // 0xaf0670

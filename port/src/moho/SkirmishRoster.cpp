@@ -29,7 +29,7 @@ void SkirmishMenu::RosterLabel(ui::Element& item,const std::string& text,bool tr
 
 std::string SkirmishMenu::PlayerLabel(const GSMPlayerData& player) const {
     if (player.mUnknown2A) return player.mUnknown40.c_str();
-    auto label=host.catalog?host.catalog->AIName(player.mDifficulty.c_str()):std::string{};
+    auto label=host.AITypes().Name(player.mDifficulty.c_str());
     const auto& options=player.mUnknown94;
     auto option=[&](const char* key) {
         auto it=options.find(key);

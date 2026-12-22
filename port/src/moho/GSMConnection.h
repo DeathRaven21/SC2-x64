@@ -1,4 +1,5 @@
 #pragma once
+#include "ArmyScore.h"
 #include <cstdint>
 #include <functional>
 #include <map>
@@ -20,6 +21,8 @@ class IClientManager;
 class GSMConnectionAdapter;
 class SessionExit;
 struct GSMUpdateServices;
+struct GSMHostServices;
+struct GSMScoreServices;
 struct NetConnectorFactory;
 // The lobby borrows one game session at a time. Destruction of a stale
 // manager must not close a newer host's connection.
@@ -36,6 +39,17 @@ public:
     void QueueInvite(std::uint64_t id228,std::uint64_t id230,unsigned value238,
                      const GSMPlayerData&,bool platform);                    // 0xaef090
     void AcceptInvitation(const GSMUpdateServices&);                         // 0xaeee90
+    bool JoinGame(const GSMPlayerData&,const GSMGameData&,const GSMHostServices*); // 0xaeaf00
+    void ConnectLobby(std::uint64_t hostId);                                  // 0xaead10
+    void FailJoin();                                                          // 0xaeae60
+    unsigned HostId() const;
+    GameSessionManager* CreateLobbyHost(const GSMGameData&,const GSMPlayerData&); // 0xaeec40
+    void ReleaseLobbyHost(const std::function<void(GameSessionManager*)>& release); // 0xaeebc0
+    void SubmitScores(const ArmyScoreTable&,const GSMScoreServices&);         // 0xaf07d0
+    void Victory(ArmyScoreTable,const GSMScoreServices&);                      // 0xaf08b0
+    void Eliminated(ArmyScoreTable,const GSMScoreServices&);                   // 0xaf09a0
+    void EndMatch(const GSMScoreServices&);                                   // 0xaf0a70
+    void NotifyGameEnded() const;                                              // 0xa89fc9
     bool InviteQueued() const;
     GSMPlayerData InvitationPlayer() const;
     GSMPlayerData JoiningPlayer() const;
@@ -94,6 +108,10 @@ public:
     bool SendChat(const char* text,unsigned char channel,
                   const std::function<IClientManager*()>& clients={});         // 0xaec880
     bool SendChatTo(unsigned id,const char* text);                            // 0xaecbe0
+    bool Acknowledge() const;                                                 // 0xaeacb0, 0xaeace0
+    void CancelFinalization(const GSMPlayerData&);                            // 0xaec310
+    bool RequestFinalization() const;                                        // 0xaec500
+    float PeerLatency(unsigned id) const;                                    // 0xaec750
     bool AnnounceLaunch();                                                    // 0xaec610
 private:
     friend class GSMConnectionAdapter;

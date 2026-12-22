@@ -8,6 +8,7 @@ struct lua_State;
 namespace Moho {
 struct FrontendSessionArgs;
 class SkirmishSetup;
+class LiveMenu;
 enum class MainMenuAction {
     Tooltip,Continue,Tutorial,Campaign,Skirmish,QuickMatch,Avatar,Chat,Leaderboards,
     Ranked,ToggleDLC,PublicGame,PrivateGame,LanGame,Live,Extras,Options,Exit,
@@ -88,7 +89,10 @@ public:
     bool QuickMatchResult(GameSessionManager*,int status);                     // 0xc59830
     void RefreshUser();                                                        // 0xc59960
     bool Dispatch(MainMenuAction,const MauiEvent&,ui::Element*,const std::string&);
+    void RequestCampaign();                                                   // 0xc59d30
     void RequestSkirmish();                                                    // 0xc59dd0
+    void RequestLive(LiveMenu&);                                              // 0xc5a3f0
+    bool ForceExitToWindows() const;                                          // 0xc5a950
     void RequestCredits();                                                     // 0xc5ad00
     void EndCredits();                                                         // 0xc5af80
 

@@ -112,7 +112,10 @@ void SkirmishMenu::LockedMap() {
 }
 
 void SkirmishMenu::Resize() {
-    if (host.controller) return;
+    if (!host.controller) RefreshMapPreview();
+}
+
+void SkirmishMenu::RefreshMapPreview() {
     name.clear();
     DisplayMap();
 }

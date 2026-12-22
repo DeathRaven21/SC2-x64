@@ -137,7 +137,7 @@ void GameBrowser::SetScrollbarRange() {
 void GameBrowser::SetScroll(int value) {
     // The callbacks clamp against the server count even on the friends tab.
     scroll=std::max(0,std::min(value,int(unsigned(maximum)-13)));
-    if (host.refreshRows) host.refreshRows();
+    InvalidateRows();
 }
 
 void GameBrowser::ScrollLines(float delta) { SetScroll(int(unsigned(scroll)+unsigned(Round(delta)))); }

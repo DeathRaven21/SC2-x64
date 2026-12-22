@@ -63,5 +63,5 @@ bool GameSessionManager::Disconnect() {
 }
 bool GameSessionManager::IsParticipant() const {
     std::lock_guard lock(mMutex);
-    return !mUnknown29B && !LocalPlayer().mUnknown2B;
+    return !mScoresSubmitted && !LocalPlayer().mUnknown2B;
 }

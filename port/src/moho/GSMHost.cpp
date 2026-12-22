@@ -60,15 +60,18 @@ bool GameSessionManager::PrepareHost(const GSMGameData& game,const GSMPlayerData
     return true;
 }
 
-void GameSessionManager::BeginJoin(const GSMGameData& game,unsigned char mode) {
+bool GameSessionManager::BeginJoin(const GSMGameData& game,const GSMPlayerData& player) {
     std::unique_lock lock(mMutex);
     Moho::gsm::AssignGame(mGame,game);
     mLocalIndex=~0u;
     mActive=false;
     RefreshMap();
-    auto service=mTransport?mTransport->host:nullptr;
+    auto transport=mTransport;
+    auto service=transport?transport->host:nullptr;
     lock.unlock();
     // The join request takes a copy of the caller's settings. RefreshMap
     // may already have changed the session's own start count.
-    if (service && service->join) service->join(mode,game);
+    if (service && service->join) return service->join(player,game);
+    return transport && transport->connection &&
+           transport->connection->JoinGame(player,game,service.get());
 }

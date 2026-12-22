@@ -71,6 +71,33 @@ int Length(const LuaObject& value) {
     return value.Push() && lua_istable(stack.L,-1)?int(lua_objlen(stack.L,-1)):0;
 }
 
+LuaObject ReadAI(lua_State* L) {
+    constexpr auto path="/lua/ui/lobby/aitypes.lua";
+    Stack stack{L};
+    auto env=Table(L);
+    lua_getglobal(L,"doscript");
+    if (lua_isfunction(L,-1)) {
+        lua_pushstring(L,path);
+        env.Push();
+        if (lua_pcall(L,2,0,0)) return {};
+    } else {
+        env.Push();
+        LuaReference ref(L,-1);
+        if (!DoScript(L,path,&ref)) return {};
+    }
+    return LuaRawField(env,"aitypes");
+}
+
+int FindAI(lua_State* L,const std::string& key,std::string* label) {
+    int index=0;
+    for (LuaTableIterator it(ReadAI(L));it;++it,++index) {
+        if (Text(it.Value(),"key")!=key) continue;
+        if (label) *label=LOC(L,Text(it.Value(),"name").c_str());
+        return index;
+    }
+    return -1;
+}
+
 std::vector<Choice> Choices(lua_State* L,const LuaObject& table,const char* label) {
     std::vector<Choice> result;
     int count=Length(table);
@@ -254,18 +281,61 @@ const SkirmishSetup::Map* SkirmishSetup::FindMap(const std::string& id) const {
     return nullptr;
 }
 
-int SkirmishSetup::AIIndex(const std::string& key) const {                     // 0xc7bb50
+int SkirmishSetup::AIIndex(const std::string& key) const {
     for (unsigned i=0;i<mAI.size();++i) if (mAI[i].key==key) return int(i);
     return -1;
 }
 
-std::string SkirmishSetup::AIKey(unsigned index) const {                        // 0xc7afc0
+std::string SkirmishSetup::AIKey(unsigned index) const {
     return index<mAI.size()?mAI[index].key:std::string{};
 }
 
-std::string SkirmishSetup::AIName(const std::string& key) const {               // 0xc7b300
+std::string SkirmishSetup::AIName(const std::string& key) const {
     int i=AIIndex(key);
     return i>=0?mAI[i].name:std::string{};
+}
+
+int SkirmishAITypes::Length() const {
+    if (!lua) return catalog?int(catalog->AI().size()):0;
+    Stack stack{lua};
+    auto types=ReadAI(lua);
+    // 0xc7afab distinguishes a script failure from an empty list.
+    return types.Push()?int(LuaLength(lua,-1)):-1;
+}
+
+std::string SkirmishAITypes::Key(unsigned position) const {
+    if (!lua) return catalog?catalog->AIKey(position):std::string{};
+    for (LuaTableIterator it(ReadAI(lua));it;++it)
+        if (position--==0) return Text(it.Value(),"key");
+    return {};
+}
+
+std::string SkirmishAITypes::Name(const std::string& key) const {
+    if (!lua) return catalog?catalog->AIName(key):std::string{};
+    std::string label;
+    FindAI(lua,key,&label);
+    return label;
+}
+
+std::vector<std::string> SkirmishAITypes::Names() const {
+    std::vector<std::string> names;
+    if (lua) {
+        for (LuaTableIterator it(ReadAI(lua));it;++it)
+            names.push_back(LOC(lua,Text(it.Value(),"name").c_str()));
+    } else if (catalog) {
+        for (const auto& item:catalog->AI()) names.push_back(item.name);
+    }
+    return names;
+}
+
+int SkirmishAITypes::Index(const std::string& key) const {
+    if (lua) return FindAI(lua,key,nullptr);
+    return catalog?catalog->AIIndex(key):-1;
+}
+
+unsigned SkirmishAITypes::Count() const {
+    if (!lua) return unsigned(Length());
+    return LuaTableCount(ReadAI(lua));
 }
 
 SkirmishSetup::Settings SkirmishSetup::Defaults() const {

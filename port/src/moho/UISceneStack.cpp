@@ -1,4 +1,5 @@
 #include "UISceneStack.h"
+#include "UISceneCheckbox.h"
 #include "UISceneDisplay.h"
 #include "UISceneTextures.h"
 #include "UISceneTicks.h"
@@ -98,11 +99,17 @@ Scene* SceneStack::Load(const char* alias,const char* name) {
     if (host.display) host.display->scenes.reserve(host.display->scenes.size()+1);
     AppendScene(entries,std::move(entry));
     if (host.display) host.display->scenes.push_back(scene);
-    if (host.device || (host.textures && host.textures->collecting)) {
+    if (host.device || host.textures) {
         auto width=unsigned(host.width?host.width:scene->width);
         auto height=unsigned(host.height?host.height:scene->height);
-        for (auto* item:scene->Layers()) if (item->kind==Kind::Image)
-            item->style.image.Refresh(*item,host.device,host.textures,width,height);
+        SceneCheckbox checkbox;
+        checkbox.device=host.device;
+        checkbox.textures=host.textures;
+        for (auto* item:scene->Layers()) {
+            if (item->kind==Kind::Image && (host.device || host.textures->collecting))
+                item->style.image.Refresh(*item,host.device,host.textures,width,height);
+            if (item->kind==Kind::Checkbox) checkbox.Initialize(*item);
+        }
     }
     return scene;
 }

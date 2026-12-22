@@ -75,12 +75,13 @@ void SkirmishPlayerMenu::Color(bool reverse) {
 }
 
 void SkirmishPlayerMenu::Difficulty(bool reverse) {
-    if (!host.skirmish || !host.skirmish->host.catalog) return;
-    auto& catalog=*host.skirmish->host.catalog;
-    unsigned index=unsigned(catalog.AIIndex(player.mDifficulty.c_str()))+1;
-    const auto count=unsigned(catalog.AI().size());
+    if (!host.skirmish) return;
+    auto types=host.skirmish->host.AITypes();
+    if (!types.lua && !types.catalog) return;
+    unsigned index=unsigned(types.Index(player.mDifficulty.c_str()))+1;
+    const auto count=types.Count();
     if (reverse) index=index?index-1:count;
     else index=index==count?0:index+1;
-    player.mDifficulty=index?catalog.AIKey(index-1):std::string{};
+    player.mDifficulty=index?types.Key(index-1):std::string{};
 }
 } // namespace Moho

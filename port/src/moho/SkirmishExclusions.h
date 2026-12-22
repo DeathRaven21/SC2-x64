@@ -25,6 +25,7 @@ public:
     explicit SkirmishExclusions(SkirmishExclusionsHost& owner) : host(owner) {} // 0xc6a190
     ~SkirmishExclusions()=default;                                             // 0xc6a210
     void Initialize();                                                         // 0xc6a250
+    void Shutdown();                                                           // 0xc6a360
     void Activate(bool);                                                       // 0xc6a390
     void Populate();                                                           // 0xc6a520
     void Select(ui::Element*);                                                 // 0xc6b050

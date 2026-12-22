@@ -1,6 +1,7 @@
 #include "UISceneConsole.h"
 #include "UISceneMovie.h"
 #include "UISceneRadio.h"
+#include "UISceneCheckbox.h"
 
 namespace Moho::ui {
 namespace {
@@ -27,13 +28,22 @@ SceneRuntime::SceneRuntime(gpg::BdfIO& files,SceneDisplay& display)
     host.ticks=&ticks;
     ticks.actions=actions.Sink();
     ticks.handle=[this](Element& item,const MauiEvent& event) {
+        auto dispatch=[this](Element& target,const MauiEvent& next) {
+            return ticks.Dispatch(target,next);
+        };
+        if (item.kind==Kind::Checkbox) {
+            SceneCheckbox checkbox;
+            checkbox.device=host.device;
+            checkbox.textures=host.textures;
+            checkbox.actions=ticks.actions;
+            checkbox.dispatch=dispatch;
+            return checkbox.Handle(item,event);
+        }
         if (item.kind!=Kind::Toggle && item.kind!=Kind::RadioGroup)
             return item.Dispatch(event,ticks.actions);
         SceneRadio radio;
         radio.actions=ticks.actions;
-        radio.dispatch=[this](Element& target,const MauiEvent& next) {
-            return ticks.Dispatch(target,next);
-        };
+        radio.dispatch=dispatch;
         return radio.Handle(item,event);
     };
     active=this;

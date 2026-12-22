@@ -47,6 +47,16 @@ void SkirmishExclusions::Initialize() {
     initialized=true;
 }
 
+void SkirmishExclusions::Shutdown() {
+    // The two popup actions are shared with the player selector.
+    if (host.unbind) {
+        host.unbind("FrontendPopupAnalogHandler");
+        host.unbind("FrontendPopupButtonHandler");
+    }
+    if (host.remove) host.remove("skirmish_exclusions");
+    initialized=false;
+}
+
 void SkirmishExclusions::Activate(bool show) {
     if (!initialized) Initialize();
     active=show;

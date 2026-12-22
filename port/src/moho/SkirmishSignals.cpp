@@ -86,7 +86,7 @@ void SkirmishMenu::SessionEvents(bool add) {
     };
     apply(Event::PlayerUpdated);
     apply(Event::PlayerAdded);
-    apply(9);
+    apply(Event::MatchStarted);
     apply(Event::PlayerRemoved);
     apply(Event::GameChanged);
     apply(Event::Chat);
@@ -99,15 +99,26 @@ void SkirmishMenu::SessionEvents(bool add) {
     }
 }
 
+bool SkirmishMenu::SetSession(GameSessionManager* session) {
+    host.session=session;
+    refreshMap=refreshSlots=true;
+    return true;
+}
+
+bool SkirmishMenu::RequestMapRefresh() {
+    refreshMap=true;
+    return true;
+}
+
 void SkirmishMenu::Signal(const Event& event) {
     switch (event.kind) {
     case Event::PlayerUpdated:                                                // 0xc7dc30
     case Event::PlayerAdded:                                                  // 0xc7dc40
-        refreshMap=true;
+        RequestMapRefresh();
         break;
     case Event::PlayerRemoved:                                                // 0xc7dc60
         if (event.player && event.player->mUnknown2A) Disconnected(event.player->mUnknown40);
-        refreshMap=true;
+        RequestMapRefresh();
         break;
     case Event::GameChanged: refreshSlots=true; break;                        // 0xc7dd00
     case Event::PlayerNotice: break;                                          // 0xc7dd10
@@ -116,7 +127,7 @@ void SkirmishMenu::Signal(const Event& event) {
             AppendChat(gpg::STR_Printf("[%s] %s",event.player->mUnknown40.c_str(),event.text.c_str()));
         else AppendChat({});
         break;
-    case 9:                                                                   // 0xc7de20
+    case Event::MatchStarted:                                                 // 0xc7de20
         Close();
         if (host.transitioning) *host.transitioning=false;
         if (host.controller && host.focus) host.focus(nullptr);
@@ -137,11 +148,17 @@ void SkirmishMenu::Disconnected(const std::string& player) {
     AppendChat(gpg::STR_Printf("[%s %s]",player.c_str(),suffix.c_str()));
 }
 
+void SkirmishMenu::SendChat(const char* text) {
+    if (!Current()) return;
+    if (host.sendChat) host.sendChat(true,text);
+    else host.session->SendChat(1,text);
+}
+
 void SkirmishMenu::SubmitChat(const std::string& line) {
     if (!Current()) return;
     const auto& local=host.session->LocalPlayer();
     auto text=gpg::STR_Printf("[%s] %s",local.mUnknown40.c_str(),line.c_str());
-    if (Current() && host.sendChat) host.sendChat(true,line.c_str()[0]?line.c_str():nullptr);
+    SendChat(line.c_str()[0]?line.c_str():nullptr);
     AppendChat(text);
 }
 

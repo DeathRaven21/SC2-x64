@@ -59,4 +59,17 @@ private:
     std::vector<Choice> mFactions,mAI;
     std::vector<Option> mOptions;
 };
+
+// The in-game controls evaluate aitypes.lua for each query. Detached
+// browsers can still use the independently loaded setup catalog.
+struct SkirmishAITypes {
+    lua_State* lua=nullptr;
+    const SkirmishSetup* catalog=nullptr;
+    int Length() const;                                                       // 0xc7ae20, -1 if script fails
+    std::string Key(unsigned position) const;                                  // 0xc7afc0
+    std::string Name(const std::string& key) const;                            // 0xc7b300
+    std::vector<std::string> Names() const;                                   // 0xc7b7b0
+    int Index(const std::string& key) const;                                   // 0xc7bb50
+    unsigned Count() const;                                                   // 0xc7bee0
+};
 } // namespace Moho

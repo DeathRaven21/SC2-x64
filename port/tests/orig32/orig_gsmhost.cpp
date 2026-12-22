@@ -20,11 +20,11 @@ static bool __thiscall Start(void* p,U mode) {
     return !reject;
 }
 struct Copy { U words[0x1b8/4]; };
-static bool __stdcall Join(U mode,Copy copy) {
+static bool __stdcall Join(U player,Copy copy) {
     U game=P(&copy);
-    std::printf(" j%u.%u.%u",mode&255,B(game+0x80),Word(game+32));
+    std::printf(" j%u.%u.%u",Word(player+16),B(game+0x80),Word(game+32));
     Call(0xa77ab0,{},{game});
-    return false;
+    return (Word(player+16)&1u)!=0;
 }
 static void ShowPlayer(const char* label,U p) {
     Display(label,Word(p+16),B(p+40),B(p+45),*reinterpret_cast<float*>(p+12));
@@ -75,7 +75,7 @@ struct Original {
         bool ok=true;
         if (input.Mode()==0) ok=Call(0xad56d0,{0,base},{s,p})&255;
         else if (input.Mode()==1) ok=Call(0xad5bb0,{0,s},{base,p})&255;
-        else Call(0xad5ad0,{0,base,0,0,s},{input.JoinMode()});
+        else ok=Call(0xad5ad0,{0,base,0,0,s},{p})&255;
         std::printf(" %u.%u.%d.%u.%u.%u.%u.%u",ok,B(s+0x298),int(Word(s+0x29c)),
                     unsigned(Word(0x18f2088)==s),B(s+0x28),B(s+0x98),B(s+0x3d),Word(s+0x38));
         ShowPlayer("in",p);

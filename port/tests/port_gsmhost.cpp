@@ -32,8 +32,9 @@ struct Native {
                         unsigned(link->IsCurrent(s.get())),g.mUnknown10);
             return !input.Reject();
         };
-        services->join=[](Byte mode,GSMGameData g) {
-            std::printf(" j%u.%u.%zu",mode,g.mUnknown80,g.mPlayers.size());
+        services->join=[](const GSMPlayerData& player,GSMGameData g) {
+            std::printf(" j%u.%u.%zu",player.mUnknown10,g.mUnknown80,g.mPlayers.size());
+            return (player.mUnknown10&1u)!=0;
         };
         auto transport=std::make_shared<GameSessionManager::Transport>();
         transport->connection=link;
@@ -58,7 +59,7 @@ struct Native {
         bool ok=true;
         if (input.Mode()==0) ok=s->BeginHost(g,candidate);
         else if (input.Mode()==1) ok=s->PrepareHost(g,candidate);
-        else s->BeginJoin(g,input.JoinMode());
+        else ok=s->BeginJoin(g,candidate);
         auto game=s->CopyGame();
         std::printf(" %u.%u.%d.%u.%u.%u.%u.%zu",ok,s->Active(),s->SessionState(),
                     link->IsCurrent(s.get()),game->mUnknown10,game->mUnknown80,

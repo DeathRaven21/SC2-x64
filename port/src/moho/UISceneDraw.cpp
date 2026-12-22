@@ -2,6 +2,7 @@
 #include "UIScenePath.h"
 #include "UISceneScripts.h"
 #include "UISceneImageDraw.h"
+#include "UISceneCheckboxDraw.h"
 #include "UISceneLabel.h"
 #include "UISceneLabelFont.h"
 #include "UISceneDisplay.h"
@@ -105,7 +106,7 @@ struct ScenePainter::Graphics {
             if (!face.font || face.font->Metrics().height<=0) return Fail("Missing font "+face.family);
             fonts.emplace(style.font,std::move(face.font));
         }
-        if (e.kind==Kind::Image && style.image.sheet) return true;
+        if ((e.kind==Kind::Image || e.kind==Kind::Checkbox) && style.image.sheet) return true;
         for (auto& name:style.textures) if (!name.empty() && !textures.count(name)) {
             auto sheet=device.LoadTexture(name.c_str(),nullptr,false);
             if (!sheet) return Fail("HUD texture "+name);
@@ -145,6 +146,23 @@ struct ScenePainter::Graphics {
         if (state.surface && (e.kind==Kind::Movie || (e.kind==Kind::Image && s.textures[0].empty()))) {
             batch.Flush();
             if (!state.surface(e) || !Screen(batch,state)) return Fail("Custom image "+e.name);
+            return true;
+        }
+        if (e.kind==Kind::Checkbox) {
+            auto sheet=s.image.sheet;
+            if (!sheet) {
+                auto index=e.checked?3u:0u;
+                if (state.hover==&e) index+=state.pressed==&e?2u:1u;
+                else if (unsigned(e.buttonState)<=2) index+=unsigned(e.buttonState);
+                const auto& name=s.textures[index];
+                if (!name.empty()) {
+                    auto it=textures.find(name);
+                    if (it==textures.end()) return Fail("Unprepared texture "+name);
+                    sheet=it->second;
+                }
+            }
+            DrawCheckbox(batch,e,sheet);
+            if (sheet) ++images;
             return true;
         }
         if (e.kind==Kind::Image) {

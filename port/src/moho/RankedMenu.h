@@ -54,6 +54,7 @@ public:
     void Update() {}                                                           // 0xc5c960
     void Shutdown();                                                           // 0xc5c970
     bool Dispatch(RankedAction,ui::Element&,const MauiEvent&);
+    bool HasSelection() const { return faction!=0 && mode!=0; }                // 0xc5d2b0
     void Reset();                                                              // 0xc5d2d0
     bool BuildRequest(GSMGameData&,RankedRequest&);                            // 0xc5d460
     bool Status(GameSessionManager*,int state,const RankedRatings&);            // 0xc5d720

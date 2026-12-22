@@ -11,6 +11,7 @@
 
 namespace Moho {
 struct DialogRequest;
+class GSMConnection;
 class SkirmishPlayerMenu;
 namespace ui { struct SceneRadio; }
 namespace UICustomAI { struct Menu; }
@@ -27,6 +28,7 @@ struct SkirmishMenuHost : FrontendMenuHost<SkirmishAction> {
     std::function<int(const char*,int)> preferenceInt;
     std::function<std::string(const char*,const char*)> preferenceText;
     const SkirmishSetup* catalog=nullptr;
+    SkirmishAITypes AITypes() const { return {lua,catalog}; }
     std::function<LuaObject(const char*)> preference;
     std::function<void(const char*,const LuaObject&)> storePreference;
     ui::Scene* backdrop=nullptr;
@@ -78,6 +80,7 @@ struct SkirmishMenuHost : FrontendMenuHost<SkirmishAction> {
     std::function<float(const ui::Element&,const char*)> measureText;
     ui::SceneRadio* readyToggle=nullptr;
     std::function<bool(ui::Element&,long long)> applyAvatar;
+    void SetConnection(const std::shared_ptr<GSMConnection>&);
 };
 
 // This controller retains the unfiltered Lua options and the editable
@@ -109,6 +112,7 @@ public:
     void ShowSpeaker(const GSMPlayerData&);                                   // 0xc70fa0
     void Speaking(unsigned player);                                           // 0xc71180
     void ApplyMap();                                                          // 0xc71280
+    void RefreshMapPreview();                                                 // 0xc713b0
     void Resize();                                                            // 0xc713d0
     void ShowStarts(unsigned selected);                                       // 0xc71400
     void RefreshPlayers();                                                    // 0xc71850
@@ -144,6 +148,9 @@ public:
     bool RequestLaunch();                                                     // 0xc7c6f0
     void StepStart(int index,bool next);                                      // 0xc7d090,0xc7d220
     std::string PositionName(unsigned char index) const;                       // 0xc7d3b0
+    void ClearHighlight() { localIndex=99999; }                               // 0xc6d890
+    bool SetSession(GameSessionManager* session);                              // 0xc7dc10
+    bool RequestMapRefresh();                                                 // 0xc7dc50
     bool Dispatch(SkirmishAction,ui::Element&,const MauiEvent&,const std::string& argument={});
     void Leave();                                                             // 0xc7de70
     void DisplayMap();                                                        // 0xc809d0
@@ -183,6 +190,7 @@ private:
     };
     std::shared_ptr<Listeners> listeners;
     void Signal(const GameSessionManager::Event&);
+    void SendChat(const char* text);
     void ReturnToMenu(bool* pending);
     void Microphone(const GSMPlayerData&,bool speaking);
     bool MapAvailable(const SkirmishSetup::Map&) const;

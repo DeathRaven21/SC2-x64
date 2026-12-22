@@ -15,7 +15,7 @@ namespace Moho::ui {
 // the common control record and can participate in layout and picking.
 enum class Kind : unsigned {
     Image=0, Group=1, RadioGroup=3, Toggle=4, Label=5, Button=6, List=7, Scroll=8,
-    Movie=9, Edit=10, Frame=12, Frame9=13, Bar=14, Menu=16
+    Movie=9, Edit=10, Frame=12, Frame9=13, Bar=14, Checkbox=15, Menu=16
 };
 struct Action { std::string name,argument; };
 struct Element;

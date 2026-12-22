@@ -5,6 +5,7 @@
 #include <functional>
 #include <map>
 #include <mutex>
+#include <vector>
 
 namespace Moho {
 namespace ui { struct Element; class Scene; }
@@ -14,12 +15,16 @@ namespace ui { struct Element; class Scene; }
 struct GameBrowserData {
     using Id=std::uint64_t;
     struct Game {
+        Game()=default;
+        Game(const Game&);                                                      // 0xc4f180
+        Game& operator=(const Game&);                                           // 0xc548d0
         std::int64_t ticks=0;
         GSMGameData settings;
         bool locked=false;
         unsigned char unknown1C1=0;
         Id id=0;
     };
+    using List=std::vector<Game>;
     using Listings=std::map<Id,Game>;
     struct Row {                                                              // 0xc4cf00
         Id id=0;
@@ -52,6 +57,10 @@ struct GameBrowserData {
     bool Receive(bool second,const GSMGameData&);                              // 0xc4e3b0,0xc4e6a0
     Game& GetGame(bool second,Id);                                              // 0xc527a0
     void JoinResult(bool,unsigned);                                             // 0xc4e880
+    static void Insert(List&,std::size_t index,const Game&);                   // 0xc53280
+    std::string MapName(const char*) const;                                    // 0xc4ed30
+    void SetSort(int column) { previousSort=sort;sort=column; }                // 0xc4fb70
+    void Order(List&,int budget) const;                                        // 0xc54580
 private:
     std::int64_t Now() const;
     static void CheckSize(const Listings&);

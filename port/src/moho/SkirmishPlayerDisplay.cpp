@@ -72,9 +72,9 @@ void SkirmishPlayerMenu::Display() {
 
     if (!player.mUnknown2A) {
         show(4,"option_ai");
-        auto* catalog=host.skirmish?host.skirmish->host.catalog:nullptr;
         if (player.mDifficulty.empty()) label("value04",localize("ai_none"));
-        else if (catalog) label("value04",catalog->AIName(player.mDifficulty.c_str()));
+        else if (host.skirmish)
+            label("value04",host.skirmish->host.AITypes().Name(player.mDifficulty.c_str()));
     }
     for (int i=1;i<=9;++i) {
         // The final lookup at 0xc86d61 uses the incomplete "selection0%"

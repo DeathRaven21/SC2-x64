@@ -44,7 +44,7 @@ void SkirmishMenu::ShowStarts(unsigned selected) {
                 }
                 continue;
             }
-            localIndex=99999;
+            ClearHighlight();
         }
         bool conflict=pos>=game.mUnknown80 || (count[pos]>1 && !random);
         if (label) label->style.color=conflict && !player.mUnknown2B?0xffff0000:0xffffffff;

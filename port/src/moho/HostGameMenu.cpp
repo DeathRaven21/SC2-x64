@@ -154,6 +154,17 @@ void HostGameMenu::Update() {
     }
 }
 
+void HostGameMenu::RequireKey() {
+    Check(lock,true);
+    if (lockMark) lockMark->SetVisible(true);
+}
+
+void HostGameMenu::TogglePrivate() {
+    if (!privacy) return;
+    Check(privacy,!privacy->checked);
+    if (privacyMark) privacyMark->SetVisible(privacy->checked);
+}
+
 void HostGameMenu::Request() {
     if (!title || title->style.text.empty() || !lock || !key ||
         (lock->checked && key->style.text.empty()) || !submit || !submit->enabled) return;
@@ -185,16 +196,10 @@ bool HostGameMenu::Dispatch(Action action,ui::Element& source,const MauiEvent& e
         }
         break;
     case Action::Edit:                                                         // 0xc5c070
-        if (source.style.text.size()==1 && event.keyCode!=8 && event.keyCode!=127) {
-            Check(lock,true);
-            if (lockMark) lockMark->SetVisible(true);
-        }
+        if (source.style.text.size()==1 && event.keyCode!=8 && event.keyCode!=127) RequireKey();
         return false;
     case Action::TogglePrivate:                                                // 0xc5c1b0
-        if (event.keyCode==1 && privacy) {
-            Check(privacy,!privacy->checked);
-            if (privacyMark) privacyMark->SetVisible(privacy->checked);
-        }
+        if (event.keyCode==1) TogglePrivate();
         break;
     case Action::Focus:                                                        // 0xc5c250
         if (host.acquire) host.acquire(source);

@@ -40,7 +40,7 @@ void SkirmishMenu::AnnounceOption(const std::string& label,const std::string& va
     constexpr auto key="host_changed_settings";
     auto message=host.localize?host.localize("skirmish_menu",key):std::string(key);
     auto line=gpg::STR_Printf("%s: %s-> %s",message.c_str(),label.c_str(),value.c_str());
-    if (Current() && host.sendChat) host.sendChat(true,line.c_str());
+    SendChat(line.c_str());
     AppendChat(line);
 }
 

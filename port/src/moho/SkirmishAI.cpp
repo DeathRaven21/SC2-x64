@@ -33,7 +33,7 @@ void SkirmishMenu::OpenPlayer(int seat) {
 
 void SkirmishMenu::SetAI(int seat,int choice) {
     if (choice<0) return;
-    if (host.catalog && unsigned(choice)==host.catalog->AI().size()) {
+    if ((host.lua || host.catalog) && choice==host.AITypes().Length()) {
         if (host.customAI && !host.customAI->open) host.customAI->Show(true,seat);
         return;
     }
@@ -58,7 +58,7 @@ void SkirmishMenu::SetAI(int seat,int choice) {
     }
     if (!choice) RemovePlayer(player);
     else {
-        player.mDifficulty=host.catalog?host.catalog->AIKey(unsigned(choice)-1):std::string{};
+        player.mDifficulty=host.AITypes().Key(unsigned(choice)-1);
         SelectPlayer(player.mUnknown10);
         SubmitPlayer(player);
     }

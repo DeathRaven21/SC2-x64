@@ -42,8 +42,8 @@ void SkirmishMenu::DropdownArrows(const char* field,const std::string& number,bo
 void SkirmishMenu::AppendAIChoices(bool includeChoices) {
     auto remove=host.localize?host.localize("skirmish_menu","player_remove"):"player_remove";
     playerList.Append(remove.c_str());
-    if (includeChoices && host.catalog)
-        for (const auto& ai:host.catalog->AI()) playerList.Append(ai.name.c_str());
+    if (includeChoices)
+        for (const auto& name:host.AITypes().Names()) playerList.Append(name.c_str());
 }
 
 void SkirmishMenu::AIDropdown(ui::Element& source,const std::string& argument) {

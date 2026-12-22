@@ -8,7 +8,7 @@
 
 namespace Moho {
 bool RankedMenu::BuildRequest(GSMGameData& game,RankedRequest& request) {
-    if (!faction || !mode) return false;
+    if (!HasSelection()) return false;
     if (host.dlcEnabled && *host.dlcEnabled && host.activateMods) host.activateMods();
     if (host.loadSetup) host.loadSetup(true,host.dlcEnabled && *host.dlcEnabled);
     if (!host.catalog) return false;

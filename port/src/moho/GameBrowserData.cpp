@@ -48,6 +48,7 @@ GameBrowserData::Game& GameBrowserData::GetGame(bool second,Id key) {
 }
 
 void GameBrowserData::JoinResult(bool success,unsigned error) {
+    std::lock_guard lock(mutex);
     if (success) status=2;
     else {
         status=3;

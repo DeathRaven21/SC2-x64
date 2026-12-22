@@ -31,7 +31,9 @@ public:
     void Activate(bool);                                                       // 0xc5b680
     void Shutdown();                                                           // 0xc5bc20
     void Update();                                                             // 0xc5b8b0
+    void RequireKey();                                                        // 0xc5bc00
     void Request();                                                            // 0xc5bc60
+    void TogglePrivate();                                                     // 0xc5bf30
     bool Dispatch(HostGameAction,ui::Element&,const MauiEvent&);
 
     ui::Scene* menu=nullptr;
