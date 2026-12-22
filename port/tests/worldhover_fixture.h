@@ -38,6 +38,12 @@ struct HoverPlan {
             std::memcpy(point,&invalid,sizeof invalid);
         }
     }
+    float Range() const { return n%3?float(10+n%170):100.f; }
+    float MobileRange() const { return n%4?float(n%12)*.5f:2.f; }
+    float AirRange() const { return n%5?float(n%21)*.25f:6.f; }
+    float Tolerance() const { return n%3?float(n%40)*.25f:20.f; }
+    float MinPixels() const { return n%3?float(n%18):20.f; }
+    float MaxPixels() const { return n%3?float(n%64):90.f; }
     const char* CommandMode() const {
         if (mode==1) return "mode='build'";
         if (mode==2) return "mode='buildanchored'";

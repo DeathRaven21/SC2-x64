@@ -40,6 +40,16 @@ struct Original {
         units[0].data[0x684/4]=s.mobile?alt.Address():0;
         units[0].data[0x688/4]=s.missing?0:factory.Address();
         units[1].data[0x680/4]=q2.Address();
+        for (auto& entry:units) {
+            U object=entry.Address();
+            auto get=[&](U offset) { return Call(Word(Word(object)+offset),{0,object}); };
+            Show(get(0x08)==object);Show(get(0x0c)==object);
+            for (U slot=0x14;slot<=0x28;slot+=4) {
+                U result=get(slot);
+                Show(!result ? 0 : result==q.Address() ? 1 : result==alt.Address() ? 2 :
+                     result==factory.Address() ? 3 : result==q2.Address() ? 4 : 5);
+            }
+        }
         if (s.initial) {
             U ids[501]{};
             q.Apply(ids,s.initial);

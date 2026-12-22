@@ -1,4 +1,5 @@
 #include "saved_game.h"
+#include "vector_unwind.h"
 #include "session_save.h"
 #include "gsm_game.h"
 #include "../savefile_fixture.h"
@@ -33,6 +34,15 @@ struct Original {
         HookJump(0xf04fcd,reinterpret_cast<void*>(&OpenWide));
         HookJump(0xf00d0b,reinterpret_cast<void*>(&Close));
         HookJump(0xad5420,reinterpret_cast<void*>(&ManagerFactory));
+        vector32::Cleanup(0xa7d660,{0xa7d6ce});
+        U shared[2]{};
+        Call(0xa7d660,{0,P(shared+1)},{0,0});
+        auto owner=shared[1];
+        Check(owner && Slot(owner,3)==0xa7df50);
+        Check(Call(0xa7df50,{0,owner},{0x1570218})==owner+16);
+        Check(!Call(0xa7df50,{0,owner},{0x15701fc}));
+        Call(0xa79830,{P(shared)});
+        Check(!closes);
     }
     ~Original() {
         gsmgame::Finish();

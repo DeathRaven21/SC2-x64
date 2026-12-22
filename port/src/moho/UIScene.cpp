@@ -1,4 +1,7 @@
 #include "UIScene.h"
+#include "GameSort.h"
+#include "MauiEvent.h"
+#include "SimVectorCount.h"
 #include "gpg/Bdf.h"
 #include <algorithm>
 #include <cstring>
@@ -73,6 +76,10 @@ struct Section {
         case Kind::List:
             s.color=Read(p+120);
             return String(p+108,s.font);
+        case Kind::Movie:
+            s.opacity=Real(p+112);
+            s.movieLoop=Read(p+116)==1;
+            return Read(p+108)==~Word(0) || String(p+108,s.text);
         case Kind::Frame:
             s.opacity=Real(p+108);
             for (unsigned j=0;j<3;++j) if (!String(p+112+4*j,s.textures[j])) return false;
@@ -171,11 +178,48 @@ bool Scene::Load(const gpg::Bdf& file,int w,int h,const gpg::Rect2i* viewport) {
             child->SetParent(parent);
         }
     }
-    std::sort(next.layers.begin(),next.layers.end(),
-              [](const Element* a,const Element* b) {return a->order<b->order;});
+    OrderLayers(next.layers,int(next.layers.size()));
     next.Arrange(w?w:next.width,h?h:next.height,viewport);
     *this=std::move(next);
     return true;
+}
+
+bool Element::Dispatch(const MauiEvent& event,const ActionSink& sink) {
+    auto found=events.find(event.type);                                        // 0xb124e0
+    if (found==events.end() || !sink) return false;
+    bool result=false;
+    for (const auto& action:found->second)
+        result=sink(*this,event,action.name.c_str(),action.argument.c_str());
+    return result;
+}
+
+void InsertLayer(LayerList& layers,std::size_t position,Element* item) {
+    if (layers.size()==layers.capacity())
+        layers.reserve(SimVectorAppendCapacity<4>(layers.size()));
+    layers.insert(layers.begin()+position,item);
+}
+
+void OrderLayers(LayerList& layers,int budget) {
+    GameSort(layers.begin(),layers.end(),budget,
+             [](const Element* a,const Element* b) { return a->order<b->order; });
+}
+
+void Scene::AddLayer(Element& element) {
+    InsertLayer(layers,layers.size(),&element);
+    OrderLayers(layers,int(layers.size()));
+}
+
+void Scene::RaiseLayer(Element* element) {
+    auto it=std::find(layers.begin(),layers.end(),element);
+    if (it==layers.end()) return;
+    layers.erase(it);
+    layers.push_back(element);
+}
+
+void Scene::RemoveLayer(std::unique_ptr<Element>& element) {
+    auto it=std::find(layers.begin(),layers.end(),element.get());
+    if (it!=layers.end()) layers.erase(it);
+    element.reset();
 }
 
 void Scene::Arrange(int w,int h,const gpg::Rect2i* viewport) {

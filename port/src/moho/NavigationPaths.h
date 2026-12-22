@@ -50,6 +50,11 @@ public:
                                               SCoordsVec2,float);             // 0xb4dcd0
     void CollectUnused();
     bool Save(const char* name) const;                                        // 0xb4d050
+    // The optional diagnostic grid must outlive the reconstructed routes.
+    bool Load(const char* name,const PathGrid* fallback=nullptr);               // 0xb4d410
+    PlannedRoute* FirstRoute() const {                                         // 0xb4d820
+        return mOrder.empty()?nullptr:Route(mOrder.front());
+    }
     const std::vector<unsigned>& Order() const { return mOrder; }
     PlannedRoute* Route(unsigned id) const;
 private:
@@ -76,6 +81,7 @@ private:
     };
     std::vector<Slot> mSlots{1};
     std::deque<unsigned> mFreeSlots;
+    bool InsertSolver(unsigned,NavigationWave*);                              // 0xb512b0
     void Acquire(NavigationRouteState&);                                      // 0xb4ce90
     void Release(NavigationRouteState&);                                      // 0xb4cfe0
     void Drop(PlannedRoute&);                                                 // 0xb4e120

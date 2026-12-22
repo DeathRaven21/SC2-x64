@@ -88,7 +88,7 @@ void ResetGroupRoute(NavigationGroup& group) {
     state.mUnknown4D=1;
     state.mLimit=21;
     state.mUnknown6C=0;
-    state.mUnknown6D={};
+    state.mSlotMin=state.mSlotMax={};
     state.mUnknown75=1;
     state.mUnknown78=0;
     auto* leader=group.mLeader;

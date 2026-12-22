@@ -1,4 +1,5 @@
 #include "NavigationIndex.h"
+#include "NavigationOrder.h"
 #include "NavigationGoal.h"
 #include "../gpg/FloatMath.h"
 #include <cmath>
@@ -154,7 +155,7 @@ void NavigationPlanner::Unregister(NavigationAgent& a) {
 namespace {
 using Agents=std::vector<NavigationAgent*>;
 void Collect(void* context,NavigationAgent& a) {
-    static_cast<Agents*>(context)->push_back(&a);
+    detail::AppendAgent(*static_cast<Agents*>(context),&a);
 }
 float Square(SCoordsVec2 v) { return v.z*v.z+v.x*v.x; }
 SCoordsVec2 Offset(const NavigationAgent& a,SCoordsVec2 p) {
@@ -191,7 +192,7 @@ bool NavigationPlanner::InCircle(Agents& result,SCoordsVec2 p,float radius) {
         found.clear();
         layer->Query(nullptr,p,radius,~0u,Collect,&found);
         for (auto* a:found)
-            if (Square(Offset(*a,p))<radius*radius) result.push_back(a);
+            if (Square(Offset(*a,p))<radius*radius) detail::AppendAgent(result,a);
     }
     return !result.empty();
 }
@@ -208,7 +209,7 @@ bool NavigationPlanner::InRectangle(Agents& result,SCoordsVec2 origin,SCoordsVec
         for (auto* a:found) {
             auto& v=a->mPosition;
             if (origin.x>v.x || v.x>end.x || origin.z>v.z || v.z>end.z) continue;
-            result.push_back(a);
+            detail::AppendAgent(result,a);
         }
     }
     return !result.empty();

@@ -7,13 +7,26 @@ namespace Moho::skirmish {
 using Map=SkirmishSetup::Map;
 using Catalog=std::vector<Map>;
 
-// The original stores each start's army and the two coordinates in
-// separate vectors. Keep each record together while moving a map.
-inline void AddStart(Map& map,SkirmishSetup::Start start) {                     // 0xac3950
+// The army name and its coordinate pair occupy separate 28- and
+// 16-byte vectors on x86. Keep them together, including during shifts.
+inline void InsertStart(Map& map,std::size_t pos,SkirmishSetup::Start start) {  // 0xac4180
     auto& starts=map.starts;
+    if (pos>starts.size()) throw std::out_of_range("start insertion");
     if (starts.size()==starts.capacity())
         starts.reserve(SimVectorAppendCapacity<28>(starts.size()));
-    starts.push_back(std::move(start));
+    starts.insert(starts.begin()+pos,std::move(start));
+}
+
+inline void AddStart(Map& map,SkirmishSetup::Start start) {                     // 0xac3950
+    InsertStart(map,map.starts.size(),std::move(start));
+}
+
+using Candidates=std::vector<const Map*>;
+inline void InsertCandidate(Candidates& list,std::size_t pos,const Map* map) {  // 0xac48c0
+    if (pos>list.size()) throw std::out_of_range("candidate insertion");
+    if (list.size()==list.capacity())
+        list.reserve(SimVectorAppendCapacity<4>(list.size()));
+    list.insert(list.begin()+pos,map);
 }
 
 // Capture the input before possible reallocation, including a copy of a

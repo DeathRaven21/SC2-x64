@@ -7,6 +7,8 @@ class PrimitiveBatch;
 class UserEntity;
 namespace draw {
 
+Point2 ToScreen(gpg::Vector3,Point2 size);                                   // 0xa64190
+
 struct LifeBarStyle {
     float height=.125f,width=1.5f,distance=200,offset=.1f;                      // 0x15266c0..cc
     float blinkRate=.1f;                                                        // 0x15266e8

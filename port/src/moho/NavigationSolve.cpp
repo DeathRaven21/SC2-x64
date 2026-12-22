@@ -1,4 +1,5 @@
 #include "NavigationWave.h"
+#include "NavigationIndices.h"
 #include <algorithm>
 
 namespace Moho {
@@ -87,7 +88,7 @@ void NavigationWave::AddPending(unsigned index) {
     auto n=mPending.size();
     if (n==mPendingLimit) {
         mPendingLimit=n+std::max<std::size_t>(1,n/2);
-        mPending.reserve(mPendingLimit);
+        nav::Reserve(mPending,mPendingLimit);
     }
     mPending.push_back(index);
 }
@@ -115,7 +116,7 @@ void NavigationWave::WeightedStep(int& budget) {
         unsigned i=source[k];
         auto old=Cost(i),value=recalculate(i);
         if (old-value>mThreshold) {
-            if (pending) mFront.push_back(i);
+            if (pending) nav::Push(mFront,i);
             else mFront[kept++]=i;
             continue;
         }
@@ -125,7 +126,7 @@ void NavigationWave::WeightedStep(int& budget) {
             if (g.data[adjacent]>=254) SetCost(adjacent,U16(value+1));
             else if ((Flags(adjacent)&3)==3) {
                 Flags(adjacent)&=~2u;
-                mNeighbors.push_back(adjacent);
+                nav::Push(mNeighbors,adjacent);
             }
         }
     }
@@ -154,12 +155,12 @@ bool NavigationWave::Solve(NavigationRoute& route,int& budget) {
         if (Seed(route)) return true;
         auto extent=std::max(mField.grid.width,mField.grid.height);
         mPendingLimit=std::max(mPendingLimit,unsigned(extent));
-        mPending.reserve(mPendingLimit);
+        nav::Reserve(mPending,mPendingLimit);
     }
     if (flags&2) {
         if (Uniform(route,budget)) return true;
         if (flags&2) return false;
-        mFront.resize(mFrontCount);
+        nav::Resize(mFront,mFrontCount);
     }
     bool track=!(flags&16) && !s.mStarts.empty() && mField.grid.width>15 && mField.grid.height>15;
     do {

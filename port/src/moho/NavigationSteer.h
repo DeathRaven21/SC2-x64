@@ -9,5 +9,6 @@ void StopNavigationAgent(NavigationAgent&,bool success,bool abort);            /
 void FinishNavigationAgent(NavigationAgent&);                                // 0xb36a10
 void CheckGoalDistance(NavigationAgent&);                                     // 0xb37510
 bool LimitSteeringSpeed(SCoordsVec2&,float maximum);                         // 0xb36b90
+void AddPointVelocity(const NavigationAgent&,SCoordsVec2& velocity,SCoordsVec2 point,bool away);
 bool AdvanceNavigationAgent(NavigationAgent&,float dt);                        // 0xb36bf0
 } // namespace Moho

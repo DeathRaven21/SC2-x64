@@ -1,10 +1,18 @@
 #include "gsm_game.h"
+#include "script_state.h"
+#include "vector_unwind.h"
+#define WIN32_LEAN_AND_MEAN
+#define NOMINMAX
+#include <windows.h>
 
 namespace gsmgame {
 struct Original {
     U type,options;
     Original() {
         bvser32::Redirect();
+        SetImport(0x10c5588,reinterpret_cast<void*>(GetCurrentThreadId));
+        Call(0x1066560);
+        Call(0x108d820);
         for (U f:{0xadd380,0xadc4f0,0xadc4c0,0xadc520}) Call(f);
         Register();
         Call(0xb661b0);
@@ -46,6 +54,13 @@ struct Original {
         Check(!tmp[2] && tmp[1]==Word(tmp[1]));
         Call(0xa7ae90,{P(tmp)});
         Check(!tmp[1] && !tmp[2]);
+        for (U destroy:{0xa76ff0u,0xa7a660u}) {
+            Call(0xa7ae60,{0,0,0,0,P(tmp)});
+            Call(0xa7add0,{P(tmp)},{ref[0]+0x18});
+            Check(tmp[2]==Entries(1).size());
+            Call(destroy,{P(tmp)});
+            Check(!tmp[1] && !tmp[2]);
+        }
         Verify(ref[0],1);
         Call(0xadffd0,{},{ref[0]});
         Call(0xadff70,{},{P(ref),0});
@@ -62,13 +77,113 @@ struct Original {
         }
         Finish();
     }
+    script32::Runtime runtime;
+    void Manager(U source,U i) {
+        auto entries=Sorted(i);
+        bool found=!entries.empty() && (i%3)!=1;
+        auto pick=found?entries[i%entries.size()]:Players::value_type{0,0};
+        U index=found?Bits(pick.second,0x10):0xabc123u;
+        U p=Call(0xad5420,{},{source,index});
+        Check(p && Word(p)==0x13a1984 && Word(p+0x1d0)==index);
+        Check(Call(0xad8350,{0,0,0,0,p})&255);
+        bool campaign=*reinterpret_cast<bool*>(source+0xdd);
+        Check(bool(Call(0xad8390,{0,0,0,0,p})&255)==campaign);
+        U local=Call(0xad81d0,{0,0,0,0,0,p});
+        if (found) gsmplayer::Transfer(local,pick.second,true);
+        else Check(local==p+0x1d4 && Word(local+16)==~0u);
+        U selected=0,lookup=0;
+        Check(Call(0xad4d80,{0,0,0,0,0,p},{P(&selected),index})==P(&selected));
+        Check(Call(0xad4d40,{0,0,0,0,0,P(&lookup)},{p+0x18,index})==P(&lookup));
+        Check(selected==lookup && selected==(found ? local-16:Word(p+0x34)));
+        gsmplayer::Record key;
+        Word(P(&key)+0x10)=index;
+        *reinterpret_cast<unsigned char*>(P(&key)+0x28)=pick.first;
+        Check(Call(0xad4ca0,{P(&key)},{p,P(&lookup)})==P(&lookup));
+        Check(lookup==selected);
+        *reinterpret_cast<unsigned char*>(P(&key)+0x28)=pick.first^1;
+        Call(0xad4ca0,{P(&key)},{p,P(&lookup)});
+        Check(lookup==Word(p+0x34));
+        Record copied;
+        Player(P(&copied),7,999);
+        Option(P(&copied),"stale");
+        Check(Call(0xad82d0,{0,p},{P(&copied)})&255);
+        Verify(P(&copied),i);
+        Runtime(P(&copied),true);
+        U ptr[2]{},other[2]{};
+        Check(Call(0xad8460,{},{p,P(ptr)})==P(ptr));
+        Check(ptr[0] && ptr[1] && Word(ptr[1])==0x13a1ab8 && Word(ptr[1]+4)==1);
+        Check(!Call(Slot(ptr[1],3),{0,ptr[1]},{0x15701fc}));
+        Check(Call(0xad8500,{P(other),P(ptr)})==P(other));
+        Check(other[0]==ptr[0] && Word(ptr[1]+4)==2);
+        Verify(ptr[0],i);
+        Runtime(ptr[0],true);
+        Call(0xa79830,{P(other)});
+        Check(Word(ptr[1]+4)==1);
+        std::printf("m %u %u %u\n",Word(local+16),U(campaign),Word(ptr[0]+0x20));
+        if (i<40) {
+            script32::State state;
+            U form=Word(0x1528298),world[0x568/4]{};
+            Check(form==0x18f09e4 && !std::strcmp(reinterpret_cast<char*>(Word(form+4)),"SessionIsCampaign"));
+            Check(!std::strcmp(reinterpret_cast<char*>(Word(form+12)),"Return true if the active session is a campaign session."));
+            Call(Slot(form,0),{0,form},{P(state.wrapper)});
+            Check(!state.Run("assert(SessionIsCampaign()==false)"));
+            Word(0x18ca63c)=P(world);
+            Check(!state.Run("assert(SessionIsCampaign(7)==false)"));
+            world[0x564/4]=p;
+            Check(!state.Run(campaign?"assert(SessionIsCampaign()==true)":"assert(SessionIsCampaign()==false)"));
+            Word(0x18ca63c)=0;
+        }
+        Call(Slot(p,2),{0,p},{1});
+        Verify(ptr[0],i);
+        Call(0xa79830,{P(ptr)});
+
+        U host=Call(0xad53c0);
+        Check(host && !(Call(0xad8350,{0,0,0,0,host})&255));
+        Check(Call(0xad81d0,{0,0,0,0,0,host})==host+0x1d4);
+        Call(0xad54a0,{0,source},{host,P(&key)});
+        Check((Word(P(&key)+0x2c)&0xff00)==0x100 && Word(host+0x38)==1);
+        Check((Call(0xad8350,{0,0,0,0,host})&255) && Word(host+0x1d0)==index);
+        Check((Word(host+0x3c)&0xff00)==0x100);
+        local=Call(0xad81d0,{0,0,0,0,0,host});
+        Check(local!=host+0x1d4 && Word(local+16)==index && (Word(local+0x2c)&0xff00)==0x100);
+        Call(Slot(host,2),{0,host},{1});
+    }
+    void Assignments() {
+        vector32::Cleanup(0xa7a5d0,{0xa7a642});
+        vector32::Cleanup(0xa7bae0,{0xa7bb78});
+        vector32::Cleanup(0xa7c2a0,{0xa7c32e});
+        vector32::Cleanup(0xae19e0,{0xae1a4e});
+        Record a,b;
+        Fill(P(&a),1);
+        Fill(P(&b),2);
+        U x=P(&a),y=P(&b);
+        Check(Call(0xad4a60,{y+0x18,0,0,0,0,x+0x18})==y+0x18);
+        Check(Call(0xad4a90,{y+0xc4},{x+0xc4})==y+0xc4);
+        VerifyPlayers(y,Sorted(1));
+        Word(x+0x1a8)=0x7f812345;
+        Word(x+0x1ac)=0xff812345;
+        Word(x+0x1b0)=0x80000000;
+        U data=Word(Word(x+0x1c))+16;
+        Word(data+12)=0x7f812345;
+        Word(data+0x38)=0xff812345;
+        Check(Call(0xad4790,{},{y,x})==y);
+        Check(Word(y+0x1a8)==0x7fc12345 && Word(y+0x1ac)==0xffc12345 && Word(y+0x1b0)==0x80000000);
+        data=Word(Word(y+0x1c))+16;
+        Check(Word(data+12)==0x7fc12345 && Word(data+0x38)==0xffc12345);
+        Call(0xae2850,{0,0,0,0,0});
+        U owned=Call(0xefe00e,{},{0x1b8});
+        Call(0xa76d30,{},{owned});
+        Call(0xae2850,{0,0,0,0,owned});
+    }
     void Save(FILE* f,U n) {
+        Assignments();
         bvser32::Writer a(f);
         for (U i=0;i<n;++i) {
             anires::sequence=i;
             Record v;
             Fill(P(&v),i);
             Runtime(P(&v),false);
+            Manager(P(&v),i);
             Record copy(v);
             U p=P(&copy);
             Runtime(p,true);

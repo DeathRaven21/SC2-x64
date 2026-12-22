@@ -3,6 +3,7 @@
 #include "NavigationGoal.h"
 #include "NavigationGroupRoute.h"
 #include "NavigationSteer.h"
+#include "NavigationRegistry.h"
 #include "ScopedWeakPtr.h"
 #include "Unit.h"
 #include "../gpg/FloatMath.h"
@@ -13,29 +14,6 @@
 namespace Moho {
 namespace {
 using Group=NavigationGroup;
-
-// The first slot is the list sentinel. Recycling an index does not change
-// insertion order: a new agent always goes at the tail of the active list.
-template<class T>
-unsigned Insert(std::vector<T>& slots,std::deque<unsigned>& freed,
-                std::vector<unsigned>& order,T item) {
-    unsigned id=unsigned(slots.size());
-    if (freed.empty()) slots.push_back(std::move(item));
-    else {
-        id=freed.front();freed.pop_front();
-        slots[id]=std::move(item);
-    }
-    order.push_back(id);
-    return id;
-}
-
-void Retire(std::vector<unsigned>& order,std::deque<unsigned>& freed,unsigned id) {
-    auto p=std::find(order.begin(),order.end(),id);
-    if (p!=order.end()) {
-        order.erase(p);
-        freed.push_back(id);
-    }
-}
 
 class ManagedAgent final : public NavigationAgent {
 public:
@@ -90,7 +68,7 @@ public:
         member.mGoal=member.mPrevious={gpg::LoadX87(mPosition.x),gpg::LoadX87(mPosition.z)};
         member.mFlags35=4;
         member.mSize=group->SlotWidth(mRadius);
-        mSteering.mGroupIndex=Insert(data.mSlots,data.mFree,data.mOrder,member);
+        mSteering.mGroupIndex=detail::RegisterNavigationEntry(data.mSlots,data.mFree,data.mOrder,member);
         data.mSlots[mSteering.mGroupIndex].mSlotId=mSteering.mGroupIndex;
         group->mAgentCount=unsigned(data.mOrder.size());
         group->mFlags|=8;
@@ -101,7 +79,10 @@ private:
 };
 } // namespace
 
-NavigationManager::NavigationManager():mAgents(1),mGroups(1) {}
+NavigationManager::NavigationManager() {
+    detail::InitializeNavigationStorage(mAgents);
+    detail::InitializeNavigationStorage(mGroups);
+}
 
 NavigationManager::~NavigationManager() {
     ClearAgents();
@@ -115,7 +96,7 @@ NavigationAgent& NavigationManager::CreateAgent(SCoordsVec2 p,SCoordsVec2 direct
 NavigationAgent& NavigationManager::CreateAgent(SCoordsVec2 p,SCoordsVec2 direction,Unit* unit) {
     auto agent=std::make_unique<ManagedAgent>(*this,unit);
     auto& result=*agent;
-    result.mAgentId=Insert(mAgents,mFreeAgents,mAgentOrder,
+    result.mAgentId=detail::RegisterNavigationEntry(mAgents,mFreeAgents,mAgentOrder,
                            std::unique_ptr<NavigationAgent>(std::move(agent)));
     result.Init(p,direction);
     return result;
@@ -141,7 +122,7 @@ void NavigationManager::SelectDebugAgent(NavigationDebugCommands& console,Naviga
 bool NavigationManager::RemoveAgent(NavigationAgent* a) {
     if (!a || Agent(a->mAgentId)!=a) return false;
     auto id=a->mAgentId;
-    Retire(mAgentOrder,mFreeAgents,id);
+    detail::RetireNavigationEntry(mAgentOrder,mFreeAgents,id);
     if (a->mIndex) a->mIndex->Detach(*a);
     StopNavigationAgent(*a,false,true);
     LeaveGroup(*a);
@@ -192,13 +173,13 @@ std::weak_ptr<NavigationGroup> NavigationManager::CreateGroup() {
     auto& state=g->mState;
     state.mUnknown50=SlotCushion();
     g->mSlotGridSize=SlotGridSize();
-    state.mId=Insert(mGroups,mFreeGroups,mGroupOrder,g);
+    state.mId=detail::RegisterNavigationEntry(mGroups,mFreeGroups,mGroupOrder,g);
     g->mFlags=10;
     g->mLeaderCell=state.mPreviousCell={-1,-1};
     state.mLimit=21;
     state.mUnknown44=state.mUnknown48=std::numeric_limits<float>::max();
     state.mUnknown75=1;
-    state.mSlots.resize(1);
+    detail::InsertNavigationSlot(state.mSlots,0,{});
     g->mUnknown58=10;
     return g;
 }
@@ -213,12 +194,12 @@ bool NavigationManager::RemoveGroup(unsigned id) {
         auto pos=state.mOrder.front();
         auto* a=state.mSlots[pos].mAgent;
         if (a && a->mGroup.lock().get()==&group) LeaveGroup(*a);
-        else Retire(state.mOrder,state.mFree,pos);
+        else detail::RetireNavigationEntry(state.mOrder,state.mFree,pos);
     }
     state.mSlots.resize(1);state.mFree.clear();
     group.mAgentCount=0;
     mGroups[id].reset();
-    Retire(mGroupOrder,mFreeGroups,id);
+    detail::RetireNavigationEntry(mGroupOrder,mFreeGroups,id);
     return true;
 }
 
@@ -230,7 +211,7 @@ void NavigationManager::LeaveGroup(NavigationAgent& a) {
     unsigned index=a.mSteering.mGroupIndex;
     if (index<state.mSlots.size() && state.mSlots[index].mAgent==&a) {
         state.mSlots[index].mAgent=nullptr;
-        Retire(state.mOrder,state.mFree,index);
+        detail::RetireNavigationEntry(state.mOrder,state.mFree,index);
         group->mAgentCount=unsigned(state.mOrder.size());
     }
     if (group->mLeader==&a) {

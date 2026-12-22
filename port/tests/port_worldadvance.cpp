@@ -53,12 +53,29 @@ struct AdvanceTest : IdleTest {
         Show(copy.size());
         for (auto& ref:copy) Show(ref.Get()?ref.Get()->mId.value:0u);
     }
-    void End() {}
+    void End() {
+        UserSelection groups[]{army.GetIdleEngineers(),army.GetIdleFactories(),army.GetIdleExperimentals()};
+        for (auto& group:groups) {
+            for (U j:{2,1,0,2}) {
+                auto range=group.equal_range(&units[j]);
+                Show(range.first!=range.second);
+                Show(U(group.erase(&units[j])));
+            }
+            VerifyInput(group.empty());
+        }
+    }
 };
 } // namespace worldselect
 
 int main(int argc,char** argv) {
-    return RunIdle(argc,argv,worldselect::advanceUnits,[](auto rules,unsigned n) {
-        worldselect::AdvanceTests<worldselect::AdvanceTest>(rules,n);
-    });
+    Moho::UserArmy::QuickSelectList list;
+    Moho::ScopedWeakPtr<Moho::UserUnit> empty;
+    try { Moho::InsertWeak(list,0,0x20000000u,empty); }
+    catch (const std::length_error& e) {
+        if (std::string(e.what())=="vector<T> too long" && list.empty())
+            return RunIdle(argc,argv,worldselect::advanceUnits,[](auto rules,unsigned n) {
+                worldselect::AdvanceTests<worldselect::AdvanceTest>(rules,n);
+            });
+    }
+    return 3;
 }

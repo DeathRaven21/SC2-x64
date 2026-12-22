@@ -1,4 +1,5 @@
 #include "UserWorldInput.h"
+#include "WorldViewPad.h"
 #include "SessionListeners.h"
 #include "UserWorldCursor.h"
 #include "UserCommandMode.h"
@@ -7,7 +8,12 @@
 
 namespace Moho {
 UserWorldInput::UserWorldInput(UserWorldView& view,WorldOrderServices& services,CScriptObject& control)
+    : UserWorldInput(view,services,control,true) {}
+
+UserWorldInput::UserWorldInput(UserWorldView& view,WorldOrderServices& services,CScriptObject& control,
+                               bool attach)
     : mView(view),mOrders(view.mOrders),mServices(services),mControl(&control) {
+    if (!attach) return;
     mSessionListeners=std::make_unique<SessionListeners>(*this);
     mOrders.view.world=this;
 }
@@ -440,6 +446,7 @@ bool UserWorldInput::ReleasePad(const MauiEvent& event,const WorldCursor& cursor
 void UserWorldInput::CancelArea() {
     areaSelection=false;
     pad.areaMode=0;
+    WorldViewPad::held=0;
     if (cancelArea) cancelArea();
 }
 

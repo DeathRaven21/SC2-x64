@@ -33,6 +33,9 @@ template<class Client> int Run(int argc,char** argv) {
             U at=n%3?i:(i*79u+U(n)*7u+9u)%(i+1);
             c.Add(at,i,Title(n,i,count),(i+n)%4);
         }
+        c.StartsAndChoices(n,count);
+        if (count>1 && n%7==0) c.PopEqualHeap(count);
+        else if (count>1 && n%4==3) c.Shift(count);
         int budget=n/20%4==0?int(count):n/20%4==1?0:n/20%4==2?1:3;
         c.Sort(budget);
         c.Show();
@@ -41,6 +44,7 @@ template<class Client> int Run(int argc,char** argv) {
         c.Show();
         std::putchar('\n');
     }
+    Client::Limits();
     return 0;
 }
 } // namespace mapsort

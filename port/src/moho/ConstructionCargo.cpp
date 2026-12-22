@@ -42,7 +42,7 @@ bool CargoGroup::Marked(const WorldOrderServices& view) const {
     return !passengers.empty() && view.cargo.count(passengers.rbegin()->first)!=0;
 }
 
-static void SelectPassenger(lua_State* L,WorldOrderServices& view,UserEntity* unit) {
+void SelectPassenger(lua_State* L,WorldOrderServices& view,UserEntity* unit) {
     // 0xa8cb40 starts a fresh transport order before inserting each member.
     UserCommandMode mode;
     mode.name="order";
@@ -57,6 +57,23 @@ static void SelectPassenger(lua_State* L,WorldOrderServices& view,UserEntity* un
     view.cargo.try_emplace(unit,unit);
 }
 
+static bool HasPassengers(UserSelection& cargo) {
+    while (!cargo.empty() && !cargo.begin()->second.Get())
+        cargo.erase(cargo.begin());                                           // 0x74d300
+    return !cargo.empty();
+}
+
+void RemovePassenger(lua_State* L,WorldOrderServices& view,UserEntity* unit) {
+    view.cargo.erase(unit);
+    if (!HasPassengers(view.cargo)) EndUserCommandMode(L);
+}
+
+void ClearPassengers(lua_State* L,WorldOrderServices& view) {
+    if (!HasPassengers(view.cargo)) return;
+    view.cargo.clear();
+    EndUserCommandMode(L);
+}
+
 bool ToggleCargo(UserOrderContext& client,WorldOrderServices& view,const UserUnit& carrier,
                  const CargoGroup& group) {
     if (!carrier.HasCategory(client.rules,"TRANSPORTATION") || group.passengers.empty()) return false;
@@ -65,10 +82,8 @@ bool ToggleCargo(UserOrderContext& client,WorldOrderServices& view,const UserUni
     for (const auto& member:group.passengers) {
         auto* unit=member.second.Get();
         if (!unit) continue;
-        if (clear) {
-            view.cargo.erase(unit);
-            if (view.cargo.empty()) EndUserCommandMode(client.view.lua);
-        } else SelectPassenger(client.view.lua,view,unit);
+        if (clear) RemovePassenger(client.view.lua,view,unit);
+        else SelectPassenger(client.view.lua,view,unit);
     }
     return true;
 }

@@ -1,5 +1,5 @@
 #include "NavigationLayout.h"
-#include "GameSort.h"
+#include "NavigationOrder.h"
 #include "RotationMath.h"
 #include "NavigationGoal.h"
 #include "NavigationRouteCost.h"
@@ -31,8 +31,7 @@ void BuildFormationRows(NavigationGroup& group) {
         members.push_back(&slot);
     }
     if (members.empty()) return;
-    GameSort(members.begin(),members.end(),int(members.size()),
-             [](const Slot* a,const Slot* b) { return a->mSize>b->mSize; });
+    GameSort(members.begin(),members.end(),int(members.size()),detail::LargerSlot{});
 
     const float gap=s.mUnknown50;
     // The original truncates the total before the row-width estimate,
@@ -121,11 +120,9 @@ void AssignFormationSlots(NavigationGroup& group) {
                  (angle<=-halfPi*.5f && angle>=-2.356194493);
     bool ascending=acrossX ? angle<0 : angle< -halfPi || angle>halfPi;
     int n=int(byX.size());
-    GameSort(byX.begin(),byX.end(),n,[](auto* a,auto* b) {return a->mPosition.x<b->mPosition.x;});
-    GameSort(byZ.begin(),byZ.end(),n,[](auto* a,auto* b) {return a->mPosition.z<b->mPosition.z;});
-    GameSort(slots.begin(),slots.end(),n,[acrossX](auto* a,auto* b) {
-        return acrossX ? a->mGoal.z<b->mGoal.z : a->mGoal.x<b->mGoal.x;
-    });
+    GameSort(byX.begin(),byX.end(),n,detail::ByAgentPosition{false});
+    GameSort(byZ.begin(),byZ.end(),n,detail::ByAgentPosition{true});
+    GameSort(slots.begin(),slots.end(),n,detail::BySlotGoal{acrossX});
     auto& longitudinal=acrossX ? byX:byZ;
     auto& transverse=acrossX ? byZ:byX;
     unsigned next=0;

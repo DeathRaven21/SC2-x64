@@ -48,6 +48,21 @@ struct Native {
             for (auto* member:members) Show(member->mId.value);
         };
     }
+    void Lookup(Trial t) {
+        std::unique_ptr<RAbilityBlueprint> bp[5];
+        auto& u=units[0];
+        auto& entries=u.mUnitVariable.mAbilities;
+        entries.resize(t.AbilityCount());
+        for (U i=0;i<t.AbilityCount();++i) {
+            bp[i]=std::make_unique<RAbilityBlueprint>("test",&rules);
+            bp[i]->mBlueprintId=t.Blueprint(i);
+            entries[i].mBlueprint=bp[i].get();
+        }
+        auto index=[&](auto* p) { Show(p ? U(p-entries.begin()) : ~0u); };
+        for (int i:{-1,0,1,2,3,4,5,0x7fffffff}) index(u.GetAbility(i));
+        index(u.FindAbility(t.Lookup()));
+        entries.clear();
+    }
     void Test(Trial t) {
         RAbilityBlueprint bp(t.Id(),&rules);
         bp.mCommandType=EAbilityCommandType(t.Type());

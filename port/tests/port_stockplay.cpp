@@ -7,6 +7,8 @@
 #include "stock_replay_session.h"
 #include "../src/moho/SimulationTime.h"
 #include "../src/moho/UserPanel.h"
+#include "../src/moho/UserMeshSight.h"
+#include "../src/moho/UserSound.h"
 #include "../src/moho/UIAction.h"
 #include "../src/moho/PrimBatcher.h"
 #include "../src/moho/VisionPass.h"
@@ -210,12 +212,15 @@ struct Player final : draw::SceneGeometry {
         v.controller.Advance(*s.sim.mMap,fraction,elapsed);
         v.controller.RefreshView(false,&visual);
         v.SyncCamera();
-        s.cursorState.fraction=fraction;
+        s.receiver.fraction=s.cursorState.fraction=fraction;
         if (!panels.Over() && s.input.mouse.inside && !s.input.mouse.captured)
             s.input.UpdateCursor(s.cursorState,{float(controls.x),float(controls.y)});
         if (!pointer.Advance(elapsed,!panels.Over())) throw std::runtime_error(pointer.Error());
     }
     void Render(bool check=false,const char* file=nullptr) {
+        UserMeshSight sight{s.receiver.Player(),s.receiver.FocusArmy(),s.receiver.localArmy,
+                            s.receiver.fogOfWar};
+        CUserSoundManagerImpl::Get().Update(sight,fraction);
         icons.Prepare(s.receiver);
         lights.Prepare(s.receiver,s.camera,fraction);
         markers.Prepare(feedback,ResourceManager::Get(),s.camera,s.receiver.tick,fraction);
@@ -226,6 +231,7 @@ struct Player final : draw::SceneGeometry {
                               *v.world.environment,*v.world.terrain),"Reflection geometry");
         auto cursor=s.cursorState.current;
         if (!s.input.mouse.inside || panels.Over()) cursor.valid=false;
+        placement.SetShiftDown(controls.keys[VK_SHIFT]);
         Require(placement.Prepare(s.input,s.orders,s.world,s.services,cursor,s.camera),"Preview geometry");
         draw::OrderVisibility visibility;
         visibility.local=true;

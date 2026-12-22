@@ -18,7 +18,7 @@ class SavedGameWriter final : public ISimSaveRequest {
 public:
     using Callback=std::function<void(const SimSaveResult&)>;
     SavedGameWriter(std::string path,std::string caption,LuaObject callback={},Callback complete={});
-    ~SavedGameWriter();
+    ~SavedGameWriter() override;
     bool Begin(SSavedGameHeader);
     void WriteSession(const std::shared_ptr<SSessionSaveData>&,const SavedGameManager&);
 

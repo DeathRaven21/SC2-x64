@@ -1,5 +1,6 @@
 #include "world_idle.h"
 #include "vision.h"
+#include "vector_length.h"
 #include "../worldadvance_fixture.h"
 
 namespace worldselect {
@@ -88,6 +89,18 @@ struct AdvanceTest : IdleTest {
         Call(0xaa3c40,{0,0,0,0,P(copy)});
     }
     void End() {
+        for (U getter:{0xaa33b0,0xaa34b0,0xaa3430}) {
+            U copy[3]{};
+            Call(getter,{P(army)},{P(copy)});
+            for (U j:{2,1,0,2}) {
+                U query[]{units[j].Address(),0,0},range[2]{};
+                VerifyInput(Call(0xaa5360,{P(query)},{P(copy),P(range)})==P(range));
+                Show(range[0]!=range[1]);
+                Show(Call(0xaa46a0,{},{P(copy),P(query)}));
+            }
+            VerifyInput(!copy[2]);
+            Call(0x9ca100,{0,P(copy)});
+        }
         Byte(0x15268bb)=0;
         Call(0xaa3c40,{0,0,0,0,P(army)+0x268});
         for (auto& u:units) if (u.data[6]) Call(0xa1b9e0,{0,u.data[6]},{1});
@@ -97,7 +110,13 @@ struct AdvanceTest : IdleTest {
 } // namespace worldselect
 
 int main(int argc,char** argv) {
-    return RunIdle(argc,argv,worldselect::advanceUnits,[](auto rules,unsigned n) {
+    int result=RunIdle(argc,argv,worldselect::advanceUnits,[](auto rules,unsigned n) {
         worldselect::AdvanceTests<worldselect::AdvanceTest>(rules,n);
     });
+    unsigned storage=Call(0xaa5be0,{0,33});
+    if (!storage) return 3;
+    Call(0xbbc8a0,{},{storage});
+    HookJump(0xf0dc2a,reinterpret_cast<void*>(vector32::CaptureThrow));
+    Call(0xaa4c70);
+    return vector32::captured?result:4;
 }

@@ -35,6 +35,7 @@ class CDiskWatchListener : public gpg::DListNode {
     std::vector<SDiskWatchEvent> mPending;
     std::vector<std::string> mPatterns;
 protected:
+    void StopListening() { if (mOwner) mOwner->Detach(*this); }
     virtual bool Matches(const SDiskWatchEvent&) const;                       // 0x47e480
     virtual void OnDiskEvent(const SDiskWatchEvent&);                          // 0x47e570
 public:

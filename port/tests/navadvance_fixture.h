@@ -49,6 +49,15 @@ template<class T> int Cases(int argc,char** argv) {
         Frame d(i);
         std::printf("%u",i);
         T a(d);
+        a.Point(d);
+        if (i%4==0) {
+            constexpr float delta[]{0.f,.000999f,.001f,.001001f,-.001f,-.001001f,
+                                    NAN,INFINITY,-INFINITY,1e23f};
+            Frame probe(i);
+            probe.x=probe.z=probe.goal[1]=0.f;
+            probe.goal[0]=delta[i/4%10];
+            T(probe).Point(probe);
+        }
         for (int j=0;j<3;++j) a.Advance(d);
         std::puts("");
     }

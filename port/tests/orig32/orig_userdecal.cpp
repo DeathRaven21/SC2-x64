@@ -42,6 +42,23 @@ struct Original {
             Call(Slot(form,0),{0,form},{wrapper});
         Call(0x501450,{0,P(read)},{wrapper});
         Call(0x426690,{},{vm.Get(),U(vm.Top())});
+        U meta[5]{},cached[5]{};
+        Check(Call(0xa769b0,{0,0x1577f04},{P(meta),wrapper})==P(meta));
+        Check(Call(0x500cb0,{0,0,0,0,wrapper},{0x1577f04,P(cached)})==P(cached));
+        Check(meta[1]==5 && cached[1]==5 && meta[2]!=cached[2] && meta[2] && !vm.Top());
+        Check(!vm.Run("local m=moho.userDecal_methods; assert(m.__index==m and type(m.__gc)=='function')"));
+        Call(0x41f710,{0,P(meta)});
+        Call(0x41f710,{0,P(cached)});
+        // Use private vector buffers so the registered type remains live.
+        U descriptor[25]{};
+        descriptor[0]=Word(0x18f03b8);
+        for (U i:{11u,15u}) {
+            descriptor[i]=Call(0xefe00e,{},{12});
+            descriptor[i+1]=descriptor[i+2]=descriptor[i]+12;
+        }
+        Check(Slot(P(descriptor),2)==0xa75f00);
+        Check(Call(0xa75f00,{0,P(descriptor)},{0})==P(descriptor) && descriptor[0]==0x131f4a4);
+        for (U i:{11u,12u,13u,15u,16u,17u}) Check(!descriptor[i]);
     }
     ~Original() {
         Word(0x193477c)=Word(0x1934780)=Word(0x1934784)=0;

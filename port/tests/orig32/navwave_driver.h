@@ -22,10 +22,18 @@ struct Original {
         Out(Call(0xb49980,{d.w.cost,d.e.terrain},
             {d.current,d.n.cost,d.s.cost,d.e.cost,d.n.terrain,d.s.terrain,d.w.terrain})&65535);
     }
+    void Indices(U op,U n,U salt) {
+        U v=w+0x4c,old=(Read(v+4)-Read(v))/4;
+        if (!op) Call(0xb4a190,{n,v});
+        else Call(op==1 ? 0xb4a310 : 0xb4a1c0,{v,0,n});
+        U p=Read(v);
+        for (U i=old;i<(Read(v+4)-p)/4;++i) Write(p+4*i,salt+i);
+        List(0x4c);
+    }
     void Seed() { Out(Call(0xb47a90,{},{w,P(&route.link)})&255); }
     void List(U off) {
         U p=Read(w+off),q=Read(w+off+4);
-        Out((q-p)/4);
+        Out((q-p)/4);Out(p?(Read(p-4)-p)/4:0);
         for (;p!=q;p+=4) Out(Read(p));
     }
     void Dump() {

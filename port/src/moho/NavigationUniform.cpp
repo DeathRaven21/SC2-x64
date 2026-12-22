@@ -1,4 +1,5 @@
 #include "NavigationWave.h"
+#include "NavigationIndices.h"
 #include "PathGridLine.h"
 #include "PathSearch.h"
 #include <algorithm>
@@ -58,8 +59,7 @@ bool NavigationWave::Uniform(NavigationRoute& route,int& budget) {
             mStopAt=0;
         }
         if (!mNeighbors.empty()) {
-            mFront.resize(kept);
-            mFront.insert(mFront.end(),mNeighbors.begin(),mNeighbors.end());
+            nav::ReplaceTail(mFront,kept,mNeighbors);
             mFrontCount=mFront.size();
             mNeighbors.clear();
         }
@@ -93,7 +93,7 @@ bool NavigationWave::Uniform(NavigationRoute& route,int& budget) {
                     }
                 } else if (Flags(j)&2) {
                     Flags(j)&=~2u;
-                    mNeighbors.push_back(j);
+                    nav::Push(mNeighbors,j);
                 }
             }
         }
@@ -118,8 +118,7 @@ bool NavigationWave::Uniform(NavigationRoute& route,int& budget) {
 
     mFrontCount=kept;
     if (!mPending.empty()) {
-        mFront.resize(kept);
-        mFront.insert(mFront.end(),mPending.begin(),mPending.end());
+        nav::ReplaceTail(mFront,kept,mPending);
         mFrontCount=mFront.size();
         mPending.clear();
     }

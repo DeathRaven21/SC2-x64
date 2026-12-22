@@ -6,6 +6,7 @@
 #include "../src/moho/HeightMap.h"
 #include "../src/moho/SimResources.h"
 #include "worldhover_fixture.h"
+#include "../src/moho/WorldViewSettings.h"
 #include <algorithm>
 
 namespace worldselect {
@@ -57,7 +58,14 @@ struct HoverDriver : Native {
         state.allowTargets=p.targets;
         state.allowCommands=p.graph;
         state.blocked=p.blocked;
-        state.padSnap=p.padSnap;
+        using S=WorldViewSettings;
+        S::magnetismEnable=p.padSnap;
+        S::magnetismInRange=p.Range();
+        S::magnetismMobileRangeMod=p.MobileRange();
+        S::magnetismAirRangeMod=p.AirRange();
+        S::extractSnapTolerance=p.Tolerance();
+        S::minExtractSnapPixels=p.MinPixels();
+        S::maxExtractSnapPixels=p.MaxPixels();
         state.templateActive=p.buildTemplate;
         state.current.position=view.cursor;
         state.current.valid=true;

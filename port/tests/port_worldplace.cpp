@@ -12,6 +12,8 @@ namespace worldselect {
 struct Gesture : Native {
     using Native::Native;
     void Place(const PlacePlan& e,const std::uint16_t* samples,const unsigned char* water) {
+        UIBuildDragger::mSearchRadius=e.SearchRadius();
+        UIBuildDragger::mSnapFactor=e.SnapFactor();
         ScriptState state;
         auto* L=state.Get();
         if (state.Run(e.Script().c_str(),"@mode")) std::abort();
@@ -96,6 +98,16 @@ struct Gesture : Native {
             BuildSite out{};
             Show(probe.OffsetSite(*bp,{e.point[0],e.point[2]},int(e.index%5)-2,int(e.index%7)-3,out));
             Point(&out.position.x);
+            SOCellPos cell{e.CellX(),e.CellZ()};
+            BuildSite direct{},search{};
+            Show(world.CanBuildAtCell(s,*bp,cell,direct));
+            Point(&direct.position.x);Show(direct.layers);
+            Show(probe.FindSiteAtCell(*bp,cell,search));
+            if (e.SearchRadius()>0) {
+                Point(&search.position.x);
+                Show(search.layers);
+            } else if (search.position.x!=0 || search.position.y!=0 || search.position.z!=0 || search.layers)
+                std::abort();
         }
         auto capture=[&](int key) {
             event.keyCode=key;

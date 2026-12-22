@@ -22,6 +22,8 @@ public:
                   const TextureVertex& c,const TextureVertex& d) override {
         PrimitiveBatch::DrawQuad(a,b,c,d);
     }
+    void SetControlsAlpha(float value) { mControlsAlpha=value; }                // 0xa4c360
+    float ControlsAlpha() const { return mControlsAlpha; }
     void Select(const char* name);                                                 // 0x43a590
     void SetTexture(const std::shared_ptr<CD3DBatchTexture>&) override;            // 0x43a9d0
     void SetSheet(unsigned index,Sheet);                                           // 0x43abf0
@@ -47,6 +49,7 @@ private:
     std::shared_ptr<CD3DBatchTexture> mTexture;
     gpg::Matrix4 mCombined;
     bool mSent=false;
+    float mControlsAlpha=1;                                                      // +0x150
     std::string mSaved;
     bool mTemporary=false,mYuv=false;
     PrimPrograms mPrograms;

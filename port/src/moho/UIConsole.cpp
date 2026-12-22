@@ -1,4 +1,5 @@
 #include "UIConsole.h"
+#include "UIManager.h"
 #include "Localization.h"
 #include "LuaBinder.h"
 #include "MauiFrame.h"
@@ -15,6 +16,13 @@ namespace Moho {
 namespace {
 constexpr auto ui="/lua/ui/uimain.lua";
 constexpr auto util="/lua/ui/uiutil.lua";
+
+// The menu and the player view can use different VMs. A controller's
+// active VM stays paired with its own frame slots through a UI reset.
+lua_State* FrameState(const UIConsole& ui,lua_State* fallback) {
+    if (auto* m=CUIManager::Current()) return m->Frame(0)?m->State():nullptr;
+    return !ui.frames.empty() && ui.frames[0]?fallback:nullptr;
+}
 
 void Invoke(lua_State* L,const char* path,const char* method,const char* value=nullptr) {
     if (!L) return;
@@ -91,21 +99,23 @@ UIConsole::UIConsole(Console& registry,SimConsoleContext& view)
              }),
       mStats(registry,"ShowStats","Show engine statistics",
              [this](const ConsoleArgs& args) {                                 // 0xa340f0
-                 if (!frames.empty() && frames[0])
-                     Invoke(mView.lua,"/lua/system/debug/EngineStats.lua","Toggle",
+                 if (auto* L=FrameState(*this,mView.lua))
+                     Invoke(L,"/lua/system/debug/EngineStats.lua","Toggle",
                             args.size()>1?args[1].c_str():"all");
              }),
       mArmyStats(registry,"ShowArmyStats","Show engine statistics",
                  [this](const ConsoleArgs& args) { ShowArmyStats(args); }),
       mLua(registry,"UI_Lua","Run lua code in the appropriate UI lua state.",
            [&view](const ConsoleArgs& args) {                                  // 0xa34520
-               if (!view.lua || args.size()<2) return;
+               auto* manager=CUIManager::Current();
+               auto* L=manager?manager->State():view.lua;
+               if (!L || args.size()<2) return;
                std::string code=args[1];
                for (std::size_t i=2;i<args.size();++i) {
                    code+=' ';
                    code+=args[i];
                }
-               TryLuaChunk(view.lua,code.c_str());
+               TryLuaChunk(L,code.c_str());
            }),
       mRename(registry,"RenameUnit","Give selected unit a custom name, or with no parameters print name",
               [this](const ConsoleArgs& args) { Rename(args,false); }),        // 0xa34690
@@ -113,7 +123,9 @@ UIConsole::UIConsole(Console& registry,SimConsoleContext& view)
                   [this](const ConsoleArgs& args) { Rename(args,true); }),     // 0xa34a40
       mDump(registry,"UI_DumpControls","Dumps information about all controls to current log target.",
             [this](const ConsoleArgs&) {                                       // 0xa34ca0
-                for (auto& frame:frames) if (frame) frame->DumpTree();
+                if (auto* manager=CUIManager::Current()) {
+                    for (auto& frame:manager->Frames()) if (frame) frame->DumpTree();
+                } else for (auto& frame:frames) if (frame) frame->DumpTree();
             }),
       mDumpAt(registry,"UI_DumpControlsUnderCursor","Dumps all controls under the cursor to the debug log",
               [this](const ConsoleArgs&) {                                    // 0xa34d00
@@ -158,8 +170,8 @@ void UIConsole::ApplyCostumeSet(const ConsoleArgs& args) {                     /
 }
 
 void UIConsole::ShowArmyStats(const ConsoleArgs& args) {                       // 0xa34350
-    auto* L=mView.lua;
-    if (!L || !mView.session || frames.empty() || !frames[0]) return;
+    auto* L=FrameState(*this,mView.lua);
+    if (!L || !mView.session) return;
     const auto* player=mView.frames ? &mView.frames->Player() :
                        mView.world ? mView.world->Orders().player : nullptr;
     auto* army=player ? player->Army(mView.army) : nullptr;

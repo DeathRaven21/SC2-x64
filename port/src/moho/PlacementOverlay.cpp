@@ -1,10 +1,13 @@
 #include "PlacementOverlay.h"
 #include "BatchCache.h"
 #include "Camera.h"
-#include "GameRules.h"
+#include "CommandGhost.h"
+#include "DrawCull.h"
+#include "MeshInstance.h"
+#include "PlacementCache.h"
+#include "STIMap.h"
 #include "PrimBatcher.h"
 #include "ResourceManager.h"
-#include "ScmFactory.h"
 #include "SelectionBox.h"
 #include "ShaderPrograms.h"
 #include "TerrainView.h"
@@ -40,32 +43,35 @@ struct Batch final : BuildOrderTarget {
 struct PlacementOverlay::Graphics {
     gpg::gal::Renderer& renderer;
     ShaderPrograms& shaders;
-    ID3DDeviceResources& resources;
     UnitOverlay& overlay;
     UnitLighting lighting;
-    const RUnitBlueprint* root=nullptr;
+    MeshRenderer actors;
+    CommandGhostResources resources;
+    std::optional<PlacementCache> cache;
     std::optional<BuildPreview> preview;
     std::vector<BuildGhost> ghosts;
     const UserWorldInput* input=nullptr;
-    float fade=0;
+    WorldCursor cursor;
+    WorldOrderEvent event;
+    std::optional<Camera> pendingCamera;
+    bool shift=false;
     unsigned stamp=0,draws=0,tiles=0;
     struct Group {
         UnitDraw batch;
         UnitColors tint;
+        std::optional<RMeshMaterialBlueprint> surface;
         std::vector<const UserMesh*> instances;
     };
-    // Color is part of the key. A single drag can cover blocked and
-    // available sites even when all instances share a blueprint.
-    using Key=std::tuple<const RUnitBlueprint*,int,unsigned>;
+    // Two sites of the same type can have different validity colors.
+    using Key=std::tuple<const RMeshBlueprint*,int,unsigned,unsigned,bool>;
     std::map<Key,Group> groups;
     std::vector<Group*> order;
-    std::vector<std::unique_ptr<UserMesh>> models;
 
     Graphics(gpg::gal::Renderer& r,ShaderPrograms& s,ID3DDeviceResources& d,UnitOverlay& o)
-        : renderer(r),shaders(s),resources(d),overlay(o) {}
+        : renderer(r),shaders(s),overlay(o),resources{ResourceManager::Get(),actors,d,s} {}
 
     void Reset() {
-        root=nullptr;
+        pendingCamera.reset();
         preview.reset();
         ghosts.clear();
         draws=tiles=0;
@@ -73,47 +79,60 @@ struct PlacementOverlay::Graphics {
         for (auto& item:groups) item.second.instances.clear();
     }
 
-    bool PrepareModels(RRuleGameRules& rules,const Camera& camera) {
-        auto& host=ResourceManager::Get();
-        ++stamp;
-        // This is a render sample only. No entity is inserted in the user's
-        // scene and no simulation ID is consumed by a placement ghost.
-        UserFrameReceiver::Record pose;
-        pose.object=std::make_unique<UserEntity>();
-        auto& data=pose.data;
-        data.mVisibility=VIZMODE_Always;
-        data.mUnknown119=true;
-        data.mUnknown11A=true;
-        models.resize(ghosts.size());
-        for (std::size_t i=0;i<ghosts.size();++i) {
-            auto& instance=ghosts[i];
-            auto* bp=instance.blueprint;
-            auto* display=rules.FindMesh(bp->mDisplay.mMeshBlueprint);
-            if (!display || display->mLODs.empty()) continue;
-            data.mMesh=display;
-            data.mScmResource=GetScmResource(host,display->mLODs.front().mMeshName.c_str());
-            if (!data.mScmResource) continue;
-            data.mTransform44=data.mTransform28={{1,0,0,0},instance.position};
-            pose.pose.SetScale(data,bp);
-            if (!models[i]) models[i]=std::make_unique<UserMesh>();
-            auto& model=*models[i];
-            if (!model.Update(pose,host,camera,stamp,1)) continue;
-            auto& group=groups[{bp,model.lodIndex,instance.color}];
-            if (group.instances.empty()) {
-                auto colored=Color(instance.color),dark=Color(0xff222222);
-                group.tint=bp->mGeneral.mFactionName=="Illuminate" ? UnitColors{colored,dark}:
-                    UnitColors{dark,colored};                                 // 0xa52378
-                order.push_back(&group);
+    bool PrepareModels(const Camera& camera) {
+        order.clear();
+        for (auto& item:groups) item.second.instances.clear();
+        auto bind=[&](const std::shared_ptr<MeshInstance>& instance,bool queued) {
+            if (!instance) return;
+            const auto& mesh=*instance->Resource();
+            auto* bp=mesh.Blueprint();
+            if (!bp || mesh.Levels().empty() || !Visible(camera.world,instance->Bounds().box)) return;
+            auto& model=instance->model;
+            model.tick=stamp;
+            model.fraction=1;
+            if (!model.SelectGeometry(*bp,mesh.Levels().front()->geometry,0,resources.host,camera))
+                return;
+            auto& body=*model.body;
+            auto [it,inserted]=groups.try_emplace(Key{bp,model.lodIndex,body.primaryColor,
+                                                     body.secondaryColor,queued});
+            auto& group=it->second;
+            if (inserted) {
+                if (queued) group.surface=CommandGhostStyle(*bp);
+                group.tint={Color(body.primaryColor),Color(body.secondaryColor)};
             }
+            if (group.instances.empty()) order.push_back(&group);
             group.instances.push_back(&model);
-        }
+        };
+        for (const auto& item:cache->queued.entries) bind(item.second,true);
+        if (!cache->waiting)
+            for (const auto& model:cache->models.items) bind(model,false);
         for (auto it=groups.begin();it!=groups.end();) {
             if (it->second.instances.empty()) it=groups.erase(it);
             else ++it;
         }
-        for (auto* group:order)
-            if (!group->batch.Prepare(renderer,shaders,resources,lighting,group->instances)) return false;
+        for (auto* group:order) {
+            auto* material=group->surface?&*group->surface:nullptr;
+            if (!group->batch.Prepare(renderer,shaders,resources.textures,lighting,
+                                      group->instances,0,material)) return false;
+        }
         return true;
+    }
+
+    bool Place(const Camera& camera) {
+        auto& services=input->Services();
+        const bool templated=services.buildTemplate && !services.buildTemplate->mTemplate.empty();
+        auto collect=[&](const UIBuildDragger& drag) {
+            cache->Place(event,drag,*preview,resources,stamp,templated,ghosts);
+        };
+        if (auto* drag=input->BuildDrag()) collect(*drag);
+        else {
+            UIBuildDragger hover(input->Orders(),input->View(),services);
+            hover.mStart=hover.mEnd=cursor.position;
+            hover.mCamera=&camera;
+            if (camera.size.x>0 && camera.size.x<0x1p32f) hover.mDisplayWidth=unsigned(camera.size.x);
+            collect(hover);
+        }
+        return PrepareModels(camera);
     }
 };
 
@@ -124,60 +143,70 @@ PlacementOverlay::~PlacementOverlay()=default;
 bool PlacementOverlay::LoadLighting(const std::string& mapDirectory) {
     graphics->Reset();
     graphics->groups.clear();
-    return graphics->lighting.Load(graphics->resources,mapDirectory);
+    graphics->cache.reset();
+    return graphics->lighting.Load(graphics->resources.textures,mapDirectory);
 }
+
+void PlacementOverlay::SetShiftDown(bool down) { graphics->shift=down; }
 
 bool PlacementOverlay::Prepare(const UserWorldInput& input,UserOrderContext& orders,UserWorldView& view,
                               WorldOrderServices& services,const WorldCursor& cursor,const Camera& camera) {
     auto& g=*graphics;
     g.Reset();
-    auto finish=[&] {
+    if (!orders.rules || !services.map) {
         g.groups.clear();
-        g.models.clear();
+        g.cache.reset();
         return true;
-    };
-    if (!orders.view.lua || !orders.rules || !services.map || !cursor.valid) return finish();
-    auto event=view.PrimaryEvent(cursor,0);
-    if (event.kind!=WorldOrderEvent::Place && event.kind!=WorldOrderEvent::Build) return finish();
-    auto* bp=event.blueprint?event.blueprint->AsUnit():nullptr;
-    if (!bp) return finish();
-    auto* mesh=orders.rules->FindMesh(bp->mDisplay.mMeshBlueprint);
-    if (!mesh || mesh->mLODs.empty()) return finish();
-    g.preview.emplace(orders,view,services);
-    g.root=bp;
-    g.fade=mesh->mIconFadeInZoom;
-    g.input=&input;
-    if (auto* drag=input.BuildDrag()) {
-        g.preview->Collect(event,*drag,g.ghosts);
-    } else {
-        UIBuildDragger hover(orders,view,services);
-        hover.mStart=hover.mEnd=cursor.position;
-        hover.mCamera=&camera;
-        if (camera.size.x>0 && camera.size.x<0x1p32f) hover.mDisplayWidth=unsigned(camera.size.x);
-        g.preview->Collect(event,hover,g.ghosts);
     }
-    return g.PrepareModels(*orders.rules,camera);
+    if (!g.cache || &g.cache->orders!=&orders) {
+        g.cache.reset();
+        g.actors.Tree().Resize(services.map->Width(),services.map->Height());
+        g.cache.emplace(orders);
+    }
+    g.input=&input;
+    g.cursor=cursor;
+    g.event=cursor.valid && orders.view.lua ? view.PrimaryEvent(cursor,0):WorldOrderEvent(cursor,0);
+    g.preview.emplace(orders,view,services);
+    g.stamp=orders.view.frames?unsigned(orders.view.frames->tick):g.stamp+1;
+    if (g.cache->Begin(g.event,g.resources,g.stamp)) {
+        if (g.cache->Fetch(g.resources.host)) return g.Place(camera);
+        g.pendingCamera=camera;
+    }
+    return g.PrepareModels(camera);
 }
 
 bool PlacementOverlay::Ready() const {
-    for (auto* group:graphics->order) if (!group->batch.Ready()) return false;
+    auto& g=*graphics;
+    // A host capturing one frame can poll completion without issuing a
+    // second Prepare. Normal viewport updates revisit the tickets each frame.
+    if (g.pendingCamera) {
+        if (!g.cache->Fetch(g.resources.host) || !g.Place(*g.pendingCamera)) return false;
+        g.pendingCamera.reset();
+    }
+    for (auto* group:g.order) if (!group->batch.Ready()) return false;
     return true;
 }
 
 bool PlacementOverlay::Draw(const Camera& camera,const TerrainTargets& targets) {
     auto& g=*graphics;
     g.tiles=g.draws=0;
-    if (!g.root) return true;
+    if (!g.cache || !g.preview) return true;
+    auto graph=g.input->ActiveGraph();
+    g.cache->SetGraphOpen(bool(graph));
     UnitInputs textures{targets.shadow,targets.shadowDepth,targets.fogIntel,false};
     for (bool blend:{false,true}) {
         for (auto* group:g.order) {
+            if (!group->instances.front()->body->shown) continue;
             group->tint.Apply(g.shaders);
             if (!group->batch.Draw(g.renderer,g.shaders,textures,blend,g.draws)) return false;
         }
     }
+    if (!g.cursor.valid || g.cache->waiting) return true;
+    auto event=g.input->View().PrimaryEvent(g.cursor,0);
     Batch batch(g.overlay);
     auto& visible=g.input->selection.visibleEntities;
-    g.tiles=g.preview->Draw(batch,camera,*g.root,g.ghosts,visible?visible():std::vector<UserEntity*>{},g.fade);
+    g.tiles=g.preview->DrawCursor(batch,camera,event,g.ghosts,
+        visible?visible():std::vector<UserEntity*>{},g.cache->mesh->mIconFadeInZoom,g.shift);
     return batch.good;
 }
 

@@ -6,6 +6,7 @@
 #include "HeightMap.h"
 #include "UserMeshSight.h"
 #include "UserResearch.h"
+#include "UserWorldSettings.h"
 #include <algorithm>
 #include <cmath>
 
@@ -24,7 +25,7 @@ void CWldTerrainRes::ApplyHeightChanges(const HeightMap& source,const UserMeshSi
                                          const CameraList& cameras) {
     auto* camera=cameras.Find("WorldCamera");
     auto& pending=mState->changes;
-    if (!camera || camera->Distance()>128.f || pending.empty() || !HasMap()) return;
+    if (!camera || camera->Distance()>UserWorldSettings::syncTerrainLOD || pending.empty() || !HasMap()) return;
     if (source.Width()!=Heights().Width() || source.Height()!=Heights().Height()) return;
     auto box=Heights().VisibleBounds(camera->View().world);
     gpg::Rect2i visible{FloorToInt(box.low.x),FloorToInt(box.low.z),

@@ -25,13 +25,24 @@ public:
     gpg::RType* GetClass() const override { return gpg::RTYPE_Of<UserUnit>(); } // 0xab50c0
     gpg::RRef GetDerivedObjectRef() override { return {this,GetClass()}; }       // 0xab50e0
     static void RegisterReflection();
+    float TransportLoad() const { return 1.f; }                               // 0xab51a0
+    bool IsBeingBuilt() const { return mBeingBuilt; }                          // 0xabe8b0
+    const std::string& GetDevText() const { return mUnitVariable.mUnknown78[1]; } // 0xab5260
+    bool IsIdleFactoryType() const { return mIdleFactoryType; }                // 0xab52b0
+    UserEntity* GuardTarget(const UserEntityMap& entities) const {             // 0xab5380
+        auto it=entities.find(mUnitVariable.mUnknownD4[1].value);
+        return it==entities.end() ? nullptr : it->second;
+    }
     bool HasState(int index) const;                                           // 0xab5270
     bool IsSelectable(const RRuleGameRules*) const;                           // 0xab6b50
     void InitializeQueues(UserCommandDB&,const RRuleGameRules&,UserArmy* owner=nullptr);
     bool IsQueueIdle() const {                                                 // 0xab7480
         return !mUnitVariable.mFlags68[2] && mQueue && mQueue->Commands().empty();
     }
+    void LeaveArmy(UserArmy*);                                                // 0xab5da0, 0xab7120
     int QuickSelectPriority() const;
+    const UnitAbilityInfo* GetAbility(int index) const;                       // 0xab8070
+    const UnitAbilityInfo* FindAbility(const std::string& id) const;           // 0xab80b0
     void AddSelectionSet(const char* name);                                    // 0xa88240
     void RemoveSelectionSet(const char* name);                                 // 0xab5460
     bool HasSelectionSet(const char* name) const;                              // 0xab54f0

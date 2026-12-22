@@ -1,8 +1,11 @@
 #include "ResearchPanel.h"
+#include "AbilityBlueprint.h"
+#include "UserFrame.h"
 #include "AniLuaInternal.h"
 #include "LuaBindings.h"
 #include "UserOrder.h"
 #include "UserResearch.h"
+#include "UserArmyLua.h"
 #include <iterator>
 
 namespace Moho {
@@ -58,6 +61,36 @@ int Started(lua_State* L) {                                                   //
     lua_pushboolean(L,state && (state->flags&9)==9);
     return 1;
 }
+const ArmyAbilityInfo* FindAbility(const UserArmy& army,const char* slot) {     // 0xaa3a50
+    if (slot) for (const auto& item:army.mVariable.mAbilities)
+        if (item.mName==slot) return &item;
+    return nullptr;
+}
+int CanUseArmyAbility(lua_State* L) {                                         // 0xab47f0
+    const auto& orders=*static_cast<UserOrderContext*>(LuaBindingContext(L));
+    auto* army=Focused(orders);
+    if (!army) return 0;
+    auto* item=FindAbility(*army,lua_tostring(L,1));
+    auto* frames=orders.view.frames;
+    lua_pushboolean(L,item && item->CanActivate(frames?frames->tick:0));
+    return 1;
+}
+int ArmyAbility(lua_State* L) {                                               // 0xab4960
+    auto* army=Army(L);
+    if (!army) return 0;
+    auto* item=FindAbility(*army,lua_tostring(L,1));
+    if (!item || !item->mBlueprint) return 0;
+    lua_createtable(L,0,4);
+    lua_pushnumber(L,item->mRemainingUses);
+    lua_setfield(L,-2,"Uses");
+    lua_pushnumber(L,item->mMaxUses);
+    lua_setfield(L,-2,"MaxUses");
+    lua_pushstring(L,item->mBlueprint->mBlueprintId.c_str());
+    lua_setfield(L,-2,"Blueprint");
+    lua_pushstring(L,item->mName.c_str());
+    lua_setfield(L,-2,"Slot");
+    return 1;
+}
 const LuaBinding queries[]{
     {"GetResearchId","GetResearchId( techID )",Invoke<Name>},
     {"IsResearchInProgress","bool IsResearchInProgress()",Invoke<Queued>},
@@ -65,11 +98,14 @@ const LuaBinding queries[]{
     {"GetResearchCosts","GetResearchCosts()",Invoke<Spent>},
     {"IsCompletedResearch","IsCompletedResearch( techID )",Invoke<Completed>},
     {"GetCompletedResearchTotal","GetCompletedResearchTotal( techID )",Invoke<Total>},
-    {"IsStartedResearch","IsStartedResearch( techToCheck )",Invoke<Started>}
+    {"IsStartedResearch","IsStartedResearch( techToCheck )",Invoke<Started>},
+    {"CanUseArmyAbilityInSlot","Check if an army ability may be used",Invoke<CanUseArmyAbility>},
+    {"GetArmyAbilityInfoForSlot","Build a table with ability info for the ability in slot",Invoke<ArmyAbility>}
 };
 } // namespace
 
 ResearchPanel::ResearchPanel(lua_State* L,UserOrderContext& orders):mState(L),mOrders(orders) {
+    RegisterUserArmyLua(L,orders);
     RegisterLuaBindings(L,queries,unsigned(std::size(queries)),&orders);
 }
 UserArmy* ResearchPanel::Focus() const { return Focused(mOrders); }

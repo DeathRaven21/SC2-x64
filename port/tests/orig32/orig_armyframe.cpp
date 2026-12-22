@@ -1,4 +1,6 @@
 #include "army_research.h"
+#include "vector_unwind.h"
+#include "vector_length.h"
 #include "army_variable.h"
 #include "../armyframe_fixture.h"
 
@@ -23,14 +25,17 @@ struct Original {
             Byte(h+flag)=1;Word(h)=Word(h+4)=Word(h+8)=h;
         };
         init(P(header),0x885270,0x31);
-        init(b+0x2a0,0xaa5720,0x49);
         armyresearch32::InitMap(P(sync),false);
         Word(0x18ca63c)=P(view);
         view[0x408/4]=P(sides);
     }
     ~Original() {
         Word(0x18ca63c)=0;
-        Call(0xaa2470,{b+0x2a0});
+        U links[]{b+0x260,0,b+0x260,0};
+        Word(b+0x260)=P(links);
+        links[1]=P(links+2);
+        Call(0xaa24a0,{},{b});
+        for (U value:links) Check(!value);
         Release(P(header));
         armyresearch32::ReleaseMap(P(sync),false);
         out.Destroy();v.Destroy();
@@ -87,6 +92,52 @@ struct Original {
             Call(0x8154c0,{},{def});
         }
     }
+    void CopyResearch(const Trial& q) {
+        U head=Call(0xaa5720),map[]{0,head,0};
+        Byte(head+0x49)=1;
+        Word(head)=Word(head+4)=Word(head+8)=head;
+        U original=Word(b+0x2a4),it=(q.i&1)?Word(original):Word(original+8);
+        for (U j=0;j<Word(b+0x2a8);++j) {
+            U result[2]{};
+            Check(Call(0xaa3f50,{P(map)},{P(result),it+12})==P(result));
+            Check(result[1] && Word(result[0]+12)==Word(it+12));
+            if (j+1<Word(b+0x2a8)) Call((q.i&1)?0xaa4c00:0xaa57c0,{0,0,P(&it)});
+        }
+        Check(map[2]==Word(b+0x2a8));
+        if (map[2]) {
+            Check(Call(0xaa4ee0,{Word(head+4)})==Word(head));
+            Check(Call(0xaa5900,{Word(head+4)})==Word(head+8));
+        }
+        it=head;
+        for (U j=0;j<map[2];++j) {
+            Call(0xaa57c0,{0,0,P(&it)});
+            Check(it!=head && Call(0xaa4d40,{it})==it+4);
+            Show(Word(it+12));
+            U data[15]{},state=P(data+1);
+            Check(Call(0xaa3740,{0,it+16},{state})==state);
+            Text(reinterpret_cast<stats32::Text*>(state)->c_str());
+            Show((Word(state+0x30)-Word(state+0x2c))/4);
+            for (U p=Word(state+0x2c);p!=Word(state+0x30);p+=4) Show(Word(p));
+            const U releases[]{0xaa3700,0xaa37c0,0xaa3800};
+            Call(releases[j%3],{0,0,0,0,j%3?P(data):state});
+            Check(!Word(state+0x2c) && !Word(state+0x30) && !Word(state+0x34));
+            Check(!Word(state+0x14) && Word(state+0x18)==15);
+        }
+        if (map[2]>1) {
+            U next=0,last=Word(head+8);
+            Check(Call(0xaa4d70,{0,0,0,0,P(map),P(&next)},{Word(head),last})==P(&next));
+            Check(map[2]==1 && next==last);
+        }
+        if (map[2] && (q.i&1)) {
+            U next=0;
+            Check(Call(0xaa4d70,{0,0,0,0,P(map),P(&next)},{Word(head),head})==P(&next));
+            Check(!map[2] && next==head);
+        }
+        Show(map[2]);
+        Walk(P(map),[](U id,U) { Show(id); });
+        Call(0xaa2470,{P(map)});
+        Check(!map[1] && !map[2]);
+    }
     void Start(const Trial& q) {
         Call(0x80e830,{0,a},{P(&copy),P(header)});
         Show(copy.index);Text(copy.name.c_str());Text(copy.label.c_str());Show(copy.flag);
@@ -95,6 +146,21 @@ struct Original {
             Show(id);Text(reinterpret_cast<stats32::Text*>(p)->c_str());Show(Word(p+28));
         });
         CopyDefinitions(q);
+        Check(Call(0xaa2240,{},{b,P(view),P(&copy)})==b);
+        Check(Word(b)==copy.index && Word(b+0x264)==P(view) && !Word(b+0x260));
+        Check(!std::strcmp(reinterpret_cast<stats32::Text*>(b+4)->c_str(),copy.name.c_str()));
+        Check(!std::strcmp(reinterpret_cast<stats32::Text*>(b+0x20)->c_str(),copy.label.c_str()));
+        for (U off:{0x26c,0x270,0x274,0x280,0x28c,0x298,0x2a8,0x2ac,0x2b0}) Check(!Word(b+off));
+        U queue=Word(b+0x29c);
+        Check(Word(queue)==b && Word(queue+8)==Word(queue+12));
+        U empty[]{0,1,1,1};
+        Call(0xaa4210,{P(empty)});
+        Check(!empty[1] && !empty[2] && !empty[3]);
+        U temp=Call(0xefe00e,{},{0x70});
+        Check(Call(0xad2c00,{},{temp,b})==temp);
+        Call(0xaa3e70,{P(&temp)});
+        temp=0;
+        Call(0xaa3e70,{P(&temp)});
         Call(0xaa3500,{},{b,P(header)});
         Word(b+0x2ac)=q.Value(50);
         Walk(b+0x2a0,[&](U id,U p) {
@@ -108,6 +174,7 @@ struct Original {
             for (U k=0;k<n;++k) Word(first+4*k)=q.Value(11*j+k);
         });
         Call(0xaa3500,{},{b,P(header)});
+        CopyResearch(q);
     }
     void Tick(const Trial& q,U step) {
         Trial spec(q.i+step);
@@ -152,6 +219,13 @@ struct Original {
 int main(int argc,char** argv) {
     if (!LoadOriginal(OriginalPath(argc,argv))) return 2;
     bvser32::Redirect();
+    vector32::Cleanup(0xaa4f60,{0xaa4fe2});
     armyframe::Check(bvser32::Word(0x1461914)==0x8149f1 && bvser32::Word(0x146e6a0)==0x8854e0);
-    return armyframe::Run<armyframe::Original>(argc,argv);
+    int result=armyframe::Run<armyframe::Original>(argc,argv);
+    HookJump(0xf0dc2a,reinterpret_cast<void*>(vector32::CaptureThrow));
+    vector32::expectedMessage="map/set<T> too long";
+    unsigned full[]{0,0,0x4444443};
+    Call(0xaa47b0,{0,0,0,0,0,P(full)},{0,0,0});
+    armyframe::Check(vector32::captured);
+    return result;
 }

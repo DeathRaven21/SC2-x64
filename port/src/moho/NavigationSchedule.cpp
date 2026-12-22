@@ -1,9 +1,9 @@
 #include "NavigationPaths.h"
+#include "NavigationPathSlots.h"
 #include "NavigationDirections.h"
 #include "PathSearch.h"
 #include "DrawMath.h"
 #include <algorithm>
-#include <climits>
 #include <stdexcept>
 
 namespace Moho {
@@ -47,34 +47,33 @@ void NavigationPaths::InitializeSolvers() {
     if (!mWaves.empty()) return;
     if (mGrids.costs.empty() || !mGrids.costs[0])
         throw std::logic_error("navigation solver requires cost layer zero");
-    mIdle.reserve(10);
     for (unsigned i=0;i<10;++i) {
         auto wave=std::make_unique<NavigationWave>();
         wave->Reset();
         wave->Resize(*mGrids.costs[0]);
-        mIdle.push_back(wave.get());
+        detail::InsertIdleWave(mIdle,mIdle.size(),wave.get());
         mWaves.push_back(std::move(wave));
     }
+}
+
+bool NavigationPaths::InsertSolver(unsigned id,NavigationWave* wave) {
+    if (!detail::ClaimPathSlot(mSlots,mFreeSlots,id)) return false;
+    auto tail=mSlots[0].prev;
+    mSlots[id]={wave,0,tail};
+    mSlots[tail].next=id;
+    mSlots[0].prev=id;
+    return true;
 }
 
 void NavigationPaths::Acquire(State& s) {
     if (!s.mSolverId) {
         InitializeSolvers();
         if (mIdle.empty()) throw std::logic_error("navigation solver pool exhausted");
-        if (!mFreeSlots.empty()) {
-            s.mSolverId=mFreeSlots.front();
-            mFreeSlots.pop_front();
-        } else {
-            s.mSolverId=mSlots.size();
-            mSlots.emplace_back();
-        }
+        auto id=mFreeSlots.empty() ? unsigned(mSlots.size()):mFreeSlots.front();
         auto* wave=mIdle.back();
+        if (!InsertSolver(id,wave)) throw std::logic_error("duplicate navigation solver");
         mIdle.pop_back();
-        wave->mId=s.mSolverId;
-        auto tail=mSlots[0].prev;
-        mSlots[s.mSolverId]={wave,0,tail};                                    // 0xb511e0
-        mSlots[tail].next=s.mSolverId;
-        mSlots[0].prev=s.mSolverId;
+        wave->mId=s.mSolverId=id;                                             // 0xb511e0
     }
     auto& wave=*mSlots[s.mSolverId].wave;
     wave.Reset();
@@ -84,7 +83,7 @@ void NavigationPaths::Acquire(State& s) {
 void NavigationPaths::Release(State& s) {
     if (!HasSolver(s.mSolverId)) return;
     auto& slot=mSlots[s.mSolverId];
-    mIdle.push_back(slot.wave);                                               // 0xb4fa80
+    detail::InsertIdleWave(mIdle,mIdle.size(),slot.wave);                     // 0xb4fa80
     mSlots[slot.prev].next=slot.next;                                        // 0xb4f8a0
     mSlots[slot.next].prev=slot.prev;
     slot={};
@@ -126,8 +125,7 @@ PlannedRoute* NavigationPaths::Reusable(PlannedRoute& request) {
             s.mRegion!=candidate.mRegion) continue;
         if (local && (!costs || !InArea(s,*costs))) continue;
         if (candidate.mFlags18&s.mFlags18&1) {
-            if (s.mActiveCosts && !PathSearch(*s.mActiveCosts).LineBlocked(
-                    s.mGoalCell,candidate.mGoalCell,254,INT_MAX,0)) return other;
+            if (s.mActiveCosts && !RouteLineBlocked(*s.mActiveCosts,s.mGoalCell,candidate.mGoalCell)) return other;
         } else if ((candidate.mFlags18&16) && candidate.mPreviousDirections &&
                    CoversStarts(s,*candidate.mPreviousDirections)) {
             return other;

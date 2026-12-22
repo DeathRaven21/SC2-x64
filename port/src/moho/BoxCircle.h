@@ -66,7 +66,7 @@ private:
 
 class Intersector2f {                                                          // 0x130b2b4
 public:
-    enum Type { Empty=0, Point=1, Other=8 };
+    enum Type { Empty=0, Point=1, Segment=2, Other=8 };
     Intersector2f()=default;                                                  // 0xd99480
     virtual ~Intersector2f()=default;                                         // 0xd993e0
     virtual bool Test(float,Point2,Point2) const { return false; }            // 0xd99400

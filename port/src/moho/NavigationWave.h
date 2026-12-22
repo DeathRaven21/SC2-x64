@@ -2,6 +2,7 @@
 #include "NavigationRoute.h"
 #include <vector>
 
+namespace gpg { class Stream; }
 namespace Moho {
 // One distance-field calculation. A cell occupies three bytes, a little
 // endian unsigned path cost followed by search flags.
@@ -20,7 +21,18 @@ struct NavigationWave {
     NavigationWave(const NavigationWave&)=delete;
     NavigationWave& operator=(const NavigationWave&)=delete;
     void Reset();                                                             // 0xb49f90
+    bool Read(gpg::Stream&);                                                   // 0xb49dc0
+    unsigned NeighborCount() const { return mNeighbors.empty() ? mSavedCount : unsigned(mNeighbors.size()); }
     void Resize(const PathGrid&);                                             // 0xb57310
+    bool Unreached(SOCellPos p) const {                                       // 0xb57200
+        const auto& g=mField.grid;
+        auto i=std::int64_t(p.z-g.origin.z)*g.width+(p.x-g.origin.x);
+        return i>=0 && std::size_t(i)<mBytes.size()/3 && Cost(unsigned(i))==0xffff;
+    }
+    bool SaveField(const char*) const;                                        // 0xb57d20
+    bool LoadField(const char*);                                              // 0xb57db0
+    bool WriteField(gpg::Stream&) const;                                      // 0xb57e40
+    bool ReadField(gpg::Stream&);                                             // 0xb57f60
     bool Seed(NavigationRoute&);                                              // 0xb47a90
     U16 Cost(unsigned i) const { return U16(mBytes[i*3]|(U16(mBytes[i*3+1])<<8)); }
     Byte& Flags(unsigned i) { return mBytes[i*3+2]; }
@@ -57,5 +69,6 @@ struct NavigationWave {
     unsigned mFrontCount=0;                                                  // +0x44, active prefix
     std::vector<unsigned> mFront;                                             // +0x4c
     int mIteration=0,mStopAt=0,mProgress=0;
+    unsigned mSavedCount=0;                                                   // +0x10, no index data in .paths
 };
 } // namespace Moho

@@ -1,5 +1,6 @@
 #pragma once
 #include "UserCommand.h"
+#include "STICollections.h"
 #include <stdexcept>
 
 namespace Moho {
@@ -14,5 +15,12 @@ inline auto InsertUserEntity(UserEntityMap& index,unsigned key,UserEntity* entit
     if (index.size()>=UserEntityLimit && !index.count(key))
         CheckUserEntitySize(index.size());
     return index.try_emplace(key,entity);
+}
+
+inline UserEntity* FindUserAttachment(const UserEntityMap& index,const STIAttachments& attachments,
+                                      std::size_t slot) {                     // 0xaae1f0
+    if (slot>=attachments.size()) return nullptr;
+    auto it=index.find(attachments[slot].mEntity.value);
+    return it==index.end() ? nullptr : it->second;
 }
 } // namespace Moho

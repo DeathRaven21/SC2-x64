@@ -70,6 +70,9 @@ struct Native {
         SimFrame frame;
         frame.mFocusArmy=0;
         frame.mNewArmies.resize(2);
+        frame.mNewArmies[0].mIndex=1;
+        frame.mNewArmies[0].mPlayerName="slot one";
+        frame.mNewArmies[1].mPlayerName="slot zero";
         frame.mResearchDefinitions.resize(2);
         for (U i=0;i<4;++i) {
             const auto& t=c.items[i];
@@ -94,6 +97,12 @@ struct Native {
             if (t.visual) d.mScmResource=mesh;
         }
         receiver->Apply(frame);
+        for (U i:{0u,1u}) {
+            const auto* army=receiver->Player().Army(i);
+            if (!army || army->Player()!=&receiver->Player() || army->mConstant.mIndex!=i ||
+                army->mConstant.mPlayerName!=frame.mNewArmies[1-i].mPlayerName ||
+                orders.armies.at(i)!=&army->mVariable) std::abort();
+        }
         for (U i:{0u,1u,3u}) {
             auto* unit=receiver->FindUnit({ids[i]});
             unit->mFlags698=c.items[i].flag?32:0;

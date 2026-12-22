@@ -36,6 +36,18 @@ template<class T> int Run(int argc,char** argv) {
         if (i%4==0) t.Finish();
         if (i%4==1 || i%4==2) t.CheckDistance();
         t.Stop((i>>2)&1,(i>>3)&1);
+        {
+            Data moved(i);
+            moved.origin={};
+            moved.low=Point(3,4);
+            moved.high=Point(i%13?19:5,i%17?17:6);
+            moved.p=Point(3+moved.Next()%17,4+moved.Next()%14);
+            moved.a=moved.p;
+            moved.x=float(moved.p.x)+.125f;
+            moved.z=float(moved.p.z)+.625f;
+            T obstacle(moved);
+            obstacle.Displace(moved,(i/3)&3);
+        }
         if ((i&255)==0) {
             // A unit just beyond the left edge still has an in-bounds
             // linear sample at the end of the preceding row.

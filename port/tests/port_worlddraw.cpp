@@ -5,6 +5,7 @@
 #include "../src/moho/GlyphRenderer.h"
 #include "../src/moho/PrimitiveBatch.h"
 #include "../src/moho/SelectionBox.h"
+#include "../src/moho/WorldViewGestures.h"
 
 namespace dragdraw {
 using namespace Moho;
@@ -49,9 +50,11 @@ int main(int argc,char** argv) {
             event.type=MET_MouseMotion;event.x=s.x1;event.y=s.y1;
             worldselect::VerifyInput(d.input.Handle(event,d.point));
             dragdraw::Batch batch;
-            DrawSelectionBox(batch,*d.input.SelectionDrag());
+            WorldViewGestures gestures{d.input};
+            gestures.Draw(batch);
+            gestures.Cancel();
+            gestures.Draw(batch);
             batch.Trace();
-            d.input.CancelSelection();
         });
     });
 }

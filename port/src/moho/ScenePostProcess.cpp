@@ -2,7 +2,7 @@
 #include "D3DDevice.h"
 #include "RenderViewport.h"
 #include "SceneRender.h"
-#include "MapSection.h"
+#include "MapPostProcess.h"
 #include "ResourceManager.h"
 #include "ShaderPrograms.h"
 #include "gpg/GraphicsBuffer.h"
@@ -18,38 +18,15 @@ ScenePostProcess::~ScenePostProcess()=default;
 void ScenePostProcess::Reset() { resources.reset(); }
 
 bool ScenePostProcess::ReadInfo(const gpg::Bdf& file) {
-    if (!file.Count() || file.Size(0)<0x1fc) return false;
-    MapSection section{file,file.Data(0),file.Size(0)};
-    auto word=[&](unsigned offset) { return section.Read(section.base+offset); };
-    auto value=[&](unsigned offset) {
-        float result;
-        std::memcpy(&result,section.base+offset,4);
-        return result;
-    };
-    if (word(0)!=17) return false;
-    // World fields +0x70 and +0x8c contain the sight and fog LUT paths
-    // (0xa851a4). The middle lookup is empty in the world renderer.
-    auto path=[&](unsigned offset) {
-        return word(offset)==~0u?"":section.String(section.base+offset);
-    };
-    auto* sight=path(0xfc);
-    auto* fog=path(0x100);
-    if (!sight || !fog) return false;
-    post::Settings s;
-    s.enabled=word(0x164)!=0;
-    s.gain=value(0x168);
-    s.sigma=value(0x16c);
-    s.strength=value(0x170);
-    s.iterations=int(word(0x174));
-    s.spacing=value(0x178);
-    s.spacingScale=value(0x17c);
-    s.star={word(0x180)!=0,value(0x184),word(0x188),value(0x18c),value(0x190),
-            value(0x194),value(0x198),value(0x19c),word(0x1a0)};
-    s.focus={value(0x1c4),value(0x1c8),value(0x1cc),value(0x1d0),value(0x1d4),
-             value(0x1d8),value(0x1dc),word(0x1c0)!=0};
+    post::MapSettings info;
+    return info.Read(file) && ApplySettings(info);
+}
+
+bool ScenePostProcess::ApplySettings(const post::MapSettings& info) {
+    const auto& s=info.settings;
     if (s.star.enabled && (s.star.passes>3 || !s.star.passes || !s.star.rays || !s.star.spacing))
         return false;
-    paths={sight,"",fog};
+    paths=info.paths;
     settings=s;
     return true;
 }

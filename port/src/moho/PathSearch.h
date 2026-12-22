@@ -10,6 +10,7 @@ class PathSearch {
 public:
     explicit PathSearch(const PathGrid& grid) : mGrid(grid) {}
     bool LowerCost(SOCellPos& out,SOCellPos cell) const;                       // 0xb559d0
+    unsigned CardinalIndex(unsigned index) const;                             // 0xb55790
     bool Cardinal(SOCellPos& out,SOCellPos cell) const;                        // 0xb55920
     unsigned LowerDirection(SOCellPos cell) const;                            // 0xb55a40
     bool Nearest(SOCellPos& out,SOCellPos low,SOCellPos high,SOCellPos source,

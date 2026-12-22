@@ -138,6 +138,11 @@ struct Original {
         }
         Call(0x9e21a0,{},{P(manager),1});
     }
+    static inline U category[6]{};
+    static U __thiscall Lookup(U*,const char* name) {
+        Check(!std::strcmp(name,"SELECTABLE"));
+        return P(category);
+    }
     static void Test(const Sample& s) {
         U context[320]{},entity[128]{},bp[64]{},lod[14]{},data[0x120/4]{};
         auto* db=context+0x68/4;
@@ -148,6 +153,18 @@ struct Original {
         context[0x4c0/4]=~0u;
         U constant[4]{0x2ff00010,0,0,unsigned((trial&2)!=0)};
         Check(Call(0xaab1e0,{0,P(constant)},{P(entity),P(context)})==P(entity));
+        Check(CallF(0xaaafb0,{0,P(entity)})==1.0);
+        Check(!(Call(0xaab020,{0,P(entity)})&255));
+        Check(!(Call(0xaab060,{0,P(entity)})&255));
+        U rules[51]{},table=P(rules),def[24]{},bits=2;
+        rules[50]=P(reinterpret_cast<void*>(&Lookup));
+        category[4]=P(&bits);category[5]=P(&bits)+4;
+        context[0x30/4]=P(&table);entity[0x1ac/4]=P(def);
+        for (U i=0;i<3;++i) {
+            def[0x5c/4]=i==2?64:i;
+            Check((Call(0xaab060,{0,P(entity)})&255)==(i==1));
+        }
+        context[0x30/4]=entity[0x1ac/4]=0;
         Call(0x6099c0,{},{P(data)});
         State::GenerateCurrent();
         scm32::Resource file;
@@ -171,7 +188,15 @@ struct Original {
             std::memcpy(data+0x28/4,s.end,28);
             data[0x1c/4]=Bits(v.hp);
             data[0x20/4]=Bits(v.maximum);
+            data[0x114/4]=((trial+phase)&1u)<<16;
             Call(0xaabb80,{0,P(entity)},{P(data)});
+            U saved[128];
+            std::memcpy(saved,entity,sizeof(saved));
+            Call(0xaaba10,{0,P(entity)},{s.tick});
+            Call(0xaab0f0,{0,P(entity)});
+            Call(0xaab100,{0,P(entity)});
+            Check(!std::memcmp(saved,entity,sizeof(saved)));
+            Check((Call(0xaab050,{0,P(entity)})&255)==((trial+phase)&1u));
             Words(reinterpret_cast<void*>(entity[5]+8),24);
             U p=entity[0x2c/4];
             Check(bool(p)==v.present);
@@ -194,7 +219,8 @@ struct Original {
             Summary(animated,Word(p+0x9c)&255,Call(0x9e0a60,{p})&255,int(Word(p+0xbc)),
                     reinterpret_cast<float*>(p+0x38),hp,Call(0x9e08b0,{p}),ends);
         }
-        Call(0xaab3f0,{0,P(entity)});
+        if (trial&1) Check(Call(0xaab3b0,{0,P(entity)},{0})==P(entity));
+        else Call(0xaab3f0,{0,P(entity)});
         Call(0x621170,{},{P(data)});
         Unit(s,context,bp);
         Call(0x532ae0,{},{P(db)});

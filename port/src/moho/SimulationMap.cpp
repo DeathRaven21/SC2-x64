@@ -4,6 +4,7 @@
 #include "DiskBdf.h"
 #include "MapSection.h"
 #include "NavigationManager.h"
+#include "NavigationObstacles.h"
 #include "Path.h"
 #include "PathObstacles.h"
 #include "RaisedPlatformIndex.h"
@@ -22,6 +23,7 @@ struct SimulationMap::State {
     gpg::BitArray2D ground,water,reserved;
     BuildOccupancy occupancy;
     NavigationManager navigation;
+    NavigationObstacles adjustments{navigation.Paths()};
     std::unique_ptr<PathObstacles> obstacles;
 
     State(Sim& s,int w,int h)
@@ -56,14 +58,6 @@ bool HasSubmergedSample(const STIMap& map) {
         for (int x=1;x<map.Width()-1;++x)
             if (level>=map.TerrainSample(x,z)) return true;
     return false;
-}
-
-void BlockBorder(PathObstacles::Layer layer) {                                // 0xb54e90
-    unsigned w=layer.width,h=layer.height;
-    std::memset(layer.bytes,0xff,w);
-    std::memset(layer.bytes+(h-1)*w,0xff,w);
-    for (unsigned z=1;z<h-1;++z)
-        layer.bytes[z*w]=layer.bytes[z*w+w-1]=0xff;
 }
 } // namespace
 
@@ -108,7 +102,7 @@ bool SimulationMap::LoadCosts(const char* mapName,gpg::BdfIO* io) {            /
         layers.push_back({std::uint16_t(w),std::uint16_t(h),bytes});
     }
     for (auto layer:layers) BlockBorder(layer);
-    mState->obstacles=std::make_unique<PathObstacles>(std::move(layers));
+    mState->obstacles=std::make_unique<PathObstacles>(std::move(layers),&mState->adjustments);
     paths.SetObstacles(mState->obstacles.get());
     return true;
 }

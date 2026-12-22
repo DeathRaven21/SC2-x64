@@ -1,4 +1,7 @@
 #include "gsmgame_native.h"
+#include "../src/moho/GameSessionManager.h"
+#include "../src/moho/SavedGameFile.h"
+#include "../src/moho/ScriptState.h"
 #include <iterator>
 
 namespace gsmgame {
@@ -37,18 +40,109 @@ struct Native {
         Check(item.first==Sorted(1).front().first);
         gsmplayer::Transfer(item.second,Sorted(1).front().second,true);
         players.clear();
+        for (int pass=0;pass<2;++pass) {
+            auto owned=placed.mPlayers;
+            Check(owned.size()==Entries(1).size());
+        }
         Verify(placed,1);
         destroy(ref.mObj);
         construct(&ref,nullptr);
         Check(!ref.mObj && ref.mType==type);
     }
+    void Manager(GSMGameData& source,U i) {
+        auto entries=Sorted(i);
+        bool found=!entries.empty() && (i%3)!=1;
+        auto pick=found?entries[i%entries.size()]:Players::value_type{0,0};
+        U index=found?Bits(pick.second,0x10):0xabc123u;
+        auto p=GameSessionManager::Create(source,index);
+        Check(p->Active());
+        bool campaign=source.mUnknownDD;
+        Check(p->IsCampaign()==campaign);
+        const auto& local=p->LocalPlayer();
+        if (found) {
+            auto item=local;
+            gsmplayer::Transfer(item,pick.second,true);
+        } else Check(local.mUnknown10==~0u);
+        auto selected=p->FindPlayer(index);
+        Check(selected==(found?&local:nullptr));
+        Check(bool(GameSessionManager::FindPlayer(source,index))==found);
+        GSMPlayerData key;
+        key.mUnknown10=index;
+        key.mUnknown28=pick.first;
+        Check(p->FindPlayer(key)==selected);
+        key.mUnknown28^=1;
+        Check(!p->FindPlayer(key));
+        GSMGameData copied;
+        Player(copied,7,999);
+        copied.mOptions.insert("stale");
+        Check(p->ReadGame(copied));
+        Verify(copied,i);
+        Runtime(copied,true);
+        auto ptr=p->CopyGame();
+        Check(ptr && ptr.use_count()==1);
+        auto other=ptr;
+        Check(other==ptr && ptr.use_count()==2);
+        Verify(*ptr,i);
+        Runtime(*ptr,true);
+        other.reset();
+        Check(ptr.use_count()==1);
+        auto save=p->ForSave();
+        Check(save.mPresent && save.mIndex==local.mUnknown10);
+        Verify(save.mGame,i);
+        std::printf("m %u %u %u\n",save.mIndex,U(campaign),unsigned(ptr->mPlayers.size()));
+        if (i<40) {
+            Moho::LuaInitGroups groups;
+            const GameSessionManager* current=nullptr;
+            Moho::SessionCampaignBinding binding(groups,[&]{ return current; });
+            Moho::ScriptState state;
+            auto* form=groups.user.First();
+            Check(form && !std::strcmp(form->Name(),"SessionIsCampaign"));
+            Check(!std::strcmp(form->Help(),"Return true if the active session is a campaign session."));
+            groups.user.Apply(state.Get());
+            Check(!state.Run("assert(SessionIsCampaign()==false and SessionIsCampaign(7)==false)","@none"));
+            current=p.get();
+            Check(!state.Run(campaign?"assert(SessionIsCampaign()==true)":"assert(SessionIsCampaign()==false)","@campaign"));
+        }
+        p.reset();
+        Verify(*ptr,i);
+        auto host=GameSessionManager::Create();
+        Check(!host->Active() && host->LocalPlayer().mUnknown10==~0u);
+        host->Host(source,key);
+        Check(host->Active() && key.mUnknown2D && host->LocalPlayer().mUnknown10==index);
+        Check(host->LocalPlayer().mUnknown2D);
+        Check(host->ReadGame(copied) && copied.mPlayers.size()==1 && copied.mUnknown25==1);
+    }
+    void Assignments() {
+        GSMGameData a,b;
+        Fill(a,1);
+        Fill(b,2);
+        b.mPlayers=a.mPlayers;
+        b.mOptions=a.mOptions;
+        VerifyPlayers(b,Sorted(1));
+        Check(b.mOptions==Options(1));
+        auto set=[](float& slot,U bits){ std::memcpy(&slot,&bits,4); };
+        auto word=[](float value){ U bits; std::memcpy(&bits,&value,4); return bits; };
+        set(a.mUnknown1A8,0x7f812345);
+        set(a.mUnknown1AC,0xff812345);
+        set(a.mUnknown1B0,0x80000000);
+        auto& player=a.mPlayers.begin()->second;
+        set(player.mUnknown0C,0x7f812345);
+        set(player.mUnknown38,0xff812345);
+        GameSessionManager game(a,0);
+        Check(game.ReadGame(b));
+        Check(word(b.mUnknown1A8)==0x7fc12345 && word(b.mUnknown1AC)==0xffc12345 && word(b.mUnknown1B0)==0x80000000);
+        auto& output=b.mPlayers.begin()->second;
+        Check(word(output.mUnknown0C)==0x7fc12345 && word(output.mUnknown38)==0xffc12345);
+    }
     void Save(FILE* f,U n) {
+        Assignments();
         BinaryWriteArchive a(std::shared_ptr<FILE>(std::shared_ptr<FILE>{},f));
         for (U i=0;i<n;++i) {
             anires::sequence=i;
             GSMGameData v;
             Fill(v,i);
             Runtime(v,false);
+            Manager(v,i);
             auto copy=v;
             Runtime(copy,true);
             Verify(copy,i);

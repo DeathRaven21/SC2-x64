@@ -68,6 +68,16 @@ bool PathSearch::LowerCost(Cell& out,Cell p) const {
     return moved;
 }
 
+unsigned PathSearch::CardinalIndex(unsigned index) const {
+    unsigned w=mGrid.width;
+    if (!Valid() || index<w || index>=w*(mGrid.height-1) || !((index+1)%w) || !(index%w))
+        return index;
+    const auto* cost=mGrid.data;
+    auto z=cost[index-w]<cost[index+w] ? index-w:index+w;
+    auto x=cost[index-1]<cost[index+1] ? index-1:index+1;
+    return cost[x]<cost[z] ? x:z;
+}
+
 bool PathSearch::Cardinal(Cell& out,Cell p) const {
     out=p;
     if (!Valid() || !mGrid.ContainsInterior(Local(p))) return false;

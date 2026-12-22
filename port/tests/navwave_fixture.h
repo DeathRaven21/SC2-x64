@@ -37,6 +37,10 @@ template<class Driver> int Run(int argc,char** argv) {
         Driver solver(d);
         Out(i);
         solver.Calculate(d);
+        for (U j=0;j<9;++j) {
+            U n=j==0 ? i%4 : j==1 ? 1 : d.Next()%32;
+            solver.Indices(j%3,n,i*71+j);
+        }
         solver.Seed();
         solver.Dump();
     }

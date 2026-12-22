@@ -1,4 +1,6 @@
 #include "MauiCursorLua.h"
+#include "UIManager.h"
+#include <algorithm>
 #include "AniLuaInternal.h"
 #include "LuaBinder.h"
 #include <cstdint>
@@ -135,6 +137,25 @@ MauiCursorLua::~MauiCursorLua() {
     lua_pushlightuserdata(mState,&key);
     lua_pushnil(mState);
     lua_rawset(mState,LUA_REGISTRYINDEX);
+}
+
+CMauiCursor* MauiCursorLua::Current() const {
+    auto* manager=CUIManager::Current();
+    if (manager && manager->State()==mState) return manager->Cursor();
+    return mCurrent;
+}
+void MauiCursorLua::Set(CMauiCursor* cursor) {
+    if (auto* manager=CUIManager::Current();manager && manager->State()==mState)
+        manager->SetCursor(cursor);
+    mCurrent=cursor;
+}
+void MauiCursorLua::Release(lua_State* L,CMauiCursor* cursor) {
+    auto* owner=L?Session(L):nullptr;
+    if (!owner || !cursor) return;
+    if (owner->mCurrent==cursor) owner->mCurrent=nullptr;
+    auto& entries=owner->mObjects;
+    auto it=std::find_if(entries.begin(),entries.end(),[&](auto& p){return p.get()==cursor;});
+    if (it!=entries.end()) entries.erase(it);
 }
 
 CMauiCursor& MauiCursorLua::Create(const LuaObject& table,bool deviceTexture) {

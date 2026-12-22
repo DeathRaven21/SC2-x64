@@ -1,6 +1,7 @@
 #include "NavigationSteer.h"
 #include "NavigationRoute.h"
 #include "AimMath.h"
+#include "DrawMath.h"
 #include "PathSearch.h"
 #include "RotationMath.h"
 #include "../gpg/FloatMath.h"
@@ -199,6 +200,18 @@ bool GroupReady(const NavigationAgent& a) {                                    /
     return !group || (group->mPlacementFlags&3)==3;
 }
 } // namespace
+
+// 0xb46800 and 0xb468c0. Compare the unrounded length, then normalize
+// using its rounded single-precision value for the reciprocal.
+void AddPointVelocity(const NavigationAgent& a,Vec& v,Vec point,bool away) {
+    float x=away ? a.mPosition.x-point.x : point.x-a.mPosition.x;
+    float z=away ? a.mPosition.z-point.z : point.z-a.mPosition.z;
+    double length=draw::Sqrt(z*z+x*x);
+    if (!(length>.001f)) return;
+    float inv=1.f/float(length),speed=a.mSteering.mMaxSpeed;
+    v.x=gpg::AddOrdered(v.x,speed*(inv*x));
+    v.z=gpg::AddOrdered(v.z,inv*z*speed);
+}
 
 float BrakingSpeed(float distance,float brake) {
     return brake>=distance ? distance : std::sqrt(brake*distance*2.f);

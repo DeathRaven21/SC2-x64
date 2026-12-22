@@ -4,6 +4,7 @@
 #include <array>
 #include <cstdint>
 #include <memory>
+#include <string>
 #include <vector>
 
 struct lua_State;
@@ -45,6 +46,8 @@ public:
     STIMap(const STIMap&);                                                       // 0x626e30
     STIMap& operator=(const STIMap&)=delete;
     ~STIMap();                                                                  // 0x627110
+    const std::string& MapName() const { return mMapName; }
+    void SetMapName(const char* name) { mMapName=name; }                       // 0xa84d60
     static std::unique_ptr<STIMap> LoadTerrain(const char* mapName,gpg::BdfIO* files=nullptr);
     static std::unique_ptr<STIMap> FromHeightField(const gpg::Bdf&);
     bool ReadWater(const gpg::Bdf&);
@@ -53,6 +56,7 @@ public:
     std::size_t TypeCount() const;
     // Release the map before closing the VM that owns its definitions.
     bool LoadTerrainTypes(lua_State*);                                          // 0x627840
+    void ReleaseTerrainTypes(lua_State*);
     const LuaObject* TerrainDefinition(std::uint8_t type) const;
     float WaterRatio() const;                                                  // 0x704230
     bool HasWater() const { return mWater; }
@@ -118,6 +122,7 @@ private:
     std::array<float,4> mLevels{-1,0,0,0};                                      // +0x153c
     // An imported tree keeps its vertex and index buffers alive across map copies.
     std::shared_ptr<const draw::Geometree> mGeometry;                            // +0x1570 -> +4 -> +0x14
+    std::string mMapName;                                                      // +0x154c
 };
 
 } // namespace Moho

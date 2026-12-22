@@ -23,6 +23,24 @@ struct Trial {
     U Source() const { return i/9%17; }
     bool Button() const { return (i&16)!=0; }
     bool Primary() const { return !(i&32); }
+    U AbilityCount() const { return i%6; }
+    std::string Blueprint(U index) const {
+        if (index==1) return "COMMAND";
+        if (index==2) return std::string("cloak\0developer",15);
+        if (index==3) return "long_ability_identifier";
+        return Id();
+    }
+    std::string Lookup() const {
+        switch ((i/6)%7) {
+        case 0:return Id();
+        case 1:return "command";
+        case 2:return "COMMAND";
+        case 3:return "cloak";
+        case 4:return Blueprint(2);
+        case 5:return Blueprint(3);
+        default:return "";
+        }
+    }
     std::string Action() const {
         constexpr const char* names[]={"RULEUCC_Reclaim","RULEUCC_Capture","RULEUCC_Repair",
             "RULEUCC_Dive","RULEUCC_SiloBuildNuke","RULEUCC_SiloBuildEMP","RULEUCC_SiloBuildAntiNuke",
@@ -56,6 +74,7 @@ template<class Runner> int RunTrials(int argc,char** argv) {
     for (U i=0;i<n;++i) {
         Trial t{i};
         Runner session(t);
+        session.Lookup(t);
         session.Test(t);
         session.Order(t);
     }

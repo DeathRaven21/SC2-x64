@@ -13,6 +13,10 @@ struct BuildSite;
 struct BuildTemplate;
 struct UserCommandMode;
 struct SCoordsVec2;
+struct SFootprint;
+class SpatialTree;
+
+bool UserFootprintClear(const STIMap&,const SpatialTree&,const SFootprint&,SOCellPos); // 0xab8290
 // Each cursor snapshot owns its own weak link. The event retains the
 // command under the cursor at press separately from its final command ID.
 struct WorldCursor {
@@ -98,6 +102,9 @@ public:
     bool WithinBuildRange(const STIMap&,const RUnitBlueprint&,SCoordsVec2) const; // 0xab8470
     bool CanBuild(const WorldOrderServices&,const RUnitBlueprint&,SCoordsVec2,
                   BuildSite&,const UserCommand* ignore=nullptr) const;       // 0xab8720
+
+    bool CanBuildAtCell(const WorldOrderServices&,const RUnitBlueprint&,
+                        SOCellPos,BuildSite&) const;                           // 0xab8ba0
 
     void SplitRally(const UserSelection&,UserSelection& rally,UserSelection& other) const;
     void SplitTransport(const UserSelection&,UserSelection& air,UserSelection& land) const;

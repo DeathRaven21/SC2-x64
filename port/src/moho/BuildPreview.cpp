@@ -7,6 +7,7 @@
 #include "GridLine.h"
 #include "HeightMap.h"
 #include "PrimitiveBatch.h"
+#include "QuadPrimitives.h"
 #include "ProjectileBlueprint.h"
 #include "STIMap.h"
 #include "UIBuildDragger.h"
@@ -234,5 +235,28 @@ unsigned BuildPreview::Draw(BuildOrderTarget& target,const Camera& camera,const 
     }
     batch.Flush();
     return cells;
+}
+
+unsigned BuildPreview::DrawCursor(BuildOrderTarget& target,const Camera& camera,
+                                  const WorldOrderEvent& event,const std::vector<BuildGhost>& ghosts,
+                                  const std::vector<UserEntity*>& visible,float fadeDistance,
+                                  bool shift) const {
+    if (!services.map) return 0;
+    if (!shift) DrawBuildOrders(target,camera,orders.commands,orders.entities,*services.map);
+    auto* root=event.blueprint?event.blueprint->AsUnit():nullptr;
+    unsigned count=root?Draw(target,camera,*root,ghosts,visible,fadeDistance):0;
+    if (event.kind==WorldOrderEvent::Build) {
+        auto selected=orders.Selected();
+        for (auto& item:selected) {
+            auto* unit=dynamic_cast<UserUnit*>(item.second.Get());
+            auto* bp=unit && unit->mBlueprint?unit->mBlueprint->AsUnit():nullptr;
+            if (!bp || !(bp->mEconomy.mMaxBuildDistance>0)) continue;
+            auto& batch=target.Queue();
+            DrawCircleBand(batch,unit->mPosition,{0,1,0},bp->mEconomy.mMaxBuildDistance);
+            batch.Flush();
+            break;
+        }
+    }
+    return count;
 }
 } // namespace Moho::draw

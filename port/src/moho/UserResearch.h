@@ -8,10 +8,12 @@
 #include "UserCommand.h"
 #include <deque>
 #include <map>
+#include <stdexcept>
 #include <vector>
 
 namespace Moho {
 class UserArmy;
+struct UserArmyContext;
 class UserUnit;
 class CSimDriver;
 class IClientManager;
@@ -90,6 +92,12 @@ private:
     void Invalidate();
 };
 
+namespace detail {
+inline void CheckUserResearchSize(std::size_t count) {
+    if (count>=0x4444443) throw std::length_error("map/set<T> too long");      // 0xaa47b0
+}
+} // namespace detail
+
 struct UserResearchState {
     unsigned flags=0,count=0;                                                 // +0x1c, +0x20
     std::vector<unsigned> costs;                                              // +0x28
@@ -99,6 +107,10 @@ struct UserResearchState {
 
 class UserArmy : public IArmy, public WeakObject {
 public:
+    UserArmy()=default;
+    UserArmy(const UserArmyContext&,const SSTIArmyConstantData&);             // 0xaa2240
+    ~UserArmy();                                                             // 0xaa24a0
+    const UserArmyContext* Player() const { return mPlayer; }
     static UserArmy* FromWeakHead(WeakLink** head) {
         return head?static_cast<UserArmy*>(reinterpret_cast<WeakObject*>(head)):nullptr;
     }
@@ -124,6 +136,7 @@ private:
     UserSelection mIdleEngineers;                                             // +0x278
     UserSelection mIdleFactories;                                             // +0x284
     UserSelection mIdleExperimentals;                                         // +0x290
+    const UserArmyContext* mPlayer=nullptr;                                   // +0x264, borrowed
 };
 
 struct UserArmyContext {

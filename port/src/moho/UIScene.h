@@ -2,17 +2,22 @@
 #include "UIControl.h"
 #include <array>
 #include <map>
+#include <memory>
+#include <functional>
 #include <cstdint>
 
 namespace gpg { class Bdf; }
+namespace Moho { struct MauiEvent; }
 namespace Moho::ui {
 
 // Table numbers in the packaged .win.bdf scene. Other widget kinds share
 // the common control record and can participate in layout and picking.
 enum class Kind : unsigned {
-    Image=0, Group=1, Toggle=4, Label=5, Button=6, List=7, Frame=12, Frame9=13, Bar=14
+    Image=0, Group=1, Toggle=4, Label=5, Button=6, List=7, Movie=9, Edit=10, Frame=12, Frame9=13, Bar=14
 };
 struct Action { std::string name,argument; };
+struct Element;
+using ActionSink=std::function<bool(Element&,const MauiEvent&,const char*,const char*)>;
 struct Element : Control {
     Kind kind{};
     unsigned id=0;
@@ -20,6 +25,7 @@ struct Element : Control {
     bool skipHit=false,secondary=false,enabled=true,checked=false;
     std::string tooltip;
     std::map<int,std::vector<Action>> events;
+    bool Dispatch(const MauiEvent&,const ActionSink&);                          // 0xb11cf0
 
     struct Style {
         std::array<std::string,9> textures;
@@ -28,16 +34,21 @@ struct Element : Control {
         std::uint32_t color=0xffffffff;
         std::string font,text;
         int horizontal=0,vertical=0;
-        bool shadow=false,localize=false,barAdjustUV=false;
+        bool shadow=false,localize=false,barAdjustUV=false,movieLoop=false;
         int barDirection=1;
         float fill=0,barStep=10;
     } style;
 };
 
-// Owns its strings and nodes. Pointers stay valid until a successful reload.
+using LayerList=std::vector<Element*>;
+void InsertLayer(LayerList&,std::size_t,Element*);                             // 0xb12f60
+void OrderLayers(LayerList&,int budget);                                       // 0xb21be0
+
+// Nodes loaded from the packed scene stay valid until a successful reload.
+// Dynamic controls are borrowed from the menu until RemoveLayer releases them.
 class Scene {
     std::vector<Element> elements;
-    std::vector<Element*> layers;
+    LayerList layers;
 public:
     Scene()=default;
     Scene(Scene&&)=default;
@@ -45,6 +56,9 @@ public:
     int width=0,height=0;
     bool visible=true,active=true;
     const auto& Layers() const { return layers; }
+    void AddLayer(Element&);                                                     // 0xb210f0
+    void RaiseLayer(Element*);                                                   // 0xb21160
+    void RemoveLayer(std::unique_ptr<Element>&);                                 // 0xb211f0
 
     // Load the control tables in file order, attach children, then sort by
     // screen order and lay out at the requested dimensions (0 = design size).

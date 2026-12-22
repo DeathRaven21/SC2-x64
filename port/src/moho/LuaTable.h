@@ -8,6 +8,9 @@ bool LuaIsTable(const LuaObject&);
 LuaObject LuaNil(lua_State*);                                                 // 0x46f3c0
 LuaObject LuaRawField(const LuaObject&,const char* name);                       // 0x46f3a0
 
+LuaObject LuaRawField(const LuaObject&,const LuaObject& key);                   // 0xecbe50
+void LuaRawAssign(const LuaObject&,const LuaObject& key,const LuaObject& value); // 0xeccfe0
+
 // LuaPlus keeps all three values alive independently and restores the
 // stack after each step. The last valid pair remains after reaching end.
 class LuaTableIterator {

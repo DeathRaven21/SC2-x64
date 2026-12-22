@@ -1,13 +1,13 @@
 #include "NavigationFormation.h"
 #include "NavigationGroupRoute.h"
 #include "NavigationSteer.h"
+#include "NavigationSpeedCounts.h"
 #include "NavigationLayout.h"
 #include "NavigationGoal.h"
 #include "NavigationRouteCost.h"
 #include "PathSearch.h"
 #include <algorithm>
 #include <limits>
-#include <map>
 
 namespace Moho {
 namespace {
@@ -26,11 +26,11 @@ bool Participates(const NavigationAgent& a,SOCellPos goal) {
            (a.mSteering.mFlags4D&1) || a.mBucketId==0xffff;
 }
 
-using Speeds=std::map<float,unsigned>;
+using Speeds=detail::NavigationSpeedCounts;
 void ApplySpeed(NavigationGroup& group,const Speeds& speeds) {
     // The executable walks an ordered tree. A tie retains the lower speed.
     unsigned most=0;
-    for (auto [speed,count]:speeds) {
+    for (auto [speed,count]:speeds.values) {
         if (count<=most) continue;
         most=count;
         group.mForwardDistance=speed;
@@ -115,7 +115,7 @@ void UpdateFormationSpeed(NavigationGroup& group) {
     Speeds speeds;
     for (unsigned i:s.mOrder) {
         auto& a=*s.mSlots[i].mAgent;
-        if (Participates(a,goal)) ++speeds[a.mSteering.mMaxSpeed];
+        if (Participates(a,goal)) speeds.Count(a.mSteering.mMaxSpeed);
     }
     ApplySpeed(group,speeds);
 }
@@ -166,7 +166,7 @@ bool SelectFormationLeader(NavigationGroup& group) {
             if (!Participates(a,goal)) continue;
             maxX=std::max(maxX,slot.mUnknown14.x);
             minX=std::min(minX,slot.mUnknown14.x);
-            ++speeds[a.mSteering.mMaxSpeed];
+            speeds.Count(a.mSteering.mMaxSpeed);
             if (!Moving(a)) continue;
             moving=true;
             if (a.mFlagsA8&1) continue;

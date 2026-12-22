@@ -43,6 +43,8 @@ struct Gesture : Original {
         Word(0x18cebbc)=0x7fc00000;
     }
     void Place(const PlacePlan& e,const std::uint16_t* samples,const unsigned char* water) {
+        Word(0x15264cc)=floats::Bits(e.SearchRadius());
+        Word(0x15264d0)=floats::Bits(e.SnapFactor());
         script32::State ui;
         U owner[16]{};
         owner[0x30/4]=P(ui.wrapper);
@@ -129,6 +131,13 @@ struct Gesture : Original {
         float point[2]{e.point[0],e.point[2]},out[3]{};
         Show(Call(0xab90f0,{P(point),0,view.Address()},{e.index%5-2,e.index%7-3,bp,P(out)})&255);
         Point(out);
+        std::int16_t cell[]{e.CellX(),e.CellZ()};
+        U direct[4]{},search[4]{};
+        Show(Call(0xab8ba0,{P(cell),bp},{view.Address(),P(direct)})&255);
+        for (auto v:direct) Show(v);
+        Show(Call(0xab9080,{bp,P(cell)},{view.Address(),P(search)})&255);
+        // With no visited site the x86 failure path copies uninitialized scratch.
+        if (e.SearchRadius()>0) for (auto v:search) Show(v);
         U event[16]{e.pad?16u:7u};event[0x20/4]=e.keys;
         auto capture=[&](U key) {
             event[6]=key;

@@ -26,6 +26,21 @@ void UIBuildDragger::Motion(const WorldCursor& cursor) {
         mEnd=cursor.position;
 }
 
+namespace {
+SCoordsVec2 CellCenter(const RUnitBlueprint& bp,SOCellPos cell) {
+    return {cell.x+.5f*bp.mFootprint.mSizeX,cell.z+.5f*bp.mFootprint.mSizeZ};
+}
+} // namespace
+
+bool UserWorldView::CanBuildAtCell(const WorldOrderServices& services,const RUnitBlueprint& bp,
+                                   SOCellPos cell,BuildSite& site) const {
+    return CanBuild(services,bp,CellCenter(bp,cell),site);
+}
+
+bool UIBuildDragger::FindSiteAtCell(const RUnitBlueprint& bp,SOCellPos cell,BuildSite& site) const {
+    return FindSite(bp,CellCenter(bp,cell),site);
+}
+
 bool UIBuildDragger::OffsetSite(const RUnitBlueprint& bp,SCoordsVec2 point,int dx,int dz,
                                   BuildSite& site) const {
     return mView.CanBuild(mServices,bp,{point.x+float(dx),point.z+float(dz)},site);

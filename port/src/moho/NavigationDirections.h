@@ -7,6 +7,10 @@ struct NavigationDirections {
     NavigationDirections()=default;
     NavigationDirections(const NavigationDirections&)=delete;
     NavigationDirections& operator=(const NavigationDirections&)=delete;
+    bool Save(const char*) const;                                             // 0xb56eb0
+    bool Load(const char*);                                                   // 0xb56f40
+    bool WriteGrid(gpg::Stream&) const;                                       // 0xb56fd0
+    bool ReadGrid(gpg::Stream&);                                              // 0xb570a0
     void Resize(SOCellPos goal,unsigned w,unsigned h,SOCellPos origin);        // 0xb56630
     void Resize(SOCellPos goal,SOCellPos low,SOCellPos high);                  // 0xb565f0
     void Build(const NavigationWave&,SOCellPos goal);                          // 0xb57940

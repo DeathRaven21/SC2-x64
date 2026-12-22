@@ -13,8 +13,9 @@ public:
     MauiCursorLua(const MauiCursorLua&)=delete;
     MauiCursorLua& operator=(const MauiCursorLua&)=delete;
 
-    CMauiCursor* Current() const { return mCurrent; }
-    void Set(CMauiCursor* cursor) { mCurrent=cursor; }
+    CMauiCursor* Current() const;
+    void Set(CMauiCursor*);
+    static void Release(lua_State*,CMauiCursor*);
     CMauiCursor& Create(const LuaObject&,bool deviceTexture);
 private:
     lua_State* mState;

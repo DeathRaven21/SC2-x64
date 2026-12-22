@@ -26,6 +26,13 @@ struct Original : nav32::Agent {
         slots[1][9]=Bits(d.x+d.delta);slots[1][10]=Bits(d.z-d.initial);
         slots[1][11]=Bits(d.scale);
     }
+    void Point(const Frame& d) {
+        for (U fn:{0xb46800u,0xb468c0u}) {
+            float v[]{d.vx,d.vz};
+            Call(fn,{P(d.goal),0,0,0,P(v),a});
+            Put(v[0]);Put(v[1]);
+        }
+    }
     void Advance(const Frame& d) {
         Log(Call(0xb36bf0,{a},{Bits(d.dt)})&255);
         for (U off:{0x28,0x24,0x2c,0x30,0x34,0x38,0x3c,0x58,0x5c,0x70,

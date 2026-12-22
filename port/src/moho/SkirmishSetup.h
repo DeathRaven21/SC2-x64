@@ -1,6 +1,6 @@
 #pragma once
 #include <map>
-#include <set>
+#include "PatchableMetadata.h"
 #include <string>
 #include <vector>
 
@@ -24,9 +24,7 @@ public:
         bool inPool[2]{};                                                      // +0x110,+0x111
         std::vector<Start> starts;
     };
-    struct MatchPools {
-        std::set<std::string> ids[2];
-    };
+    using MatchPools=PatchableMetadata::MapLists;
     struct Choice {
         std::string key,name,help;
     };

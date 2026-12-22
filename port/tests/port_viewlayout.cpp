@@ -25,6 +25,19 @@ struct Native : maui64::State,gpg::LogTarget {
         std::printf("%s",text.c_str());
     }
     void Begin(bool pending) {
+        view.secondary=pending;
+        view.UpdateView();
+        view.PrepareView();
+        Check(view.SuppressLabels()==pending && !view.IRenderWorldView::SuppressLabels());
+        UserWorldInput::Button b;
+        auto& order=b.event;
+        Check(!order.kind && !order.action && !order.blueprint && !order.modifiers);
+        Check(order.commandId==~0u && order.index==~0u);
+        for (const auto* cursor:{static_cast<WorldCursor*>(&order),&order.secondary}) {
+            Check(!cursor->valid && !cursor->target.Get() && cursor->hoveredCommand==~0u);
+            for (float v:{cursor->position.x,cursor->position.y,cursor->position.z,
+                          cursor->feedback.x,cursor->feedback.y}) Check(Bits(v)==0);
+        }
         layout.resetPending=pending;
         camera.StartOrbit();
         cursor.feedback={-3.5f,7.25f,19};

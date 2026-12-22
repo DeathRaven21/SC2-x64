@@ -1,5 +1,6 @@
 #include "UnitOverlay.h"
 #include "BuildOrderOverlay.h"
+#include "EconomyOverlayPass.h"
 #include "UserOrder.h"
 #include "BatchAtlas.h"
 #include "BatchCache.h"
@@ -34,6 +35,7 @@ struct UnitOverlay::Graphics {
     unsigned buildCount=0;
     std::shared_ptr<CD3DBatchTexture> white;
     CD3DFont::Cache fonts;
+    EconomyOverlay economy;
     std::unique_ptr<StrategicIconRenderer> icons;
     D3DShaderLibrary* shaders;
     unsigned resourceCount=0;
@@ -42,6 +44,7 @@ struct UnitOverlay::Graphics {
 
     explicit Graphics(ShaderBindings& library) : shaders(dynamic_cast<D3DShaderLibrary*>(&library)) {
         resources.Initialize();
+        economy.fonts=&fonts;
         white=textures.Solid(0xffffffffu);
         device.SetResources(std::make_unique<CD3DDeviceResources>());
         atlas=std::make_unique<BatchAtlas>(device);
@@ -225,6 +228,17 @@ bool UnitOverlay::DrawBuildOrders(const Camera& camera,const UserOrderContext& o
     graphics->buildCount=Moho::draw::DrawBuildOrders(draw,camera,orders.commands,orders.entities,map);
     return draw.ok;
 }
+bool UnitOverlay::DrawEconomy(IUIManager& manager,const UserFrameReceiver& frame,
+                              const CameraUpdate& visible,const Camera& camera,float fraction) {
+    if (EconomyOverlaySettings::hide) return true;
+    DrawEconomyOverlay(*graphics->batch,graphics->economy,manager,graphics->textures,
+                       camera,frame.Entries(),visible.FocusUnits(),fraction);
+    return graphics->batch->Programs().Program()>=0;
+}
+void UnitOverlay::ClearEconomyLabels() {
+    graphics->economy.labels.Clear();                                          // 0xc200b3
+}
+
 bool UnitOverlay::DrawBars(UserFrameReceiver& frame,const UserOrderContext& orders,
                            const LifeBarView& view,const LifeBarSettings& settings) {
     BarSubmission draw(*graphics->batch,graphics->fonts,graphics->white);

@@ -3,6 +3,7 @@
 #include "ArmyVariableData.h"
 #include "HudAbilityOrder.h"
 #include "HudCommandNames.h"
+#include "WorldViewFocus.h"
 #include "Localization.h"
 #include "LuaTable.h"
 #include "UISceneDraw.h"
@@ -39,11 +40,6 @@ std::string Title(lua_State* L,const std::string& text) {
 }
 
 using Units=std::vector<const UserUnit*>;
-const UnitAbilityInfo* Ability(const UserUnit& unit,const std::string& id) {
-    for (auto& item:unit.mUnitVariable.mAbilities)
-        if (item.mBlueprint && item.mBlueprint->mBlueprintId==id) return &item;
-    return nullptr;
-}
 bool Affordable(const RAbilityBlueprint& bp,const SSTIArmyVariableData* army,unsigned units) {
     auto& cost=bp.mResource.mOnActivate;
     if (!army || cost.mSourceAmount<=0) return true;
@@ -114,6 +110,7 @@ bool HudCommandBar::Update(ScenePainter& painter,const UserOrderContext& orders,
         slot.clock->visible=false;
         slot.clock->style.fill=0;
     }
+    hudCommands={};
     unsigned focus=orders.view.army;
     const auto* army=focus<orders.armies.size()?orders.armies[focus]:nullptr;
     Units units;
@@ -137,6 +134,7 @@ bool HudCommandBar::Update(ScenePainter& painter,const UserOrderContext& orders,
             if (!slot.entry) slot.entry=def;
         }
     }
+    hudCommands.common=common;
     for (auto& slot:slots) if (slot.entry)
         slot.button->enabled=(common&unsigned(HudCommandCap(slot.entry->name)))!=0;
 
@@ -151,7 +149,7 @@ bool HudCommandBar::Update(ScenePainter& painter,const UserOrderContext& orders,
         int cooldown=-1;
         bool present=true,enabled=true,shown=false;
         for (auto* unit:units) {
-            auto* ability=Ability(*unit,bp->mBlueprintId);
+            auto* ability=unit->FindAbility(bp->mBlueprintId);
             if (!ability) { present=false;break; }
             shown|=ability->mEnabled;
             enabled&=CanUse(*unit,*ability,tick);
@@ -179,6 +177,8 @@ bool HudCommandBar::Update(ScenePainter& painter,const UserOrderContext& orders,
             slot.clock->visible=bar.fill>0;
         }
     }
+    for (unsigned i=0;i<slots.size();++i)
+        if (slots[i].entry) hudCommands.buttons[i]=slots[i].entry->name;
     for (auto& slot:slots) if (slot.entry) {
         auto& button=*slot.button;
         button.visible=true;

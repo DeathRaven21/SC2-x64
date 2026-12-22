@@ -40,6 +40,26 @@ struct Original {
         std::memcpy(view.data+0x4cc/4,selection.data,sizeof selection.data);
     }
     ~Original() { Word(0x18ca5d0)=0; }
+    void Lookup(Trial t) {
+        struct Blueprint { U prefix[2]{}; reftest::Text id; } bp[5];
+        U records[5][0x38/4]{};
+        auto* u=units[0].data;
+        for (U i=0;i<t.AbilityCount();++i) {
+            auto value=t.Blueprint(i);
+            bp[i].id.assign(value.data(),value.size());
+            records[i][1]=P(bp+i);
+        }
+        u[0x4e8/4]=P(records);
+        u[0x4ec/4]=P(records+t.AbilityCount());
+        auto index=[&](U p) { Show(p ? (p-P(records))/0x38 : ~0u); };
+        for (int i:{-1,0,1,2,3,4,5,0x7fffffff})
+            index(Call(0xab8070,{0,0,0,0,U(i),P(u)}));
+        auto value=t.Lookup();
+        reftest::Text id;
+        id.assign(value.data(),value.size());
+        index(Call(0xab80b0,{0,0,0,0,P(u)},{P(&id)}));
+        u[0x4e8/4]=u[0x4ec/4]=0;
+    }
     void Test(Trial t) {
         U bp[0x300/4]{};
         auto name=t.Id();

@@ -1,10 +1,41 @@
 #include "LuaTable.h"
+#include <cstdio>
 extern "C" {
 #include <lua.h>
 }
 
 namespace Moho {
 namespace {
+[[noreturn]] void TableError(lua_State* state,const char* message) {             // 0xedb110
+    if (state) {
+        int top=lua_gettop(state);
+        lua_getglobal(state,"debug");
+        if (lua_istable(state,-1)) {
+            lua_getfield(state,-1,"traceback");
+            if (lua_isfunction(state,-1)) {
+                lua_pushstring(state,message);
+                lua_pushnumber(state,2);
+                if (!lua_pcall(state,2,1,0)) {
+                    if (auto* text=lua_tostring(state,-1)) {
+                        std::printf("%s\n",text);
+                        LuaRuntimeError error(text);
+                        lua_settop(state,top);
+                        throw error;
+                    }
+                }
+            }
+        }
+        lua_settop(state,top);
+    }
+    throw LuaRuntimeError(message);
+}
+
+int AssignValue(lua_State* L) {                                                    // 0xeccfe0
+    // LuaPlus bypasses __newindex for host bindings.
+    lua_rawset(L,1);
+    return 0;
+}
+
 bool IsType(const LuaObject& object,int type) {
     if (!object.Push()) return false;
     auto* state=object.State();
@@ -33,6 +64,35 @@ LuaObject LuaRawField(const LuaObject& table,const char* name) {
     LuaObject field(state,-1);
     lua_pop(state,2);
     return field;
+}
+
+LuaObject LuaRawField(const LuaObject& table,const LuaObject& key) {
+    if (!LuaIsTable(table)) TableError(table.State(),"Attempt to index non-table value: \n");
+    auto* state=table.State();
+    if (key.State()!=state) throw LuaRuntimeError("invalid script pair state");
+    table.Push();
+    key.Push();
+    lua_rawget(state,-2);
+    LuaObject field(state,-1);
+    lua_pop(state,2);
+    return field;
+}
+
+void LuaRawAssign(const LuaObject& table,const LuaObject& key,const LuaObject& value) {
+    auto* L=table.State();
+    if (!LuaIsTable(table)) TableError(table.State(),"Attempt to set an object in a non-table value: \n");
+    const int top=lua_gettop(L);
+    if (key.State()!=L || value.State()!=L) throw LuaRuntimeError("invalid script pair state");
+    lua_pushcfunction(L,AssignValue);
+    table.Push();
+    key.Push();
+    value.Push();
+    if (lua_pcall(L,3,0,0)) {
+        auto* error=lua_tostring(L,-1);
+        LuaRuntimeError message(error ? error:"script pair assignment failed");
+        lua_settop(L,top);
+        throw message;
+    }
 }
 
 LuaTableIterator::LuaTableIterator(const LuaObject& table)

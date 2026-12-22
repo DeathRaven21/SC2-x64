@@ -5,8 +5,7 @@
 #include "UnitBlueprint.h"
 
 namespace Moho {
-namespace {
-void Place(draw::MeshInstance& actor,gpg::Vector3 p,unsigned tick) {
+void PlaceCommandGhost(draw::MeshInstance& actor,gpg::Vector3 p,unsigned tick) {
     auto& model=actor.model;
     auto& body=*model.body;
     auto& levels=actor.Resource()->Levels();
@@ -16,7 +15,6 @@ void Place(draw::MeshInstance& actor,gpg::Vector3 p,unsigned tick) {
     body.motion->SetTransforms(tick,at,at,*levels.front()->geometry,body.axes,{1,1,1},&actor.entry);
     model.transform=at;
 }
-} // namespace
 
 RMeshMaterialBlueprint CommandGhostStyle(const RMeshBlueprint& mesh) {
     RMeshMaterialBlueprint style;
@@ -51,21 +49,21 @@ void CreateCommandGhost(CommandWaypoint& node,RRuleGameRules& rules,CommandGhost
     auto& body=*node.ghost->model.body;
     body.primaryColor=0xd800d800u;
     body.secondaryColor=~0u;
-    Place(*node.ghost,node.Position(),tick);
+    PlaceCommandGhost(*node.ghost,node.Position(),tick);
 }
 
 CommandFootprint MoveCommandGhost(CommandWaypoint& node,const UserEntityMap& entities,unsigned tick) {
     auto* command=node.command.Get();
     if (!node.ghost || !command) return {};
     if (!node.dragging) {
-        Place(*node.ghost,command->Target(entities).Position(),tick);
+        PlaceCommandGhost(*node.ghost,command->Target(entities).Position(),tick);
         return {};
     }
     auto* bp=command->mConstant.mBlueprint;
     auto* unit=bp?bp->AsUnit():nullptr;
     if (!unit) return {};
     auto p=node.Position();
-    Place(*node.ghost,p,tick);
+    PlaceCommandGhost(*node.ghost,p,tick);
     return {unit,p,node.valid?0xd800d800u:0xd8d80000u};
 }
 } // namespace Moho

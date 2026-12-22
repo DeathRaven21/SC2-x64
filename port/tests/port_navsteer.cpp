@@ -1,5 +1,6 @@
 #include "navsteer_fixture.h"
 #include "../src/moho/NavigationSteer.h"
+#include "../src/moho/NavigationObstacles.h"
 #include "../src/moho/CommandPath.h"
 
 namespace navsteer {
@@ -47,6 +48,14 @@ struct Native : Agent {
         Put(s.mVelocity.x);Put(s.mVelocity.z);Put(mUnknownDC);Put(s.mUnknownE8.x);Put(s.mUnknownE8.z);
         Log(mPositionFlags);Log(s.mFlags4D);Log(s.mUnknown55);Log(mUnknown56);Log(s.mFlags80);
         for(U k=0;k<2;++k) {Log(bool(mRoutes[k]));Log(route[k]->State().mStarts.size());}
+    }
+    void Displace(const Data& d,U mask) {
+        for (U k=0;k<2;++k) if (!(mask&(1u<<k))) mRoutes[k].reset();
+        auto center=Point((d.low.x+d.high.x)/2,(d.low.z+d.high.z)/2);
+        DisplaceNavigationAgent(*this,{center.x,center.z},{d.low.x,d.low.z},{d.high.x,d.high.z});
+        Snapshot();
+        Put(mPosition.y);
+        for (auto& r:route) Log(r->State().mFlags18);
     }
     void Limit(const Data& d) {
         SCoordsVec2 v{d.x,d.z};Log(LimitSteeringSpeed(v,d.radius));Put(v.x);Put(v.z);

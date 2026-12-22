@@ -74,7 +74,7 @@ int RunIdle(int argc,char** argv,const char* definitions,Test test) {
     Call(0xb661b0);
     clients::Init();
     HookJump(0x9a5820,reinterpret_cast<void*>(worldselect::Input::Key));
-    for (auto init:{0x1066560,0xab2000,0xab2270,0xab24e0}) Call(init);
+    for (auto init:{0x1066560,0x108dfc0,0x108dfd0,0x108dfe0}) Call(init);
     HookJump(0x421000,reinterpret_cast<void*>(worldselect::IdleTest::Command));
     Call(0x10671e0);
     {

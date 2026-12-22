@@ -57,8 +57,10 @@ void CameraImpl::SetPointer(float x,float y) { pointer=Load({x,y}); }
 
 void CameraImpl::Zoom(float steps) {
     const double amount=double(settings.zoomAmount)*steps*-.6931471824645996f;
-    float d=float(std::exp(amount)*targetDistance);
+    // x87 splits the power into integer and fractional terms. Infinite wheel
+    // steps make the subtraction unordered and the subsequent clamp takes high.
     float high=MaxDistance();
+    float d=std::isfinite(amount)?float(std::exp(amount)*targetDistance):high;
     if (!(high>d)) d=high;
     float low=controller?settings.controllerNearZoom:settings.nearZoom;
     if (low>d) d=low;

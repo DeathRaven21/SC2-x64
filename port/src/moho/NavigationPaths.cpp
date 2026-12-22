@@ -1,19 +1,15 @@
 #include "NavigationPaths.h"
+#include "NavigationPathSlots.h"
 #include "NavigationGoal.h"
+#include "NavigationPathLayer.h"
 #include "NavigationWave.h"
 #include "PathObstacles.h"
+#include "PathSearch.h"
 #include "../gpg/FloatMath.h"
 #include <algorithm>
 #include <stdexcept>
 
 namespace Moho {
-struct NavigationPathLayer {
-    std::vector<std::uint8_t> bytes;
-    PathGrid grid;
-    NavigationPathLayer(unsigned w,unsigned h)
-        : bytes(std::size_t(w)*h),grid{std::uint16_t(w),std::uint16_t(h),{},bytes.data()} {}
-};
-
 namespace {
 using LayerPtr=std::shared_ptr<NavigationPathLayer>;
 std::uint8_t* EnsureLayer(std::vector<LayerPtr>& layers,std::vector<const PathGrid*>& views,
@@ -25,13 +21,57 @@ std::uint8_t* EnsureLayer(std::vector<LayerPtr>& layers,std::vector<const PathGr
         if (w>65535 || h>65535) throw std::length_error("navigation grid dimensions");
         auto layer=std::make_shared<NavigationPathLayer>(w,h);
         views.resize(i+1);
-        layers.resize(i+1);
+        ResizePathLayers(layers,i+1);
         views[i]=&layer->grid;
         layers[i]=std::move(layer);
     }
     return layers[i]?layers[i]->bytes.data():nullptr;
 }
 } // namespace
+
+void RestoreFullRouteCosts(NavigationRouteState& s) {
+    if (s.mCostLayer && s.mActiveCosts!=s.mCosts && &s.mCostLayer->grid==s.mActiveCosts) {
+        auto source=s.mCostLayer->source;
+        s.mCostLayer=std::move(source);
+    }
+    s.mActiveCosts=s.mCosts;
+}
+
+void CropRouteBounds(NavigationRoute& route,SOCellPos low,SOCellPos high,std::int16_t margin) {
+    auto& s=route.State();
+    auto* grid=s.mCosts;
+    if (!grid || !grid->data || !grid->width || !grid->height) return;
+    auto lower=[margin](std::int16_t x,std::int16_t bound) {
+        return std::int16_t(std::max(0,std::min(x,bound)-margin));
+    };
+    auto upper=[margin](std::int16_t x,std::int16_t bound,std::uint16_t dimension) {
+        return std::min(std::int16_t(dimension),std::int16_t(std::max(x,bound)+margin));
+    };
+    low=ClampToPathGrid(*grid,{lower(low.x,s.mMin.x),lower(low.z,s.mMin.z)});
+    high=ClampToPathGrid(*grid,{upper(high.x,s.mMax.x,grid->width),upper(high.z,s.mMax.z,grid->height)});
+    if (low.x>high.x || low.z>high.z) return;
+    auto w=std::uint16_t(high.x-low.x+1),h=std::uint16_t(high.z-low.z+1);
+    auto layer=std::make_shared<NavigationPathLayer>(w,h);
+    layer->grid.origin=low;
+    // 0xb54f20 copies only interior bytes and uses absolute source indices.
+    if (w>2 && h>2) {
+        if (low.x<0 || low.z<0 || high.x>grid->width || high.z>grid->height) return;
+        for (int z=1;z<h-1;++z)
+            std::memcpy(layer->bytes.data()+z*unsigned(w)+1,
+                        grid->data+(z+low.z)*unsigned(grid->width)+low.x+1,w-2);
+    }
+    BlockBorder({w,h,layer->bytes.data()});
+    if (s.mActiveCosts!=s.mCosts) RestoreFullRouteCosts(s);
+    layer->source=s.mCostLayer;
+    s.mCostLayer=std::move(layer);
+    s.mActiveCosts=&s.mCostLayer->grid;
+    s.mFlags18|=0x80;
+}
+
+void CropRouteCosts(NavigationRoute& route,SOCellPos a,SOCellPos b,std::int16_t margin) {
+    CropRouteBounds(route,{std::min(a.x,b.x),std::min(a.z,b.z)},
+                          {std::max(a.x,b.x),std::max(a.z,b.z)},margin);
+}
 
 NavigationPaths::NavigationPaths(NavigationGroupPlanner& planner)
     : mPlanner(planner),mRoutes(1) { mGrids.service=this; }
@@ -45,8 +85,8 @@ void NavigationPaths::Clear() {
         route.State().mSolverId=0;
         route.State().mField=nullptr;
     }
-    mRoutes.resize(1);mFree.clear();mOrder.clear();
-    mFreeSlots.clear();mSlots.resize(1);mSlots[0]={};
+    detail::ResetPathSlots(mRoutes,mFree);mOrder.clear();
+    detail::ResetPathSlots(mSlots,mFreeSlots);
     mIdle.clear();mWaves.clear();mDirectionCount=0;
     mGrids={};mGrids.service=this;
     mCosts.clear();mRegions.clear();
@@ -69,18 +109,9 @@ void NavigationPaths::SetPriorityEnabled(bool enabled) {
 }
 
 unsigned NavigationPaths::AllocateId(unsigned id) {
-    if (id>=mRoutes.size()) {
-        auto start=unsigned(mRoutes.size());
-        mRoutes.resize(std::size_t(id)+1);
-        for (;start<id;++start) mFree.push_back(start);
-    } else if (id && !mRoutes[id]) {
-        auto found=std::find(mFree.begin(),mFree.end(),id);
-        if (found!=mFree.end()) mFree.erase(found);
-    } else if (!mFree.empty()) {
-        id=mFree.front();mFree.pop_front();
-    } else {
-        id=unsigned(mRoutes.size());
-        mRoutes.emplace_back();
+    if (!detail::ClaimPathSlot(mRoutes,mFree,id)) {
+        id=mFree.empty()?unsigned(mRoutes.size()):mFree.front();
+        if (!detail::ClaimPathSlot(mRoutes,mFree,id)) throw std::logic_error("duplicate route ID");
     }
     mOrder.push_back(id);
     return id;

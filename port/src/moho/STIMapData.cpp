@@ -28,7 +28,7 @@ STIMap::STIMap(const STIMap& other)
     : mOwned(std::make_shared<HeightMap>(other.Width(),other.Height())),
       mHeights(mOwned.get()),mPlayable{0,0,other.Width(),other.Height()},
       mCells(other.mCells),mWater(other.mWater),mWaterElevation(other.mWaterElevation),
-      mLevels(other.mLevels),mGeometry(other.mGeometry) {
+      mLevels(other.mLevels),mGeometry(other.mGeometry),mMapName(other.mMapName) {
     const auto& src=other.Heights();
     std::copy_n(src.Data(),std::size_t(src.Width())*src.Height(),mOwned->Data());
 }

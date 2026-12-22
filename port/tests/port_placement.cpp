@@ -86,7 +86,7 @@ struct Preview : Native {
         Submission batch;
         std::vector<UserEntity*> visible;
         if (v.nearby) visible={&units[2],nullptr};
-        preview.Draw(batch,camera,*bp,{ghost},visible,100.f);
+        preview.DrawCursor(batch,camera,event,{ghost},visible,100.f,(e.index&1)!=0);
         ghost=preview.TemplateSite(*bp,{p[0],p[1],p[2]});
         Show(ghost.color);Show(unsigned(ghost.state));Point(&ghost.position.x);
     }

@@ -1,6 +1,7 @@
 #pragma once
 #include "CommandPath.h"
 #include <map>
+#include <cstring>
 
 namespace Moho {
 class NavigationGroupPlanner;
@@ -43,4 +44,13 @@ private:
     std::map<unsigned,Snapshot> mSaved;
     PathObstacleEvents* mEvents;
 };
+
+inline void BlockBorder(PathObstacles::Layer layer) {                                // 0xb54e90
+    unsigned w=layer.width,h=layer.height;
+    if (!w || !h) return;
+    std::memset(layer.bytes,0xff,w);
+    std::memset(layer.bytes+(h-1)*w,0xff,w);
+    for (unsigned z=1;z<h-1;++z)
+        layer.bytes[z*w]=layer.bytes[z*w+w-1]=0xff;
+}
 } // namespace Moho

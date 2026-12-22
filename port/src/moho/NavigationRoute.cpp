@@ -1,5 +1,6 @@
 #include "NavigationRoute.h"
 #include "NavigationSteer.h"
+#include "NavigationDirections.h"
 #include "NavigationGoal.h"
 #include "NavigationGroupRoute.h"
 #include "../gpg/FloatMath.h"
@@ -142,11 +143,15 @@ bool NearestRouteCell(const PathGrid& grid,Cell& result,Cell p) {
     return best!=INT_MAX;
 }
 
+bool RouteLineBlocked(const PathGrid& grid,Cell a,Cell b) {
+    return PathSearch(grid).LineBlocked(a,b,254,INT_MAX,0);
+}
+
 bool SetRouteGoal(NavigationRoute& r,SCoordsVec2 goal,Cell& start,bool adjust) {
     auto& s=r.State();
     Cell target=TruncatedCell({goal.x,0,goal.z});
     if (s.mActiveCosts!=s.mCosts && (!s.mActiveCosts || !InPathInterior(*s.mActiveCosts,target)))
-        s.mActiveCosts=s.mCosts;
+        RestoreFullRouteCosts(s);
     if (!s.mActiveCosts || !s.mActiveCosts->data) return false;
     if (!adjust) {
         if (!InPathInterior(*s.mActiveCosts,target) || s.mActiveCosts->At(target)>=254) return false;
@@ -183,7 +188,7 @@ bool RetargetRoute(NavigationRoute& r,SCoordsVec2 goal,Cell& start) {
 
 bool RecheckRouteGoal(NavigationRoute& r) {
     auto& s=r.State();
-    auto p=s.mStarts.empty() ? TruncatedCell({s.mGoal.x,0,s.mGoal.z}):s.mStarts.begin()->second.mCell;
+    auto p=s.mStarts.empty() ? TruncatedCell({s.mGoal.x,0,s.mGoal.z}):FirstRouteStart(r);
     return SetRouteGoal(r,s.mGoal,p,true);
 }
 
@@ -228,6 +233,17 @@ void SetRouteDelay(NavigationRoute& r,std::uint8_t extra) {
         auto scaled=delay<=10 ? delay*2:int(float(delay)*1.5f)&255;
         s.mRemainingTicks=std::uint8_t(std::min(scaled,100));
     }
+}
+
+Cell FirstRouteStart(const NavigationRoute& r) {
+    const auto& starts=r.State().mStarts;
+    return starts.empty()?Cell{-1,-1}:starts.begin()->second.mCell;
+}
+
+unsigned RouteDirectionId(const NavigationRoute& r) {
+    const auto& s=r.State();
+    return s.mDirectionStorage && s.mDirections==&s.mDirectionStorage->grid
+        ? s.mDirectionStorage->id : 0;
 }
 
 Cell RouteStart(const NavigationRoute& r,std::uint32_t id) {

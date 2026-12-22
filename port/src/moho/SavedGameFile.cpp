@@ -31,9 +31,7 @@ SavedGameReader::SavedGameReader(std::string path) : mPath(std::move(path)) {}
 
 bool SavedGameReader::Open() {
     auto path=gpg::STR_Utf8ToWide(mPath.c_str());
-    std::shared_ptr<FILE> file(_wfopen(path.c_str(),L"rb"),[](FILE* f) {
-        if (f) std::fclose(f);
-    });
+    std::shared_ptr<FILE> file(_wfopen(path.c_str(),L"rb"),SFileStarCloser{});
     if (!CheckPreamble(file.get())) return false;
     mArchive=std::make_unique<gpg::BinaryReadArchive>(file);
     gpg::RRef owner{};

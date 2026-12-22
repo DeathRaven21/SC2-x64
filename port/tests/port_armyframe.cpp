@@ -1,5 +1,6 @@
 #include "armyframe_fixture.h"
 #include <iterator>
+#include <optional>
 #include "../src/moho/SimFrame.h"
 #include "../src/moho/CommandDB.h"
 #include "../src/moho/EntityDB.h"
@@ -20,7 +21,9 @@ struct Side final : SimArmy {
 struct Native {
     Sim sim;
     Side army;
-    UserArmy player,other;
+    UserArmyContext context{0};
+    std::optional<UserArmy> active;
+    UserArmy other;
     EntityDB entities;
     CCommandDB commands{&sim};
     CResearchCmdDB research{&sim};
@@ -30,6 +33,11 @@ struct Native {
         sim.mResearchCommands=&research;
         sim.mEntities=&entities;
         sim.mArmies={&army};
+    }
+    ~Native() {
+        ScopedWeakPtr<UserArmy> first(&*active),second(&*active);
+        active.reset();
+        Check(!first.Get() && !second.Get());
     }
     void Initialize(const Trial& q) {
         auto& c=army.mConstant;
@@ -56,6 +64,26 @@ struct Native {
         Show(U(defs.size()));
         defs.clear();
     }
+    static void CopyResearch(const Trial& q,const UserArmy& player) {
+        auto copy=player.mResearch;
+        auto it=copy.end();
+        while (it!=copy.begin()) {
+            auto& [id,t]=*--it;
+            Show(id);
+            auto state=t;
+            Text(state.name.c_str());
+            Show(U(state.costs.size()));
+            for (auto value:state.costs) Show(value);
+        }
+        if (copy.size()>1) {
+            const auto last=std::prev(copy.end());
+            auto next=copy.erase(copy.begin(),last);
+            Check(next==last);
+        }
+        if (!copy.empty() && (q.i&1)) copy.erase(copy.begin(),copy.end());
+        Show(U(copy.size()));
+        for (const auto& [id,t]:copy) Show(id);
+    }
     void Start(const Trial& q,const SimFrame& frame) {
         auto& c=frame.mNewArmies.at(0);
         Show(c.mIndex);Text(c.mArmyName.c_str());Text(c.mPlayerName.c_str());Show(c.mCivilian);
@@ -63,6 +91,11 @@ struct Native {
         Show(U(defs.size()));
         for (auto& [id,v]:defs) { Show(id);Text(v.mName.c_str());Show(v.mFlags); }
         CopyDefinitions(q,defs);
+        auto& player=active.emplace(context,c);
+        Check(player.Player()==&context && player.mConstant.mIndex==c.mIndex);
+        Check(player.mConstant.mArmyName==c.mArmyName && player.mConstant.mPlayerName==c.mPlayerName);
+        Check(!player.mResearchSpent && player.mResearch.empty() && player.GetQuickSelect().empty());
+        Check(player.mResearchQueue.Commands().empty());
         player.InitializeResearch(defs);
         player.mResearchSpent=q.Value(50);
         for (U j=0;j<q.Technologies();++j) {
@@ -71,6 +104,7 @@ struct Native {
             for (U k=0;k<t.count;++k) t.costs.push_back(q.Value(11*j+k));
         }
         player.InitializeResearch(defs);
+        CopyResearch(q,player);
     }
     void Tick(const Trial& q,U step) {
         auto& v=army.mVariable;
@@ -100,6 +134,7 @@ struct Native {
         }
         auto& changes=frame.mResearchChanges[0];
         Show(U(army.mResearchSync.size()));Show(U(changes.size()));
+        auto& player=*active;
         auto* focus=q.Focus(step)==0?&player:q.Focus(step)==1?&other:nullptr;
         player.ApplyResearch(changes,focus,q.Flag(step)?Changed:nullptr);
         Show(player.mResearchSpent);
@@ -110,4 +145,12 @@ struct Native {
     }
 };
 } // namespace armyframe
-int main(int argc,char** argv) { return armyframe::Run<armyframe::Native>(argc,argv); }
+int main(int argc,char** argv) {
+    Moho::detail::CheckUserResearchSize(0x4444442);
+    try { Moho::detail::CheckUserResearchSize(0x4444443); }
+    catch (const std::length_error& e) {
+        armyframe::Check(std::string(e.what())=="map/set<T> too long");
+        return armyframe::Run<armyframe::Native>(argc,argv);
+    }
+    return 3;
+}

@@ -4,6 +4,7 @@
 #include "SessionSave.h"
 #include "gpg/Archive.h"
 #include <array>
+#include <cstdio>
 #include <string>
 
 namespace Moho {
@@ -29,6 +30,12 @@ struct SavedGameManager {
 
 void SESSION_RegisterSavedGame();
 bool IsSavedGame(const std::string& path);                                     // 0xa77030
+
+struct SFileStarCloser {                                                       // 0xa7df50
+    void operator()(FILE* file) const noexcept {
+        if (file) std::fclose(file);
+    }
+};
 
 struct SavedGameReader {
     explicit SavedGameReader(std::string path);                                // 0xa775a0

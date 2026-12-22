@@ -3,6 +3,7 @@
 #include "../src/moho/UnitBlueprint.h"
 #include "../src/moho/UserUnit.h"
 #include "hoverunit_fixture.h"
+#include "UserEntityInsert.h"
 extern "C" {
 #include <lua.h>
 }
@@ -18,6 +19,9 @@ struct Player {
     } spec;
     RUnitBlueprint bp{"unit",&spec},carry[4]{{"a",&spec},{"b",&spec},{"c",&spec},{"d",&spec}};
     UserUnit unit,children[4];
+    UserEntity other;
+    UserEntityMap index;
+    STIAttachments slots;
     LuaObject module;
     Player() {
         if (vm.Run(script,"@hover")) std::abort();
@@ -29,7 +33,14 @@ struct Player {
         for (int i=0;i<4;++i) {
             carry[i].mTransport.mStorageSize=i?i+2:-1;
             children[i].mBlueprint=&carry[i];
+            index.emplace(attached[i],&children[i]);
         }
+        index.emplace(attached[4],&other);
+        index.emplace(attached[5],nullptr);
+        slots.resize(7,{});
+        for (U i=0;i<slots.size();++i) slots[i].mEntity={attached[i]};
+        if (FindUserAttachment(index,slots,4)!=&other || FindUserAttachment(index,slots,5) ||
+            FindUserAttachment(index,slots,6) || FindUserAttachment(index,slots,7)) std::abort();
         children[1].mDead=true;
         children[3].mBeingBuilt=true;
     }
@@ -53,8 +64,12 @@ struct Player {
         a.mValues[12]=p.mass;
         a.mValues[13]=p.research;
         a.mUnknownA4=p.slots;
-        auto info=ui::HoverInfo::Describe(p.point?&unit:nullptr,p.thumbnail,p.owned,module,
-                                           {&children[0],&children[1],&children[2],&children[3],nullptr});
+        std::vector<const UserUnit*> cargo;
+        for (U i=0;i<slots.size();++i) {
+            auto* child=FindUserAttachment(index,slots,i);
+            cargo.push_back(child ? child->ToUserUnit() : nullptr);
+        }
+        auto info=ui::HoverInfo::Describe(p.point?&unit:nullptr,p.thumbnail,p.owned,module,cargo);
         Output out;
         out.group=info.group;
         out.health=info.health;

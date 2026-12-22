@@ -1,29 +1,14 @@
 #include "NavigationConsole.h"
 #include "NavigationManager.h"
+#include "NavigationDiagnostics.h"
 #include "SimulationEnums.h"
 #include "UnitNavigation.h"
 #include "gpg/Str.h"
 #include "gpg/Decimal.h"
-#include <map>
 
 namespace Moho {
 namespace {
 const char* OnOff(bool value) { return value ? "on":"off"; }
-
-// 0xb4e8f0 builds a temporary source list. This executable discards the
-// text, retaining only the command's one-line confirmation.
-std::string Sources(const NavigationRouteState& path) {
-    std::string text;
-    if (path.mStarts.empty()) return text;
-    text="\r\n Sources: ";
-    int index=0;
-    for (const auto& entry:path.mStarts) {
-        const auto& start=entry.second;
-        text+=gpg::STR_Printf("%d(pos[%d,%d] dist[%d]) ",index++,
-                             start.mCell.x,start.mCell.z,start.mCost);
-    }
-    return text;
-}
 } // namespace
 
 NavigationDebugCommands::NavigationDebugCommands(Console& console)
@@ -85,7 +70,8 @@ void NavigationDebugCommands::DumpCosts(const ConsoleArgs& args) {
     auto* type=PathMoveTypeName(EPathMoveType(agent->mTag));
     int id=int(agent->mAgentId);
     if (auto route=agent->ActiveRoute()) {
-        Sources(route->State());
+        // 0x662a37 discards the source list and reports only the confirmation.
+        DescribeRouteSources(*route);
         ConsolePrint("Dumped agent[%d]'s path request. Type %s",id,type);
     } else if (AgentCosts(*agent)) {
         ConsolePrint("Dumped agent[%d]'s pos In it's cost field. Type %s",id,type);
@@ -98,8 +84,12 @@ void NavigationDebugCommands::DumpAgents() {
     for (unsigned id:manager->GroupOrder())
         (void)manager->mGroups[id]->mState.mRoute.lock();
     for (unsigned id:manager->AgentOrder()) {
-        if (auto route=manager->Agent(id)->FirstRoute())
-            (void)route->State().mStarts.lower_bound(id);
+        auto& a=*manager->Agent(id);
+        auto pending=PendingNavigationRoute(a);
+        auto local=LocalNavigationRoute(a);
+        if (pending.expired() && local.expired()) continue;
+        if (auto route=a.FirstRoute())
+            (void)route->State().mStarts.lower_bound(a.mAgentId);
     }
     ConsolePrint("Dumped Agent Path Usage");
 }
@@ -108,9 +98,9 @@ void NavigationDebugCommands::DumpMemory() {
     if (!manager) return;
     // 0xb4def0 groups the live handles by their shared path data and
     // drops the temporary map. The same confirmation is used here.
-    std::map<const NavigationRouteState*,unsigned> paths;
+    NavigationRouteOwners paths;
     for (unsigned id:manager->Paths().Order())
-        paths.emplace(&manager->Paths().Route(id)->State(),id);
+        RecordRouteOwner(paths,manager->Paths().Route(id)->State(),id);
     ConsolePrint("Dumped Agent Path Usage");
 }
 } // namespace Moho

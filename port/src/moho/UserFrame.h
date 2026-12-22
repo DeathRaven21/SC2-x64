@@ -5,6 +5,7 @@
 #include "UserBounds.h"
 #include "UserResearch.h"
 #include "UserSound.h"
+#include "UIClock.h"
 #include <memory>
 
 namespace Moho {
@@ -22,6 +23,7 @@ public:
         SpatialTreeEntry entry;
         gpg::Vector3 selectionScale{1,1,1},selectionOffset{};
         AmbientHandle ambient;                                               // +0x1a4, borrows data and pose
+        std::unique_ptr<VisionDB::Handle> vision;                              // +0x18, non-units
         void RefreshSelection(float fraction);                                 // 0xaac310
     };
     UserFrameReceiver(UserOrderContext&,int width,int height);
@@ -36,6 +38,10 @@ public:
     const SpatialTree& Scene() const { return mScene; }
     UserEntity* Pick(const draw::Camera&,draw::Point2 screen,float distance,
                      float radius=4,float fraction=1);                         // 0xc21830
+    const VTransform* GetTransform(const UserUnit& unit) {                       // 0xab5120
+        auto* record=FindRecord(unit);
+        return record ? &record->data.mTransform28 : nullptr;
+    }
     VTransform Interpolate(const UserEntity&,float fraction,int bone=-1);
     bool ModelBounds(const UserUnit&,draw::Box3f&,float fraction=1);
     std::vector<UserEntity*> Visible(const draw::Camera&) const;
@@ -44,6 +50,7 @@ public:
     const UserArmyContext& Player() const { return mPlayer; }
     Broadcaster<UserUnit*>& UnitCreated() { return mUnitCreated; }             // +0x10
 
+    Broadcaster<UserUnit*>& UnitRemoved() { return mUnitRemoved; }             // +0x20
     VisionDB* vision=nullptr;                                                 // optional, borrowed
     void (*researchChanged)(unsigned)=nullptr;
     unsigned beat=0;
@@ -74,5 +81,12 @@ private:
     void Update(const STIEntityUpdate&,float fraction,Broadcaster<UserUnit*>*);
     void Hide(EntId);
     void UpdateCommands(const STISnapshotVectors&);
+public:
+    float fraction=1;                                                       // +0x47c
+    bool tickComplete=false;                                                // +0x478
+    UIClock Clock() const { return {&tick,&fraction}; }
+    float GameTime() const { return Clock().GetGameTimeSeconds(); }          // 0xa8c1a0
+private:
+    Broadcaster<UserUnit*> mUnitRemoved;
 };
 } // namespace Moho

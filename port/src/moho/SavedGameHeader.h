@@ -1,4 +1,5 @@
 #pragma once
+#include "gpg/VectorSlot.h"
 #include <memory>
 #include <string>
 #include <vector>
@@ -24,3 +25,7 @@ struct SSavedGameHeader {
 
 void SESSION_RegisterSavedGameHeader();
 } // namespace Moho
+
+namespace gpg {
+template<> inline constexpr std::size_t VectorSlotBytes<Moho::SSavedGameArmyInfo> = 28; // 0xa7b2f6
+} // namespace gpg

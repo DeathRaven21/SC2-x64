@@ -5,8 +5,14 @@
 #include "LuaVectors.h"
 #include "UserOrder.h"
 #include "UserUnitLua.h"
+#include "UserWorldView.h"
+#include "SimDriver.h"
+#include "UnitStatLua.h"
+#include "UserListLua.h"
+#include "UserSessionLua.h"
 #include "gpg/Str.h"
 #include <cstdio>
+#include <limits>
 
 namespace Moho {
 namespace {
@@ -27,8 +33,15 @@ int BlueprintByName(lua_State* L) {                                          // 
     if (!bp || !bp->GetLuaObject(L).PushArgument(L).IsPresent()) lua_pushnil(L);
     return 1;
 }
+int Parse(lua_State* L) {                                                     // 0xaae470
+    auto* rules=Orders(L).rules;
+    auto* expression=lua_tostring(L,1);
+    if (!rules || !expression) return 0;
+    auto parsed=rules->ParseCategory(expression);
+    return MakeLuaCategory(L,parsed).PushArgument(L).IsPresent() ? 1 : 0;
+}
 int Contains(lua_State* L) { return user_query::CategoryContains(L,Orders(L).rules); }
-int Filter(lua_State* L) {                                                   // 0xaae820
+template<bool keep> int Filter(lua_State* L) {                               // 0xaae820, 0xaaebb0
     if (lua_isnoneornil(L,1) || lua_isnoneornil(L,2)) return 0;
     auto& category=AsEntityCategory(LuaObject(L,1));
     if (!lua_istable(L,2)) throw LuaRuntimeError("Expected a list of units or blueprint names");
@@ -42,9 +55,125 @@ int Filter(lua_State* L) {                                                   // 
             if (rules) bp=rules->FindUnit(RResId(lua_tostring(L,-1)));
         } else bp=RequireScriptObject<UserUnit>(L,lua_gettop(L))->mBlueprint;
         // Preserve entries, including string case, duplicate IDs and unit identity.
-        if (bp && category.mSet.Contains(unsigned(bp->mBlueprintOrdinal))) lua_rawseti(L,-2,++out);
+        // An unresolved blueprint is absent from both result lists.
+        if (bp && category.mSet.Contains(unsigned(bp->mBlueprintOrdinal))==keep) lua_rawseti(L,-2,++out);
         else lua_pop(L,1);
     }
+    return 1;
+}
+int CanAttackTarget(lua_State* L) {                                          // 0xab9880
+    auto* unit=Unit(L);
+    // The target is required as UserEntity, even when a UserUnit table is supplied.
+    auto* target=RequireScriptObject<UserEntity>(L,2);                         // 0xabe490
+    bool checkRange=LuaArgument(L,3).ToBoolean();
+    lua_pushboolean(L,target && UserWorldView(Orders(L)).CanAttack(*unit,target,checkRange));
+    return 1;
+}
+int UnloadQueued(lua_State* L) {                                             // 0xaba090
+    auto* unit=Unit(L);
+    auto& entities=Orders(L).entities;
+    auto it=entities.find(unit->mAttachedTo.value);
+    auto* owner=it==entities.end() || !it->second ? nullptr : it->second->ToUserUnit();
+    bool queued=false;
+    if (owner && owner->mQueue) {
+        for (auto& ref:owner->mQueue->Commands()) {
+            auto* command=ref.Get();
+            if (!command) continue;
+            auto type=command->Type();
+            if (type==UNITCOMMAND_TransportUnloadUnits ||
+                (type==UNITCOMMAND_TransportUnloadSpecificUnits && command->Members(entities).count(unit))) {
+                queued=true;
+                break;
+            }
+        }
+    }
+    lua_pushboolean(L,queued);
+    return 1;
+}
+int CommandQueue(lua_State* L) {                                             // 0xabd0f0
+    auto* unit=Unit(L);
+    auto* queue=unit->FactoryQueue();
+    if (!queue) queue=unit->PrimaryQueue();
+    if (!queue) { lua_pushnil(L);return 1; }
+    lua_newtable(L);
+    int index=0;
+    for (auto& slot:queue->Commands()) {
+        auto* command=slot.Get();
+        if (!command) continue;
+        lua_createtable(L,0,2);
+        auto type=command->Type();
+        auto ref=gpg::REF_Make(&type);
+        lua_pushstring(L,ref.mType->GetLexical(ref).c_str());
+        lua_setfield(L,-2,"type");
+        auto position=command->Target(Orders(L).entities).Position();
+        SCR_VectorObject(L,position).PushArgument(L);
+        lua_setfield(L,-2,"position");
+        lua_rawseti(L,-2,++index);
+    }
+    return 1;
+}
+int ProcessInfo(lua_State* L) {                                              // 0xaba2e0
+    auto* unit=Unit(L);
+    auto* key=lua_tostring(L,2);
+    auto* value=lua_tostring(L,3);
+    if (key && value) Orders(L).driver.UnitCommand(unit->mId,key,value);
+    return 0;
+}
+int SetCustomName(lua_State* L) {                                            // 0xabafd0
+    auto* unit=Unit(L);
+    if (auto* name=lua_tostring(L,2)) Orders(L).driver.UnitCommand(unit->mId,"CustomName",name);
+    return 0;
+}
+int GetStat(lua_State* L) { return unit_stat_lua::GetStat(L,*Unit(L)); }
+int Footprint(lua_State* L) {                                                // 0xab9aa0
+    auto* bp=Unit(L)->mBlueprint;
+    lua_pushinteger(L,bp?bp->mFootprint.MaxDimension():0);
+    return 1;
+}
+int Stunned(lua_State* L) {                                                  // 0xabad30
+    lua_pushboolean(L,Unit(L)->mUnitVariable.mUnknown04[2]!=0);
+    return 1;
+}
+int Invulnerable(lua_State* L) {                                             // 0xabae80
+    auto* unit=ani_lua::Require<UserUnit>(L,true);
+    lua_pushboolean(L,unit && unit->mUnitVariable.mUnknown04[1]!=0);
+    return 1;
+}
+int CustomName(lua_State* L) {                                               // 0xabb140
+    auto& name=Unit(L)->mUnitVariable.mUnknown78[0];
+    lua_pushstring(L,name.empty()?nullptr:name.c_str());
+    return 1;
+}
+template<bool guard> int TargetUnit(lua_State* L) {                          // 0xabc100, 0xabc2a0
+    auto* unit=Unit(L);
+    auto& entities=Orders(L).entities;
+    UserEntity* entity=nullptr;
+    if constexpr (guard) entity=unit->GuardTarget(entities);
+    else {
+        auto i=entities.find(unit->mUnitVariable.mUnknownD4[0].value);
+        if (i!=entities.end()) entity=i->second;
+    }
+    auto* target=entity?entity->ToUserUnit():nullptr;
+    if (!target || !target->Table().PushArgument(L).IsPresent()) lua_pushnil(L);
+    return 1;
+}
+int Economy(lua_State* L) {                                                  // 0xabcdd0
+    auto& data=Unit(L)->mUnitVariable.mEconomy;
+    lua_createtable(L,0,6);
+    auto set=[L](const char* name,float value) {
+        // Rates are per tick. The x86 conversion truncates after the float multiply.
+        float perSecond=value*10.f;
+        int rate=perSecond>=-2147483648.f && perSecond<2147483648.f
+            ? int(perSecond) : std::numeric_limits<int>::min();
+        lua_pushinteger(L,rate);
+        lua_setfield(L,-2,name);
+    };
+    set("energyConsumed",data[1].mEnergy);
+    set("massConsumed",data[1].mMass);
+    set("energyRequested",data[2].mEnergy);
+    set("massRequested",data[2].mMass);
+    set("energyProduced",data[0].mEnergy);
+    set("massProduced",data[0].mMass);
     return 1;
 }
 int UnitId(lua_State* L) {                                                   // 0xab9c10
@@ -128,31 +257,49 @@ int Ability(lua_State* L) {                                                  // 
     return 1;
 }
 const LuaBinding methods[]{
+    {"CanAttackTarget","UserUnit:CanAttackTarget(target, rangeCheck)",Invoke<CanAttackTarget>},
+    {"GetFootPrintSize","UserUnit:GetFootPrintSize()",Invoke<Footprint>},
     {"GetUnitId","UserUnit:GetUnitId()",Invoke<UnitId>},
     {"GetEntityId","Entity:GetEntityId()",Invoke<Id>},
     {"GetBlueprint","blueprint = UserUnit:GetBlueprint()",Invoke<user_query::Blueprint>},
+    {"HasUnloadCommandQueuedUp","See if this unit already has an unload from transport queued up",Invoke<UnloadQueued>},
+    {"ProcessInfo","UserUnit:ProcessInfoPair()",Invoke<ProcessInfo>},
     {"IsAutoMode","bool = UserUnit:IsAutoMode()",Invoke<Flag<0>>},
     {"IsAutoSurfaceMode","bool = UserUnit:IsAutoSurfaceMode()",Invoke<Flag<1>>},
     {"IsRepeatQueue","bool = UserUnit:IsRepeatQueue()",Invoke<Flag<8>>},
     {"IsInCategory","bool = UserUnit:IsInCategory(category)",Invoke<InCategory>},
+    {"GetStat","GetStat(Name[,defaultVal])",Invoke<GetStat>},
+    {"IsStunned","flag = UserUnit:IsStunned()",Invoke<Stunned>},
+    {"IsInvulnerable","flag = UserUnit:IsInvulnerable()",Invoke<Invulnerable>},
+    {"SetCustomName","SetCustomName(string) -- Set a custom name for the unit",Invoke<SetCustomName>},
+    {"GetCustomName","string GetCustomName() -- get the current custom name, nil if none",Invoke<CustomName>},
     {"GetHealth","GetHealth() -- return current health",Invoke<Health>},
     {"GetMaxHealth","GetMaxHealth() -- return max health",Invoke<MaxHealth>},
     {"GetBuildRate","GetBuildRate() -- return current unit build rate",Invoke<Rate<14>>},
     {"GetRepairRate","GetRepairRate() -- return current unit repair rate",Invoke<Rate<16>>},
     {"IsDead","IsDead() -- return true if the unit has been destroyed",Invoke<Dead>},
     {"IsIdle","IsIdle() -- return true if the unit is idle",Invoke<Idle>},
+    {"GetFocus","GetFocus() -- returns the unit this unit is currently focused on, or nil",Invoke<TargetUnit<false>>},
+    {"GetGuardedEntity","GetGuardedEntity() -- returns the units guard target, or nil",Invoke<TargetUnit<true>>},
     {"GetCreator","GetCreator() -- returns the units creator, or nil",Invoke<Creator>},
     {"GetPosition","VECTOR3 GetPosition() - returns the current world posititon of the unit",Invoke<Position>},
     {"GetArmy","GetArmy() -- returns the army index",Invoke<Army>},
     {"GetFuelRatio","GetFuelRatio()",Invoke<Progress<0>>},
+    {"GetShieldCurrentValue","GetShieldCurrentValue()",Invoke<Progress<1>>},
+    {"GetShieldMaxValue","GetShieldMaxValue()",Invoke<Progress<2>>},
     {"GetWorkProgress","GetWorkProgress()",Invoke<Progress<3>>},
+    {"GetEconData","GetEconData() - returns a table of economy data",Invoke<Economy>},
+    {"GetCommandQueue","table GetCommandQueue() - returns table of commands ",Invoke<CommandQueue>},
     {"GetMissileInfo","table GetMissileInfo() - returns a table of the missile info for this unit",Invoke<Missiles>},
     {"IsAbilityEnabled","IsAbilityEnabled(abilityId) -- return true if the ability is currently enabled",Invoke<Ability>},
 };
 const LuaBinding globals[]{
+    {"ParseEntityCategory","parse a string to generate a new entity category",Invoke<Parse>},
     {"EntityCategoryContains","See if a unit category contains this unit",Invoke<Contains>},
-    {"EntityCategoryFilterDown","Filter a list of units by category",Invoke<Filter>},
-    {"GetUnitBlueprintByName","blueprint = GetUnitBlueprintByName(bpName)",Invoke<BlueprintByName>}
+    {"EntityCategoryFilterDown","Filter a list of units to only those found in the category",Invoke<Filter<true>>},
+    {"EntityCategoryFilterOut","Filter a list of units to exclude those found in the category",Invoke<Filter<false>>},
+    {"GetUnitBlueprintByName","blueprint = GetUnitBlueprintByName(bpName)",Invoke<BlueprintByName>},
+    {"GetBlueprint","blueprint = GetBlueprint()",Invoke<user_query::Blueprint>},
 };
 void Publish(lua_State* L,RRuleGameRules* rules) {
     lua_getglobal(L,"__blueprints");
@@ -178,9 +325,12 @@ void Publish(lua_State* L,RRuleGameRules* rules) {
 UserPanel::UserPanel(lua_State* L,UserOrderContext& orders)
     : mState(L),mOrders(orders) {
     Stack stack{L};
+    UNITCOMMAND_RegisterEnums();
     RegisterLuaVectors(L);
     LuaInitGroups groups;
     UserUnitLuaBindings selection(groups);
+    UserListLuaBindings list(groups,orders);
+    UserSessionLuaBindings session(groups,orders);
     std::vector<std::unique_ptr<CScrLuaBinder>> forms;
     for (const auto& f:methods)
         forms.emplace_back(std::make_unique<CScrLuaBinder>(groups.user,f,"UserUnit",&UserUnitMethods(),&orders));

@@ -1,4 +1,5 @@
 #include "ViewportList.h"
+#include "ViewportIndicators.h"
 #include "MauiFrame.h"
 #include "SceneRender.h"
 #include "SceneTargets.h"
@@ -44,6 +45,9 @@ void SceneFrameTime::Update(int beat,float part,float elapsed) {
     frameTime.Set(seconds*1000.f);
     frameRate.Set(1.f/seconds);
 }
+
+void ViewportList::Host::UpdateView(ViewportIndicators& view) { view.UpdateView(); }
+void ViewportList::Host::PrepareView(ViewportIndicators& view) { view.PrepareView(); }
 
 void ViewportList::Add(ViewportIndicators& view,int head,int priority) {
     Remove(view);

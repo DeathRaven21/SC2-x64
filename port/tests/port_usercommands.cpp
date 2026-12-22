@@ -21,6 +21,7 @@ struct Native {
         c.mId=int(id);c.mFormationId=int(formation);
         c.mData="local command preview";
         auto& order=db.Create(c,predicted,beat);
+        Show(db.mCommands.begin()->first);
         Check(db.Find(id)==&order && order.mConstant.mData==c.mData);
     }
     void Bind(U id) {

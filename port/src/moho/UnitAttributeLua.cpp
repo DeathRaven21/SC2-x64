@@ -3,7 +3,7 @@
 #include "AniLuaInternal.h"
 #include "EntityClass.h"
 #include "LuaDiagnostic.h"
-#include "StatValues.h"
+#include "UnitStatLua.h"
 #include "Unit.h"
 #include "UnitBlueprint.h"
 #include "../gpg/FloatMath.h"
@@ -45,30 +45,11 @@ int RevertElevation(lua_State* L) {                                          // 
     return 0;
 }
 
-const char* StatName(lua_State* L) {
-    auto* name=LuaArgument(L,2).ToString();
-    if (!name) throw LuaRuntimeError("Expected a unit statistic name");
-    return name;
-}
-
-int GetStat(lua_State* L) {                                                   // 0x7cee60
-    auto* unit=Unit::Require(L,1);
-    auto* name=StatName(L);
-    LuaArgument initial(L,3);
-    StatItem* item=nullptr;
-    if (!initial.IsPresent() || initial.IsNil()) item=unit->FindStat(name);
-    // The two numeric tag checks in the original are identical. The typed
-    // accessor chooses the kind on creation and discards the default value.
-    else if (initial.IsNumber()) item=unit->GetStat(name);
-    else if (initial.Type()==LUA_TSTRING) item=unit->GetStringStat(name);
-    if (!item) lua_pushnil(L);
-    else if (!PushStatTable(L,*item)) throw LuaRuntimeError("Failed to build unit statistic table");
-    return 1;
-}
+int GetStat(lua_State* L) { return unit_stat_lua::GetStat(L,*Unit::Require(L,1)); }
 
 int SetStat(lua_State* L) {                                                   // 0x7cf180
     auto* unit=Unit::Require(L,1);
-    auto* item=unit->FindStat(StatName(L));
+    auto* item=unit->FindStat(unit_stat_lua::StatName(L));
     if (!item) throw LuaRuntimeError("Unknown unit statistic");
     LuaArgument value(L,3);
     if (value.IsNumber()) SetStatValue(*item,value.ToInteger());

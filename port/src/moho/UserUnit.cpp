@@ -1,8 +1,10 @@
 #include "UserUnit.h"
+#include "AbilityBlueprint.h"
 #include "BlueprintType.h"
 #include "GameRules.h"
 #include "UnitBlueprint.h"
 #include "UserResearch.h"
+#include "../gpg/FloatMath.h"
 #include <stdexcept>
 
 namespace Moho {
@@ -37,6 +39,47 @@ bool UserUnit::IsSelectable(const RRuleGameRules* rules) const {
     return !HasState(UNITSTATE_UnSelectable) && HasCategory(rules,"SELECTABLE") && !mDead;
 }
 
+UserUnit* UserEntity::ToUserUnit() { return dynamic_cast<UserUnit*>(this); }
+const UserUnit* UserEntity::ToUserUnit() const { return dynamic_cast<const UserUnit*>(this); }
+
+float UserEntity::DisplayScale() const {
+    auto* bp=ToUserUnit() && mBlueprint ? mBlueprint->AsUnit() : nullptr;
+    return bp ? gpg::LoadX87(bp->mDisplay.mUniformScale) : 1.f;
+}
+
+UserCommandQueue* UserEntity::PrimaryQueue() {
+    auto* unit=ToUserUnit();
+    return unit ? unit->mQueue.get() : nullptr;
+}
+UserCommandQueue* UserEntity::AlternateQueue() {
+    auto* unit=ToUserUnit();
+    return unit ? unit->mAlternateQueue.get() : nullptr;
+}
+UserCommandQueue* UserEntity::FactoryQueue() {
+    auto* unit=ToUserUnit();
+    return unit ? unit->mFactoryQueue.get() : nullptr;
+}
+const UserCommandQueue* UserEntity::PrimaryQueue() const {
+    auto* unit=ToUserUnit();
+    return unit ? unit->mQueue.get() : nullptr;
+}
+const UserCommandQueue* UserEntity::AlternateQueue() const {
+    auto* unit=ToUserUnit();
+    return unit ? unit->mAlternateQueue.get() : nullptr;
+}
+const UserCommandQueue* UserEntity::FactoryQueue() const {
+    auto* unit=ToUserUnit();
+    return unit ? unit->mFactoryQueue.get() : nullptr;
+}
+bool UserEntity::IsResurrectable() const {
+    auto* unit=ToUserUnit();
+    return unit && unit->HasState(UNITSTATE_Resurrectable);
+}
+bool UserEntity::IsSelectable(const RRuleGameRules* rules) const {
+    auto* unit=ToUserUnit();
+    return unit ? unit->IsSelectable(rules) : HasCategory(rules,"SELECTABLE");
+}
+
 bool UserEntity::HasCategory(const RRuleGameRules* rules,const char* name) const {
     if (!rules || !mBlueprint) return false;
     return rules->LookupCategory(name).mSet.Contains(unsigned(mBlueprint->mBlueprintOrdinal));
@@ -65,6 +108,19 @@ int UserUnit::QuickSelectPriority() const {
     return bp ? bp->mGeneral.mQuickSelectPriority : 0;
 }
 
+const UnitAbilityInfo* UserUnit::GetAbility(int index) const {
+    const auto& items=mUnitVariable.mAbilities;
+    return index>=0 && std::size_t(index)<items.size() ? &items[index] : nullptr;
+}
+
+const UnitAbilityInfo* UserUnit::FindAbility(const std::string& id) const {
+    // The PC command bar matches the base blueprint's ID as a C string.
+    // The separate reflected resource name is used by IsAbilityEnabled.
+    for (const auto& item:mUnitVariable.mAbilities)
+        if (item.mBlueprint && id==item.mBlueprint->mBlueprintId.c_str()) return &item;
+    return nullptr;
+}
+
 void UserUnit::UpdateVision(const UserArmy* owner,VisionDB* db,unsigned focusArmy) {
     // A missing view or disabled vision leaves the existing handle untouched.
     if (!db) return;
@@ -80,6 +136,16 @@ void UserUnit::UpdateVision(const UserArmy* owner,VisionDB* db,unsigned focusArm
                         float(radius),owner && owner->IsAlly(focusArmy));
 }
 
+void UserUnit::LeaveArmy(UserArmy* owner) {
+    if (!owner) return;
+    if (QuickSelectPriority()>0) owner->RemoveQuickSelect(this);
+    else if (mIdle) {
+        if (mIdleFactoryType) owner->SetIdleFactory(*this,false);
+        if (mIdleExperimentalType) owner->SetIdleExperimental(*this,false);
+        if (mIdleEngineerType) owner->SetIdleEngineer(*this,false);
+    }
+}
+
 void UserUnit::Advance(unsigned beat,UserArmy* owner,VisionDB* vision,unsigned focusArmy) {
     if (!mQueue) throw std::logic_error("UI unit queues are uninitialized");
     mQueue->Advance(beat);
@@ -88,14 +154,7 @@ void UserUnit::Advance(unsigned beat,UserArmy* owner,VisionDB* vision,unsigned f
     if (mBeingBuilt) return;
 
     if (mDead) {
-        if (owner) {
-            if (QuickSelectPriority()>0) owner->RemoveQuickSelect(this);
-            else if (mIdle) {
-                if (mIdleFactoryType) owner->SetIdleFactory(*this,false);
-                if (mIdleExperimentalType) owner->SetIdleExperimental(*this,false);
-                if (mIdleEngineerType) owner->SetIdleEngineer(*this,false);
-            }
-        }
+        LeaveArmy(owner);
         if (!mVision) return;
         if (!HasState(UNITSTATE_Resurrectable)) {
             mVision.reset();

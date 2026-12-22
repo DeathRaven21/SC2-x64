@@ -15,6 +15,8 @@
 #include "../src/moho/UserOrderLua.h"
 #include "../src/moho/PathDebugger.h"
 #include "../src/moho/UnitPlacementLua.h"
+#include "../src/moho/BuildTemplate.h"
+#include "../src/moho/BuildTemplateLua.h"
 #include "../src/moho/UserFrame.h"
 #include "../src/moho/UserCommandMode.h"
 #include "../src/moho/UserWorldInput.h"
@@ -92,7 +94,6 @@ function import(name)
 end
 function IsKeyDown(k) return k=='Shift' and shift end
 function IsJoystickTriggerDown() return false end
-function ClearBuildTemplates() end
 function UIIssuedCommand(command) issued=command end
 world=setmetatable({},import('/lua/ui/controls/worldview.lua').WorldView)
 function world:ShowPings(show) self.showPings=show end
@@ -143,9 +144,11 @@ struct Session {
     UserOrderLuaBindings bindings{groups,orders};
     PathDebuggerLuaBindings debugger{groups};
     UnitPlacementLua placement{groups,orders,*sim.mMap};
+    BuildTemplateBindings templateBindings{groups,view};
     Widget widget;
     draw::Camera camera;
     UserWorldView world{orders};
+    BuildTemplate buildTemplate;
     WorldOrderServices services;
     UserWorldInput input{world,services,widget};
     MauiEvent event;
@@ -179,8 +182,8 @@ struct Session {
     }
 
     void Prepare(const char* setup,std::function<void(const SimFrame&)> receive={}) {
-        clock.tick=&receiver.tick;
-        clock.fraction=&cursorState.fraction;
+        clock=receiver.Clock();
+        services.buildTemplate=&buildTemplate;
         receiver.Player().clients=&client.clients;
         client.onFrame=[this,receive=std::move(receive)](const SimFrame& frame) {
             receiver.Apply(frame);

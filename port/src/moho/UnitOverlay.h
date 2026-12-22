@@ -13,6 +13,8 @@ class BatchTextureCache;
 class PrimBatcher;
 struct ResourceFactoryHost;
 class UserFrameReceiver;
+class CameraUpdate;
+class IUIManager;
 namespace draw {
 
 // Create after the graphics device and shader library, and destroy first.
@@ -38,6 +40,9 @@ public:
                          const ProjectileIndicatorSettings& settings=defaultProjectileIndicators);
     bool DrawProjectileArcs(UserFrameReceiver&,const Camera&,float fraction,
                             const ProjectileIndicatorSettings& settings=defaultProjectileIndicators);
+    bool DrawEconomy(IUIManager&,const UserFrameReceiver&,const CameraUpdate&,
+                     const Camera&,float fraction);
+    void ClearEconomyLabels();
     unsigned IconCount() const;
     unsigned ResourceCount() const;
 

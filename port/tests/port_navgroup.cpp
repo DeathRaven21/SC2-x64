@@ -20,7 +20,7 @@ struct Native : NavigationAgent {
         group.mLeaderPosition={d.x+.75f,d.z-.5f};
         state.mHeading=d.heading;
         state.mFlags60=7;state.mUnknown6C=56;state.mUnknown78=0xce31;
-        state.mUnknown6D={1,2};
+        state.mSlotMin={-1,-2};state.mSlotMax={3,4};
         state.mSlots.resize(d.empty ? 1:2);
         if (!d.empty) {
             state.mOrder.push_back(1);
@@ -53,7 +53,7 @@ struct Native : NavigationAgent {
         Log(Pack(group.mLeaderCell));Log(Pack(s.mPreviousCell));Log(s.mLimit);
         Put(s.mHeading);Put(group.mHeading);Log(Pack(s.mGoalCell));
         Put(s.mUnknown40);Put(s.mUnknown48);Log(s.mUnknown4D);Log(s.mFlags60);
-        Log(s.mUnknown6C);Put(s.mUnknown6D.x);Put(s.mUnknown6D.z);
+        Log(s.mUnknown6C);Log(Pack(s.mSlotMin));Log(Pack(s.mSlotMax));
         Log(s.mUnknown75);Log(s.mUnknown76);Log(s.mUnknown78);
         if (!s.mOrder.empty()) {
             auto& slot=s.mSlots[1];

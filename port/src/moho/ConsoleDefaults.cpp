@@ -19,6 +19,7 @@
 #include "UserOrderConsole.h"
 #include "SelectionBox.h"
 #include "CommandFeedback.h"
+#include "EconomyOverlaySettings.h"
 #include "StrategicSettings.h"
 #include "StrategicIconConsole.h"
 #include "LifeBarConsole.h"
@@ -37,6 +38,11 @@
 #include "ResourceConsole.h"
 #include "SoundConsole.h"
 #include "UserSoundConsole.h"
+#include "UserFog.h"
+#include "UserFrameTiming.h"
+#include "UserWorldSettings.h"
+#include "WorldViewSettings.h"
+#include "CampaignState.h"
 #include "SimConsoleCommands.h"
 #include "EmitterConsole.h"
 #include "LuaDoc.h"
@@ -92,8 +98,33 @@ auto& GetDefaults() {
             "Color of the inside of the drag select box",DragSelectColor};      // 0x1091ad0
         TConVar<std::string> feedback{registry,"ren_CommandFeedbackTechnique",
             "Default render technique for command feedback decal",CommandFeedbackTechnique}; // 0x108b740
+        TConVar<bool> econHide{registry,"ui_econ_Hide",
+            "Hide economy UI",draw::EconomyOverlaySettings::hide}; // 0x108b7f0
+        TConVar<bool> econFloating{registry,"ui_econ_fltText",
+            "Turn on economy float text",draw::EconomyOverlaySettings::floating}; // 0x108b830
+        TConVar<int> econPoint{registry,"ui_econ_fltText_point",
+            "Economy float text font point",draw::EconomyOverlaySettings::point}; // 0x108b870
+        TConVar<float> econDuration{registry,"ui_econ_fltText_dur",
+            "Economy float text duration",draw::EconomyOverlaySettings::duration}; // 0x108b8b0
+        TConVar<float> econVelocity{registry,"ui_econ_fltText_vel",
+            "Economy float text raise velocity",draw::EconomyOverlaySettings::velocity}; // 0x108b8f0
+        TConVar<float> econMassX{registry,"ui_econ_fltText_offsetX_Mass",
+            "Economy float text mass offset on the world X",draw::EconomyOverlaySettings::mass.x}; // 0x108b930
+        TConVar<float> econMassY{registry,"ui_econ_fltText_offsetY_Mass",
+            "Economy float text mass offset on the world Y",draw::EconomyOverlaySettings::mass.y}; // 0x108b970
+        TConVar<float> econMassZ{registry,"ui_econ_fltText_offsetZ_Mass",
+            "Economy float text mass offset on the world Z",draw::EconomyOverlaySettings::mass.z}; // 0x108b9b0
+        TConVar<float> econEnergyX{registry,"ui_econ_fltText_offsetX_Ener",
+            "Economy float text economy offset on the world X",draw::EconomyOverlaySettings::energy.x}; // 0x108b9f0
+        TConVar<float> econEnergyY{registry,"ui_econ_fltText_offsetY_Ener",
+            "Economy float text economy offset on the world Y",draw::EconomyOverlaySettings::energy.y}; // 0x108ba30
+        TConVar<float> econEnergyZ{registry,"ui_econ_fltText_offsetZ_Ener",
+            "Economy float text economy offset on the world Z",draw::EconomyOverlaySettings::energy.z}; // 0x108ba70
         TConVar<int> stretchCursorClumpRange{registry,"ui_StretchCursorClumpRange",
             "Stretch cursor range when in strategic view.",StrategicSettings::stretchCursorClumpRange}; // 0x1091710
+        WorldViewConsole worldView{registry};
+        TConVar<bool> unlockCampaign{registry,"ui_CampaignUnlock",
+            "Enabling this unlocks the campaign",CampaignState::unlock};          // 0x1092ca0, 0x10c0680
         TConVar<float> zoomLowerBound{registry,"ui_ZoomLowerBound",
             "Camera must be zoomed in more than this to allow spinning",StrategicSettings::zoomLowerBound}; // 0x1092580
         TConVar<bool> viewClumping{registry,"ui_ViewClumping",
@@ -137,6 +168,21 @@ auto& GetDefaults() {
         ResourceCommands resources{registry};
         SoundCommands sounds{registry};
         UserSoundConsole userSounds{registry};
+        TConVar<float> skewBase{registry,"wld_SkewRateAdjustBase",
+            "How much to adjust the sim rate based on one beat of skew.",UserFrameTiming::skewBase}; // 0x108d150
+        TConVar<float> skewMax{registry,"wld_SkewRateAdjustMax",
+            "Max amount to adjust the sim rate due to skew.",UserFrameTiming::skewMax}; // 0x108d190
+        TConVar<bool> runFree{registry,"wld_RunWithTheWind",
+            "If true, run beats as fast as we can.",UserFrameTiming::runFree}; // 0x108d5e0
+        TConVar<float> syncLOD{registry,"ren_SyncTerrainLOD",
+            "Distance at which to start display terrain sync changes",UserWorldSettings::syncTerrainLOD}; // 0x108d940
+        TConVar<int> teamChannels{registry,"ren_TeamColorLookupCount",
+            "Number of 'channels' in team color lookup texture.",UserWorldSettings::teamColorLookupCount}; // 0x108e190
+        TConVar<float> maxSnap{registry,"joy_maxSnapDistance",
+            "Max range that a building can snap to another nearby building",UserWorldSettings::maxSnapDistance}; // 0x108e1d0
+        TConVar<float> buildRange{registry,"joy_resourcebuildrange",
+            "Joystick Resource Build Snap-To Range",UserWorldSettings::resourceBuildRange}; // 0x108e210
+        TConVar<int> fog{registry,"ren_FogIntensity","intensity of gray fog",UserFog::intensity}; // 0x108dd50
         UserLuaConsole lua{registry};
         LuaDocCommand luaDoc{registry};
         VersionCommand version{registry};

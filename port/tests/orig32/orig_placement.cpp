@@ -28,7 +28,30 @@ struct Preview : Original {
         out[0]=point[0];out[1]=point[2];
         return out;
     }
+    static inline U* current;
+    static inline bool shift;
+    static void __stdcall NoGraph(U,U* out,U) { out[0]=out[1]=0; }
+    static bool __cdecl Shift(U key) {
+        if (key!=0x132) std::abort();
+        return shift;
+    }
+    static void __cdecl Snapshot(U* out,U cursor,U modifiers) {
+        if (cursor!=Word(0x18ca63c)+0x50c || modifiers) std::abort();
+        std::memcpy(out,current,0x60);
+    }
     static void Register() {
+        // The unwind at 0x1036600 owns the ten inline prop-query slots of
+        // 0xa53a70. Check both release branches outside the exception path.
+        U slots[10]{},base=P(slots);
+        slots[0]=base+40;
+        for (U p:{base,Call(0xefe00e,{},{64})}) {
+            U list[]{p,p+20,p==base?base+40:p+64,base};
+            Call(0xa55080,{0,0,0,0,P(list)});
+            if (list[0]!=base || list[1]!=base || list[2]!=base+40) std::abort();
+        }
+        HookJump(0xa8c070,reinterpret_cast<void*>(NoGraph));
+        HookJump(0xa1f730,reinterpret_cast<void*>(Snapshot));
+        HookJump(0x9a5820,reinterpret_cast<void*>(Shift));
         displaySlots[6]=P(reinterpret_cast<void*>(Width));
         display[0]=P(displaySlots);
         HookJump(0x4332a0,reinterpret_cast<void*>(Display));
@@ -119,7 +142,11 @@ struct Preview : Original {
         camera[0x180/4]=P(visible);camera[0x184/4]=P(visible)+(v.nearby?16:0);
         camera[0x550/4]=0x3d000000;
         shapes::Session batch;
-        Call(0xa541d0,{},{P(preview),P(event),P(&batch),P(camera)});
+        current=event;
+        shift=(e.index&1)!=0;
+        view.data[0x50c/4]=1;
+        Call(0xa53450,{0,P(camera),P(preview)},{P(&batch)});
+        current=nullptr;
         Call(0xa540d0,{P(p),0,0,0,P(preview),P(&color)},{bp,P(transform)});
         Show(color);Show(preview[0x54/4]);Point(reinterpret_cast<float*>(transform+4));
         Word(0x193477c)=Word(0x1934780)=Word(0x1934784)=0;

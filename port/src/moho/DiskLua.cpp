@@ -38,28 +38,7 @@ int GetFileInfo(lua_State* state) {                                             
         lua_pushboolean(state,0);
         return 1;
     }
-    lua_newtable(state);
-    lua_newtable(state);                                                       // 0x470a00
-    lua_pushvalue(state,-1);
-    lua_setfield(state,-3,"Flags");
-    lua_pushboolean(state,info.flags&1);
-    lua_setfield(state,-2,"IsFolder");
-    lua_pushboolean(state,(info.flags>>1)&1);
-    lua_setfield(state,-2,"ReadOnly");
-    lua_pushnumber(state,static_cast<lua_Number>(int32_t(info.size)));
-    lua_setfield(state,-2,"SizeBytes");
-    auto stamp = gpg::STR_Printf("%016llx",static_cast<unsigned long long>(info.fileTime));
-    lua_pushstring(state,stamp.c_str());
-    lua_setfield(state,-2,"TimeStamp");
-    lua_newtable(state);
-    auto date = disk::LocalWriteTime(info.fileTime);
-    static const char* const parts[]{"year","month","mday","wday","hour","minute","second"};
-    for (unsigned i=0; i<date.size(); ++i) {
-        lua_pushnumber(state,lua_Number(date[i]));
-        lua_setfield(state,-2,parts[i]);
-    }
-    lua_setfield(state,-2,"WriteTime");
-    return 1;
+    return disk::PushFileInfo(state,info);
 }
 
 int ToLocal(lua_State* state) {                                                 // 0x470560
@@ -86,6 +65,31 @@ int Collapse(lua_State* state) {                                                
     return 2;
 }
 } // namespace
+
+int disk::PushFileInfo(lua_State* state,const DiskFileInfo& info,WriteTime convert) {
+    lua_newtable(state);
+    lua_newtable(state);                                                       // 0x470a00
+    lua_pushvalue(state,-1);
+    lua_setfield(state,-3,"Flags");
+    lua_pushboolean(state,info.flags&1);
+    lua_setfield(state,-2,"IsFolder");
+    lua_pushboolean(state,(info.flags>>1)&1);
+    lua_setfield(state,-2,"ReadOnly");
+    lua_pushnumber(state,static_cast<lua_Number>(int32_t(info.size)));
+    lua_setfield(state,-2,"SizeBytes");
+    auto stamp = gpg::STR_Printf("%016llx",static_cast<unsigned long long>(info.fileTime));
+    lua_pushstring(state,stamp.c_str());
+    lua_setfield(state,-2,"TimeStamp");
+    lua_newtable(state);
+    auto date = convert(info.fileTime);
+    static const char* const parts[]{"year","month","mday","wday","hour","minute","second"};
+    for (unsigned i=0; i<date.size(); ++i) {
+        lua_pushnumber(state,lua_Number(date[i]));
+        lua_setfield(state,-2,parts[i]);
+    }
+    lua_setfield(state,-2,"WriteTime");
+    return 1;
+}
 
 const LuaBinding DiskBindings[6] = {
     {"DiskFindFiles","files = DiskFindFiles(directory, pattern)\nreturns a list of files in a directory",FindFiles},

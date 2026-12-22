@@ -1,4 +1,5 @@
 #include "launchsave_fixture.h"
+#include "SavedGameSession.h"
 #include "../src/moho/SavedGameLaunch.h"
 #include "../src/moho/SavedGameWriter.h"
 #include "../src/moho/ScriptState.h"
@@ -10,10 +11,96 @@ namespace launchsave {
 using namespace gpg;
 using namespace Moho;
 
+static void LoadCallbacks(const std::string& path,U i) {
+    SessionPhase phase;
+    SessionLaunchQueue queue(phase);
+    SavedGameSession session(queue);
+    LuaInitGroups groups;
+    LoadSavedGameBinding binding(groups,session);
+    ScriptState state;
+    auto* form=groups.user.First();
+    Check(form && !std::strcmp(form->Name(),"LoadSavedGame") && !std::strcmp(form->Help(),"bool LoadSavedGame(filename)"));
+    groups.user.Apply(state.Get());
+    std::string error,detail;
+    for (bool named:{true,false}) {
+        session.load=[=](const std::string&,lua_State*) -> SavedGameLaunch {
+            if (named) throw SaveLoadError("LocalizedFailureName","save load failure");
+            throw std::runtime_error("save load failure");
+        };
+        Check(!state.Run(named?"local ok,c,d=LoadSavedGame('test'); assert(ok==false and c=='LocalizedFailureName' and d==nil)"
+                              :"local ok,c,d=LoadSavedGame('test'); assert(ok==false and c=='InternalError' and d=='save load failure')",
+                              "@failure"));
+        Check(!session.Launch("fake",state.Get(),error,detail));
+        Check(error=="LocalizedFailureName" && detail==(named?"":"save load failure"));
+    }
+    error.clear();
+    detail.clear();
+    session.load={};
+    U calls=0;
+    bool expectLoaded=true;
+    session.scenario=[&](const char* kind,const char* file,GameSessionManager* manager,bool useManager) {
+        Check(bool(manager)==expectLoaded && !std::strcmp(kind,"scenario") && path==file);
+        Check(useManager==(expectLoaded && !(i&1)));
+        ++calls;
+    };
+    auto current=GameSessionManager::Create();
+    auto verify=[&](GameSessionManager* fallback=nullptr) {
+        auto launch=queue.Take();
+        Check(phase.phase==1 && launch && !queue.Pending() && !launch->mLocalIndex);
+        Check(expectLoaded?bool(launch->mManager):launch->mManager.get()==fallback);
+        Check(!launch->mFlag24 && !launch->mReplay && !launch->mFlag26);
+        if (expectLoaded) Check(launch->mManager->Active());
+        auto* info=launch->mInfo->AsLoad();
+        Check(info && info->mUnknown68==Focus(i) && launch->mName==saveheader::Name(i,21));
+        SSavedGameArmyInfo tail;
+        info->mArchive->Read(RTYPE_Of<SSavedGameArmyInfo>(),&tail,nullptr);
+        Check(tail.mName==saveheader::Name(i,35));
+    };
+    phase.phase=9;
+    auto code="assert(LoadSavedGame('"+path+"'))";
+    Check(!state.Run(code.c_str(),"@load") && !calls && !lua_gettop(state.Get()));
+    verify();
+    session.load=[&](const std::string& file,lua_State* L) {
+        SavedGameReader reader(file);
+        Check(reader.Open());
+        auto loaded=PrepareSavedGameLaunch(reader,L);
+        Check(loaded.mManager.has_value());
+        loaded.mManager->mGame.mUnknownDD=(i&1)!=0;
+        if (!expectLoaded) loaded.mManager.reset();
+        return loaded;
+    };
+    phase.phase=9;
+    Check(session.Launch(path,state.Get(),error,detail));
+    Check(calls==1 && error.empty() && detail.empty());
+    verify();
+    expectLoaded=false;
+    for (bool enabled:{true,false}) {
+        phase.phase=9;
+        session.currentManager=[&]{ return enabled?current:nullptr; };
+        Check(session.Launch(path,state.Get(),error,detail));
+        verify(enabled?current.get():nullptr);
+    }
+    session.currentManager={};
+    phase.phase=9;
+    session.load={};
+    Check(!session.Launch(path+".absent",state.Get(),error,detail));
+    Check(error=="InvalidFormat" && detail.empty() && !queue.Pending() && phase.phase==9 && calls==3);
+    std::printf("load %u %u\n",i,calls);
+}
+
 struct Native {
     Native() {
         SESSION_RegisterSavedGame();
         SER_RunHelpers();
+        std::unique_ptr<LaunchInfoBase> incomplete;
+        incomplete.reset();
+        auto record=std::make_shared<SSessionSaveData>();
+        auto* load=new LaunchInfoLoad;
+        load->mUnknownA0=record;
+        incomplete.reset(load);
+        Check(record.use_count()==2);
+        incomplete.reset();
+        Check(record.use_count()==1);
     }
     static void Write(const std::string& path,U i) {
         SSavedGameHeader h;
@@ -60,6 +147,17 @@ struct Native {
         auto expected=sessionser::Expected(i);
         auto data=launch.Session();
         Check(data && data.use_count()==2 && data->mSelectionSets.size()==expected.size());
+        {
+            auto copy=data;
+            { auto copied=copy; Check(copied==data && data.use_count()==4); }
+            std::shared_ptr<SSessionSaveData> alias;
+            alias=copy;
+            alias=copy;
+            Check(alias.get()==data.get() && data.use_count()==4);
+            alias.reset();
+            Check(data.use_count()==3);
+        }
+        Check(data.use_count()==2);
         U k=0;
         for (auto& [key,value]:data->mSelectionSets) {
             Check(key==expected[k].first && value==expected[k].second);
@@ -69,14 +167,21 @@ struct Native {
         auto& source=info.mCommandSources.front();
         Check(!source.mIndex && source.mId==~0u && source.mName==Player(i));
         Check(info.mArmies.size()==saveheader::Count(i));
-        for (auto& army:info.mArmies)
+        U id=96;
+        for (auto& army:info.mArmies) {
             Check(army.mCommandSources.Contains(0) && !army.mCommandSources.Contains(1));
+            auto copy=army;
+            copy.mCommandSources.Add(id);
+            Check(copy.mCommandSources.Contains(0) && copy.mCommandSources.Contains(id));
+            Check(!army.mCommandSources.Contains(id++));
+        }
         Check(launch.mClients->ClientCount()==1);
         auto* client=launch.mClients->Client(0);
         Check(client && !client->mIndex && !client->mId && launch.mClients->LocalClient()==client);
         SSavedGameArmyInfo tail;
         archive->Read(RTYPE_Of<SSavedGameArmyInfo>(),&tail,nullptr);
         Output(i,launch.mName,client->mNickname,info.mScenarioInfo,tail.mName);
+        if (i<42 || i%16==0) LoadCallbacks(path,i);
     }
 };
 } // namespace launchsave

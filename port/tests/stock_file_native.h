@@ -125,8 +125,16 @@ inline void Play(Sim& sim,IClientManager& clients,CMarshaller& send,
         Require(!lua_gettop(sim.mLua) && sim.mTick==before+(stopped ? 0:1),"live beat");
         Require(receiver.tick==sim.mTick && receiver.stopped==stopped &&
                 frame.mUpdates.mArmies.size()==2,"live frame");
-        if (beat==1) Require(frame.mNewArmies.size()==2 && receiver.FindUnit({0}) &&
-                            receiver.Entries().size()>2000,"initial viewer state");
+        if (beat==1) {
+            Require(frame.mNewArmies.size()==2 && receiver.FindUnit({0}) &&
+                    receiver.Entries().size()>2000,"initial viewer state");
+            for (const auto& data:frame.mNewArmies) {
+                auto* army=receiver.Player().Army(data.mIndex);
+                Require(army && army->Player()==&receiver.Player() && army->mConstant.mIndex==data.mIndex &&
+                        army->mConstant.mArmyName==data.mArmyName && army->mConstant.mGrids==data.mGrids &&
+                        orders.armies.at(data.mIndex)==&army->mVariable,"player army slot");
+            }
+        }
         if (observe) observe(sim,receiver,orders,start);
         if ((!initial && sim.mTick==4000) || (initial==4000 && sim.mTick==4100))
             Save(sim,driver,original,scenario,true);

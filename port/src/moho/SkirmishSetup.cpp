@@ -3,6 +3,8 @@
 #include "DoScript.h"
 #include "Localization.h"
 #include "LuaTable.h"
+#include "LuaUtility.h"
+#include "UserLuaConsole.h"
 #include "ScriptState.h"
 #include "SharedRandom.h"
 #include "SkirmishMapList.h"
@@ -179,6 +181,20 @@ void SkirmishSetup::Load(lua_State* L) {
 }
 
 void SkirmishSetup::Load(lua_State* L,const std::vector<std::string>& paths) {
+    // The player's VM shares the snapshot used by the matching service.
+    auto& player=UserLuaConsole::Current();
+    if (player.Initialized() && player.Get()==L)
+        return Load(L,paths,PatchableMetadata::Get().maps);
+    lua_getglobal(L,"import");
+    bool imports=lua_isfunction(L,-1);
+    lua_pop(L,1);
+    if (imports) return Load(L,paths,PatchableMetadata(L).maps);
+    // A standalone map browser has doscript and the mounted VFS only.
+    if (LuaResourceExists(PatchableMetadata::Path)) {
+        auto module=Table(L);
+        Read(L,module,PatchableMetadata::Path);
+        return Load(L,paths,PatchableMetadata(module).maps);
+    }
     Load(L,paths,MatchPools{});
 }
 
@@ -221,12 +237,10 @@ const SkirmishSetup::Map* SkirmishSetup::LastScenario(const std::string& savedId
 }
 
 bool SkirmishSetup::RandomMap(unsigned pool,Map& result,SharedRandom& random) const {
-    std::vector<const Map*> choices;
+    skirmish::Candidates choices;
     for (auto& item:mMaps) {
         if ((pool==1 || pool==2) && !item.inPool[pool-1]) continue;
-        if (choices.size()==choices.capacity())
-            choices.reserve(SimVectorAppendCapacity<4>(choices.size()));
-        choices.push_back(&item);
+        skirmish::InsertCandidate(choices,choices.size(),&item);
     }
     // A failed selection leaves both the destination and the stream intact.
     if (choices.empty()) return false;

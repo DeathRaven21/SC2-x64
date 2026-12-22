@@ -41,6 +41,19 @@ struct Native {
         if (!s.missing) units[0].mFactoryQueue=std::move(factory);
         if (s.missing) missing=std::move(units[0].mQueue);
         if (!s.mobile) mobile=std::move(units[0].mAlternateQueue);
+        for (U i=0;i<3;++i) {
+            auto& entity=*orders.entities.at(12+i);
+            const auto& view=entity;
+            Show(view.ToUserUnit() && view.ToUserUnit()==&entity);
+            Show(entity.ToUserUnit() && entity.ToUserUnit()==&entity);
+            auto read=[&](const UserCommandQueue* result) {
+                Show(!result ? 0 : result==units[0].mQueue.get() ? 1 : result==units[0].mAlternateQueue.get() ? 2 :
+                     result==units[0].mFactoryQueue.get() ? 3 : result==units[1].mQueue.get() ? 4 : 5);
+            };
+            read(view.PrimaryQueue());read(entity.PrimaryQueue());
+            read(view.AlternateQueue());read(entity.AlternateQueue());
+            read(view.FactoryQueue());read(entity.FactoryQueue());
+        }
         orders.playable=&area;
         orders.armies.push_back(&army);
         orders.refresh=flag;

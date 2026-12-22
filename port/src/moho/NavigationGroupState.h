@@ -28,7 +28,7 @@ struct NavigationGroupState {
     float mHeading=0;                                                         // +0x34
     SOCellPos mGoalCell{-1,-1};                                               // +0x3c
     std::uint8_t mUnknown4D=0,mFlags60=0,mUnknown6C=0;
-    SCoordsVec2 mUnknown6D{};                                                 // +0x6d
+    alignas(float) SOCellPos mSlotMin{},mSlotMax{};                           // +0x6d,+0x71
     std::uint8_t mUnknown75=0;
     std::uint16_t mUnknown78=0;
     std::vector<NavigationGroupSlot> mSlots;                                  // +0x84, includes sentinel

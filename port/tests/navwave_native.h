@@ -1,5 +1,6 @@
 #pragma once
 #include "navwave_fixture.h"
+#include "../src/moho/NavigationIndices.h"
 #include "../src/moho/NavigationWave.h"
 
 namespace navwave {
@@ -18,9 +19,17 @@ struct Native {
         Out(wave.Combine(e(d.n),e(d.w)));
         Out(wave.Relax(d.current,e(d.n),e(d.s),e(d.w),e(d.e)));
     }
+    void Indices(U op,U n,U salt) {
+        auto& v=wave.mFront;
+        auto old=v.size();
+        if (!op) nav::Reserve(v,n);
+        else nav::Resize(v,op==1 ? old+n : n);
+        for (auto i=old;i<v.size();++i) v[i]=salt+U(i);
+        List(v);
+    }
     void Seed() { Out(wave.Seed(route)); }
     void List(const std::vector<unsigned>& v) {
-        Out(v.size());
+        Out(v.size());Out(v.capacity());
         for (U n:v) Out(n);
     }
     void Dump() {

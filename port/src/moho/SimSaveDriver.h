@@ -21,8 +21,7 @@ class ISimSaveRequest {
 public:
     virtual gpg::WriteArchive& Writer()=0;                                     // +0
     virtual void Complete(const SimSaveResult&)=0;                             // +4
-protected:
-    ~ISimSaveRequest()=default;
+    virtual ~ISimSaveRequest()=default;                                       // +8, 0xa76c70
 };
 
 // Wait uses the same auto-reset wake signal as CSimDriver::mSignal.

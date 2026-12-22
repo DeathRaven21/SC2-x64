@@ -6,6 +6,8 @@
 
 namespace hoverunit {
 using U=unsigned;
+// Four units followed by an ordinary entity, an empty slot and a missing ID.
+inline constexpr U attached[]{2,7,0x10000009u,0x80000011u,0x83000034u,0x83000038u,6};
 inline U Raw(float value) { U bits; std::memcpy(&bits,&value,4); return bits; }
 inline constexpr const char* script=R"lua(
 function LOC(name) return '('..name..')' end

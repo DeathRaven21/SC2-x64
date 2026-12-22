@@ -1,5 +1,6 @@
 #pragma once
 #include "worldbuild_fixture.h"
+#include "float_fixture.h"
 #include <string>
 
 namespace worldselect {
@@ -43,6 +44,20 @@ struct PlacePlan : BuildPlan {
             final[0]+=float(int((i*17)%19)-9);
             final[2]+=float(int((i*47)%17)-8);
         }
+    }
+    float SearchRadius() const {
+        constexpr float radii[]{4.f,4.f,1.f,2.5f,5.5f,0.f,-1.f};
+        return radii[index%7];
+    }
+    float SnapFactor() const {
+        constexpr float factors[]{.2f,.2f,0.f,.75f,-.125f};
+        return factors[(index/7)%5];
+    }
+    std::int16_t CellX() const {
+        return index%19==3 ? -1 : index%19==4 ? 255 : std::int16_t(int(index%7)+18);
+    }
+    std::int16_t CellZ() const {
+        return index%17==2 ? -2 : index%17==6 ? 254 : std::int16_t(int((index/5)%7)+15);
     }
     std::string Script() const {
         std::string mode=kind==2?"build":kind==3?"buildanchored":"ping";

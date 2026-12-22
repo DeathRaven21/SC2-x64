@@ -62,13 +62,14 @@ struct Original {
             unit.data[0x28c/4]=j?5:p.path;
             Call(0xaa7030,{0,0,0,0,0,cmd},{2,unit.Address()});
         }
-        U target[6]{p.kind};
+        U target[6]{},wire[5]{p.kind,p.known?14u:76u};
+        std::memcpy(wire+2,p.position,12);
+        U previous=dest.data[2];
+        Verify(Call(0xab4dd0,{0,P(wire),0,0,P(target)})==P(target));
+        Verify(target[0]==p.kind);
         if (p.kind==1 && p.known) {
-            target[1]=dest.Address()+8;
-            target[2]=dest.data[2];
-            dest.data[2]=P(target+1);
-        }
-        if (p.kind==2) std::memcpy(target+3,p.position,12);
+            Verify(target[1]==dest.Address()+8 && target[2]==previous && dest.data[2]==P(target+1));
+        } else Verify(!target[1] && !target[2] && dest.data[2]==previous);
         U bits[3]{};
         Verify(Call(0xab4ef0,{P(target),0,P(bits)})==P(bits));
         for (auto v:bits) Show(v);

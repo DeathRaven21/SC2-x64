@@ -22,6 +22,11 @@ struct Manager final : CClientManagerImpl {
     void Broadcast(const CMessage&) override { std::abort(); }
 };
 struct Rules final : RRuleGameRules {
+    EntityCategory selectable;
+    const EntityCategory& LookupCategory(const char* name) const override {
+        if (!std::strcmp(name,"SELECTABLE")) return selectable;
+        return RRuleGameRules::LookupCategory(name);
+    }
     int NextBlueprintOrdinal() override { return 1; }
     LuaObject GetBlueprint(lua_State*,int) override { std::abort(); }
 };
@@ -143,6 +148,17 @@ struct Native {
         UserOrderContext orders(driver,commands,view);
         Rules rules;
         orders.rules=&rules;
+        {
+            UserEntity sample;
+            RUnitBlueprint def("selectable",&rules);
+            sample.mBlueprint=&def;
+            Check(!sample.IsResurrectable() && sample.DisplayScale()==1.f);
+            Check(!sample.IsSelectable(nullptr) && !sample.IsSelectable(&rules));
+            rules.selectable.Add(def);
+            Check(sample.IsSelectable(&rules));
+            def.mBlueprintOrdinal=64;
+            Check(!sample.IsSelectable(&rules));
+        }
         RMeshBlueprint bp("pose",&rules);
         bp.mLODs.emplace_back().mMaterialSets.emplace_back().mMaterials.resize(1);
 
@@ -183,7 +199,9 @@ struct Native {
             std::memcpy(&d.mTransform28,s.end,28);
             d.mUnknown1C[0]=v.hp;
             d.mUnknown1C[1]=v.maximum;
+            d.mUnknown116=(trial+phase)&1u;
             receiver.ApplyAt(frame,s.fraction);
+            Check(receiver.Entries().at(id.value).object->Flag15E()==d.mUnknown116);
             Words(&receiver.Entries().at(id.value).bounds,24);
             frame.mNewEntities.clear();
             scene.Prepare(receiver,host,camera,s.fraction);
@@ -245,6 +263,7 @@ struct Native {
         std::memcpy(&data.mTransform44,s.start,28);
         std::memcpy(&data.mTransform28,s.end,28);
         record.pose.SetScale(data,&unit);
+        Check(Bits(record.object->DisplayScale())==Bits(record.pose.Scale().x));
         RefreshUserPoses(*record.object,{},data,record.pose.Scale().x);
         Check(model.Bind(record,(trial&8)?&team:nullptr) && model.Animated());
         auto scale=model.Scale();

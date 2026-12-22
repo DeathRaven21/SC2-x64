@@ -39,6 +39,9 @@ public:
     unsigned Draw(BuildOrderTarget&,const Camera&,const RUnitBlueprint&,
                   const std::vector<BuildGhost>&,const std::vector<UserEntity*>& visible,
                   float fadeDistance) const;
+    unsigned DrawCursor(BuildOrderTarget&,const Camera&,const WorldOrderEvent&,
+                        const std::vector<BuildGhost>&,const std::vector<UserEntity*>& visible,
+                        float fadeDistance,bool shift) const;                  // 0xa53450
 };
 
 // Keep one per viewport. Prepare before drawing the world, then submit in the
@@ -50,6 +53,7 @@ public:
     PlacementOverlay(gpg::gal::Renderer&,ShaderPrograms&,ID3DDeviceResources&,UnitOverlay&);
     ~PlacementOverlay();
     bool LoadLighting(const std::string& mapDirectory);
+    void SetShiftDown(bool down);                                             // wx 0x132
     bool Prepare(const UserWorldInput&,UserOrderContext&,UserWorldView&,WorldOrderServices&,
                  const WorldCursor&,const Camera&);
     bool Ready() const;

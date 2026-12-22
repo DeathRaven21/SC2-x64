@@ -26,6 +26,10 @@ struct Original {
         constant[14]=15;
         Call(0x405770,{0,P(constant+8)},{P("local command preview"),21});
         auto c=db.Create(P(constant),predicted,beat);
+        U head=Word(db.Address()+0xcb8);
+        U minimum=Call(0xa56a20,{Word(head+4)});
+        Check(minimum==Word(head));
+        Show(Word(minimum+12));
         Check(c && c==db.Find(id) && Word(c+0xe4)==21);
         Call(0x4034a0,{0,P(constant+8)});
     }

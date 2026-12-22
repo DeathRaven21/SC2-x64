@@ -2,6 +2,7 @@
 #include "CameraList.h"
 #include "HeightMap.h"
 #include "WldTerrainRes.h"
+#include "UserWorldSettings.h"
 #include "model_sight_native.h"
 #include "worldheights_fixture.h"
 
@@ -22,6 +23,7 @@ struct Native : modelsight::Native {
         return sight.VisibleHeightArea(armies[which],area);
     }
     void Queue(Rect r) { terrain.QueueHeightChange(r); }
+    void Limit(float distance) { UserWorldSettings::syncTerrainLOD=distance; }
     void Apply(bool active,float distance,gpg::Plane* planes,U count,bool observer) {
         auto& f=camera.View().world;
         f.Reset();

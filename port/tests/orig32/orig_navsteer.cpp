@@ -35,6 +35,14 @@ struct Original : nav32::Agent {
         for(U off:{0x18,0x4d,0x55,0x56,0x80}) Log(Flag(off));
         for (U k=0;k<2;++k) {Log(Get(0x78+4*k)!=0);Log(route[k].Size());}
     }
+    void Displace(const Data& d,U mask) {
+        for (U k=0;k<2;++k) if (!(mask&(1u<<k))) Set(0x78+4*k,0);
+        auto center=Point((d.low.x+d.high.x)/2,(d.low.z+d.high.z)/2);
+        Call(0xb37600,{a},{Pack(center),Pack(d.low),Pack(d.high)});
+        Snapshot();
+        Log(Get(0x14));
+        for (auto& r:route) Log(r.path[0x18/4]&255);
+    }
     void Limit(const Data& d) {
         float v[]{d.x,d.z};
         Log(Call(0xb36b90,{P(v)},{Bits(d.radius)})&255);Put(v[0]);Put(v[1]);

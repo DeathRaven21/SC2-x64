@@ -10,6 +10,8 @@ int main(int argc,char** argv) {
         auto v=p;
         Pair2 result;
         auto out=P(&result);
+        if (Call(0xb925b0,{out,0,0,0,0,0,Bits(p.x)},{Bits(p.y)})!=out) std::abort();
+        Pair(result);
         if (Call(0x671190,{0,P(&p)},{out})!=out) std::abort();
         Pair(result);
         if (Call(0x6711c0,{0,P(&v)},{P(&b)})!=P(&v)) std::abort();

@@ -11,6 +11,10 @@ struct Native {
     Native() {
         SESSION_RegisterSavedGame();
         SER_RunHelpers();
+        std::shared_ptr<FILE> shared(nullptr,SFileStarCloser{});
+        Check(!shared && shared.use_count()==1);
+        Check(std::get_deleter<SFileStarCloser>(shared)!=nullptr);
+        Check(std::get_deleter<GSMGameData>(shared)==nullptr);
     }
     static void Write(FILE* f,U i) {
         SSavedGameHeader h;

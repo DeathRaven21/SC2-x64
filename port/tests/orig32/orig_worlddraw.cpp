@@ -26,7 +26,11 @@ static void Render(const Stroke& s) {
     drag[4]=floats::Bits(s.x0);drag[5]=floats::Bits(s.y0);
     drag[9]=dx*dx+dy*dy>16;
     drag[10]=floats::Bits(s.x1);drag[11]=floats::Bits(s.y1);
-    Call(0xc100f0,{0,P(drag)},{P(&b)});
+    U view[0x920/4]{};
+    Call(0xc2b170,{P(view)+0x8ac,P(drag)});
+    Call(0xc20980,{0,P(view)+0x28},{P(&b),123});
+    Call(0xc2b170,{P(view)+0x8ac,0});
+    Call(0xc20980,{0,P(view)+0x28},{P(&b),123});
     b.Trace();
     b.Cleanup();
     batch=nullptr;

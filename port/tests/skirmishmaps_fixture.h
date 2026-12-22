@@ -29,6 +29,7 @@ inline std::vector<std::string> Paths() {
 constexpr const char* script=R"lua(
 function LOC(key) return string.gsub(key,'^<LOC .->','') end
 function import(path)
+    if path=="/lua/common/patchable_metadata.lua" then return metadata end
     current={}
     doscript(path,current)
     return current
@@ -78,7 +79,13 @@ template<class Client> int Run(int argc,char** argv) {
     view.Script(script);
     for (int i=0;i<n;++i) {
         seed=U(i);
-        view.Script("seed="+std::to_string(i));
+        std::string ranked,unranked;
+        for (U n=1;n<=7;++n) {
+            if (Eligible(n,0)) ranked+="'ARENA_"+std::to_string(n)+"',";
+            if (Eligible(n,1)) unranked+="'arena_"+std::to_string(n)+"',";
+        }
+        view.Script("seed="+std::to_string(i)+" metadata={pc_ranked_maps={season_02={"+
+                    ranked+"}},pc_unranked_maps={launch={"+unranked+"}}}");
         view.Read();
         view.Select();
         std::putchar('\n');

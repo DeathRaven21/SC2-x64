@@ -6,6 +6,16 @@
 namespace Moho {
 class CameraImpl;
 class UserFrameReceiver;
+// The base render view can omit both per-frame callbacks and does not
+// suppress labels. Full world controls supply their own layout and order work.
+struct IRenderWorldView {
+    virtual ~IRenderWorldView()=default;                                      // 0xc1d060
+    virtual const draw::Camera& Projection() const=0;
+    virtual bool SuppressLabels() const { return false; }                     // 0xc1d050
+    virtual void UpdateView() {}                                             // 0xc1d020
+    virtual void PrepareView() {}                                            // 0xc1d030
+    bool SkipWorld() const { return false; }                                 // 0xc1d040
+};
 namespace draw {
 
 // A batch belongs to the target for the entire call, including the order
@@ -28,22 +38,21 @@ struct IndicatorLayers {
 
 // The CUIWorldView viewport subobject starts at +0x158. The camera and live
 // frame receiver are borrowed. A layer may change the active view.
-struct ViewportIndicators {
+struct ViewportIndicators : IRenderWorldView {
     CameraImpl* camera=nullptr;                                                 // +0x04
     UserFrameReceiver* frame=nullptr;                                           // +0x678
     bool secondary=false;                                                       // +0x18
     bool drawResources=true;                                                    // +0x19
     bool rotated=false;                                                         // +0x6fe
 
-    virtual ~ViewportIndicators()=default;
-    virtual const Camera& Projection() const;                                    // 0xc20300
+    ~ViewportIndicators() override=default;
+    const Camera& Projection() const override;                                    // 0xc20300
     CameraImpl& CurrentCamera() const { return *camera; }                        // 0xc20310
     const gpg::Vector3& Focus() const;                                           // 0xc20320
     float Distance() const;                                                      // 0xc20330
     float MaxDistance() const;                                                   // 0xc20340
     float EyeRange() const;                                                      // 0xc20350
-    bool SkipWorld() const { return false; }                                    // 0xc1d040
-    virtual bool SuppressLabels() const { return secondary; }                    // 0xc1d230
+    bool SuppressLabels() const override { return secondary; }                    // 0xc1d230
 
     void Draw(IndicatorLayers&,std::uintptr_t context,float fraction,float elapsed,
               const IndicatorSettings& settings=defaultIndicators) const;         // 0xc205a0

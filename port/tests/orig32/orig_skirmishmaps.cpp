@@ -16,16 +16,6 @@ static void Script(const std::string& text) {
 static U __cdecl NoPlatform() { return 0; }
 static U __cdecl Lua() { return P(state->wrapper); }
 static void __cdecl Once() {}
-static U __cdecl Matches() {
-    static U data[9]{};
-    return P(data);
-}
-static U query=0;
-static U __stdcall Match(U* out) {
-    *out=Eligible(query/2+1,query%2);
-    ++query;
-    return P(out);
-}
 static U pref[29]{},vtable[15]{},reads;
 static int __thiscall Profile(U self,Text* key,int fallback) {
     if (self!=P(pref) || std::strcmp(key->c_str(),"profile.current") || fallback) std::abort();
@@ -92,9 +82,11 @@ struct Original {
     }
     void Script(const std::string& text) { skirmishmaps::Script(text); }
     void Read() {
-        query=0;
         Call(0xac1c80,{},{P(owner),1,0});
-        if (query!=14) std::abort();
+        auto& metadata=Word(0x18ca650);
+        if (!metadata) std::abort();
+        Call(0xabea70,{0,metadata},{1});
+        metadata=0;
         for (auto index:{0,4}) {
             auto* list=owner+index;
             std::printf("%u ",(list[2]-list[1])/0x114);
@@ -157,8 +149,6 @@ int main(int argc,char** argv) {
     HookJump(0x47b920,reinterpret_cast<void*>(Once));
     HookJump(0xac1100,reinterpret_cast<void*>(Lua));
     HookJump(0x503590,reinterpret_cast<void*>(Read));
-    HookJump(0xabe930,reinterpret_cast<void*>(Matches));
-    HookJump(0xabf5b0,reinterpret_cast<void*>(Match));
     HookJump(0x41f790,reinterpret_cast<void*>(NoPlatform));
     return Run<Original>(argc,argv);
 }

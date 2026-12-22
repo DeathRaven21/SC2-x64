@@ -2,6 +2,7 @@
 #include "../src/moho/SavedGameHeader.h"
 #include "../src/moho/LaunchInfo.h"
 #include "gpg/RSharedPointerType.h"
+#include "gpg/RVectorType.h"
 
 namespace saveheader {
 using namespace gpg;
@@ -37,11 +38,59 @@ struct Native {
             std::printf("%s %d\n",type->GetName(),type->mVersion);
         }
     }
+    void CopyArmies(const std::vector<SSavedGameArmyInfo>& v,U i) {
+        auto copy=v;
+        auto n=Count(i);
+        auto verify=[&](const auto& list) {
+            Check(list.size()==n);
+            for (U j=0;j<n;++j) Check(list[j].mName==Name(i,j));
+        };
+        verify(copy);
+        Check(!n || copy.data()!=v.data());
+        SSavedGameArmyInfo item(n?copy.front():SSavedGameArmyInfo{});
+        auto ref=REF_MakeDynamic(&item);
+        Check(ref.mObj==&item && ref.mType==army);
+        Check(item.mName==(n?Name(i,0):std::string{}));
+        auto capacity=i%3==0 ? n+7:i%3==1 ? n+2:n/2;
+        auto size=i%3==0 ? n+5:n/2;
+        std::vector<SSavedGameArmyInfo> out;
+        out.reserve(capacity);
+        out.resize(size);
+        for (U j=0;j<size;++j) {
+            Check(out[j].mName.empty());
+            out[j].mName=Name(i,17+j);
+        }
+        out=copy;
+        auto* self=&out;
+        out=*self;
+        verify(out);
+        Check(out.capacity()==(n>capacity?n:capacity));
+        auto* first=out.data();
+        auto* second=copy.data();
+        out.swap(*self);
+        out.swap(copy);
+        Check(out.data()==second && copy.data()==first);
+        copy.swap(out);
+        Check(out.data()==first && copy.data()==second);
+        if (n) {
+            out.front().mName="change";
+            verify(copy);
+        }
+    }
     void Save(FILE* f,U n) {
         std::vector<SSavedGameHeader> records(n);
         BinaryWriteArchive a(std::shared_ptr<FILE>(std::shared_ptr<FILE>{},f));
         auto idx=armies->IsIndexed();
         Check(idx);
+        using Descriptor=RVectorType<SSavedGameArmyInfo>;
+        Check(Descriptor::CheckCount(0x9249249u)==0x9249249u);
+        for (U count:{0x924924au,~0u}) {
+            bool caught=false;
+            std::vector<SSavedGameArmyInfo> original{{"unchanged"}};
+            try { idx->SetCount(&original,count); }
+            catch (const std::length_error& e) { caught=std::string(e.what())=="vector<T> too long"; }
+            Check(caught && original.size()==1 && original[0].mName=="unchanged");
+        }
         for (U i=0;i<n;++i) {
             anires::sequence=i;
             auto& h=records[i];
@@ -67,6 +116,7 @@ struct Native {
                 h.mArmies[j].mName=Name(i,j);
             }
             Verify(h,i);
+            CopyArmies(h.mArmies,i);
             RRef owner{};
             if (i%3==0) a.Write(header,&h,&owner);
             else header->mSerSave(&a,&h,i%6,nullptr);

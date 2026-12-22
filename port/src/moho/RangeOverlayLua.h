@@ -11,6 +11,7 @@ class RangeRenderer;
 struct RangeOverlaySession {
     std::vector<std::string> names;                                            // +0x534
     RangeRenderer* renderer=nullptr;
+    bool economy=false,teamColors=false;                                       // +0x544,+0x545
     const auto& OverlayNames() const { return names; }                         // 0x9fded0
 };
 

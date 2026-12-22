@@ -14,7 +14,7 @@ struct Original : Agent {
         group[7]=Pack(d.a);group[5]=Bits(d.x+.75f);group[6]=Bits(d.z-.5f);
         group[0x34/4]=Bits(d.heading);
         Byte(g+0x60)=7;Byte(g+0x6c)=56;
-        Write(g+0x78,0xce31);Write(g+0x6d,Bits(1));Write(g+0x71,Bits(2));
+        Write(g+0x78,0xce31);Write(g+0x6d,Pack({-1,-2}));Write(g+0x71,Pack({3,4}));
         group[0x40/4]=Bits(1);group[0x3c/4]=~0u;
         group[0x88/4]=P(slots+(d.empty ? 1:2));
         if (!d.empty) {

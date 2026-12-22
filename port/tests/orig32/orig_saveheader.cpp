@@ -1,4 +1,5 @@
 #include "saved_game.h"
+#include "vector_unwind.h"
 
 namespace saveheader {
 struct Original {
@@ -23,7 +24,68 @@ struct Original {
             std::printf("%s %d\n",reinterpret_cast<const char*>(name),int(Word(type+12)));
         }
     }
+    void CopyArmies(U v,U i) {
+        U copy[4]{},out[4]{},c=P(copy),w=P(out);
+        auto n=Count(i);
+        Check(Call(0xa7d380,{},{c,v})==c);
+        Check(copy[2]-copy[1]==28*n && copy[3]==copy[2]);
+        Check(!n || copy[1]!=Word(v+4));
+        auto verify=[&](U p) {
+            Check(Word(p+8)-Word(p+4)==28*n);
+            for (U j=0;j<n;++j) Check(Text(Word(p+4)+28*j)==Name(i,j));
+        };
+        verify(c);
+        U item[7]{},ref[2]{};
+        Call(0xa7e3b0,{0,P(item)},{n ? copy[1]:P(&empty)});
+        Check(Text(P(item))==(n?Name(i,0):std::string{}));
+        Check(Call(0xa7cd50,{P(item),0,0,0,P(ref)})==P(ref));
+        Check(ref[0]==P(item) && ref[1]==army);
+        Call(0xa7de80,{0,0,0,0,P(item)});
+        Check(!item[5] && item[6]==15);
+        auto capacity=i%3==0 ? n+7:i%3==1 ? n+2:n/2;
+        auto size=i%3==0 ? n+5:n/2;
+        Check(Call(0xa7acc0,{0,0,0,0,capacity,w})&255);
+        Check(out[2]==out[1] && out[3]-out[1]==capacity*28);
+        Call(0xa7a4b0,{0,0,0,0,0,w},{size});
+        Check(out[2]-out[1]==size*28);
+        for (U j=0;j<size;++j) {
+            Check(Text(out[1]+28*j).empty());
+            Assign(out[1]+28*j,Name(i,17+j));
+        }
+        Check(Call(0xa7d460,{},{w,c})==w);
+        Check(Call(0xa7d460,{},{w,w})==w);
+        verify(w);
+        Check(out[3]-out[1]==(n>capacity?n:capacity)*28);
+        auto first=out[1],second=copy[1];
+        Call(0xa7cdd0,{w,0,w});
+        Call(0xa7cdd0,{w,0,c});
+        Check(out[1]==second && copy[1]==first);
+        Call(0xa7d0f0,{c,0,w});
+        Check(out[1]==first && copy[1]==second);
+        if (n) {
+            Assign(out[1],"change");
+            verify(c);
+        }
+        Call(0xa7ad00,{0,0,0,0,w});
+        Call(0xa7a470,{0,0,0,0,c});
+        for (int k=1;k<4;++k) Check(!out[k] && !copy[k]);
+    }
+    reftest::Text empty;
     ~Original() {
+        vector32::LengthError(0xa7b910);
+        Check(Word(0xa7b2f8)==0x9249249 && Word(0xa7acc2)==0x9249249);
+        vector32::Cleanup(0xa7b2d0,{0xa7b3df});
+        vector32::Cleanup(0xa7d380,{0xa7d444});
+        vector32::Cleanup(0xa7dba0,{0xa7dc09});
+        vector32::Cleanup(0xa7e740,{0xa7e7ad});
+        vector32::Cleanup(0xa7e7e0,{0xa7e849});
+        vector32::Cleanup(0xa7ead0,{0xa7eb3d});
+        U descriptor[28]{};
+        Call(0xb5cb00,{0,P(descriptor)});
+        descriptor[0]=Word(armies);
+        Check(Slot(P(descriptor),2)==0xa7d320);
+        Check(Call(0xa7d320,{0,P(descriptor)},{0})==P(descriptor));
+        Check(descriptor[0]==0x131f4a4);
         for (auto f:{0xa77230,0xa77290,0xa77440,0xa774a0}) {
             U type[25]{};
             Call(0xb5cb00,{0,P(type)});
@@ -46,6 +108,7 @@ struct Original {
             Header h;
             h.Fill(i,launches[i].p);
             h.Verify(i);
+            CopyArmies(P(&h)+0x24,i);
             U p=P(&h),owner[2]{};
             if (i%3==0) Call(0xa7d1e0,{},{P(&a),p,P(owner)});
             else if (i%3==1) Call(0xa7c900,{P(&a)},{p});

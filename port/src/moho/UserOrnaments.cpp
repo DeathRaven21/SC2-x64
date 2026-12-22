@@ -1,9 +1,10 @@
 #include "UserOrnaments.h"
 #include "ScmFactory.h"
+#include "ScopedWeakPtr.h"
 
 namespace Moho {
 namespace {
-std::unique_ptr<UserOrnaments::Item> Make(const SSTIEntityOrnamentInfo& info,
+std::shared_ptr<UserOrnaments::Item> Make(const SSTIEntityOrnamentInfo& info,
                                           ResourceFactoryHost& resources) {   // 0xaace30
     auto item=std::make_unique<UserOrnaments::Item>();
     item->id=info.mId;
@@ -19,7 +20,9 @@ std::unique_ptr<UserOrnaments::Item> Make(const SSTIEntityOrnamentInfo& info,
         const auto& path=info.mMesh->mLODs.front().mMeshName;
         item->model.body->primary=GetScmResource(resources,path.c_str());
     }
-    return item;
+    // The model and its control block are separate allocations. If acquiring
+    // the control block fails, shared_ptr also releases the new model.
+    return std::shared_ptr<UserOrnaments::Item>(item.release());               // 0xaada70, 0xaade10
 }
 
 UserMeshAttachment Attach(const UserOrnaments::Item& item,UserMesh& parent) {
@@ -28,13 +31,39 @@ UserMeshAttachment Attach(const UserOrnaments::Item& item,UserMesh& parent) {
 }
 } // namespace
 
+void UserOrnaments::Insert(Slots& slots,std::size_t index,std::size_t count,
+                           const std::shared_ptr<Item>& source) {             // 0xaad420
+    // The x86 slot holds two four-byte pointers. The original saves an
+    // aliased source before moving the tail, even with spare capacity.
+    InsertWeakRecords<0x1fffffffu>(slots,index,count,source);
+}
+
+void UserOrnaments::Erase(Slots& slots,std::size_t first,std::size_t last) {   // 0xaad280
+    if (last>slots.size() || first>last) throw std::out_of_range("ornament range");
+    if (first==last) return;
+    auto end=std::copy(slots.begin()+last,slots.end(),slots.begin()+first);     // 0xaadb10
+    for (auto it=end;it!=slots.end();++it) it->reset();                        // 0xaadbc0
+    slots.erase(end,slots.end());
+}
+
+UserOrnaments::~UserOrnaments() { Erase(items,0,items.size()); }
+UserOrnaments& UserOrnaments::operator=(UserOrnaments&& other) noexcept {
+    if (this!=&other) {
+        Erase(items,0,items.size());
+        items=std::move(other.items);
+    }
+    return *this;
+}
+
 void UserOrnaments::Sync(const SSTIEntityVariableData& data,UserMesh* parent,ResourceFactoryHost& resources,
                          unsigned tick) {                                     // 0xaac5a0
     if (!parent || data.mOrnaments.empty()) {
-        items.clear();
+        Erase(items,0,items.size());
         return;
     }
-    items.resize(data.mOrnaments.size());
+    auto size=data.mOrnaments.size();
+    if (size>items.size()) Insert(items,items.size(),size-items.size(),{});
+    else Erase(items,size,items.size());
     for (std::size_t i=0;i<items.size();++i) {
         const auto& source=data.mOrnaments[i];
         // Slots retain their creation parameters until the ID changes.

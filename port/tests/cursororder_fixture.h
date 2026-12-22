@@ -8,7 +8,7 @@ local function read()
     local point=GetMouseWorldPos()
     local action=widget:GetRightMouseButtonOrder()
     result=result..' '..table.concat({
-        tostring(action),tostring(widget:HasHighlightCommand()),
+        tostring(action),tostring(widget:GetJoystickAButtonOrder()),tostring(widget:HasHighlightCommand()),
         tostring(widget:ShowConvertToPatrolCursor()),
         tostring(widget:UICheckSelectionPathableState()),
         tostring(UseGamepad()),tostring(UICommandsHasFocus()),

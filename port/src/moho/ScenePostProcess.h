@@ -4,6 +4,7 @@
 
 namespace Moho { class WRenViewport; }
 namespace Moho::draw {
+namespace post { struct MapSettings; }
 
 // One post-processing chain per renderer and shader library. Read the map
 // settings during world creation. Call TerrainView::Resize with preserveAlpha
@@ -23,6 +24,7 @@ public:
 
     bool bloom=true,stars=true,colorCorrect=true,depthOfField=true;
     bool ReadInfo(const gpg::Bdf&);
+    bool ApplySettings(const post::MapSettings&);
     bool NeedsDepth() const { return depthOfField && settings.focus.enabled; }
     const post::Settings& Settings() const { return settings; }
     const post::Looks& Looks() const { return paths; }

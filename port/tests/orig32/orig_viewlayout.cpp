@@ -45,6 +45,22 @@ struct Original {
         HookJump(0xb7d2b0,(void*)Log);
     }
     void Begin(bool pending) {
+        U base[]{0x13b01f0,0xdeadbeef};
+        Call(0xc1d060,{P(base)});
+        Check(base[0]==0x13b022c);
+        Call(Word(base[0]+4),{0,P(base)});
+        Call(Word(base[0]+12),{0,P(base)});
+        Check(!(Call(Word(base[0]+44),{0,P(base)})&255));
+        Check(base[1]==0xdeadbeef);
+        Byte(view+0x18)=pending;
+        Check(bool(Call(0xc1d230,{0,view})&255)==pending);
+        U order[24];
+        std::memset(order,0xcd,sizeof order);
+        Check(Call(0xc1d090,{0,P(order)})==P(order));
+        for (U i=0;i<24;++i) {
+            if (i==3 || i==12) Check(!(order[i]&255));
+            else Check(order[i]==(i==9 || i==18 || i>=22?~0u:0u));
+        }
         Byte(view+0x70e)=pending;
         reset=false;
         world[0x528/4]=Bits(-3.5f);

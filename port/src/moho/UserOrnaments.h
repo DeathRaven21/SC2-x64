@@ -18,12 +18,20 @@ public:
         UserMesh model;
     };
 
+    using Slots=std::vector<std::shared_ptr<Item>>;
+    static void Insert(Slots&,std::size_t index,std::size_t count,const std::shared_ptr<Item>&);
+    static void Erase(Slots&,std::size_t first,std::size_t last);
+
+    UserOrnaments()=default;
+    UserOrnaments(UserOrnaments&&)=default;
+    UserOrnaments& operator=(UserOrnaments&&) noexcept;
+    ~UserOrnaments();
     void Sync(const SSTIEntityVariableData&,UserMesh* parent,ResourceFactoryHost&,unsigned tick);
     void Collect(UserMesh& parent,ResourceFactoryHost&,const draw::Camera&,unsigned tick,float fraction,
                  std::vector<draw::UnitQueue::Object>& out,const UserMeshOptions& options={});
     std::size_t Size() const { return items.size(); }
     const Item& operator[](std::size_t i) const { return *items.at(i); }
 private:
-    std::vector<std::unique_ptr<Item>> items;
+    Slots items;
 };
 } // namespace Moho

@@ -11,6 +11,13 @@ const LuaObject* STIMap::TerrainDefinition(std::uint8_t type) const {
     return type<mTypes.size() ? &mTypes[type] : nullptr;
 }
 
+void STIMap::ReleaseTerrainTypes(lua_State* state) {
+    // LuaPlus invalidates references when a root closes. Release the native
+    // registry slots while the root is live, including shared terrain views.
+    if (state) for (auto& type:mTypes)
+        if (type.State()==state) type.Release();
+}
+
 bool STIMap::LoadTerrainTypes(lua_State* L) {
     struct Restore {
         lua_State* state;

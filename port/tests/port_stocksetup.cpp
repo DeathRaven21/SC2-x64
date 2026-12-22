@@ -29,6 +29,18 @@ void Check() {
         std::printf("pack %d %s %d %zu\n",m.pack,m.id.c_str(),m.width,m.starts.size());
     }
     Require(setup.Maps().size()==26 && setup.OtherMaps().empty(),"base game map count");
+    unsigned totals[2]{};
+    for (auto& m:setup.Maps())
+        for (unsigned i=0;i<2;++i) totals[i]+=m.inPool[i];
+    Require(totals[0]==8 && totals[1]==15,"PC ranked and unranked pool sizes");
+    for (auto id:{"002","006","102","103","105","301","302","303"}) {
+        auto* map=setup.FindMap(std::string("SC2_MP_")+id);
+        Require(map && map->inPool[0] && map->inPool[1],"season 02 map");
+    }
+    for (auto id:{"003","004","005","007","101","201","203"}) {
+        auto* map=setup.FindMap(std::string("SC2_MP_")+id);
+        Require(map && !map->inPool[0] && map->inPool[1],"unranked launch map");
+    }
     auto* large=setup.FindMap("SC2_MP_304");
     auto* small=setup.FindMap("SC2_MP_304_1K");
     Require(large && large->width==2048 && large->starts.size()==8 &&

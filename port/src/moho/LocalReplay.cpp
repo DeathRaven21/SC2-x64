@@ -1,4 +1,5 @@
 #include "LocalReplay.h"
+#include "ReplaySession.h"
 #include "CommandDecoder.h"
 #include "ClientReplay.h"
 #include "SaveSlot.h"
@@ -177,10 +178,6 @@ bool LocalReplay::Open(const std::string& name) {
 // 0xa74c70..0xa74d28. Slot zero owns the recorded command stream. Slot
 // one is the local observer. There is no network connector.
 std::unique_ptr<IClientManager> LocalReplay::MakeClients() {
-    if (!mInput) return {};
-    auto clients=CreateClientManager(2,0,true);
-    clients->AddReplay(std::move(mInput),header.mSources);
-    clients->AddLocal("Local",1,1,255);
-    return clients;
+    return CreateReplayClients(std::move(mInput),header.mSources);
 }
 } // namespace Moho

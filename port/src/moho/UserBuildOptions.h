@@ -4,8 +4,33 @@
 #include "GameRules.h"
 #include "UnitBlueprint.h"
 #include "UserOrder.h"
+#include <list>
+#include <stdexcept>
 
 namespace Moho {
+using QueuedUpgradeList=std::list<const RUnitBlueprint*>;
+
+inline void CheckQueuedUpgradeCount(std::size_t n) {                            // 0xabe130
+    if (n>=0x3fffffffu) throw std::length_error("list<T> too long");
+}
+
+// 0xab7c00 returns borrowed blueprint pointers, in command order, including
+// duplicates. A later modification to the command queue leaves this list intact.
+inline QueuedUpgradeList QueuedUpgrades(const UserUnit& unit) {
+    QueuedUpgradeList upgrades;
+    if (!unit.mQueue) return upgrades;
+    for (const auto& link:unit.mQueue->Commands()) {
+        auto* order=link.Get();
+        if (!order || order->Type()!=UNITCOMMAND_Upgrade) continue;
+        auto* next=order->mConstant.mBlueprint;
+        auto* upgrade=next ? next->AsUnit():nullptr;
+        if (!upgrade) continue;
+        CheckQueuedUpgradeCount(upgrades.size());
+        upgrades.push_back(upgrade);
+    }
+    return upgrades;
+}
+
 // Only the last queued upgrade contributes its build list. The blueprint
 // name category rules out the upgrade itself (0xab7c00, 0xa3f440).
 inline EntityCategory BuildOptions(UserOrderContext& client,UserUnit* unit,unsigned& commands,unsigned& toggles) {
@@ -24,16 +49,9 @@ inline EntityCategory BuildOptions(UserOrderContext& client,UserUnit* unit,unsig
         return source.mEconomy.mBuildable*allowed-attrs.mCategory;
     };
     MergeCategory(result,choices(*bp));
-    if (unit->mQueue) {
-        for (auto& link:unit->mQueue->Commands()) {
-            auto* order=link.Get();
-            if (!order || order->Type()!=UNITCOMMAND_Upgrade) continue;
-            auto* next=order->mConstant.mBlueprint;
-            auto* upgrade=next ? next->AsUnit() : nullptr;
-            if (!upgrade) continue;
-            result=choices(*upgrade);
-            result-=client.rules->LookupCategory(upgrade->mBlueprintId.c_str());
-        }
+    for (auto* upgrade:QueuedUpgrades(*unit)) {
+        result=choices(*upgrade);
+        result-=client.rules->LookupCategory(upgrade->mBlueprintId.c_str());
     }
     return result;
 }

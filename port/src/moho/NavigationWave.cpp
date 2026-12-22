@@ -1,4 +1,5 @@
 #include "NavigationWave.h"
+#include "NavigationIndices.h"
 #include <algorithm>
 #include <cmath>
 
@@ -33,7 +34,7 @@ U16 NavigationWave::Relax(U16 current,Neighbor north,Neighbor south,Neighbor wes
 void NavigationWave::Reset() {
     mLow=mHigh={-1,-1};
     mField.flags=(mField.flags&~30u)|1;
-    mNeighbors.clear();mPending.clear();
+    mNeighbors.clear();mPending.clear();mSavedCount=0;
     mCursor=mMode=0;
     mXStep=mZStep=16;
     mIteration=mStopAt=mProgress=0;
@@ -43,13 +44,13 @@ void NavigationWave::Resize(const PathGrid& grid) {
     mBytes.assign(std::size_t(grid.width)*grid.height*3,0xff);
     mField.grid=grid;mField.packedCosts=mBytes.data();
     mFront.clear();mFrontCount=0;
-    mFront.reserve(8u*std::max(grid.width,grid.height));
+    nav::Reserve(mFront,8u*std::max(grid.width,grid.height));
 }
 
 void NavigationWave::Enqueue(unsigned i) {
     if (!(Flags(i)&1)) return;
     Flags(i)&=~1u;
-    mFront.push_back(i);
+    nav::Push(mFront,i);
     ++mFrontCount;
 }
 
@@ -60,7 +61,7 @@ bool NavigationWave::Seed(NavigationRoute& route) {
     if (!g || !g->data) return true;
     auto w=g->width,h=g->height;
     mNeighbors.clear();
-    mNeighbors.reserve(4u*std::max(w,h));
+    nav::Reserve(mNeighbors,4u*std::max(w,h));
     Resize(*g);
     auto p=route.State().mGoalCell;
     if ((p.x==-1 && p.z==-1) || !g->Contains(p)) return true;

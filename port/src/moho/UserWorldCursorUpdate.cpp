@@ -1,5 +1,8 @@
 #include "UserWorldCursor.h"
 #include "BoundsReflect.h"
+#include "CameraImpl.h"
+#include "WorldCursorStats.h"
+#include "WorldViewSettings.h"
 #include "NavigationGoal.h"
 #include "SimResources.h"
 #include "STIMap.h"
@@ -29,7 +32,9 @@ void SnapResource(WorldCursor& hit,const WorldOrderEvent& event,
     auto p=hit.position;
     auto v=camera.pixel;
     float scale=((p.z*v.z+p.y*v.y)+p.x*v.x)+v.w;
-    float radius=std::max(20.f,std::min(90.f,20.f/scale))*scale;
+    using S=WorldViewSettings;
+    float pixels=std::min(S::maxExtractSnapPixels,S::extractSnapTolerance/scale);
+    float radius=std::max(pixels,S::minExtractSnapPixels)*scale;
     auto cell=FootprintCell(bp->mFootprint,p);
     Vector2i center{};
     if (!services.resources->Nearest({cell.x,cell.z},center,radius,resource)) return;
@@ -39,13 +44,15 @@ void SnapResource(WorldCursor& hit,const WorldOrderEvent& event,
 
 bool PadHover(WorldCursorState& state,WorldCursor& hit,UserEntity* candidate,
               const UserCommandMode& mode) {
-    if (!candidate || !state.padSnap || mode.name=="build" || mode.name=="buildanchored")
+    using S=WorldViewSettings;
+    if (!candidate || !state.padSnap || !S::magnetismEnable ||
+        mode.name=="build" || mode.name=="buildanchored")
         return false;
     auto* bp=candidate->mBlueprint?candidate->mBlueprint->AsUnit():nullptr;
     bool mobile=bp && bp->Query10();
     float extent=bp ? .5f*std::max(bp->mFootprint.mSizeX,bp->mFootprint.mSizeZ) : 0.f;
-    float radius=100.f+extent;
-    if (mobile) radius*=bp->mAir.mCanFly?6.f:2.f;
+    float radius=extent+S::magnetismInRange;
+    if (mobile) radius*=bp->mAir.mCanFly?S::magnetismAirRangeMod:S::magnetismMobileRangeMod;
     auto d=candidate->mPosition-hit.position;
     if (draw::Sqrt(d.z*d.z+d.x*d.x)>radius) return false;
     if (state.padTarget && !state.padTarget(candidate)) return false;
@@ -75,9 +82,16 @@ void UserWorldInput::UpdateCursor(WorldCursorState& state,draw::Point2 screen) {
     else throw std::logic_error("cursor requires a terrain query");
     hit.valid=controller || HasCoordinates(hit.position);
     bool active=state.focused && !state.blocked;
+    auto display=[&](const WorldCursor& cursor) {
+        if (state.display) state.display(cursor);
+        else if (mServices.map) {
+            if (auto* impl=dynamic_cast<CameraImpl*>(camera))
+                UpdateCursorStats(*impl,mServices.map->Heights(),cursor);
+        }
+    };
     // Off-map movement clears the HUD but preserves the last world cursor.
     if (active && !hit.valid) {
-        if (state.display) state.display(hit);
+        display(hit);
         return;
     }
     if (active) {
@@ -93,7 +107,7 @@ void UserWorldInput::UpdateCursor(WorldCursorState& state,draw::Point2 screen) {
             if (state.allowCommands && mGraph && mGraph->Visible())
                 hit.hoveredCommand=mGraph->Pick(*view,screen);
         }
-        auto* nearby=pick(100.f);
+        auto* nearby=pick(WorldViewSettings::magnetismInRange);
         if (dynamic_cast<UserUnit*>(nearby) && state.locked.Get()!=nearby &&
             ((nearby->mId.value>>20)&255u)==mOrders.view.army) state.onTarget=false;
         auto mode=GetUserCommandMode(mOrders.view.lua);
@@ -106,6 +120,6 @@ void UserWorldInput::UpdateCursor(WorldCursorState& state,draw::Point2 screen) {
     }
     state.current=hit;
     mOrders.SetWorldCursor(hit.position,hit.target.Get(),hit.feedback);
-    if (active && state.display) state.display(state.current);
+    if (active) display(state.current);
 }
 } // namespace Moho

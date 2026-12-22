@@ -4,10 +4,12 @@
 #include "CommandPath.h"
 #include "ArmyVariableData.h"
 #include "STIMap.h"
+#include "SpatialTree.h"
 #include "gpg/RectOps.h"
 #include "NavigationGoal.h"
 #include "UnitBlueprint.h"
 #include "WeaponBlueprint.h"
+#include <algorithm>
 #include <cmath>
 #include <cstring>
 #include <limits>
@@ -56,6 +58,27 @@ Vec Destination(const UserCommand& cmd,const UserOrderContext& orders) {       /
     return cmd.Target(orders.entities).Position();
 }
 } // namespace
+
+bool UserFootprintClear(const STIMap& map,const SpatialTree& scene,
+                        const SFootprint& footprint,SOCellPos cell) {
+    const auto site=footprint.Bounds(cell);
+    if (site.x0<0 || site.y0<0 || site.x1>=map.Width() || site.y1>=map.Height()) return false;
+    // This check uses the entire unit layer and raw footprint cells. A
+    // shared edge is allowed and moving blueprints never block this query.
+    gpg::fastvector_n<void*,100> objects;
+    scene.Query(0x100,objects);
+    for (void* object:objects) {
+        auto* entity=static_cast<UserEntity*>(object);
+        auto* unit=entity ? entity->ToUserUnit() : nullptr;
+        if (!unit || !unit->mBlueprint || unit->mBlueprint->Query10() || !(unit->mFlags698&8))
+            continue;
+        const auto& fp=unit->mBlueprint->mFootprint;
+        const auto other=fp.Bounds(FootprintCell(fp,unit->mPosition));
+        if (std::max(site.x0,other.x0)<std::min(site.x1,other.x1) &&
+            std::max(site.y0,other.y0)<std::min(site.y1,other.y1)) return false;
+    }
+    return true;
+}
 
 bool UserWorldView::WithinBuildRange(const STIMap& map,const RUnitBlueprint& bp,
                                     SCoordsVec2 point) const {

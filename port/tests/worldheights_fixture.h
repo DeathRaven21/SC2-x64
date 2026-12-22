@@ -36,6 +36,8 @@ template<class Host> int Run(int argc,char** argv) {
         modelsight::Sample sample(i);
         Host host(sample);
         Print(i);
+        constexpr float limits[]{128.f,42.f,41.99f,0.f,-.25f,128.5f,512.f};
+        host.Limit(limits[i%7]);
         for (int j=0;j<16;++j) {
             auto coord=[&] { return int(random.Next()%58)-13; };
             Rect r{coord(),coord(),coord(),coord()};

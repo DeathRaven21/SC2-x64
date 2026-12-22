@@ -84,8 +84,8 @@ void CheckMap(Player& p,const Launch& launch,const char* output) {
     p.controls.Poll();
     p.Render(true);
     Require(p.panels.info.VisibleGroup()>0 && !p.panels.info.TipVisible(),"Restore world hover");
-    p.Key('B');
-    Require(GetUserCommandMode(s.L).name=="build","Faction hotkey");
+    p.construction.Select(generator.c_str());
+    Require(GetUserCommandMode(s.L).name=="build","Faction generator placement");
     p.Key(VK_ESCAPE);
     p.Key(VK_TAB);
     auto& tree=*p.panels.research;

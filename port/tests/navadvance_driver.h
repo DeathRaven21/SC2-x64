@@ -31,6 +31,13 @@ struct Native : NavigationAgent {
         slot.mPrevious={d.x-2.f,d.z+1.f};
         slot.mGoal={d.x+d.delta,d.z-d.initial};
     }
+    void Point(const Frame& d) {
+        for (bool away:{false,true}) {
+            SCoordsVec2 v{d.vx,d.vz};
+            AddPointVelocity(*this,v,{d.goal[0],d.goal[1]},away);
+            Put(v.x);Put(v.z);
+        }
+    }
     void Advance(const Frame& d) {
         auto& s=mSteering;
         Log(AdvanceNavigationAgent(*this,d.dt));

@@ -68,6 +68,12 @@ struct HoverDriver : Original {
         Byte(0x18ca540)=p.pad;
         Byte(0x18f4588)=p.blocked;
         Byte(0x151de0e)=p.padSnap;
+        Word(0x151de48)=floats::Bits(p.Range());
+        Word(0x151de50)=floats::Bits(p.MobileRange());
+        Word(0x151de54)=floats::Bits(p.AirRange());
+        Word(0x151de30)=floats::Bits(p.Tolerance());
+        Word(0x151de34)=floats::Bits(p.MinPixels());
+        Word(0x151de38)=floats::Bits(p.MaxPixels());
         view.data[0x50c/4]=1;
         view.data[0x524/4]=~0u;
         view.data[0x47c/4]=floats::Bits(1.f);

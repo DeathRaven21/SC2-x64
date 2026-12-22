@@ -6,6 +6,7 @@
 #include "GameRules.h"
 #include "UnitBlueprint.h"
 #include "UserOrder.h"
+#include "DockPlatform.h"
 #include "UserBuildOptions.h"
 #include "UserResearch.h"
 #include "UserWorldInput.h"
@@ -75,12 +76,6 @@ int GetUnitCommandFromCommandCap(lua_State* L) {                              //
     return 1;
 }
 
-struct DockPlatform {
-    EntId id;
-    float distanceSquared;
-    unsigned slots;
-};
-
 int IssueDockCommand(lua_State* L) {                                           // 0xa3fb50
     auto* client=static_cast<UserOrderContext*>(LuaBindingContext(L));
     if (!client || !client->rules || client->view.army>=client->armies.size() ||
@@ -106,7 +101,7 @@ int IssueDockCommand(lua_State* L) {                                           /
     z*=invCount;
 
     auto category=client->rules->LookupCategory("AIRSTAGINGPLATFORM");
-    std::vector<DockPlatform> platforms;
+    DockPlatforms platforms;
     bool found=false;
     for (auto& entry:client->entities) {
         auto* unit=dynamic_cast<UserUnit*>(entry.second);
@@ -120,7 +115,7 @@ int IssueDockCommand(lua_State* L) {                                           /
         unsigned capacity=unsigned(bp->mTransport.mStorageSlots);
         if (capacity<=unit->mAttachmentCount) continue;
         float dx=unit->mPosition.x-x,dz=unit->mPosition.z-z;
-        platforms.push_back({unit->mId,dx*dx+dz*dz,capacity-unit->mAttachmentCount});
+        AppendDockPlatform(platforms,{unit->mId,dx*dx+dz*dz,capacity-unit->mAttachmentCount});
     }
     if (platforms.empty()) {
         if (auto* unit=dynamic_cast<UserUnit*>(first))
@@ -145,10 +140,10 @@ int IssueDockCommand(lua_State* L) {                                           /
     // platforms less than 100 units beyond it. Oversubscribe proportionally.
     float radius=std::sqrt(platforms.front().distanceSquared)+100.f;
     unsigned total=0;
-    std::vector<DockPlatform> nearby;
+    DockPlatforms nearby;
     for (auto& platform:platforms) {
         if (platform.distanceSquared<radius*radius) {
-            nearby.push_back(platform);
+            AppendDockPlatform(nearby,platform);
             total+=platform.slots;
         }
     }

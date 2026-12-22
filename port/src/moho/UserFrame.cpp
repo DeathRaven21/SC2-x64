@@ -2,10 +2,16 @@
 #include "MatrixOps.h"
 #include "BoundsTree.h"
 #include "UserFrame.h"
+#include "EntitySensorWord.h"
 #include "UserWorldInput.h"
 #include "UISceneInterface.h"
 #include "UserHealth.h"
 #include "UserUnitVector.h"
+#include "UserUnitLua.h"
+#include "UserSelectionInsert.h"
+extern "C" {
+#include <lua.h>
+}
 #include "UserArmyVector.h"
 #include "UserEntityInsert.h"
 #include "UserEntityPose.h"
@@ -70,12 +76,18 @@ void UserFrameReceiver::UpdateArmies(const SimFrame& f) {                     //
         if (!mArmies.empty() || f.mNewArmies.size()!=f.mResearchDefinitions.size())
             throw std::logic_error("invalid player army initialization");
         mPlayer.armies=UserArmySlots(f.mNewArmies.size());
+        mArmies.resize(f.mNewArmies.size());
+        mOrders.armies.resize(f.mNewArmies.size());
         for (std::size_t i=0;i<f.mNewArmies.size();++i) {
-            auto& army=mArmies.emplace_back(std::make_unique<UserArmy>());
-            army->mConstant=f.mNewArmies[i];
+            const auto& data=f.mNewArmies[i];
+            const auto slot=data.mIndex;                                      // 0xa8a3cd
+            if (slot>=mArmies.size() || mArmies[slot])
+                throw std::logic_error("invalid player army slot");
+            auto& army=mArmies[slot];
+            army=std::make_unique<UserArmy>(mPlayer,data);
+            mPlayer.armies[slot]=army.get();
             army->InitializeResearch(f.mResearchDefinitions[i]);
-            mPlayer.armies[i]=army.get();
-            mOrders.armies.push_back(&army->mVariable);
+            mOrders.armies[slot]=&army->mVariable;
         }
     }
     auto* focus=mPlayer.Army(f.mFocusArmy);
@@ -97,6 +109,16 @@ UserUnit* UserFrameReceiver::Create(const SSTIEntityConstantData& info,
         auto unit=std::make_unique<UserUnit>();
         unit->mId=id;
         unit->mBlueprint=info.mBlueprint;
+        // 0xab56d0. A unit's script table exists before the first snapshot
+        // and before any listener sees this player-side instance.
+        if (auto* L=mOrders.view.lua) {
+            struct Restore {
+                lua_State* L;
+                int top;
+                ~Restore() { lua_settop(L,top); }
+            } restore{L,lua_gettop(L)};
+            unit->Initialize(UserUnitMethods().Get(L));
+        }
         unit->mUnitConstant=*unitInfo;
         unit->InitializeQueues(mOrders.commands,*mOrders.rules,Owner(id));
         created=unit.get();
@@ -121,7 +143,7 @@ bool RefreshUserPoses(UserEntity& entity,const SSTIEntityVariableData& previous,
         previous.mUserAnimations.size()==incoming.mUserAnimations.size()) return false;
     auto* poses=UserEntityPoses(&entity);
     if (!poses) return true;
-    const bool unit=dynamic_cast<UserUnit*>(&entity)!=nullptr;
+    const bool unit=entity.ToUserUnit()!=nullptr;
     UserPosePair next{};
     if (incoming.mScmResource && incoming.mMesh && !incoming.mMesh->mLODs.empty() &&
         (unit || incoming.mUnknown11A || !incoming.mUserAnimations.empty())) {
@@ -168,7 +190,7 @@ void UserFrameReceiver::Update(const STIEntityUpdate& u,float fraction,
                                Broadcaster<UserUnit*>* healthChanges) {
     auto& record=mRecords.at(u.mId.value);
     auto& entity=*record.object;
-    auto* unit=dynamic_cast<UserUnit*>(&entity);
+    auto* unit=entity.ToUserUnit();
     record.pose.SetScale(u.mData,unit && entity.mBlueprint?entity.mBlueprint->AsUnit():nullptr);
     bool moved=!draw::Equal(record.data.mTransform28,u.mData.mTransform28) ||
                !draw::Equal(record.data.mTransform44,u.mData.mTransform44) ||
@@ -186,6 +208,7 @@ void UserFrameReceiver::Update(const STIEntityUpdate& u,float fraction,
     entity.mMaxHealth=data.mUnknown1C[1];
     entity.mBeingBuilt=data.mUnknown114;
     entity.mDead=data.mUnknown115;
+    entity.mFlag15E=data.mUnknown116;
     entity.mLayer=data.mLayer;
     if (unit) {
         if (damaged) UserUnitDamaged(*unit,mOrders.view.lua,healthChanges);     // 0xaabd60
@@ -199,6 +222,21 @@ void UserFrameReceiver::Update(const STIEntityUpdate& u,float fraction,
         if (!record.ambient)
             record.ambient=CUserSoundManagerImpl::Get().CreateAmbient(data,record.pose); // 0xaac125
     } else record.ambient.reset();                                            // 0xaac13b
+    // The frame's new fog setting takes effect after this pass. Unit handles
+    // are allocated here too, but Advance fills them once the queues settle.
+    if (fogOfWar && vision) {                                                 // 0xaac155
+        auto& handle=unit ? unit->mVision : record.vision;
+        const unsigned radius=data.mAttributes.mWords[0]&0x7fffffffu;
+        if (handle && !handle->Get()) handle.reset();
+        if (radius && !handle) handle=vision->Create({},{});
+        if (handle && !unit) {
+            auto* owner=Owner(entity.mId);
+            bool ally=owner && EntitySensorEnabled(data.mAttributes,INTEL_Vision) &&
+                      (int(localArmy)<0 || owner->IsAlly(localArmy));
+            auto& from=data.mTransform44.position;
+            handle->Update({from.x,from.z},{entity.mPosition.x,entity.mPosition.z},float(radius),ally);
+        }
+    }
     RefreshVisibility(*this,record);
     record.RefreshSelection(fraction);
     if (!moved && !changed) return;
@@ -218,9 +256,26 @@ void UserFrameReceiver::Hide(EntId id) {
     auto it=mRecords.find(id.value);
     if (it==mRecords.end()) return;
     mOrders.entities.erase(id.value);
-    // Erase the object even when the ID will be reused. Weak links to the
-    // old visible instance must expire independently of the next creation.
-    mRecords.erase(it);
+    // Remove the ID before notification but keep the old object and its
+    // weak links alive until selection callbacks have finished.
+    auto node=mRecords.extract(it);
+    auto* unit=node.mapped().object->ToUserUnit();
+    if (!unit) return;
+    mUnitRemoved.Notify(unit);                                                // 0xa8aa38, 0xa8f770
+    unit->LeaveArmy(Owner(id));                                               // 0xab5da0
+    auto next=unit->mUnitVariable.mUnknown74;
+    if (next.value==0xf0000000u) return;
+    UserSelection selection;
+    for (const auto& entry:mOrders.view.selected)
+        if (auto* entity=entry.second.Get()) InsertUserSelection(selection,entity,entity);
+    if (!selection.count(unit)) return;
+    auto found=mOrders.entities.find(next.value);
+    if (found==mOrders.entities.end() || !found->second) return;
+    auto* replacement=found->second;
+    InsertUserSelection(selection,replacement,replacement);
+    mOrders.Select(selection);
+    if (auto* target=replacement->ToUserUnit())
+        target->InheritSelectionSets(unit,mOrders.view.lua);
 }
 
 void UserFrameReceiver::UpdateCommands(const STISnapshotVectors& u) {
@@ -252,6 +307,8 @@ void UserFrameReceiver::Apply(const SimFrame& f,Broadcaster<UserUnit*>* healthCh
 void UserFrameReceiver::ApplyAt(const SimFrame& f,float fraction,Broadcaster<UserUnit*>* healthChanges) {
     beat=f.mBeat;
     tick=f.mTick;
+    tickComplete=f.mTickComplete;
+    this->fraction=fraction;
     stopped=f.mStopped;
     // 0xa8a0a0. Keep the old local army while an eligible human
     // ally can provide vision after the focus changes to observer.
@@ -325,8 +382,8 @@ void UserFrameReceiver::ApplyAt(const SimFrame& f,float fraction,Broadcaster<Use
         else ++it;
     }
     for (auto& [id,item]:mRecords) {
-        if (auto* unit=dynamic_cast<UserUnit*>(item.object.get()))
-            unit->Advance(beat,Owner({id}),vision,f.mFocusArmy);
+        if (auto* unit=item.object->ToUserUnit())
+            unit->Advance(beat,Owner({id}),fogOfWar ? vision : nullptr,localArmy);
         else if (item.data.mVisibility==VIZMODE_Intel)                         // 0xa8b5fe
             RefreshVisibility(*this,item);
     }

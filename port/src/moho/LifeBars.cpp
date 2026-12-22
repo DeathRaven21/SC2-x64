@@ -6,12 +6,12 @@
 #include <cmath>
 
 namespace Moho::draw {
-namespace {
 Point2 ToScreen(gpg::Vector3 p,Point2 size) {                                  // 0xa64190
     return {float(std::floor((double(p.x)+1)*size.x*.5)),
             float(std::floor(-(double(p.y)+1)*size.y*.5+size.y))};
 }
 
+namespace {
 float Clamp(float v) {
     return v<1 ? (v<0 ? 0 : v) : 1;
 }

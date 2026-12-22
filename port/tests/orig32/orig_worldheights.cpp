@@ -36,6 +36,7 @@ struct Original : modelsight::Original {
         return Call(0xaa2cf0,{P(&area)},{list[which]})&255;
     }
     void Queue(Rect r) { Call(0xa96150,{0,self},{P(&r)}); }
+    void Limit(float distance) { Word(0x15265a4)=floats::Bits(distance); }
     void Apply(bool active,float distance,gpg::Plane* planes,U count,bool observer) {
         auto& f=view.world;
         f.Reset();

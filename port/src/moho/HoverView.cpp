@@ -8,6 +8,7 @@
 #include "HoverInfo.h"
 #include "LuaTable.h"
 #include "UserFrame.h"
+#include "UserEntityInsert.h"
 #include "VirtualFileSystem.h"
 extern "C" {
 #include <lua.h>
@@ -86,9 +87,13 @@ bool HoverView::Units(UserUnit* unit,bool thumbnail) {
     std::vector<const UserUnit*> cargo;
     if (owned && !thumbnail && unit->mAttachmentCount) {
         auto it=frame.Entries().find(unit->mId.value);
-        if (it!=frame.Entries().end() && it->second.object.get()==unit)
-            for (const auto& item:it->second.data.mAttachments)
-                cargo.push_back(frame.FindUnit(item.mEntity));
+        if (it!=frame.Entries().end() && it->second.object.get()==unit) {
+            const auto& attachments=it->second.data.mAttachments;
+            for (std::size_t i=0;i<attachments.size();++i) {
+                auto* entity=FindUserAttachment(orders.entities,attachments,i);
+                cargo.push_back(entity ? entity->ToUserUnit() : nullptr);
+            }
+        }
     }
     auto data=HoverInfo::Describe(unit,thumbnail,owned,experience,cargo);
     if (!data.group) return true;

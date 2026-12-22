@@ -14,11 +14,7 @@ struct Native {
         if (vm.Run(script,"@skirmish")) std::abort();
     }
     void Read() {
-        Moho::SkirmishSetup::MatchPools pools;
-        for (U n=1;n<=7;++n)
-            for (U pool=0;pool<2;++pool)
-                if (Eligible(n,pool)) pools.ids[pool].insert("arena_"+std::to_string(n));
-        setup.Load(vm.Get(),Paths(),pools);
+        setup.Load(vm.Get(),Paths());
         if (lua_gettop(vm.Get())) std::abort();
         for (const auto* maps:{&setup.Maps(),&setup.OtherMaps()}) {
             std::printf("%u ",U(maps->size()));

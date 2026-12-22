@@ -90,11 +90,18 @@ local c=categories.TRANSPORTATION
 add(EntityCategoryContains(c,u))
 add(EntityCategoryContains(c,'truck'))
 add(EntityCategoryContains(c,'beacon'))
-for _,list in ipairs({{commander,other,last,commander},{"truck","TRUCK","beacon","absent","truck"},{}}) do
-    local filtered=EntityCategoryFilterDown(c,list)
-    add(#filtered)
-    for _,item in ipairs(filtered) do
-        add(type(item)=="string" and item or item==commander and "A" or item==other and "B" or "C")
+local parsed=ParseEntityCategory("TRANSPORTATION + UNITLAUNCHER")
+for _,category in ipairs({c,parsed,ParseEntityCategory("UNITLAUNCHER")}) do
+    add(EntityCategoryContains(category,'launcher'))
+    for _,list in ipairs({{commander,other,last,commander},{"truck","TRUCK","beacon","absent","truck"},
+                          {other,"launcher",commander,"TRUCK","launcher","absent"},{}}) do
+        for _,filter in ipairs({EntityCategoryFilterDown,EntityCategoryFilterOut}) do
+            local filtered=filter(category,list)
+            add(#filtered)
+            for _,item in ipairs(filtered) do
+                add(type(item)=="string" and item or item==commander and "A" or item==other and "B" or "C")
+            end
+        end
     end
 end
 add(last:GetUnitId())

@@ -157,7 +157,7 @@ struct ScenePainter::Graphics {
         if (r.x0>=r.x1 || r.y0>=r.y1) return true;
         auto& s=e.style;
         if (e.kind==Kind::Label) return Label(batch,e);
-        if (e.kind==Kind::Image && s.textures[0].empty() && state.surface) {
+        if (state.surface && (e.kind==Kind::Movie || (e.kind==Kind::Image && s.textures[0].empty()))) {
             batch.Flush();
             if (!state.surface(e) || !Screen(batch,state)) return Fail("Custom image "+e.name);
             return true;

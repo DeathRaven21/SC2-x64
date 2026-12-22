@@ -76,6 +76,7 @@ struct CursorQuery : Original {
             {0x133b3ac,P("EntityCategoryContains"),P(""),P(""),0,0xaae570},
             {0x133b3ac,P("blueprint"),P(""),P(""),0,0xab9e80},
             {0x133b3ac,P("order"),P(""),P(""),0,0xc29120},
+            {0x133b3ac,P("accept"),P(""),P(""),0,0xc292d0},
             {0x133b3ac,P("hover"),P(""),P(""),0,0xc29480},
             {0x133b3ac,P("convert"),P(""),P(""),0,0xc297f0},
             {0x133b3ac,P("canMove"),P(""),P(""),0,0xc289a0},
@@ -85,7 +86,8 @@ struct CursorQuery : Original {
         };
         for (auto& f:functions) Call(0x501450,{0,P(f)},{P(ui.wrapper)});
         CheckContext(!ui.Top());
-        CheckContext(!ui.Run("actor.GetBlueprint=blueprint; widget={GetRightMouseButtonOrder=order,HasHighlightCommand=hover,"
+        CheckContext(!ui.Run("actor.GetBlueprint=blueprint; widget={GetRightMouseButtonOrder=order,GetJoystickAButtonOrder=accept,"
+                     "HasHighlightCommand=hover,"
                      "ShowConvertToPatrolCursor=convert,UICheckSelectionPathableState=canMove}"));
         if (ui.Run(cursorScript)) {
             std::fprintf(stderr,"%s\n",reinterpret_cast<char*>(Call(0x41b060,{},{ui.Get(),U(-1)})));
@@ -127,7 +129,7 @@ int main(int argc,char** argv) {
     Call(0xb661b0);
     clients::Init();
     Call(0x10671e0);
-    for (auto ctor:{0xa41ee0,0xbcf220,0xa4dfb0,0xc29130,0xc294c0,0xc29800,0xc289b0,0xaae580,0xab9e90})
+    for (auto ctor:{0xa41ee0,0xbcf220,0xa4dfb0,0xc29130,0xc292e0,0xc294c0,0xc29800,0xc289b0,0xaae580,0xab9e90})
         Call(ctor);
     HookJump(0xc2b540,reinterpret_cast<void*>(worldselect::Controller));
     {

@@ -41,6 +41,10 @@ public:
     public:
         ResourceFactoryHost* resources=nullptr;                                // optional lower LOD source
     };
+    UserMesh* LookupMesh(const SimConsoleContext& view,const UserEntity& entity) const {
+        return mSession && &mSession->view==&view && mSession->lookupMesh
+               ? mSession->lookupMesh(entity) : nullptr;
+    }
     float scaleStep=.01f;                                                      // 0x15267e4
     void AdjustUnitScale(Sim&,float delta);                                    // 0xa34d20
 private:

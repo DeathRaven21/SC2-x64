@@ -117,6 +117,7 @@ public:
     bool Handle(const MauiEvent&,WorldCursorState&);                            // 0xc22548
     void BeginSelection(const MauiEvent&,const WorldCursor&);                  // 0xc107f0
     void CancelSelection();
+    void CancelArea();
     UserSelection CurrentSelection() const;
     UserWorldView& View() const { return mView; }
     UserOrderContext& Orders() const { return mOrders; }
@@ -178,6 +179,8 @@ public:
 
 private:
     friend class SelectionDragger2D;
+    friend class CUIWorldView;
+    UserWorldInput(UserWorldView&,WorldOrderServices&,CScriptObject&,bool attach);
     std::vector<UserEntity*> SelectionCandidates(bool inView) const;
     bool DispatchInput(const MauiEvent&,const WorldCursor&,WorldCursorState*);
     bool HandleSelection(const MauiEvent&);
@@ -201,7 +204,6 @@ private:
     void Shortcut(EMauiJoystickButton);
     bool PressPad(const MauiEvent&,const WorldCursor&);
     bool ReleasePad(const MauiEvent&,const WorldCursor&);
-    void CancelArea();
     void StopTimers();                                                        // 0xc28700
     bool ContextMouse(const MauiEvent&,const WorldCursor&);
     bool PressPrimary(const MauiEvent&,const WorldCursor&);

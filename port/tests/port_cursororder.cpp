@@ -2,6 +2,9 @@
 #include "../src/moho/CategoryLua.h"
 #include "../src/moho/UserWorldInput.h"
 #include "../src/moho/WorldCursorLua.h"
+#include "../src/moho/UIWorldView.h"
+#include "../src/moho/UIWorldViewLua.h"
+#include "../src/moho/MauiControlLua.h"
 #include "cursororder_fixture.h"
 
 namespace worldselect {
@@ -69,6 +72,13 @@ struct CursorQuery : Native {
         lua_getglobal(view.lua,"actor");
         CheckContext(actor.Attach(LuaObject(view.lua,-1)));
         lua_settop(view.lua,0);
+        CameraList cameras;
+        draw::ViewportList views;
+        WorldViewSession session{orders,services,cameras,views};
+        session.current=state.current;
+        MauiControlLua controls(view.lua);
+        MAUI_RegisterWorldViewMethods(view.lua,session);
+        CheckContext(!ui.Run("widget.GetJoystickAButtonOrder=moho.UIWorldView.GetJoystickAButtonOrder","@world"));
         WorldCursorLua bindings(widget,input,world,services,state,&orders);
         bindings.AttachUnit(actor);
         bindings.hasFocusOwner=p.capture;

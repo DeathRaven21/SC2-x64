@@ -127,11 +127,26 @@ bool UserResearchQueue::Contains(const UserResearchCommand* command) {
     return false;
 }
 
+UserArmy::UserArmy(const UserArmyContext& player,const SSTIArmyConstantData& data)
+    : mPlayer(&player) {
+    mConstant=data;
+}
+
+UserArmy::~UserArmy() {
+    // The quick and idle lists detach before the research map and queue.
+    mQuickSelect.clear();                                                     // 0xaa4290
+    mIdleEngineers.clear();
+    mIdleFactories.clear();
+    mIdleExperimentals.clear();
+}
+
 void UserArmy::InitializeResearch(const STIResearchDefinitions& definitions) {
     for (const auto& [id,definition]:definitions) {
         UserResearchState entry;
         entry.name=definition.mName;
         entry.flags=definition.mFlags;
+        if (mResearch.size()>=0x4444443 && !mResearch.count(id))
+            detail::CheckUserResearchSize(mResearch.size());
         mResearch.try_emplace(id,std::move(entry));
     }
 }

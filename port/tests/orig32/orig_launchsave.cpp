@@ -11,18 +11,169 @@ using bvser32::Word;
 static U closed;
 static FILE* __cdecl Open(const wchar_t* path,const wchar_t* mode) { return _wfopen(path,mode); }
 static int __cdecl Close(FILE* file) { ++closed; return std::fclose(file); }
-static U __cdecl ManagerFactory(U,U) { return 0x12341234; }
+static U managerResult=0x12341234;
+static bool useCurrent=false;
+static U __cdecl ManagerFactory(U,U) { return managerResult; }
+static bool __cdecl HasManager() { return useCurrent; }
+
+static bool insertOpen=false;
+static U scenarioCalls;
+static const std::string* currentName;
+static U activeManager=0x12341234;
+
+// This Lua entry in the PC image constructs the reader and immediately
+// consumes its session with archive +0x1c still null. Supply the exact Open
+// call used by the adjacent front-end loader, before the session read.
+extern "C" __attribute__((used)) void __cdecl InitializeSavedReader(U p) {
+    if (insertOpen) {
+        Check(!Word(p+0x1c));
+        Check(Call(0xa777e0,{},{p})&255);
+        insertOpen=false;
+    }
+}
+static __attribute__((naked)) void AfterConstructor() {
+    asm volatile("pushl %esi; call _InitializeSavedReader; addl $4,%esp;"
+                 "movl 0x10(%esp),%ecx; popl %edi; pushl $0xa77601; ret");
+}
+
+static U __thiscall ManagerSettings(U manager,U p) {
+    Check(manager==activeManager);
+    *reinterpret_cast<unsigned char*>(p+0xdd)=anires::sequence&1;
+    return p;
+}
+static void Scenario(char* kind,char* path,bool ownsManager) {
+    Check(!std::strcmp(kind,"scenario") && path==*currentName);
+    Check(ownsManager==(managerResult && !(anires::sequence&1)));
+    ++scenarioCalls;
+    Call(0xefe003,{},{P(kind)});
+    Call(0xefe003,{},{P(path)});
+}
+static void __stdcall Standard(char* kind,char* path,U manager) {
+    Check(manager==managerResult);
+    Scenario(kind,path,false);
+}
+static void __stdcall Managed(char* kind,char* path) { Scenario(kind,path,true); }
+static void __cdecl Log(const char*,...) {}
+static const char* __thiscall Message(void*) { return "save load failure"; }
+
+// Execute the handler bodies on synthetic exception records. No MSVC
+// exceptions or unwinding pass through the compiler used by this test.
+static __attribute__((naked)) U __cdecl Handler(U,U*) {
+    asm volatile("pushl %ebp; pushl %ebx; pushl %esi; pushl %edi;"
+                 "movl 24(%esp),%ebp; call *20(%esp);"
+                 "popl %edi; popl %esi; popl %ebx; popl %ebp; ret");
+}
+static void ProbeErrors(script32::State& state) {
+    U table[]={0,U(Message)};
+    struct Error { U type,space[9]; reftest::Text code; } error;
+    error.type=P(table);
+    saveheader::Assign(P(&error.code),"LocalizedFailureName");
+    U storage[40]{};
+    U* bp=storage+24;
+    bp[2]=P(state.wrapper);
+    bp[-9]=bp[-10]=P(&error);
+    for (bool named:{true,false}) {
+        auto L=state.Get();
+        Call(0xecf870,{},{L,P("test")});
+        Check(Handler(named?0xa78617:0xa78694,bp)==(named?0xa7866fu:0xa786f4u));
+        Check(state.Top()==(named?3:4));
+        U flag=Word(L+0x24)+8;
+        Check(Word(flag)==1 && !Word(flag+4));
+        auto text=[&](U pos){ return reinterpret_cast<char*>(Call(0x41b060,{},{L,pos})); };
+        Check(!std::strcmp(text(3),named?"LocalizedFailureName":"InternalError"));
+        if (!named) Check(!std::strcmp(text(4),"save load failure"));
+        Call(0x426690,{},{L,U(state.Top())});
+    }
+    reftest::Text path,code,detail;
+    saveheader::Assign(P(&path),"fake");
+    bp[2]=P(&path);bp[3]=P(&code);bp[4]=P(&detail);
+    bp[-14]=bp[-13]=P(&error);
+    Check(Handler(0xa7a1b3,bp)==0xa7a1fc && saveheader::Text(P(&code))=="LocalizedFailureName");
+    Check(Handler(0xa7a25d,bp)==0xa7a1fc && saveheader::Text(P(&detail))=="save load failure");
+}
+
+static void LoadCallbacks(const std::string& path,U i) {
+    script32::State state;
+    Word(0x18ca654)=P(state.wrapper);
+    auto form=Word(0x1528298);
+    Check(form==0x18f05e4 && !std::strcmp(reinterpret_cast<char*>(Word(form+4)),"LoadSavedGame"));
+    Check(!std::strcmp(reinterpret_cast<char*>(Word(form+12)),"bool LoadSavedGame(filename)"));
+    Call(Slot(form,0),{0,form},{P(state.wrapper)});
+    ProbeErrors(state);
+    closed=0;
+    scenarioCalls=0;
+    currentName=&path;
+    auto verify=[&](U expected) {
+        U root=Word(0x18f069c);
+        Check(root && Word(0x18ca630)==1 && !closed);
+        Check(Word(root+0x2c)==expected && !Word(root+0x30) && !(Word(root+0x24)&0xffffff));
+        U info=Word(root+0x1c);
+        Check(info && saveheader::Text(root)==saveheader::Name(i,21) && Word(info+0x68)==U(Focus(i)));
+        reftest::Text tail;
+        Call(0xa7d2b0,{0,0,0,0,Word(info+0x9c)},{P(&tail),0});
+        Check(saveheader::Text(P(&tail))==saveheader::Name(i,35));
+        Word(0x18f069c)=0;
+        Call(0xa75020,{P(&root)});
+        Check(closed==1);
+        closed=0;
+    };
+    insertOpen=true;
+    Word(0x18ca630)=9;
+    Check(!state.Run(("assert(LoadSavedGame('"+path+"'))").c_str()));
+    Check(!insertOpen && !scenarioCalls && !state.Top());
+    verify(activeManager);
+    reftest::Text name,code,detail;
+    Word(0x18ca630)=9;
+    saveheader::Assign(P(&name),path);
+    Check(Call(0xa7a020,{},{P(&name),P(&code),P(&detail)})&255);
+    Check(scenarioCalls==1 && !code.size && !detail.size);
+    verify(activeManager);
+    Word(0x18f60b4)=0x45674567;
+    managerResult=0;
+    for (bool enabled:{true,false}) {
+        useCurrent=enabled;
+        Word(0x18ca630)=9;
+        Check(Call(0xa7a020,{},{P(&name),P(&code),P(&detail)})&255);
+        verify(enabled?0x45674567:0);
+    }
+    managerResult=activeManager;
+    Word(0x18f60b4)=0;
+    saveheader::Assign(P(&name),path+".absent");
+    Word(0x18ca630)=9;
+    Check(!(Call(0xa7a020,{},{P(&name),P(&code),P(&detail)})&255));
+    Check(saveheader::Text(P(&code))=="InvalidFormat" && !detail.size);
+    Check(!Word(0x18f069c) && Word(0x18ca630)==9 && scenarioCalls==3);
+    Word(0x18ca654)=0;
+    currentName=nullptr;
+    std::printf("load %u %u\n",i,scenarioCalls);
+}
 
 struct Original {
     script32::Runtime runtime;
     Original() {
         clients::Init();
+        Call(0x1066560);
+        Call(0x108cfc0);
+        HookJump(0xa775fc,reinterpret_cast<void*>(AfterConstructor));
+        HookJump(0xaea870,reinterpret_cast<void*>(HasManager));
+        HookJump(0xad82d0,reinterpret_cast<void*>(ManagerSettings));
+        HookJump(0xc4b710,reinterpret_cast<void*>(Standard));
+        HookJump(0xc4b5d0,reinterpret_cast<void*>(Managed));
+        HookJump(0xb7d2b0,reinterpret_cast<void*>(Log));
         saveheader::Register();
         for (U f:{0x106b3a0,0x106b3c0,0x108d660,0x108d680,0x108d8a0,
                   0x108ea30,0x108ea50,0x108ea90,0x108eab0,0x108eaf0,0xb661b0,0xac9b90}) Call(f);
         HookJump(0xf04fcd,reinterpret_cast<void*>(&Open));
         HookJump(0xf00d0b,reinterpret_cast<void*>(&Close));
         HookJump(0xad5420,reinterpret_cast<void*>(&ManagerFactory));
+        U incomplete=0;
+        Call(0xa7aaa0,{P(&incomplete)});
+        incomplete=Call(0xefe00e,{},{0xb0});
+        Call(0x5e4ef0,{},{incomplete});
+        Word(incomplete)=0x135f758;
+        for (U offset=0x9c;offset<0xb0;offset+=4) Word(incomplete+offset)=0;
+        Check(Slot(incomplete,0)==0x5e56a0);
+        Call(0xa7aaa0,{P(&incomplete)});
     }
     ~Original() {
         gsmgame::Finish();
@@ -75,9 +226,24 @@ struct Original {
         auto manager=Call(0xa779c0,{0,0,0,0,0,p});
         U archive=Word(p+0x1c),original=Word(p+0x70),root=0;
         Check(archive && session.ptr && session.control && manager==0x12341234);
-        ++Word(session.control+4);
-        Check(Call(0xa77d80,{},{p,P(&root),manager,session.ptr,session.control})==P(&root));
+        sessionser::Shared copy,alias;
+        auto uses=Word(session.control+4);
+        Check(Call(0xa77d60,{P(&copy),P(&session)})==P(&copy));
+        Check(copy.ptr==session.ptr && copy.control==session.control && Word(session.control+4)==uses+1);
+        Check(Call(0xa7e1a0,{P(&alias),P(&copy)})==P(&alias));
+        Check(alias.ptr==copy.ptr && alias.control==copy.control && Word(session.control+4)==uses+2);
+        Call(0xa79830,{P(&alias)});
+        alias={};
+        for (int repeat=0;repeat<2;++repeat) {
+            Check(Call(0xa79870,{P(&copy),0,0,0,P(&alias)})==P(&alias));
+            Check(alias.ptr==copy.ptr && alias.control==copy.control && Word(session.control+4)==uses+2);
+        }
+        Call(0xa79830,{P(&alias)});
+        Check(Word(session.control+4)==uses+1);
+        Check(Call(0xa77d80,{},{p,P(&root),manager,copy.ptr,copy.control})==P(&root));
         Check(root && !Word(p+0x1c));
+        U holder=Word(root+0x20);
+        Check(holder && Slot(holder,3)==0xa7e670 && !Call(Slot(holder,3),{0,holder},{0x153bbbc}));
         sessionser::Release(session);
         Call(0xa77760,{},{p});
         U info=Word(root+0x1c);
@@ -97,6 +263,12 @@ struct Original {
         for (U j=0;j<saveheader::Count(i);++j) {
             Check(Call(0x4045a0,{0,0,armies+j*32})&255);
             Check(!(Call(0x4045a0,{0,1,armies+j*32})&255));
+            U army[8]{},inserted[3]{},id=96+j;
+            Check(Call(0xa76bb0,{armies+j*32,0,0,0,P(army)})==P(army));
+            Call(0x404650,{0,0,0,0,id,P(inserted)},{P(army)});
+            Check((Call(0x4045a0,{0,0,P(army)})&255) && (Call(0x4045a0,{0,id,P(army)})&255));
+            Check(!(Call(0x4045a0,{0,id,armies+j*32})&255));
+            Call(0x402df0,{0,P(army)});
         }
         U clients=Word(root+0x28);
         Check(Call(0x5db790,{0,clients})==1);
@@ -110,6 +282,7 @@ struct Original {
         Call(0xbbc8a0,{},{root});
         Check(closed==1);
         Word(0x18ca654)=0;
+        if (i<42 || i%16==0) LoadCallbacks(path,i);
     }
 };
 } // namespace launchsave

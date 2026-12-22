@@ -1,4 +1,5 @@
 #include "userdecal_fixture.h"
+#include "../src/moho/LuaFactory.h"
 #include "../src/moho/ScriptedDecal.h"
 #include "../src/moho/ScriptState.h"
 #include "../src/moho/LuaVectors.h"
@@ -16,7 +17,20 @@ struct Native {
         return gpg::Vector3{q.x,q.y,q.z};
     }};
     ScriptedDecal* current=nullptr;
-    Native() { RegisterLuaVectors(L);lua_settop(L,0); }
+    Native() {
+        RegisterLuaVectors(L);
+        lua_settop(L,0);
+        auto meta=LuaRefMetatable(L);
+        lua_getglobal(L,"moho");
+        lua_getfield(L,-1,"userDecal_methods");
+        Check(meta.Push() && !lua_rawequal(L,-1,-2));
+        lua_getfield(L,-1,"__gc");
+        lua_getfield(L,-3,"__gc");
+        Check(lua_isfunction(L,-1) && lua_rawequal(L,-1,-2));
+        lua_pop(L,5);
+        Check(!ui.Run("local m=moho.userDecal_methods; assert(m.__index==m and type(m.__gc)=='function')","@metatable"));
+        Check(!lua_gettop(L));
+    }
     void Run(const char* code) {
         if (ui.Run(code,"@userdecal")) {
             std::fprintf(stderr,"%s => %s\n",code,lua_tostring(L,-1));
@@ -32,6 +46,7 @@ struct Native {
         auto ref=current->GetDerivedObjectRef();
         Check(ref.mType==current->GetClass() && ref.mType->mSize==sizeof(*current));
         Check(!std::strcmp(ref.mType->GetName(),"ScriptedDecal"));
+        Check(ref.mType->mBases.size()==1 && ref.mType->IsDerivedFrom(gpg::RTYPE_Of<CScriptObject>(),nullptr));
     }
     void State() {
         auto a=current->mScale,b=current->mPosition;

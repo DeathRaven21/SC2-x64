@@ -29,8 +29,8 @@ public:
     struct Host {
         virtual ~Host()=default;
         virtual void ResetCounters()=0;                                      // CD3DDevice::ResetCounters
-        virtual void UpdateView(ViewportIndicators&)=0;                       // view +0x04
-        virtual void PrepareView(ViewportIndicators&)=0;                      // view +0x0c
+        virtual void UpdateView(ViewportIndicators&);                         // view +0x04
+        virtual void PrepareView(ViewportIndicators&);                        // view +0x0c
         virtual void DrawHead(unsigned,const List&,int row,int col)=0;        // 0xa01d30
         virtual void Capture(int row,int col,bool preview,
                              std::shared_ptr<ID3DRenderTarget>)=0;            // 0x9feeb0

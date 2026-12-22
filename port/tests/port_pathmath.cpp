@@ -6,6 +6,7 @@ int main(int argc,char** argv) {
     using namespace pathmath;
     return Cases<Moho::Vector2f>(argc>1?std::atoi(argv[1]):2048,[](auto p,auto b,float s) {
         auto v=p;
+        Pair(Moho::Vector2f{p.x,p.y});                                         // 0xb925b0
         Pair(Negate(p));
         Pair(AddTo(v,b));
         Pair(Add(p,b));
