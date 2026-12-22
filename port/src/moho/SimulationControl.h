@@ -1,5 +1,6 @@
 #pragma once
 #include "ArmyCommand.h"
+#include "BVIntSet.h"
 #include "Camera.h"
 #include "CameraShake.h"
 #include "gpg/Geometry.h"
@@ -52,6 +53,8 @@ struct SimControlState {
     std::vector<draw::Camera> mCameras;                                      // Sim +0xb1c
     std::vector<gpg::Rect2i> mFrameRects;                                     // Sim +0xa48
     std::vector<gpg::Rect2i> mSavedRects;                                     // Sim +0xa58
+    bool mInputFlag=false;                                                     // Sim +0xb2c
+    BVIntSet mSelection;                                                      // Sim +0xb38
     SimControlActions& Actions();
 };
 

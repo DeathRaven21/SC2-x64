@@ -116,7 +116,7 @@ public:
     std::vector<std::pair<EntId,EntId>> mUnitUpgrades;                         // +0xa28, old and replacement IDs
     std::vector<STISceneRequest> mSceneRequests;                              // +0xa78
     void QueueUnitUpgrade(EntId from,EntId to);                               // 0x7d9f80
-    const draw::Camera* DebugCamera() const { return mDebugCamera; }          // 0x730800
+    const draw::Camera* DebugCamera() const;                                 // 0x730800
     void QueueEntityPose(EntId,const std::shared_ptr<CAniPose>&);             // 0x76bd10
     draw::DebugDraw& PendingDraw();                                           // 0x879430
 };

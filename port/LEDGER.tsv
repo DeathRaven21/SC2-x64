@@ -28187,6 +28187,8 @@
 822a80	ported	CArmyStats::PollTriggers and STrigger::Satisfied	test armytrigger
 823830	ported	CollectArmyScore emits 20 named statistics including Lua score and unsigned tick time	test armyscore
 8241b0	runtime	ArmyScore copy construction adapter	test armyscore
+8241c0	ported	CArmyStats::ToXML writes unit, summary and economy sections from live statistics	test armyxml
+825200	runtime	destroy the ordered blueprint key set	test armyxml
 825230	inline	CArmyStats type registration	test armystatarchive
 825290	inline	CArmyStats Init	test armystatarchive
 8252b0	inline	CArmyStats GetName	test armystatarchive
@@ -28239,6 +28241,7 @@
 826220	ported	Army stat blueprint map GetLexical	test armystatarchive
 8262b0	inline	CArmyStatItem install lifecycle functions	test armystatarchive
 826300	inline	CArmyStatItem serializer registration	test armystatarchive
+826430	runtime	insert a unique blueprint pointer and return iterator with inserted flag	test armyxml
 826520	ported	Stats<CArmyStatItem> GetName	test armystatarchive
 8265c0	ported	Stats<CArmyStatItem> Init	test armystatarchive
 8265f0	ported	Army stat cache GetName	test armystatarchive
@@ -28266,6 +28269,7 @@
 8273d0	ported	Army stat blueprint map save	test armystatarchive
 827450	inline	CArmyStatItem install new and placement	test armystatarchive
 827460	inline	CArmyStatItem install delete and destroy	test armystatarchive
+827550	runtime	link and balance a blueprint pointer set entry	test armyxml
 8277e0	ported	Stats<CArmyStatItem> load and replace root	test armystatarchive
 8278a0	ported	Stats<CArmyStatItem> save owned root	test armystatarchive
 827960	ported	Stats<CArmyStatItem> load constructor	test armystatarchive
@@ -28294,6 +28298,11 @@
 828870	inline	CArmyStatItem reflected delete	test armystatarchive
 828890	inline	CArmyStatItem placement new	test armystatarchive
 828900	inline	CArmyStatItem placement destroy	test armystatarchive
+828970	runtime	clear the full blueprint pointer set or erase an interior range	test armyxml
+828a60	runtime	rotate a blueprint set node left	test armyxml
+828ac0	runtime	rotate a blueprint set node right	test armyxml
+828b10	runtime	allocate a blueprint set node with child and parent links	test armyxml
+828ba0	runtime	advance an ordered blueprint pointer iterator	test armyxml
 828bf0	inline	CArmyStatItem pointer GetName	test armystatarchive
 828ce0	inline	CArmyStatItem pointer type registration	test armystatarchive
 828d50	inline	CArmyStatItem pointer Init	test armystatarchive
@@ -28309,6 +28318,12 @@
 8290a0	runtime	Army stat blueprint map allocate and copy node	test armystatarchive
 829120	inline	SCondition fastvector range destruction	test armytrigger
 829170	runtime	Army stat blueprint map previous iterator	test armystatarchive
+8291f0	runtime	erase and rebalance one blueprint set element	test armyxml
+8294e0	runtime	locate the minimum blueprint key of a subtree	test armyxml
+829500	runtime	allocate and initialize the blueprint set header	test armyxml
+829570	runtime	move a blueprint pointer iterator backwards	test armyxml
+829690	runtime	release the subtree of blueprint keys	test armyxml
+8296d0	runtime	locate the maximum blueprint key of a subtree	test armyxml
 829750	inline	CArmyStatItem pointer reflected delete	test armystatarchive
 829760	inline	CArmyStatItem pointer install default creation	test armystatarchive
 829770	inline	CArmyStatItem pointer install copy creation	test armystatarchive
@@ -28337,6 +28352,7 @@
 82a130	inline	Stats<CArmyStatItem> dynamic reference adapter	test armystatarchive
 82a160	inline	Read borrowed CArmyStatItem adapter	test armystatarchive
 82a210	inline	CArmyStatItem dynamic reference adapter	test armystatarchive
+82a2a0	runtime	checked allocation for the blueprint pointer set	test armyxml
 82a320	inline	CArmyStatItem pointer reference adapter	test armystatarchive
 82a360	inline	SCondition fastvector type destructor	test armystatarchive
 82a3a0	inline	STrigger shared_ptr type destructor	test armystatarchive
@@ -29134,12 +29150,100 @@
 84bbc0	inline	Formation candidate sift up	test platoonform
 84bc80	inline	Formation candidate shifting copy	test platoonform
 84bd50	inline	AiSkirmishItem::mName.c_str	test skirmchoice
+84bd60	inline	CSquad::ToLua forwarding adapter	test platoonsquadlua
 84bd80	inline	CPlatoon skirmish item	test skirmcount
 84bd90	inline	CPlatoon skirmish base	test skirmcount
 84bda0	inline	CPlatoon override formation name assignment	test platoonorderlua
+84be80	inline	CPlatoon.IsOpponentAIRunning Lua thunk	test platoonquerylua
+84be90	inline	CPlatoon.IsOpponentAIRunning binder	test platoonquerylua
+84bef0	ported	CPlatoon.IsOpponentAIRunning Lua callback	test platoonquerylua
+84bff0	inline	CPlatoon.GetPersonality Lua thunk	test platoonquerylua
+84c000	inline	CPlatoon.GetPersonality binder	test platoonquerylua
+84c060	ported	CPlatoon.GetPersonality Lua callback	test platoonquerylua
+84c150	inline	CPlatoon.GetBrain Lua thunk	test platoonquerylua
+84c160	inline	CPlatoon.GetBrain binder	test platoonquerylua
+84c1c0	ported	CPlatoon.GetBrain Lua callback	test platoonquerylua
+84c2a0	inline	CPlatoon.GetFactionIndex Lua thunk	test platoonquerylua
+84c2b0	inline	CPlatoon.GetFactionIndex binder	test platoonquerylua
+84c310	ported	CPlatoon.GetFactionIndex Lua callback	test platoonquerylua
+84c3f0	inline	CPlatoon.UniquelyNamePlatoon Lua thunk	test platoonquerylua
+84c400	inline	CPlatoon.UniquelyNamePlatoon binder	test platoonquerylua
+84c460	ported	CPlatoon.UniquelyNamePlatoon Lua callback	test platoonquerylua
+84c5c0	inline	CPlatoon.GetPlatoonUniqueName Lua thunk	test platoonquerylua
+84c5d0	inline	CPlatoon.GetPlatoonUniqueName binder	test platoonquerylua
+84c630	ported	CPlatoon.GetPlatoonUniqueName Lua callback	test platoonquerylua
+84c710	inline	CPlatoon.GetSkirmishItemName Lua thunk	test platoonquerylua
+84c720	inline	CPlatoon.GetSkirmishItemName binder	test platoonquerylua
+84c780	ported	CPlatoon.GetSkirmishItemName Lua callback	test platoonquerylua
+84c860	inline	CPlatoon.GetSkirmishBase Lua thunk	test platoonquerylua
+84c870	inline	CPlatoon.GetSkirmishBase binder	test platoonquerylua
+84c8d0	ported	CPlatoon.GetSkirmishBase Lua callback	test platoonquerylua
+84c9b0	inline	CPlatoon.GetSkirmishBaseName Lua thunk	test platoonquerylua
+84c9c0	inline	CPlatoon.GetSkirmishBaseName binder	test platoonquerylua
+84ca20	ported	CPlatoon.GetSkirmishBaseName Lua callback	test platoonquerylua
+84cb10	inline	CPlatoon.GetAIPlan Lua thunk	test platoonquerylua
+84cb20	inline	CPlatoon.GetAIPlan binder	test platoonquerylua
+84cb80	ported	CPlatoon.GetAIPlan Lua callback	test platoonquerylua
+84cc70	inline	CPlatoon.SwitchAIPlan Lua thunk	test platoonquerylua
+84cc80	inline	CPlatoon.SwitchAIPlan binder	test platoonquerylua
+84cce0	ported	CPlatoon.SwitchAIPlan Lua callback	test platoonquerylua
+84ce30	inline	CPlatoon.SetPlatoonTask Lua thunk	test platoonsquadlua
+84ce40	inline	CPlatoon.SetPlatoonTask binder	test platoonsquadlua
+84cea0	ported	CPlatoon.SetPlatoonTask Lua callback	test platoonsquadlua
+84cfb0	inline	CPlatoon.GetPlatoonPosition Lua thunk and binder	test platoonsquadlua
+84d020	ported	CPlatoon.GetPlatoonPosition Lua callback	test platoonsquadlua
+84d2b0	inline	CPlatoon.GetSquadPosition Lua thunk and binder	test platoonsquadlua
+84d320	ported	CPlatoon.GetSquadPosition Lua callback	test platoonsquadlua
+84d4d0	inline	CPlatoon.GetSquadUnits Lua thunk and binder	test platoonsquadlua
+84d540	ported	CPlatoon.GetSquadUnits Lua callback	test platoonsquadlua
 84d6d0	inline	GetPlatoonUnits Lua thunk	test skirmopen
 84d6e0	inline	GetPlatoonUnits Lua binder	test skirmopen
 84d740	ported	CPlatoon.GetPlatoonUnits Lua	test skirmopen
+84f510	inline	CPlatoon.IsAttacking Lua thunk	test platoonsquadlua
+84f520	inline	CPlatoon.IsAttacking binder	test platoonsquadlua
+84f580	ported	CPlatoon.IsAttacking Lua callback	test platoonsquadlua
+84f6a0	inline	CPlatoon.IsMoving Lua thunk	test platoonsquadlua
+84f6b0	inline	CPlatoon.IsMoving binder	test platoonsquadlua
+84f710	ported	CPlatoon.IsMoving Lua callback	test platoonsquadlua
+84f830	inline	CPlatoon.IsPatrolling Lua thunk	test platoonsquadlua
+84f840	inline	CPlatoon.IsPatrolling binder	test platoonsquadlua
+84f8a0	ported	CPlatoon.IsPatrolling Lua callback	test platoonsquadlua
+84f9c0	inline	CPlatoon.IsFerrying Lua thunk	test platoonsquadlua
+84f9d0	inline	CPlatoon.IsFerrying binder	test platoonsquadlua
+84fa30	ported	CPlatoon.IsFerrying Lua callback	test platoonsquadlua
+850090	inline	CPlatoon.FindClosestUnit Lua adapter	test platoontargetlua
+8500a0	ported	CPlatoon.FindClosestUnit method registration	test platoontargetlua
+850100	ported	CPlatoon.FindClosestUnit Lua method	test platoontargetlua
+8502b0	inline	CPlatoon.FindClosestUnitToBase Lua adapter	test platoontargetlua
+850320	ported	CPlatoon.FindClosestUnitToBase Lua method	test platoontargetlua
+850510	ported	CPlatoon.FindFurthestUnit method registration	test platoontargetlua
+850570	ported	CPlatoon.FindFurthestUnit Lua method	test platoontargetlua
+850730	inline	CPlatoon.FindHighestValueUnit Lua adapter	test platoontargetlua
+850740	ported	CPlatoon.FindHighestValueUnit method registration	test platoontargetlua
+8507a0	ported	CPlatoon.FindHighestValueUnit Lua method	test platoontargetlua
+850960	inline	CPlatoon.CanAttackTarget Lua adapter	test platoontargetlua
+850970	ported	CPlatoon.CanAttackTarget method registration	test platoontargetlua
+8509d0	ported	CPlatoon.CanAttackTarget Lua method	test platoontargetlua
+850bc0	inline	CPlatoon.Stop Lua adapter	test platoonactionlua
+850bd0	ported	CPlatoon.Stop method registration	test platoonactionlua
+850c30	ported	CPlatoon.Stop Lua method	test platoonactionlua
+850d40	inline	CPlatoon.AttackTarget Lua adapter	test platoonactionlua
+850db0	ported	CPlatoon.AttackTarget Lua method	test platoonactionlua
+851060	inline	CPlatoon.MoveToTarget Lua adapter	test platoonactionlua
+851070	ported	CPlatoon.MoveToTarget method registration	test platoonactionlua
+8510d0	ported	CPlatoon.MoveToTarget Lua method	test platoonactionlua
+8513c0	inline	CPlatoon.MoveToLocation Lua adapter	test platoonactionlua
+851430	ported	CPlatoon.MoveToLocation Lua method	test platoonactionlua
+851710	inline	CPlatoon.AggressiveMoveToLocation Lua adapter	test platoonactionlua
+851780	ported	CPlatoon.AggressiveMoveToLocation Lua method	test platoonactionlua
+852560	inline	CPlatoon.GuardTarget Lua adapter	test platoonactionlua
+852570	ported	CPlatoon.GuardTarget method registration	test platoonactionlua
+8525d0	ported	CPlatoon.GuardTarget Lua method	test platoonactionlua
+852880	inline	CPlatoon.Patrol Lua adapter	test platoonactionlua
+8528f0	ported	CPlatoon.Patrol Lua method	test platoonactionlua
+852a90	inline	CPlatoon.Destroy Lua adapter	test platoonactionlua
+852aa0	ported	CPlatoon.Destroy method registration	test platoonactionlua
+852b00	ported	CPlatoon.Destroy Lua method	test platoonactionlua
 852c10	inline	CPlatoon.DisbandOnIdle Lua adapter	test platoonorderlua
 852c20	ported	CPlatoon.DisbandOnIdle method registration	test platoonorderlua
 852c80	ported	CPlatoon.DisbandOnIdle Lua method	test platoonorderlua
@@ -29600,7 +29704,10 @@
 868d20	runtime	std::list<Entity*> node allocation	test damagearea
 868e40	inline	Moho::Sim::mShields access	test damagearea
 868f60	ported	CSimDriver::SetFocusArmy	test worldclick
+869000	ported	CSimDriver::SetInputFlag	test driverinput
+869070	ported	CSimDriver::SetCameras compare and wake	test driverinput
 869210	ported	Moho::CSimDriver::SetSelection	test userselection
+8696d0	inline	InputSnapshot selection and camera vector destruction	test driverinput
 86a120	ported	Moho::SimSaveDriver::Poll	test driversave
 86a320	inline	Moho::SimSaveResult copy constructor	test driversave
 86a350	ported	Moho::SimSaveDriver::Hold	test driversave
@@ -29633,6 +29740,7 @@
 86b9a0	ported	Moho::CSimDriver::ExecuteLua	test driverorders
 86ba70	ported	Moho::CSimDriver::SimCallback	test driverorders
 86bb50	ported	CSimDriver::DoSimCommand first pending timestamp, wake and beat	test simalias
+86c5d0	inline	InputSnapshot copy focus, cameras, flag and selection	test driverinput
 86c600	ported	Moho::SimSaveDriver::Write	test driversave
 86c666	runtime	Moho::SimSaveDriver::Write std::exception handler	test driversave
 86c696	inline	Moho::SimSaveDriver::Write relock and signal	test driversave
@@ -29640,6 +29748,14 @@
 86c700	ported	Moho::SimSaveDriver::AcquireSim	test driversave
 86c820	ported	Moho::SimSaveDriver::ReleaseSim	test driversave
 86c830	ported	Moho::SimSaveDriver::Request	test driversave
+86e2e0	ported	CopyCameras assignment and capacity reuse	test driverinput
+86fdf0	inline	CopyCameras assign initialized range	test driverinput
+86fe20	inline	CopyCameras construct new range	test driverinput
+8704a0	inline	CopyCameras assign camera and frustum data	test driverinput
+870780	inline	Camera uninitialized copy	test driverinput
+8707de	runtime	Camera copy unwind	test driverinput
+870b20	inline	CopyCameras copy construction	test driverinput
+870df0	inline	Camera frustum planes and equation assignment	test driverinput
 870ff0	runtime	destroy ArmyScoreTable nodes and contained scores	test armyscore
 871100	runtime	left rotation of the player score tree	test armyscore
 871160	runtime	right rotation of the player score tree	test armyscore
@@ -29657,6 +29773,20 @@
 8724e0	inline	STIResearchDefinitions leftmost descendant	test armyframe
 872500	inline	STIResearchDefinitions successor	test armyframe
 872580	runtime	STIResearchDefinitions erase range	test armyframe
+873220	inline	CopyCameras camera count length check	test driverinput
+873290	runtime	Camera array storage allocation	test driverinput
+873300	runtime	Camera array capacity initialization	test driverinput
+873340	inline	Empty camera vector initialization	test driverinput
+873370	inline	Camera local and world frustum destruction	test driverinput
+8733d0	inline	Camera rollback frustum destruction	test driverinput
+8733f0	inline	Destroy camera range	test driverinput
+873460	inline	Destroy displaced camera range	test driverinput
+873490	inline	Camera vector destructor	test driverinput
+8734d0	inline	Camera vector release wrapper	test driverinput
+873510	inline	InputSnapshot default constructor	test driverinput
+873540	inline	EqualMatrix row comparison	test driverinput
+873590	inline	EqualMatrix row index	test driverinput
+8735a0	ported	EqualMatrix ordered comparison	test driverinput
 8737f0	ported	SimTypeInfo registration	test cmddbser
 873850	inline	SimTypeInfo Init, version and GetName	test cmddbser
 873870	inline	SimTypeInfo Init, version and GetName	test cmddbser
@@ -42849,7 +42979,39 @@ eee0e0	ported	luaB_ipairs	test koreiter
 107ecf0	inline	Moho::CPlatoon serializer startup	test platoonser
 107ed30	inline	CPlatoon Lua factory startup	test platoonlife
 107ed80	inline	moho.platoon_methods class binder	test skirmopen
+107eda0	inline	CPlatoon.IsOpponentAIRunning sim registration	test platoonquerylua
+107edb0	inline	CPlatoon.GetPersonality sim registration	test platoonquerylua
+107edc0	inline	CPlatoon.GetBrain sim registration	test platoonquerylua
+107edd0	inline	CPlatoon.GetFactionIndex sim registration	test platoonquerylua
+107ede0	inline	CPlatoon.UniquelyNamePlatoon sim registration	test platoonquerylua
+107edf0	inline	CPlatoon.GetPlatoonUniqueName sim registration	test platoonquerylua
+107ee00	inline	CPlatoon.GetSkirmishItemName sim registration	test platoonquerylua
+107ee10	inline	CPlatoon.GetSkirmishBase sim registration	test platoonquerylua
+107ee20	inline	CPlatoon.GetSkirmishBaseName sim registration	test platoonquerylua
+107ee30	inline	CPlatoon.GetAIPlan sim registration	test platoonquerylua
+107ee40	inline	CPlatoon.SwitchAIPlan sim registration	test platoonquerylua
+107ee50	inline	CPlatoon.SetPlatoonTask sim registration	test platoonsquadlua
+107ee60	inline	CPlatoon.GetPlatoonPosition sim registration	test platoonsquadlua
+107ee70	inline	CPlatoon.GetSquadPosition sim registration	test platoonsquadlua
+107ee80	inline	CPlatoon.GetSquadUnits sim registration	test platoonsquadlua
 107ee90	inline	GetPlatoonUnits startup	test skirmopen
+107eed0	inline	CPlatoon.IsAttacking sim registration	test platoonsquadlua
+107eee0	inline	CPlatoon.IsMoving sim registration	test platoonsquadlua
+107eef0	inline	CPlatoon.IsPatrolling sim registration	test platoonsquadlua
+107ef00	inline	CPlatoon.IsFerrying sim registration	test platoonsquadlua
+107ef30	inline	CPlatoon.FindClosestUnit startup	test platoontargetlua
+107ef40	inline	CPlatoon.FindClosestUnitToBase startup	test platoontargetlua
+107ef50	inline	CPlatoon.FindFurthestUnit startup	test platoontargetlua
+107ef60	inline	CPlatoon.FindHighestValueUnit startup	test platoontargetlua
+107ef70	inline	CPlatoon.CanAttackTarget startup	test platoontargetlua
+107ef80	inline	CPlatoon.Stop startup	test platoonactionlua
+107ef90	inline	CPlatoon.AttackTarget startup	test platoonactionlua
+107efa0	inline	CPlatoon.MoveToTarget startup	test platoonactionlua
+107efb0	inline	CPlatoon.MoveToLocation startup	test platoonactionlua
+107efc0	inline	CPlatoon.AggressiveMoveToLocation startup	test platoonactionlua
+107f010	inline	CPlatoon.GuardTarget startup	test platoonactionlua
+107f020	inline	CPlatoon.Patrol startup	test platoonactionlua
+107f030	inline	CPlatoon.Destroy startup	test platoonactionlua
 107f040	inline	CPlatoon.DisbandOnIdle startup	test platoonorderlua
 107f0c0	inline	CPlatoon.IsCommandsActive startup	test platoonorderlua
 107f0d0	inline	CPlatoon.SetPlatoonFormationOverride startup	test platoonorderlua

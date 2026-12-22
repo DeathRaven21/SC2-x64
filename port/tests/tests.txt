@@ -1316,3 +1316,9 @@ platoonferry 1024
 flagplatoon 512
 armyscore 512
 simdiagnostic 512
+platoonquerylua 4096
+platoontargetlua 512
+armyxml 1024
+platoonactionlua 1024
+platoonsquadlua 4096
+driverinput 512

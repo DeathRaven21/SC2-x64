@@ -1,4 +1,5 @@
 #pragma once
+#include "Camera.h"
 #include "SimCommand.h"
 #include "gpg/TimedMutex.h"
 #include "gpg/Time.h"
@@ -18,6 +19,8 @@ public:
     explicit CSimDriver(ICommandSink& sink,Clock clock=gpg::time::GetTicks)
         : mSink(sink),mClock(clock) {}
     void SetFocusArmy(int index);                                            // 0x868f60
+    void SetCameras(const std::vector<draw::Camera>&);                        // 0x869070
+    void SetInputFlag(bool);                                                   // 0x869000
     void SetSelection(const BVIntSet& ids);                                   // 0x869210
     unsigned Pause();                                                           // 0x86a690
     unsigned Resume();                                                          // 0x86a760
@@ -59,5 +62,7 @@ private:
     Clock mClock;
 public:
     BVIntSet mSelection;                                                       // +0xe8
+    std::vector<draw::Camera> mCameras;                                        // +0xcc
+    bool mInputFlag=false;                                                     // +0xdc
 };
 } // namespace Moho

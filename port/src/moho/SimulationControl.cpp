@@ -69,6 +69,11 @@ SimControlState& SIM_Control(Sim& sim) {
     return state;
 }
 
+const draw::Camera* Sim::DebugCamera() const {
+    if (mControl && !mControl->mCameras.empty()) return &mControl->mCameras.front();
+    return mDebugCamera;
+}
+
 SimControlActions& SimControlState::Actions() {
     static SimControlActions defaults;
     return actions ? *actions : defaults;

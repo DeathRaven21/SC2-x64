@@ -52,6 +52,7 @@ public:
     // Blueprint and trigger operations run on the simulation thread.
     void AddBlueprintStat(const char* path,const RUnitBlueprint*,float delta); // 0x8223b0
     float GetBlueprintStat(const char* path,const EntityCategory&);             // 0x822610
+    std::string ToXML(const std::string& prefix);                              // 0x8241c0
     std::shared_ptr<STrigger> FindTrigger(const char* name) const;              // 0x822640
     void EnsureTrigger(const char* name);                                     // 0x8226d0
     void AddTriggerCondition(const char* name,const char* path,ETriggerOperator,
