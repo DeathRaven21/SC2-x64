@@ -1,4 +1,5 @@
 #include "CustomAIMenu.h"
+#include "UILabelLines.h"
 
 namespace Moho::UICustomAI {
 namespace {
@@ -74,9 +75,10 @@ OptionControls* Menu::AddSelection(const std::string& key,int left,int top) {
 
     const ui::Action openDropdown{"UICustomShowDropdown",{}};
     const ui::Action select{"PlaySound",selectSound};
-    entry->button->events[5]=entry->track->events[5]={openDropdown,select};
-    entry->button->events[6]={openDropdown};
-    entry->button->events[2]={{"PlaySound",hoverSound}};
+    entry->button->AddActions(5,{openDropdown,select});
+    entry->track->AddActions(5,{openDropdown,select});
+    entry->button->AddActions(6,{openDropdown});
+    entry->button->AddActions(2,{{"PlaySound",hoverSound}});
     for (unsigned i=0;i<4;++i)
         entry->back->style.textures[i]=std::string(directory)+"bar_u.dds";
     // SceneDraw uses three states per direction followed by both disabled states.
@@ -117,10 +119,11 @@ OptionControls* Menu::AddRange(const std::string& key,int left,int top) {
     entry->value->style.horizontal=2;
     entry->value->style.text="WWWW";
     // The original measures the placeholder before assigning the percentage.
+    ui::LabelLines placeholder{{entry->value->style.text}};
     auto measure=[&]() {
-        const auto& style=entry->value->style;
-        float result=host.labelWidth?host.labelWidth(style.font.c_str(),style.text.c_str()):0.f;
-        return result>0.f && result<2147483648.f?int(result):0;
+        return placeholder.Width([&](const char* text) {
+            return host.labelWidth?host.labelWidth(entry->value->style.font.c_str(),text):0.f;
+        });
     };
     const int a=Add(left,width/2-measure()/2),b=Add(a,measure());
     entry->value->rect={a,top,b,bottom};
@@ -132,11 +135,11 @@ OptionControls* Menu::AddRange(const std::string& key,int left,int top) {
     entry->name->skipHit=entry->value->skipHit=entry->track->skipHit=true;
 
     const ui::Action select{"PlaySound",selectSound};
-    entry->bar->events[1]={{"UICustomAISetRange","0"}};
-    entry->bar->events[5]={{"UICustomAISetRange","0"},select};
+    entry->bar->AddActions(1,{{"UICustomAISetRange","0"}});
+    entry->bar->AddActions(5,{{"UICustomAISetRange","0"},select});
     for (auto* arrow:{entry->left,entry->right}) {
-        arrow->events[5]={{"UICustomAISetRange","1"},select};
-        arrow->events[2]={{"PlaySound",hoverSound}};
+        arrow->AddActions(5,{{"UICustomAISetRange","1"},select});
+        arrow->AddActions(2,{{"PlaySound",hoverSound}});
     }
     for (unsigned i=0;i<4;++i)
         entry->back->style.textures[i]=std::string(directory)+"bar_u.dds";

@@ -25,6 +25,7 @@ struct Element : Control {
     bool skipHit=false,secondary=false,enabled=true,checked=false;
     std::string tooltip;
     std::map<int,std::vector<Action>> events;
+    void AddActions(int,std::vector<Action>);                                  // 0xb11d70
     bool Dispatch(const MauiEvent&,const ActionSink&);                          // 0xb11cf0
 
     struct Style {

@@ -41783,8 +41783,10 @@ a7e8e0	inline	Moho::LaunchInfoBase dynamic reference	test saveheader
 a7ead0	runtime	Moho::SSavedGameArmyInfo vector uninitialized copy for reserve	test saveheader
 a7eb3d	runtime	SSavedGameArmyInfo reserve element unwind	test saveheader
 a7ebc0	inline	Moho::LaunchCommandSource index, zero-terminated name and id initialization	test wldqueue
+a7ec00	runtime	Moho::IWldSessionLoader base destruction	test wldowners
 a7ec20	ported	Moho::CWldSessionLoaderImpl::Entry lower-case map name and binary mods	test wldqueue
 a7eca0	ported	Moho::CWldSessionLoaderImpl::Get	test wldqueue
+a7ed30	runtime	Moho::CWldSessionLoaderImpl queue node unlink	test wldowners
 a7ed50	runtime	Moho::CWldSessionLoaderImpl shutdown and destruction	test wldqueue
 a7edd0	ported	Moho::CWldSessionLoaderImpl::Shutdown aborts all jobs before joining	test wldqueue
 a7ee90	ported	Moho::CWldSessionLoaderImpl::Entry release unclaimed result before task	test wldqueue
@@ -41803,6 +41805,10 @@ a7feb0	ported	Moho::CWldSessionLoaderImpl::Locate	test wldqueue
 a80000	inline	PrefetchSession Lua entry	test wldqueue
 a80010	ported	Moho::PrefetchSessionBinding user init form	test wldqueue
 a80070	ported	PrefetchSession map name, encoded mod list and priority	test wldqueue
+a80260	runtime	Moho::WldSessionLoad rules owner release	test wldowners
+a802f0	runtime	Moho::WldSessionLoad map owner release	test wldowners
+a80360	runtime	Moho::CWldSessionLoaderImpl queue node unlink during destruction	test wldowners
+a80390	runtime	Moho::CWldSessionLoaderImpl::Entry pending task owner release	test wldowners
 a803b0	inline	Pending background task replacement and release	test campaignflow
 a805c0	runtime	Bound map loader background task construction	test wldqueue
 a805e0	runtime	Background task function callback binding	test wldtextures
@@ -41813,7 +41819,28 @@ a807a0	runtime	Background task function callback copy, move and type dispatch	te
 a807d0	runtime	Background task free function invocation with control	test wldtextures
 a80820	runtime	Background task free function storage operations	test wldtextures
 a80870	runtime	Bound map loader callback storage copy	test wldqueue
+a808c0	runtime	Bound map loader callback pair initialization	test wldowners
 a80b50	runtime	Moho::CBackgroundTask heap state and callback transfer	test wldqueue
+a80c40	inline	Moho::IClientEvents::OnDisconnected base no-op	test wldclient
+a80c50	inline	Moho::IClientEvents::OnEjectRequest base no-op	test wldclient
+a80c60	inline	Moho::IClientEvents::OnPayload base no-op	test wldclient
+a80c70	inline	Moho::IClientEvents::OnGameSpeed base no-op	test wldclient
+a80c80	inline	Moho::IClientEvents::OnWait base no-op	test wldclient
+a80c90	inline	Moho::IClientEvents::OnResume base no-op	test wldclient
+a80d00	runtime	Moho::SessionRestartData restart launch shared owner assignment	test wldrestart
+a80d70	ported	Moho::CWldUiInterface::OnDisconnected posts copied nickname	test wldclient
+a80dd0	inline	Moho::CWldUiInterface::OnEjectRequest no-op	test wldclient
+a80de0	adapted	Moho::CWldUiInterface::OnPayload synchronous host handoff with client ID	test wldclient
+a80df0	ported	Moho::CWldUiInterface::OnGameSpeed posts index and speed	test wldclient
+a80e50	inline	Moho::CWldUiInterface::OnWait no-op	test wldclient
+a80e60	inline	Moho::CWldUiInterface::OnResume no-op	test wldclient
+a80e70	ported	CWldUiInterface queued LOC Engine0002 and ConsolePrint	test wldclient
+a80f00	ported	CWldUiInterface queued NoteGameSpeedChanged if a session exists	test wldclient
+a80f10	runtime	Disconnect callback nickname cleanup	test wldclient
+a80f70	ported	Moho::SessionLaunch::SetupLocal	test wldrestart
+a81350	ported	Moho::SessionPhase::RequestExit	test wldrestart
+a81390	ported	Moho::SessionPhase::RequestRestart	test wldrestart
+a82160	ported	Moho::SessionRestartData::Begin	test wldrestart
 a82a20	ported	SessionLaunchQueue::Begin replace pending launch and enter phase one	test replaysession
 a82a90	ported	UserFrameTiming::Rate applies bounded skew correction to effective simulation speed	test userframespeed
 a82b90	adapted	Moho::ui::ReplayControls::Apply increase speed	test replayhud
@@ -41821,6 +41848,21 @@ a82bf0	adapted	Moho::ui::ReplayControls::Apply normal speed	test replayhud
 a82c50	adapted	Moho::ui::ReplayControls::Apply decrease speed	test replayhud
 a82cb0	ported	Moho::ui::ReplayControls::Limit explicit playback speed	test replayhud
 a83d60	ported	DoSimCommand console to session forwarding	test simalias
+a842b0	runtime	Bind copied client nickname for disconnect	test wldclient
+a84370	runtime	Disconnect notification thread callback construction	test wldclient
+a84520	runtime	Disconnect notification function copy	test wldclient
+a845e0	runtime	Disconnect notification function manager selection	test wldclient
+a846b0	runtime	Disconnect notification function manager	test wldclient
+a846f0	runtime	Disconnect notification deferred invocation	test wldclient
+a84720	runtime	Client speed callback function manager	test wldclient
+a84750	runtime	Client speed callback deferred invocation	test wldclient
+a847d0	runtime	Disconnect notification copy, move, release and type operations	test wldclient
+a84910	runtime	Disconnect notification copied nickname destruction	test wldclient
+a84940	runtime	Client speed callback copy, move and type operations	test wldclient
+a84990	runtime	Disconnect callback binding transfer	test wldclient
+a84a20	runtime	Client speed callback index and speed binding	test wldclient
+a84af0	runtime	Disconnect callback storage construction	test wldclient
+a84c30	runtime	Disconnect callback owned nickname creation	test wldclient
 a84d60	inline	Moho::STIMap::SetMapName	test wldmap
 a84d90	ported	Moho::CWldMap construction and disk subscription	test wldmap
 a84e50	runtime	Moho::CWldMap terrain shared ownership release	test wldmap
@@ -43391,7 +43433,12 @@ ae56c0	ported	WriteGSMPlayerData serializes the player session packet	test gsmms
 ae5b50	ported	ReadGSMPlayerData builds a player record from a session stream	test gsmmsg
 b10ed0	adapted	StrategicView::Highlight updates widget state and sends hosted event 21 or 23	test worldclump
 b11770	ported	Moho::ui::Scene::Load common control initialization, child and action links	test uiscene
+b11ae0	inline	ui::Action empty string pair	test sceneactions
+b11b00	runtime	Release action and argument	test sceneactions
+b11b50	runtime	Release event key and action list	test sceneactions
+b11b90	dup	Alternate event key and action list cleanup	test sceneactions
 b11cf0	ported	ui::Element::Dispatch registered actions	test listboxevents
+b11d70	ported	ui::Element::AddActions snapshot, insert or append in order	test sceneactions
 b11eb0	ported	Moho::ui::Control::Arrange	test uicontrol
 b12080	ported	Moho::ui::Control::SetRect	test uicontrol
 b12110	ported	Moho::ui::Control::SetRotation	test uicontrol
@@ -43402,15 +43449,65 @@ b121c0	ported	Moho::ui::Control::SetVisible	test uicontrol
 b121f0	ported	Moho::ui::Control::SetParent	test uicontrol
 b12220	ported	Moho::ui::Control::AddChild	test uicontrol
 b12290	ported	Moho::ui::Control::RemoveChild	test uicontrol
+b12420	inline	Insert event map key and copied actions	test sceneactions
 b124e0	inline	Find UI actions by integer event key	test listboxevents
+b12540	inline	Initialize empty action vector	test sceneactions
+b12550	inline	Copy action vector	test sceneactions
+b12614	runtime	Release failed action vector copy	test sceneactions
+b12630	runtime	Destroy action vector and release storage	test sceneactions
+b12690	inline	Append action with or without spare capacity	test sceneactions
 b12950	runtime	Fill layer pointer gap	test scenelayers
+b129f0	inline	Construct event map	test sceneactions
+b12a60	inline	Insert and rebalance event node with original x86 length limit	test sceneactions
+b12c10	inline	Destroy event map and sentinel	test sceneactions
+b12cf0	inline	Action insertion with returned iterator	test sceneactions
+b12da0	dup	Alternate action vector release	test sceneactions
+b12de0	runtime	Uninitialized action fill with advanced result	test sceneactions
 b12f60	ported	ui::InsertLayer with x86 capacity growth	test scenelayers
 b13120	runtime	Layer pointer vector length error	test scenelayers
+b13230	inline	Erase a range of event bindings	test sceneactions
+b13360	runtime	Event tree left rotation	test sceneactions
+b133c0	runtime	Event tree right rotation	test sceneactions
+b13410	runtime	Allocate and initialize event key and action node	test sceneactions
+b13493	runtime	Release failed event node allocation	test sceneactions
+b13500	runtime	Destroy partially constructed action range	test sceneactions
+b13520	ported	ui::InsertAction x86 capacity and middle insertion	test sceneactions
+b136f5	runtime	Failed action vector growth cleanup	test sceneactions
+b137e0	runtime	Failed in-place action fill cleanup	test sceneactions
+b13870	runtime	Throw vector length error at the x86 action limit	test sceneactions
+b139c0	inline	Deep copy action and argument	test sceneactions
+b13a50	inline	Erase one event binding	test sceneactions
+b13d70	runtime	Construct event map sentinel links	test sceneactions
+b13dc0	inline	Event key and action list x86 pair limit	test sceneactions
+b13de0	inline	Action vector x86 pair limit	test sceneactions
+b13e00	runtime	Previous event key	test sceneactions
+b13ef0	runtime	Release event subtree and action vectors	test sceneactions
+b13f60	runtime	Last event key	test sceneactions
+b13f80	runtime	First event key	test sceneactions
+b14050	runtime	Next event key	test sceneactions
+b140b0	inline	Construct key with an owned copy of its actions	test sceneactions
 b141f0	runtime	Transfer layer pointers on insertion	test scenelayers
 b14220	runtime	Overwrite inserted layer pointer	test scenelayers
 b14240	runtime	Shift layer pointers backward	test scenelayers
 b14270	runtime	Allocate layer pointers	test scenelayers
+b142f0	runtime	Move initialized action range into uninitialized storage	test sceneactions
+b14330	runtime	Shift actions backward for insertion	test sceneactions
+b14360	runtime	Allocate action vector buffer	test sceneactions
+b143d0	runtime	Allocate event map nodes	test sceneactions
+b145d0	runtime	Fill new action slots	test sceneactions
+b14628	runtime	Unwind partially filled action slots	test sceneactions
+b146f0	runtime	Destroy range of action pairs	test sceneactions
+b14780	runtime	Assign action pairs on insertion	test sceneactions
+b14840	runtime	Placement copy of an action	test sceneactions
+b148b0	runtime	Copy action range into raw storage	test sceneactions
+b1490d	runtime	Unwind partially copied action range	test sceneactions
+b149e0	runtime	Copy actions backward	test sceneactions
+b14a20	dup	Alternate placement copy of an action	test sceneactions
+b14b50	runtime	Transfer action range while reallocating	test sceneactions
+b14ba7	runtime	Unwind partially transferred actions	test sceneactions
 b15bd0	adapted	Moho::ui::saveui::Manager::Edit PC save name and full selection	test savepanel
+b1b6c0	ported	ui::LabelLines::Width maximum truncated line advance	test labellines
+b1b720	ported	ui::LabelLines::Remove erase an indexed line when present	test labellines
 b1c410	inline	ui::ListBox::Count	test listboxevents
 b1c440	inline	ui::ListBox::Selected alias	test listboxevents
 b1cea0	inline	ui::ListBox::Leading	test listbox
@@ -48243,6 +48340,31 @@ c44d30	runtime	Transfer option pointers during assignment	test customaicategory
 c44d60	runtime	Construct single category copy	test customaicategory
 c44ee0	runtime	Construct category range	test customaicategory
 c44f54	runtime	Release partial category range	test customaicategory
+c49da0	inline	FrontendSessionArgs empty record and option flags	test frontargs
+c4b3f0	runtime	Release all three frontend session argument strings	test frontargs
+c58bf0	ported	MainMenu::Initialize	test mainmenu
+c59010	ported	MainMenu::Shutdown	test mainmenu
+c59130	ported	MainMenu::Activate	test mainmenu
+c59af0	ported	MainUpdateToolTip	test maininput
+c59bc0	inline	RequestContinueGame	test maininput
+c59c30	inline	RequestTutorialGame	test maininput
+c59ca0	ported	RequestCampaignMenu	test maininput
+c59d50	ported	RequestSkirmishMenu	test maininput
+c59dd0	ported	MainMenu::RequestSkirmish	test maininput
+c5a390	inline	RequestLiveMenu consumes input without opening a scene	test maininput
+c5a6f0	dup	RequestExtrasMenu consumes input without opening a scene	test maininput
+c5a750	ported	RequestOptionsMenu	test maininput
+c5a7e0	ported	RequestExitDialog	test maininput
+c5a9c0	inline	RequestLoadSkirmish	test maininput
+c5aa40	inline	RequestLoadCampaign	test maininput
+c5aac0	ported	ShowMainMenuGroup	test maininput
+c5acf0	inline	Confirm main menu exit	test maininput
+c5ad00	ported	MainMenu::RequestCredits	test maininput
+c5aef0	ported	RequestReplays	test maininput
+c5af80	ported	MainMenu::EndCredits	test maininput
+c5afc0	ported	MainMenuButtonHandler	test maininput
+c5b180	dup	Confirm controller exit	test maininput
+c5b190	ported	ToggleDLCEnabled	test maininput
 c758d0	ported	UICustomAI::ReadSlot looks up player metadata by embedded slot byte	test customaiload
 c78720	ported	UICustomAI::NextPlayerIndex first free player index from 100	test customaiplayer
 c78f10	ported	UICustomAI::NextColor unoccupied color excluding inactive records	test customaiplayer

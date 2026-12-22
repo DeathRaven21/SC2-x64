@@ -9,13 +9,13 @@ namespace Moho {
 
 class CReplayClient;
 
-struct IClientEvents {
-    virtual void OnDisconnected(IClient&) {}
-    virtual void OnEjectRequest(IClient& target,IClient& requester)=0;
-    virtual void OnPayload(IClient&,const gpg::MemBuffer<const char>&) {}
-    virtual void OnGameSpeed(IClient& requester,int speed)=0;
-    virtual void OnWait(const ClientWait&)=0;
-    virtual void OnResume()=0;
+struct IClientEvents {                                                       // IClientMgrUIInterface
+    virtual void OnDisconnected(IClient&) {}                                // 0xa80c40
+    virtual void OnEjectRequest(IClient&,IClient&) {}                       // 0xa80c50
+    virtual void OnPayload(IClient&,const gpg::MemBuffer<const char>&) {}    // 0xa80c60
+    virtual void OnGameSpeed(IClient&,int) {}                                // 0xa80c70
+    virtual void OnWait(const ClientWait&) {}                                // 0xa80c80
+    virtual void OnResume() {}                                               // 0xa80c90
 protected:
     ~IClientEvents()=default;
 };

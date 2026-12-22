@@ -71,7 +71,7 @@ AIOption<T>& NewOption(Menu& menu,const LuaObject& source,ECustomAIType kind) {
 }
 
 template<class T>
-void Show(Menu& menu,AIOption<T>& item,OptionControls* controls) {
+void ShowOption(Menu& menu,AIOption<T>& item,OptionControls* controls) {
     item.controls=controls;
     controls->name->style.text=LOC(menu.host.lua,item.name.c_str());
     controls->back->SetVisible(true);
@@ -87,7 +87,7 @@ void Edit(Menu& menu,const LuaObject& source,ECustomAIType type,OptionList& list
     };
     for (int level=1;level<=4;++level) item.defaults[ECustomAIDiff(level)]=read(level);
     item.Set(read(menu.difficulty));
-    Show(menu,item,menu.AddEdit(item.name,menu.x,menu.y));
+    ShowOption(menu,item,menu.AddEdit(item.name,menu.x,menu.y));
     AddOption(list,&item);
 }
 } // namespace
@@ -123,7 +123,7 @@ void Menu::LoadDefinitions(ECustomAIDiff level) {
                 range.SetBounds(Number(At(bounds,1)),Number(At(bounds,2)));
                 range.Set(Number(At(defaults,level)));
                 auto* controls=AddRange(item.name,x,y);
-                Show(*this,item,controls);
+                ShowOption(*this,item,controls);
                 float span=range.maximum-range.minimum;
                 if (span==0.f) return;
                 ui::UIStatusBar bar;
@@ -147,7 +147,7 @@ void Menu::LoadDefinitions(ECustomAIDiff level) {
                 for (LuaTableIterator value(keys);value;++value) selection.AddValue(Text(value.Value()));
                 selection.Select(LOC(host.lua,Text(At(choices,initial)).c_str()));
                 auto* controls=AddSelection(item.name,x,y);
-                Show(*this,item,controls);
+                ShowOption(*this,item,controls);
                 controls->value->style.text=selection.Selected();
                 AddOption(entries,&item);
                 index.ByElement(controls->button)=&item;

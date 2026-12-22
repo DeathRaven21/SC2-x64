@@ -1706,3 +1706,11 @@ customaiplayer 512
 customainames 512
 customaisave 512
 customaishow 512
+wldowners 1024
+wldclient 1024
+wldrestart 2048
+sceneactions 512
+labellines 1024
+frontargs 512
+mainmenu 2048
+maininput 4096

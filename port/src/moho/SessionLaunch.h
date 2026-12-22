@@ -18,6 +18,7 @@ struct SessionLaunch {                                                        //
     std::unique_ptr<IClientManager> mClients;                                // +0x28
     std::shared_ptr<GameSessionManager> mManager;                              // +0x2c
     unsigned mLocalIndex=255;
+    void SetupLocal(const char* playerName);                                  // 0xa80f70
 };
 
 class SessionLaunchQueue {
@@ -32,6 +33,20 @@ public:
 private:
     SessionPhase& mPhase;
     std::unique_ptr<SessionLaunch> mPending;                                  // 0x18f069c
+};
+
+// Keep a separate list of source names. The restart copy of LaunchInfoNew
+// carries the army records but omits the original clients and map.
+struct SessionRestartData {
+    std::shared_ptr<LaunchInfoNew> info;                                      // session +0x38
+    std::string name;                                                         // +0x40
+    std::vector<LaunchCommandSource> sources;                                 // +0x4a8
+    unsigned localIndex=255;                                                 // +0x4b8
+    bool createReplay=false;                                                 // +0x4bd
+    std::shared_ptr<GameSessionManager> manager;                              // +0x564
+
+    void Capture(const SessionLaunch&);                                      // 0xa81761, 0xa80d00
+    bool Begin(SessionLaunchQueue&) const;                                   // 0xa82160
 };
 
 } // namespace Moho
