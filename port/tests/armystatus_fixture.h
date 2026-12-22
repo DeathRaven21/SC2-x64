@@ -6,6 +6,10 @@ using namespace freshproduction;
 struct Trial : Plan {
     std::string probe;
     U flags;
+    std::string Selection() const {
+        const char* values[]={"-1","0","1","5.75","'-3.25'","nil","false","","2147483648","1000000"};
+        return "assert(select('#',SetArmyStatsSyncArmy("+std::string(values[flags%10])+"))==0)";
+    }
     std::string Requests() const {
         std::string out="local function empty(...) assert(select('#',...)==0) end ";
         const char* forms[]{"SubmitVictoryArmyStats()","SubmitEliminatedArmyStats()",

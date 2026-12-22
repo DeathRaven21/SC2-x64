@@ -78,6 +78,7 @@ bool GameHud::Load(lua_State* L,int w,int h,bool localFiles) {
         }
     }
     top.Find("b_research")->enabled=false;
+    if (!extras.Load(L,commands)) { error="PC HUD command table or controls";return false; }
     commands.visible=false;
     for (auto* e:commands.Layers()) {
         e->visible=e->name=="orders_bg";
@@ -113,17 +114,20 @@ void GameHud::Resources(const UserOrderContext& orders,const UserFrameReceiver& 
 }
 
 void GameHud::Orders(const UserOrderContext& orders) {
-    unsigned available=0;
+    unsigned available=~0u;
+    bool any=false;
     int fire=-1;
     for (auto& item:orders.view.selected) {
         auto* unit=dynamic_cast<UserUnit*>(item.second.Get());
-        if (!unit || ((unit->mId.value>>20)&255)!=focus) continue;
+        if (!unit || unit->mDead || ((unit->mId.value>>20)&255)!=focus) continue;
         auto& attrs=unit->mUnitVariable.mAttributes;
-        available|=unsigned(attrs.mCommandCaps);
+        any=true;
+        available&=unsigned(attrs.mCommandCaps);
         if (fire<0 && (attrs.mCommandCaps&RULEUCC_RetaliateToggle))
             fire=int(attrs.mFireState);
     }
-    commands.visible=available!=0;
+    if (!any) available=0;
+    commands.visible=available!=0 || extras.Visible();
     for (auto& c:caps) commands.Find(c.name)->enabled=(available&c.mask)!=0;
     if (fire>=0 && fire<int(fireTextures.size()))
         commands.Find("orders_firemode")->style.textures=fireTextures[fire];
@@ -169,6 +173,7 @@ void GameHud::Builders(const UserOrderContext& orders,UserFrameReceiver& receive
 bool GameHud::Update(UserOrderContext& orders,UserFrameReceiver& receiver,
                      bool paused,float fraction,float elapsed,WorldOrderServices* services) {
     Resources(orders,receiver,fraction,elapsed);
+    if (!extras.Update(painter,orders,receiver.tick,fraction)) return false;
     Orders(orders);
     Builders(orders,receiver);
     top.Find("paused_bg")->SetVisible(paused && !menu.visible);
@@ -245,6 +250,7 @@ const std::vector<unsigned>& GameHud::BuildersFor(const Element& button) const {
 }
 bool GameHud::Draw(PrimBatcher& batch,const Element* hover,const Element* pressed,
                    const std::function<bool(const Element&)>& surface) {
+    extras.Hover(commands,menu.visible?nullptr:hover);
     ScenePainter::State state{width,height,hover,pressed,surface};
     for (auto* scene:{&top,&builders,&commands,&tray,&selected,&menu,&dialog}) {
         if (scene->visible && !painter.Draw(batch,*scene,state)) return false;

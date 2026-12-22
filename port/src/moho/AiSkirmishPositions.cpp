@@ -110,7 +110,8 @@ unsigned AiSkirmishBase::CachePositions(int jumps,int step) {
     for (auto& s:slots)
         if (s.jumps==jumps && s.step==step) return s.index;
     auto& global=*mState->mBrain->mSim->mSkirmish;
-    slots.push_back({jumps,step,global.CachePositions(mPosition,jumps,step,false)});
+    auto index=global.CachePositions(mPosition,jumps,step,false);
+    InsertPositionSlots(slots,slots.size(),1,{jumps,step,index});
     // 0x91e97a returns the local slot only on a miss. A subsequent hit
     // returns the stored global index instead.
     return unsigned(slots.size()-1);

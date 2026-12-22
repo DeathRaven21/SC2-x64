@@ -10,10 +10,14 @@
 #include "Sim.h"
 #include "SimConsole.h"
 #include "Unit.h"
+#include "UnitBlueprint.h"
+#include "UnitCount.h"
 #include "UnitEconomy.h"
 #include "UnitLifecycle.h"
 #include "UnitMotion.h"
 #include "UnitTerrain.h"
+#include "gpg/Log.h"
+#include <algorithm>
 #include <cstdlib>
 #include <limits>
 extern "C" {
@@ -143,6 +147,40 @@ void DebugAIStates(Sim&,const ConsoleArgs&,SimCommandArgs context) {          //
         if (!enabled) ClearAIStateStats(*unit);
     }
 }
+
+void TrackStats(Sim& sim,const ConsoleArgs& args,SimCommandArgs context) {      // 0x899b80
+    if (args.size()<2) {
+        SIM_Message(sim,"usage: %s <true|false|reset>",args[0].c_str());
+        return;
+    }
+    if (args[1]=="reset") {
+        for (auto* army:sim.mArmies) {
+            if (army)
+                if (auto* stats=army->GetStats()) stats->Remove("RealTimeStats");
+        }
+        return;
+    }
+    if (!context.units) return;
+    for (auto* entity:context.units->mMembers)
+        if (entity && entity->mArmy==context.army) entity->mTrackWeaponStats=args[1]=="true";
+}
+
+void DumpUnits(Sim& sim,const ConsoleArgs&,SimCommandArgs) {                  // 0x899cd0
+    if (!SIM_CheckCheats(sim) || !sim.mEntities) return;
+    std::vector<UnitCount> rows;
+    for (auto& entry:sim.mEntities->Units()) {
+        auto* unit=entry.second ? entry.second->AsUnit():nullptr;
+        auto* bp=unit ? unit->GetUnitBlueprint():nullptr;
+        if (!bp) continue;
+        auto it=std::find_if(rows.begin(),rows.end(),[bp](const UnitCount& row) {
+            return row.blueprint==bp;
+        });
+        if (it==rows.end()) InsertUnitCount(rows,rows.size(),{bp,1});
+        else ++it->count;
+    }
+    SortUnitCounts(rows,int(rows.size()));
+    for (const auto& row:rows) gpg::LOG_Printf("%s %i",row.blueprint->mBlueprintId.c_str(),row.count);
+}
 } // namespace
 
 void SIM_RegisterUnitDebugCommands() {
@@ -161,5 +199,7 @@ void SIM_RegisterUnitDebugCommands() {
         ChangeEconomy<SetUnitProduction,false>);                                     // 0x107bee0
     static CSimConFunc statesOn("DebugAIStatesOn",false,DebugAIStates<true>);   // 0x107bf50
     static CSimConFunc statesOff("DebugAIStatesOff",false,DebugAIStates<false>); // 0x107bfc0
+    static CSimConFunc track("TrackStats",false,TrackStats);                   // 0x1080610
+    static CSimConFunc dump("DumpUnits",false,DumpUnits);                      // 0x1080680
 }
 } // namespace Moho

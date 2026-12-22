@@ -59,6 +59,22 @@ int ById(lua_State* L) {                                                    // 0
     return 1;
 }
 
+int DebugGetSelection(lua_State* L) {                                        // 0x899100
+    auto& sim=RequireLuaSimulation(L);
+    const auto selected=SIM_Control(sim).mSelection;                          // 0x89d900
+    auto* db=sim.mEntities;
+    lua_newtable(L);
+    int index=1;
+    for (auto id=selected.GetNext(~0u);id!=selected.Max();id=selected.GetNext(id)) {
+        auto* entity=db ? db->Find({id}):nullptr;
+        auto* unit=entity ? entity->AsUnit():nullptr;
+        if (!unit) continue;
+        if (!unit->GetLuaObject().PushArgument(L).IsPresent()) lua_pushnil(L);
+        lua_rawseti(L,-2,index++);
+    }
+    return 1;
+}
+
 const LuaBinding globals[]={
     {"print","Print a log message",Invoke<Print>},
     {"CheatsEnabled","Return true if cheats are enabled.  Logs the cheat attempt no matter what.",
@@ -69,6 +85,7 @@ const LuaBinding globals[]={
     {"IsGameOver","Return true if the game is over (i.e. EndGame() has been called).",Invoke<GameOver>},
     {"GetEntityById","Get entity by entity id",Invoke<ById<false>>},
     {"GetUnitById","Get entity by entity id",Invoke<ById<true>>},
+    {"DebugGetSelection","Get DEBUG info for UI selection",Invoke<DebugGetSelection>},
 };
 } // namespace
 

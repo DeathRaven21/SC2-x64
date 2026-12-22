@@ -8,7 +8,8 @@ static void Play(U sim,const Trial& d) {
     auto previous=Word(sim+0x920);
     Word(sim+0x920)=d.tick;
     Run(d.probe);
-    U global=Word(sim+0x8f8);
+    U global=Call(0x89d960,{sim});
+    Verify(global==Word(sim+0x8f8));
     Show(global?1:0);
     if (global) Show(Word(global+0xa8));
     U map=Word(sim+0x8d0);

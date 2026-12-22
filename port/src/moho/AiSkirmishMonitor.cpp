@@ -1,4 +1,5 @@
 #include "AiSkirmishStrategicManager.h"
+#include "AiTeamVector.h"
 #include "AiSkirmishBaseState.h"
 #include "CAiBrain.h"
 #include "GameSort.h"
@@ -11,7 +12,7 @@ namespace Moho {
 void AiSkirmishTeamManager::ReportThreat(SimArmy& army,const gpg::Vector3& pos,
                                          float priority,float magnitude,unsigned air) {
     unsigned tick=unsigned(army.GetSim()->mTick);
-    mAlerts.push_back({army.mConstant.mIndex,pos,tick+150u,priority,magnitude,air});
+    AppendTeamEntry(mAlerts,{army.mConstant.mIndex,pos,tick+150u,priority,magnitude,air});
     PruneThreats(army);
 }
 

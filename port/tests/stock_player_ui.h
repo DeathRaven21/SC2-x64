@@ -166,6 +166,7 @@ struct PlayerUI {
         else if (s.sim.mStopped || s.view.selected.empty()) return;
         else if (name=="ToggleFireModeOptions") hud.ToggleFireOptions();
         else if (name=="CommandFireMode") Fire(a.argument);
+        else if (name=="CommandXtra") hud.ExtraOrders().Activate(s.orders,e);
         else if (name=="CommandStop") controls.Stop();
         else if (name=="CommandAttack") s.world.StartControllerOrder(s.services,"RULEUCC_Attack",false);
         else if (name=="CommandMove") s.world.StartControllerOrder(s.services,"RULEUCC_Move",false);

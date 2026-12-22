@@ -145,7 +145,8 @@ Point AiSkirmishStrategicManager::FindDefensePosition(const Request& spec,Point 
         }
         if (!cached) {
             auto slot=global.CachePositions(point->mPosition,spec.mNumJumps,spec.mJumpSize,false);
-            point->mPositionSlots.push_back({spec.mNumJumps,spec.mJumpSize,slot});
+            auto& slots=point->mPositionSlots;
+            InsertPositionSlots(slots,slots.size(),1,{spec.mNumJumps,spec.mJumpSize,slot});
             global.CopyPositions(slot,query.mCandidates);
         }
         AddFilters(query,spec,origin,true);

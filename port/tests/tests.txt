@@ -1378,3 +1378,9 @@ markervec 512
 markerheap 512
 scoutorder 1600
 hudcaps 1024
+teamvector 512
+baseindex 512
+mauilazy 512
+unitstats 512
+queryslots 512
+uistatusbar 2048

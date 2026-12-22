@@ -22,6 +22,15 @@ struct Native {
         bptest::Describe<Defense>();
         bptest::Describe<Defense*>();
         bptest::Describe<Links>();
+        Data slot{};
+        for (auto* p:{static_cast<Data*>(nullptr),&slot}) {
+            auto ref=REF_MakeDynamic(p);
+            Require(ref.mObj==p && ref.mType==RTYPE_Of<Data>());
+        }
+        Queries values{{1,2,3}};
+        try { RTYPE_Of<Queries>()->IsIndexed()->SetCount(&values,0xffffffffu/12+1);Require(false); }
+        catch (const std::length_error&) {}
+        Require(values.size()==1 && values[0].index==3);
         Defense records[3];
         bptest::TestPointerSlot(RTYPE_Of<Defense*>(),records);
     }

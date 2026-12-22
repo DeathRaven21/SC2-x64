@@ -23,6 +23,7 @@
 #include "../src/moho/GameColors.h"
 #include <chrono>
 #include "stock_team_save.h"
+#include "../src/moho/AbilityBlueprint.h"
 
 namespace stockplay {
 Window* window=nullptr;
@@ -553,6 +554,21 @@ struct Player final : draw::SceneGeometry {
         PanelClick("orders_assist");
         Require(GetUserCommandMode(s.L).name=="order","Assist button");
         Key(VK_ESCAPE);
+        auto checkExtra=[&](const char* slot,const char* name) {
+            PanelClick(slot);
+            auto mode=GetUserCommandMode(s.L);
+            Require(mode.name=="order" && mode.data.Push(),"Commander order mode");
+            lua_getfield(s.L,-1,"name");
+            bool ok=lua_isstring(s.L,-1) && std::string(lua_tostring(s.L,-1))==name;
+            lua_pop(s.L,2);
+            Require(ok,name);
+            Key(VK_ESCAPE);
+            Require(GetUserCommandMode(s.L).name.empty(),"Cancel commander order mode");
+        };
+        checkExtra("orders_abil_01","RULEUCC_Reclaim");
+        checkExtra("orders_abil_05","RULEUCC_Capture");
+        checkExtra("orders_abil_06","RULEUCC_Repair");
+        std::puts("HUD extra orders Reclaim, Capture, Repair passed");
         PanelClick("orders_firemode");
         Require(ui.ShowingFireOptions(),"Fire options");
         Render(true);
@@ -666,6 +682,81 @@ struct Player final : draw::SceneGeometry {
             "assert(IsCompletedResearch(GetResearchId('ULB_REGENERATION')) and "
             "IsCompletedResearch(GetResearchId('ULB_RADAR')) and GetResearchCosts()==0)");
         std::printf("HUD research confirmed regeneration and radar at tick %d\n",s.sim.mTick);
+    }
+    void CheckHunker() {
+        PanelClick("btn_acu");
+        Key(VK_HOME);
+        Render(true);
+        auto& hud=panels.hud;
+        auto* commander=s.receiver.FindUnit({0});
+        auto* button=hud.Find("orders_abil_08");
+        auto* clock=hud.Find("sb_orders_abil_08");
+        auto* move=hud.Find("orders_move");
+        Require(commander && s.driver.mSelection.Contains(0) && button && clock && move,
+                "Commander ability controls");
+        auto ability=[&]() -> const UnitAbilityInfo& {
+            for (auto& item:commander->mUnitVariable.mAbilities)
+                if (item.mBlueprint && item.mBlueprint->mBlueprintId=="acu_hunker") return item;
+            throw std::runtime_error("Missing published Hunker record");
+        };
+        auto advance=[&](int ticks) {
+            for (int i=0;i<ticks;++i) {
+                Require(!s.sim.mStopped,"Game ended during ability test");
+                Update(.1);
+            }
+            Render();
+        };
+        Require(!ability().mEnabled && !button->visible && !clock->visible,"Hunker research lock");
+        auto& tree=*panels.research;
+        PanelClick("b_research");
+        PanelClick("rb_commander");
+        for (auto name:{"UCB_HEALTH","UCB_REGENERATION","UCA_HUNKER"}) {
+            for (int n=0;n<70 && tree.Available()<2;++n) advance(50);
+            std::printf("Commander research %s available %d at tick %d\n",name,tree.Available(),s.sim.mTick);
+            Require(tree.Available()>=2,"Commander research income");
+            PanelClick(name);
+            Require(tree.LastPurchase(),"Commander research path");
+            advance(20);
+        }
+        Key(VK_ESCAPE);
+        Render(true);
+        Require(!tree.Open() && ability().mEnabled && button->visible && button->enabled &&
+                button->style.textures[0]=="/textures/ui/common/icons/orders/pc_hunker_u.dds",
+                "Hunker button after research");
+        PanelClick("orders_abil_08",true);
+        advance(4);
+        Require(!ability().mActivated,"Right click started Hunker");
+        auto pos=ControlPoint("orders_abil_08");
+        host.Post(WM_MOUSEMOVE,0,pos);
+        controls.Poll();
+        CapturePanel(".hunker.png");
+        Require(hud.Find("label_order_tooltip")->visible &&
+                hud.Find("label_order_tooltip")->style.text=="Hunker","Hunker tooltip");
+        PanelClick("orders_abil_08");
+        advance(12);
+        Require(ability().mActivated && !button->enabled && !move->enabled &&
+                hud.CommandsVisible(),"Active Hunker button lock");
+        int active=ability().mActivationTick;
+        PanelClick("orders_abil_08");
+        advance(24);
+        Require(ability().mActivated && button->enabled && !move->enabled,"Hunker toggle delay");
+        CapturePanel(".hunkered.png");
+        PanelClick("orders_abil_08");
+        advance(8);
+        Require(ability().mState==EAST_InCooldown && !button->enabled && move->enabled &&
+                clock->visible && clock->style.barDirection==5 && clock->style.fill>0 && clock->style.fill<=1,"Hunker cooldown start");
+        float before=clock->style.fill;
+        advance(16);
+        Require(clock->visible && clock->style.fill<before,"Hunker cooldown progress");
+        host.Post(WM_MOUSEMOVE,0,MAKELPARAM(20,210));
+        controls.Poll();
+        CapturePanel(".cooldown.png");
+        int cooldown=ability().mCooldownTick;
+        PanelClick("orders_abil_08");
+        advance(48);
+        Require(ability().mState==EAST_Ready && !ability().mActivated && !clock->visible &&
+                button->enabled && move->enabled,"Hunker ready again");
+        std::printf("HUD Hunker slot 8 active %d cooldown %d ready %d\n",active,cooldown,s.receiver.tick);
     }
     void CheckFiles(stocksave::Session& slot) {
         auto* commander=s.receiver.FindUnit({0});
@@ -855,6 +946,7 @@ struct Player final : draw::SceneGeometry {
         std::printf("Window move to %.3f %.3f tick %d frames %u\n",p.x,p.z,s.sim.mTick,draws);
         Production();
         CheckResearch();
+        CheckHunker();
         Require(!lua_gettop(s.L) && !lua_gettop(s.sim.mLua),"Lua after factory commands");
         v.library.Verify();
         auto tick=s.sim.mTick;

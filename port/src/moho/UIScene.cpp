@@ -86,6 +86,8 @@ struct Section {
         case Kind::Bar:
             s.opacity=Real(p+108);
             s.barDirection=int(Read(p+116));
+            s.barAdjustUV=Read(p+120)!=0;
+            s.barStep=Real(p+124);
             s.color=Read(p+128);
             return String(p+112,s.textures[0]);
         default:

@@ -28,6 +28,8 @@ def check(root, ai):
         r"Tab LAND 24 nodes",
         r"Research balance 6 to 3, HUD caught up after [1-9]\d* ticks",
         r"HUD research confirmed regeneration and radar at tick \d+",
+        r"HUD extra orders Reclaim, Capture, Repair passed",
+        r"HUD Hunker slot 8 active \d+ cooldown \d+ ready \d+",
         r"Player fog enabled at tick 10",
         r"HUD clock 00:00:01 mass 1600 energy 4004 units 2/500 minimap 3 ACU 1 engineers 2",
         r"HUD menu, confirmation, pause, minimap drag, builders and orders passed at tick 10",
@@ -61,7 +63,8 @@ def check(root, ai):
     if not 300 < ticks[0] < ticks[1] < ticks[2]:
         raise SystemExit(f"Unexpected production timing {ticks}")
     for name in ("factory", "commander", "menu", "confirm", "queue", "modules",
-                 "selection", "research", "research-tip", "researched"):
+                 "selection", "research", "research-tip", "researched",
+                 "hunker", "hunkered", "cooldown"):
         source = image if name == "factory" else Path(f"{image}.{name}.png")
         with source.open("rb") as stream:
             header = stream.read(24)

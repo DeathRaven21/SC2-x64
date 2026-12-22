@@ -22,6 +22,13 @@ struct Original {
             Call(f,{0,0,0,0,P(scratch)});
             Require(scratch[0]==0x131f4a4);
         }
+        SlotData slot{};
+        for (U p:{0u,P(&slot)}) {
+            U ref[2]{};
+            Require(Call(0x924cc0,{p,0,0,0,P(ref)})==P(ref));
+            Require(ref[0]==p && ref[1]==query);
+        }
+        Require(Word(0x922dd8)==0xffffffffu/12);
         Defense records[3]{};
         for (auto& p:records) Call(0x95e750,{},{P(&p)});
         bptest::TestPointerSlot(ptr,defense,records,0x96bec0,0x96bed0,0x96ecc0);

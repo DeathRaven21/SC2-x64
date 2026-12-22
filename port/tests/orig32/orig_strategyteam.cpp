@@ -15,6 +15,7 @@ struct Original {
         bptest::Describe(0x1567a10,16);
         bptest::Describe(0x156774c,56);
         Require(Call(0x94a6f0)==armies && Call(0x97b470)==alerts);
+        Require(Call(0x978d00)==alert && Call(0x978d20)==pick);
         for (U t:{armies,pick,alert,picks,alerts,team}) bptest::ReleaseType(t);
         for (U f:{0x977840,0x977980,0x977bb0}) {
             U t[27]{};
@@ -43,6 +44,14 @@ struct Original {
         Sample d{i};
         auto* p=Create();
         p->Fill(d);
+        for (auto* v:{p->enemies.words,p->warnings.words}) {
+            bool warning=v==p->warnings.words;
+            for (U addr=v[1];addr!=v[2];addr+=warning?32:16) {
+                U ref[2]{};
+                Require(Call(warning?0x9798e0:0x9798b0,{addr,0,0,0,P(ref)})==P(ref));
+                Require(ref[0]==addr && ref[1]==(warning?alert:pick));
+            }
+        }
         auto extra=d.Alert<Alert>(43);
         U owner[2]{},shared[]{P(p),0},empty[2]{};
         Vector<Pick> scratch;

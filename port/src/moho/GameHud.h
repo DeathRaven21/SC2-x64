@@ -1,5 +1,6 @@
 #pragma once
 #include "HudStatus.h"
+#include "HudCommandBar.h"
 #include "ConstructionBar.h"
 #include "SelectionBar.h"
 #include "UISceneDraw.h"
@@ -25,6 +26,7 @@ class GameHud {
     std::array<std::vector<unsigned>,6> idle;
     std::array<decltype(Element::Style::textures),3> fireTextures;
     std::string error;
+    HudCommandBar extras;
 
     void Orders(const UserOrderContext&);
     void Builders(const UserOrderContext&,UserFrameReceiver&);
@@ -50,6 +52,7 @@ public:
 
     ScenePainter& Painter() { return painter; }
     ConstructionBar& Production() { return production; }
+    const HudCommandBar& ExtraOrders() const { return extras; }
     SelectionBar& Groups() { return groups; }
     bool SelectionVisible() const { return selected.visible; }
     bool OnSelection(int x,int y) const;

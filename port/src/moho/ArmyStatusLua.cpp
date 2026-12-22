@@ -64,6 +64,11 @@ template<bool victory> int OutcomeStats(lua_State* L) {                       //
     }
     return 0;
 }
+int SetStatsArmy(lua_State* L) {                                             // 0x898490, 0x89d950
+    SIM_Control(RequireLuaSimulation(L)).mStatsArmy=LuaArgument(L,1).ToInteger();
+    return 0;
+}
+
 int XMLStats(lua_State* L) {                                                 // 0x8986e0
     SIM_Control(RequireLuaSimulation(L)).mXMLStatsRequested=true;
     return 0;
@@ -80,6 +85,7 @@ const LuaBinding globals[]={
     {"SetArmyOutOfGame","SetArmyOutOfGame(army) -- indicate that the supplied army has been defeated.",
         Invoke<SetOutOfGame>},
     {"EndGame","Signal the end of the game.  Acts like a permanent pause.",Invoke<EndGame>},
+    {"SetArmyStatsSyncArmy","Set the army index for which to sync army stats (-1 for none)",Invoke<SetStatsArmy>},
     {"SubmitEliminatedArmyStats","Request that we submit xml army stats to gpg.net.",Invoke<OutcomeStats<false>>},
     {"SubmitVictoryArmyStats","Request that we submit xml army stats to gpg.net.",Invoke<OutcomeStats<true>>},
     {"SubmitXMLArmyStats","Request that we submit xml army stats to gpg.net.",Invoke<XMLStats>},

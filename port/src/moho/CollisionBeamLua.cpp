@@ -95,6 +95,13 @@ int GetLauncher(lua_State* L) {                                              // 
     return 1;
 }
 
+int IsCollisionBeam(lua_State* L) {                                         // 0x899a80
+    auto* beam=Entity::Require(L,1)->AsCollisionBeam();
+    if (!beam || !beam->Table().PushArgument(L).IsPresent()) lua_pushnil(L);
+    return 1;
+}
+
+const LuaBinding isBeam{"IsCollisionBeam","CollisionBeam = IsCollisionBeam(entity)",Invoke<IsCollisionBeam>};
 const LuaBinding methods[]={
     {"__init","beam = CreateCollisionBeam(spec)\nspec is a table with the following fields defined:\n"
               "    spec.Weapon = <weapon to attach to>\n"
@@ -117,5 +124,6 @@ CollisionBeamBindings::CollisionBeamBindings(LuaInitGroups& g)
     CollisionBeam::RegisterReflection();
     for (auto& m:methods)
         mForms.emplace_back(std::make_unique<CScrLuaBinder>(g.sim,m,"CollisionBeamEntity",&CollisionBeamMethods()));
+    mForms.emplace_back(std::make_unique<CScrLuaBinder>(g.sim,isBeam));
 }
 } // namespace Moho

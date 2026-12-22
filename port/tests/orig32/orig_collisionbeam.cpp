@@ -159,7 +159,7 @@ int main(int argc,char** argv) {
     SetImport(0x10c5588,reinterpret_cast<void*>(GetCurrentThreadId));
     for (U f:{0x10671e0,0x106c0c0,0x106c0a0,0x406860,0x10663a0,0x7dceb0,0x75b5d0,0x1080980,0x1077dd0,0xb661b0,
               0x10783e0,0x1077d70,0x1077d90,0x1077ea0,0x1077eb0,0x1077ec0,0x1077ed0,
-              0x1077ee0,0x1077ef0}) Call(f);
+              0x1077ee0,0x1077ef0,0x10805d0}) Call(f);
     for (U p=Word(0x152933c);p;p=Word(p+16))
         std::printf("%s [%s] [%s]\n",reinterpret_cast<char*>(Word(p+4)),
                     reinterpret_cast<char*>(Word(p+8)),reinterpret_cast<char*>(Word(p+12)));

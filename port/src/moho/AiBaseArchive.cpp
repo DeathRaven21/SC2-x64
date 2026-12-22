@@ -7,6 +7,7 @@
 #include "ArchiveFields.h"
 #include "CAiBrain.h"
 #include "SkirmishBlueprint.h"
+#include "gpg/RMapType.h"
 
 namespace Moho {
 namespace {
@@ -82,6 +83,13 @@ void STRATEGY_RegisterBases() {
     STRATEGY_RegisterResources();
     STRATEGY_RegisterDefenses();
     SIMRESOURCES_RegisterReflection();
+    // This reflected index borrows each base. The strategic manager has a
+    // separate owned-pointer stream for its own base table.
+    RPointerType<AiSkirmishBase>::Get();                                     // 0x922960
+    static RMapType<std::string,AiSkirmishBase*> index(                       // 0x1083fc0
+        ".?AV?$map@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@PAVAiSkirmishBase@Moho@@"
+        "U?$less@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@2@V?$allocator@U?$pair@"
+        "$$CBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@PAVAiSkirmishBase@Moho@@@std@@@2@@std@@");
     static SerSaveLoadHelper<AiSkirmishBase> fields(Fields<ReadArchive>,Fields<WriteArchive>);
 }
 } // namespace Moho

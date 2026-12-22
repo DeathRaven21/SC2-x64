@@ -6,6 +6,14 @@ namespace baseinit {
 using skirmres::U;
 using skirmres::Bits;
 using skirmres::Value;
+constexpr const char* keys[]{"Zulu","Alpha"};
+inline std::string Name(U j) { return "long-skirmish-item-"+std::to_string(j); }
+inline bool Include(U i,U j) { return i%7!=0 && ((i>>j)&1); }
+inline bool Lookup(U role,const std::string& name) {
+    std::printf(" %u(%s)",role,name.c_str());
+    return name=="allmatches" || (role==0 && name=="ai/engineer-item-long") ||
+           (role>0 && name=="factory") || (role==2 && name=="formation");
+}
 constexpr const char* init=R"lua(
 brain={} other={} troop={}
 setmetatable(brain,{__index=moho.aibrain_methods})
@@ -24,6 +32,19 @@ function configure(n)
         local share=(n+j)%5/16
         base:AddResourceManagerType(k,'ENERGY',share,n+j)
         base:AddResourceManagerType(k,'MASS',j/32,10+j)
+    end
+    assert(not base:AddAllSkirmishItems())
+    for i,name in {'ALLMATCHES',[[AI\Engineer-Item-Long]],'Factory','Formation','Missing'} do
+        assert(not base:AddSkirmishItem(name))
+    end
+    assert(not base:RequestExcessEconomy())
+    assert(not base:SetResourceCap('Defense','ENERGY',n%3+0.5))
+    base:SetResourceCap('All','MASS',1)
+    base:SetResourceCap('Expansion','MASS',-4)
+    function childItems()
+        base:SetResourceCap('LandUnits','MASS',n%7)
+        if n%4==0 then base:AddAllSkirmishItems() end
+        if n%5==0 then base:AddSkirmishItem('formation') end
     end
 end
 )lua";

@@ -14,6 +14,9 @@ static void Play(Sim& sim,const Trial& d) {
     freshscript::Probe(sim.mLua,"RequestAllArmyStatsSyncArmy()");
     Show(sim.mArmyStatsSyncRequested);
     auto& state=SIM_Control(sim);
+    freshscript::Probe(sim.mLua,d.Selection());
+    Show(U(state.mStatsArmy));
+    Show(sim.mArmyStatsSyncRequested);
     auto trace=[&] {
         Show(state.mXMLStatsRequested);Show(sim.mArmyStatsSyncRequested);
         Show(state.mEliminatedStats);Show(state.mVictoryStats);
@@ -31,6 +34,10 @@ static void Play(Sim& sim,const Trial& d) {
     state.mEliminatedStats=true;state.mVictoryStats=false;
     SubmitVictoryArmyStats(sim);
     trace();
+    state.mXMLStatsRequested=sim.mArmyStatsSyncRequested=false;
+    freshscript::Probe(sim.mLua,"RequestAllArmyStatsSyncArmy() SubmitXMLArmyStats() SetArmyStatsSyncArmy(-17)");
+    trace();
+    Show(U(state.mStatsArmy));
 }
 } // namespace armystatus
 

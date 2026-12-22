@@ -63,5 +63,5 @@ static void Play(U sim,const Trial& d) {
 
 int main(int argc,char** argv) {
     return freshscript::Cases<entitymarkers::Trial>(argc,argv,
-        {0x10783e0,0x77fa60,0x10784c0,0x1078610,0x7773d0,0x897a90,0x107b300,0x107bd40,0x107bd50},entitymarkers::Play);
+        {0x10783e0,0x77fa60,0x10784c0,0x1078610,0x7773d0,0x1080380,0x107b300,0x107bd40,0x107bd50},entitymarkers::Play);
 }

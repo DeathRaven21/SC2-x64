@@ -28,9 +28,9 @@ struct Element : Control {
         std::uint32_t color=0xffffffff;
         std::string font,text;
         int horizontal=0,vertical=0;
-        bool shadow=false,localize=false;
-        int barDirection=0;
-        float fill=0;
+        bool shadow=false,localize=false,barAdjustUV=false;
+        int barDirection=1;
+        float fill=0,barStep=10;
     } style;
 };
 

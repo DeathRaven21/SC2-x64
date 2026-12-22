@@ -1,4 +1,5 @@
 #include "blueprint_types.h"
+#include <iterator>
 #include "strategymaps_fixture.h"
 #include "../src/moho/AiStrategyMaps.h"
 #include "../src/moho/ArchiveFields.h"
@@ -45,6 +46,13 @@ struct Native {
         Field(a,counts);
         Field(a,flags);
         Check(i);
+        U n=U(counts.size());
+        for (U step=0;step<n && step<i%14;++step) {
+            auto it=std::next(counts.begin(),(i+step*5)%U(counts.size()));
+            auto next=std::next(it);
+            Require(counts.erase(it)==next);
+        }
+        bptest::Lexical(RTYPE_Of<Counts>(),&counts);
     }
 };
 } // namespace strategymaps

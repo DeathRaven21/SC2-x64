@@ -68,6 +68,21 @@ struct Original {
             Call(0x974660,{0,0,0,0,P(&a)},{flags.Address(),P(owner)});
         }
         Check(i);
+        auto remaining=Sample{i}.Seed<Counts>(nullptr,false);
+        U n=U(remaining.size());
+        for (U step=0;step<n && step<i%14;++step) {
+            U head=counts.words[1],root=Word(head+4),it=Word(head);
+            Require(Call(0x9245c0,{root})==it && Call(0x9245a0,{root})==Word(head+8));
+            U pos=(i+step*5)%U(remaining.size());
+            auto expected=remaining.begin();
+            for (U j=0;j<pos;++j,++expected) Call(0x9243c0,{0,0,P(&it)});
+            U next=it,out=0;
+            Call(0x9243c0,{0,0,P(&next)});
+            Require(Call(0x923cb0,{},{counts.Address(),P(&out),it})==P(&out));
+            Require(out==next);
+            remaining.erase(expected);
+        }
+        counts.Check(remaining);
     }
 };
 } // namespace strategymaps

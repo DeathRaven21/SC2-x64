@@ -11,11 +11,11 @@ struct Native {
     ScriptState vm;
     Sim sim;
     EntityDB db;
-    Unit unit;
+    Unit unit,second;
     Entity prop;
     LuaInitGroups groups;
     SimCoreLuaBindings bindings{groups,&sim};
-    U ids[3]{};
+    U ids[4]{};
     Native() {
         auto* L=sim.mLua=vm.Get();
         sim.mEntities=&db;
@@ -23,12 +23,12 @@ struct Native {
             std::printf("%s [%s] [%s]\n",f->Name(),f->Category(),f->Help());
         groups.sim.Apply(L);
         Run(init);
-        for (U i=0;i<3;++i) {
-            U prefix=i==0 ? 0x100000:i==1 ? 0x20000000:0x300000;
+        for (U i=0;i<4;++i) {
+            U prefix=i==1 ? 0x20000000:i==2 ? 0x300000:0x100000;
             ids[i]=db.Allocate(prefix).value;
-            if (i==2) break;
-            auto& e=i==0 ? static_cast<Entity&>(unit):prop;
-            Check(e.CScriptObject::Attach(aibrain64::Global(L,i==0 ? "unit":"prop")));
+            if (i==2) continue;
+            auto& e=i==1 ? prop:static_cast<Entity&>(i==0 ? unit:second);
+            Check(e.CScriptObject::Attach(aibrain64::Global(L,i==0 ? "unit":i==1 ? "prop":"second")));
             e.mConstant.mEntity.value=ids[i];
             db.Bind({ids[i]},e);
         }
@@ -48,6 +48,9 @@ struct Native {
         sim.mStopped=x.Stopped();
         sim.mPausedBy=x.Paused();
         Check(!lua_gettop(vm.Get()));
+        auto& selection=SIM_Control(sim).mSelection;
+        selection=BVIntSet{};
+        x.Select(ids,[&](U id) { selection.Add(id); });
         Run(x.Probe(ids));
         Run("assert(select('#',CheatsEnabled())==1)");
         std::printf("%s ",aibrain64::Result(vm).c_str());

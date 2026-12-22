@@ -30738,6 +30738,9 @@
 8980a0	ported	DebugSetPlayableRect clipped map update and SyncPlayableRect notification	test simchunk
 898270	ported	restricted DebugDumpArmyStats console handler and army index validation	test armydump
 898310	ported	DebugMoveCamera script command	test simchunk
+898420	inline	SetArmyStatsSyncArmy Lua adapter	test armystatus
+898430	inline	SetArmyStatsSyncArmy registration	test armystatus
+898490	ported	SetArmyStatsSyncArmy stores the raw signed army index	test armystatus
 8984f0	inline	SubmitEliminatedArmyStats Lua stack adapter	test armystatus
 898520	inline	SubmitEliminatedArmyStats simulation registration	test armystatus
 898580	ported	SubmitEliminatedArmyStats Lua method	test armystatus
@@ -30750,6 +30753,16 @@
 898700	inline	RequestAllArmyStatsSyncArmy Lua stack adapter	test armystatus
 898720	inline	RequestAllArmyStatsSyncArmy simulation registration	test armystatus
 898780	ported	RequestAllArmyStatsSyncArmy Lua method	test armystatus
+8987a0	inline	DrawLine Lua adapter	test simrect
+8987b0	inline	DrawLine registration	test simrect
+898810	ported	DrawLine appends a two-color segment to the pending request	test simrect
+898a80	inline	DrawLinePop Lua adapter	test simrect
+898af0	ported	DrawLinePop segment and offset eight-sided circle	test simrect
+898e50	inline	DrawCircle Lua adapter	test simrect
+898e60	inline	DrawCircle registration	test simrect
+898ec0	ported	DrawCircle eight-segment horizontal ring	test simrect
+899090	inline	DebugGetSelection Lua adapter	test simcorelua
+899100	ported	DebugGetSelection resolves a copied selection to unit tables	test simcorelua
 899310	inline	IsEntity Lua stack adapter	test entityidentity
 899320	inline	IsEntity simulation registration	test entityidentity
 899380	ported	IsEntity Lua method	test entityidentity
@@ -30765,7 +30778,49 @@
 8998a0	inline	IsProjectile Lua stack adapter	test entityidentity
 8998b0	inline	IsProjectile simulation registration	test entityidentity
 899910	ported	IsProjectile Lua method	test entityidentity
+899a10	inline	IsCollisionBeam global Lua adapter	test collisionbeam
+899a20	inline	IsCollisionBeam registration	test collisionbeam
+899a80	ported	IsCollisionBeam entity cast and attached table lookup	test collisionbeam
+899b80	ported	TrackStats selected-owner flag and global stats reset	test unitstats
+899cd0	ported	DumpUnits group unit blueprint pointers and log descending counts	test unitstats
+899ed0	inline	SortEntitiesByDistanceXZ Lua entry adapter	test simrect
+899f40	ported	SortEntitiesByDistanceXZ table iteration and entity filtering	test simrect
+89af30	runtime	Empty a unit-count vector	test unitstats
 89b040	ported	STIMap::SetTerrainTypeRect clipped half-open cell fill	test terrainlua
+89b250	ported	InsertUnitCount preserves x86 growth and insertion order	test unitstats
+89b39e	runtime	Unit-count insertion reallocation cleanup and rethrow	test unitstats
+89b470	ported	Unit-count vector length error	test unitstats
+89b620	ported	Push ordered entity script tables	test simrect
+89b730	runtime	Uninitialized unit-count copy wrapper	test unitstats
+89b760	runtime	Fill vacated unit-count slots	test unitstats
+89b790	runtime	Move unit-count records backward for insertion	test unitstats
+89b7c0	runtime	Allocate unit-count records	test unitstats
+89b840	ported	SortUnitCounts descending signed count	test unitstats
+89b950	ported	SortEntitiesByDistanceXZ squared horizontal distance ordering	test simrect
+89baf0	runtime	Construct repeated unit-count records	test unitstats
+89bbf0	inline	GameSorter::Partition for unit counts	test unitstats
+89be70	inline	GameSorter::Partition horizontal distance	test simrect
+89cba0	inline	GameSorter::Median for unit counts	test unitstats
+89cca0	inline	GameSorter::HeapSort unit-count construction	test unitstats
+89ccf0	inline	GameSorter::HeapSort unit-count extraction loop	test unitstats
+89cd60	inline	GameSorter::Sort unit-count insertion	test unitstats
+89ce00	inline	GameSorter::Median horizontal distance	test simrect
+89cf40	inline	GameSorter::HeapSort horizontal distance construction	test simrect
+89cfa0	inline	GameSorter::HeapSort horizontal distance extraction loop	test simrect
+89d010	inline	GameSorter::Sort horizontal distance insertion	test simrect
+89d180	inline	GameSorter::Median3 for unit counts	test unitstats
+89d250	inline	GameSorter::Sift unit-count downward pass	test unitstats
+89d350	inline	GameSorter::Median3 horizontal distance	test simrect
+89d490	inline	GameSorter::Sift horizontal distance downward pass	test simrect
+89d600	runtime	Uninitialized copy of unit counts	test unitstats
+89d660	inline	GameSorter::Sift unit-count upward pass	test unitstats
+89d720	runtime	Shift unit-count rows backward during insertion sort	test unitstats
+89d770	inline	GameSorter::Sift horizontal distance upward pass	test simrect
+89d900	inline	SimControlState::mSelection snapshot copy	test simcorelua
+89d930	inline	Sim::mArmyStatsSyncRequested setter	test armystatus
+89d940	inline	SimControlState::mXMLStatsRequested setter	test armystatus
+89d950	inline	SimControlState::mStatsArmy setter	test armystatus
+89d960	inline	Sim::mSkirmish borrowed utility accessor	test scenariolua
 89d970	inline	Moho::CIntel::Flag initialization	test intelhandle
 89d980	ported	Moho::CIntelPosHandle constructor	test intelhandle
 89d9d0	ported	Moho::CIntelPosHandle destructor	test intelhandle
@@ -34246,12 +34301,24 @@
 920510	inline	AiSkirmishBase::UseSkirmishBaseBlueprint Lua stack adapter	test baseinit
 920520	inline	AiSkirmishBase::UseSkirmishBaseBlueprint simulation registration	test baseinit
 920580	ported	AiSkirmishBase::UseSkirmishBaseBlueprint Lua method	test baseinit
+920690	inline	AiSkirmishBase AddAllSkirmishItems simulation registration	test baseinit
+9206f0	ported	AiSkirmishBase::AddAllSkirmishItems Lua method	test baseinit
+920990	inline	AiSkirmishBase AddSkirmishItem Lua stack adapter	test baseinit
+9209a0	inline	AiSkirmishBase AddSkirmishItem simulation registration	test baseinit
+920a00	ported	AiSkirmishBase::AddSkirmishItem Lua method	test baseinit
 920c50	inline	AiSkirmishBase::AddResourceManagerType Lua stack adapter	test baseinit
 920c60	inline	AiSkirmishBase::AddResourceManagerType simulation registration	test baseinit
 920cc0	ported	AiSkirmishBase::AddResourceManagerType Lua method	test baseinit
+920e80	inline	AiSkirmishBase SetResourceCap Lua stack adapter	test baseinit
+920e90	inline	AiSkirmishBase SetResourceCap simulation registration	test baseinit
+920ef0	ported	AiSkirmishBase::SetResourceCap Lua method	test baseinit
+921060	inline	AiSkirmishBase RequestExcessEconomy simulation registration	test baseinit
+9210c0	ported	AiSkirmishBase::RequestExcessEconomy Lua method	test baseinit
 921220	inline	std::map<string,int> unique insertion	test skirmcount
 921320	inline	std::map<string,int> find	test skirmcount
+9213a0	runtime	Release skirmish position index vector storage	test queryslots
 921400	inline	vector<SkirmishPositionIndex> append	test skirmgrid
+9214b0	inline	Reset skirmish mass point spatial hit fastvector	test queryslots
 921530	inline	AiSkirmishBase engineer catalog snapshot	test skirmtemplate
 92159f	runtime	AiSkirmishBase engineer catalog snapshot exception cleanup	test skirmtemplate
 9215d0	inline	AiSkirmishBase factory catalog snapshot	test skirmtemplate
@@ -34267,19 +34334,30 @@
 9218c0	inline	vector<AiSkirmishQueryData> subscript	test strategydefense
 921920	inline	AiSkirmishBase serializer registration	test baseser
 921950	inline	AiSkirmishBase serializer installation	test baseser
+921980	inline	RMapType<std::string,AiSkirmishBase*>::GetName	test baseindex
+921a30	inline	RMapType<std::string,AiSkirmishBase*>::Init	test baseindex
+921a50	inline	RMapType<std::string,AiSkirmishBase*>::GetLexical	test baseindex
 921ae0	inline	map<string,int> reflected name	test strategymaps
 921ba0	inline	map<string,int> archive initialization	test strategymaps
 921bc0	inline	map<string,int> lexical count	test strategymaps
+921c50	inline	AiSkirmishBase LuaRefMetatable factory	test baseinit
 921d70	inline	std::map<string,int> insertion and tree balancing	test skirmcount
 921fe0	inline	vector<SkirmishPositionIndex> insert single	test skirmgrid
+922050	runtime	Allocate checked skirmish position index storage	test queryslots
+9220a0	dup	Release skirmish position index vector storage	test queryslots
+9220d0	runtime	Fill new skirmish position slots	test queryslots
 9221b0	inline	AiSkirmishBase engineer catalog clone	test skirmtemplate
 922260	inline	AiSkirmishBase factory catalog clone	test skirmtemplate
 922310	inline	AiSkirmishBase formation catalog clone	test skirmtemplate
 9223a0	inline	vector<AiSkirmishQueryData> load	test strategydefense
 9224c0	inline	vector<AiSkirmishQueryData> save	test strategydefense
+9225a0	ported	Read reflected strategic base index as unowned references	test baseindex
+922720	ported	Save reflected strategic base index as unowned references	test baseindex
 9227a0	inline	map<string,int> load	test strategymaps
 9228e0	inline	map<string,int> save	test strategymaps
 922940	inline	RTYPE_Of<AiSkirmishQueryData>	test strategydefense
+922960	inline	RPointerType<AiSkirmishBase>::Get	test baseindex
+9229e0	runtime	Temporary string destructor	test baseindex
 922ab0	inline	Shared skirmish item counts map destruction	test skirmboot
 922bd0	inline	std::map<string,int> lower bound	test skirmcount
 922c30	inline	std::map<string,int> rotate left	test skirmcount
@@ -34287,8 +34365,11 @@
 922ce0	inline	std::map<string,int> node construction	test skirmcount
 922d4d	runtime	map node cleanup on construction failure	test skirmcount
 922db0	runtime	vector<AiSkirmishQueryData> reserve	test strategydefense
+922e9a	runtime	Unwind failed skirmish position reserve	test queryslots
 922ec0	runtime	vector<AiSkirmishQueryData> resize	test strategydefense
 922f50	inline	vector<SkirmishPositionIndex> insert repeated value	test skirmgrid
+9230f0	runtime	Unwind failed skirmish position insertion	test queryslots
+923200	ported	Enforce x86 skirmish position count limit	test queryslots
 9232f0	inline	AiSkirmishStrategicManager insert indexed base	test skirmbases
 923480	inline	AiSkirmishBase engineer catalog clone subtree	test skirmtemplate
 923510	runtime	AiSkirmishBase engineer catalog subtree exception cleanup	test skirmtemplate
@@ -34300,6 +34381,17 @@
 923730	ported	Moho::AiSkirmishBase reflected delete	test unitailinks
 923750	ported	Moho::AiSkirmishBase placement construction	test unitailinks
 9237b0	ported	Moho::AiSkirmishBase placement destruction	test unitailinks
+923870	inline	RPointerType<AiSkirmishBase>::GetName	test baseindex
+923960	inline	AiSkirmishBase pointer descriptor registration	test baseindex
+9239d0	inline	RPointerType<AiSkirmishBase>::Init	test baseindex
+923a00	inline	RPointerType<AiSkirmishBase>::GetLexical	test baseindex
+923b80	inline	RPointerType<AiSkirmishBase>::IsIndexed	test baseindex
+923b90	inline	RPointerType<AiSkirmishBase>::IsPointer	test baseindex
+923ba0	inline	RPointerType<AiSkirmishBase>::GetCount	test baseindex
+923bb0	inline	RPointerType<AiSkirmishBase>::SubscriptIndex	test baseindex
+923bf0	inline	RPointerType<AiSkirmishBase>::AssignPointer	test baseindex
+923c40	runtime	Release AiSkirmishBase pointer descriptor	test baseindex
+923cb0	runtime	Erase a strategic item count and return the successor	test strategymaps
 923fa0	runtime	map<string,int> node destruction	test strategymaps
 924000	inline	AiSkirmishBase unit-count tree sentinel	test skirmbases
 924100	inline	Skirmish base map destroy subtree	test skirmboot
@@ -34308,31 +34400,57 @@
 9243c0	inline	std::map<string,int> iterator increment	test skirmcount
 924430	inline	std::map<string,int> value construction	test skirmcount
 9244e0	runtime	Skirmish base map iterator increment	test skirmspend
+9245a0	runtime	Rightmost strategic count node	test strategymaps
+9245c0	runtime	Leftmost strategic count node	test strategymaps
+924680	runtime	Rotate strategic base index left	test baseindex
+9246d0	runtime	Leftmost strategic base index node	test baseindex
+9246f0	runtime	Rotate strategic base index right	test baseindex
+924740	runtime	Allocate strategic base index node	test baseindex
+9247ad	runtime	Unwind failed strategic base index node construction	test baseindex
+924840	runtime	Delete AiSkirmishBase pointer slot	test baseindex
 9248b0	runtime	strategic base name map iterator decrement	test strategyser
+924910	inline	RPointerType<AiSkirmishBase>::New	test baseindex
+924950	inline	RPointerType<AiSkirmishBase>::CopyNew	test baseindex
+9249e0	inline	RPointerType<AiSkirmishBase>::Construct	test baseindex
+924a10	inline	RPointerType<AiSkirmishBase>::CopyConstruct	test baseindex
+924a70	runtime	Construct strategic base index node	test baseindex
+924b00	runtime	Rightmost strategic base index node	test baseindex
 924b20	inline	SkirmishBaseMethods get Lua prototype	test skirmbases
 924b40	ported	Moho::AiSkirmishBase register CScriptObject base	test unitailinks
 924ba0	inline	AiSkirmishBase load adapter	test baseser
 924bb0	inline	AiSkirmishBase save adapter	test baseser
 924bc0	inline	RequireScriptObject<AiSkirmishBase> receiver	test baseinit
+924cc0	inline	SkirmishPositionIndex reference adapter	test strategydefense
 924d30	inline	AiSkirmishQueryData typed read	test strategydefense
 924d80	inline	AiSkirmishQueryData typed write	test strategydefense
+924e10	runtime	Copy skirmish position tail on insertion	test queryslots
+924e40	runtime	Assign repeated skirmish position records	test queryslots
+924e70	runtime	Move skirmish position records backward	test queryslots
 924ea0	runtime	vector<SkirmishPositionIndex> allocation	test skirmgrid
 924ef0	inline	Moho::AiSkirmishBase placement reference	test unitailinks
 924f40	inline	std::map<string,int> allocation	test skirmcount
 924f90	runtime	vector<AiSkirmishQueryData> erase	test strategydefense
 925040	inline	Skirmish base map allocate	test skirmboot
+925090	inline	AiSkirmishBase pointer reference output adapter	test baseindex
 925190	inline	SkirmishBaseMethods factory initialization	test skirmbases
 925270	runtime	vector<AiSkirmishQueryData> swap	test strategydefense
 9252e0	inline	vector<AiSkirmishQueryData> registration	test strategydefense
+925350	inline	Register reflected strategic base index	test baseindex
 9253b0	inline	map<string,int> type registration	test strategymaps
 925410	inline	AiSkirmishQueryData typed read	test strategydefense
 925440	inline	AiSkirmishQueryData typed write	test strategydefense
 925480	runtime	vector<AiSkirmishQueryData> descriptor destruction	test strategydefense
+9254e0	runtime	Release strategic base index descriptor	test baseindex
 925540	runtime	map<string,int> descriptor destruction	test strategymaps
+9255a0	runtime	Copy construct skirmish position index vector	test queryslots
+925634	runtime	Unwind partially copied position index vector	test queryslots
 9257f0	inline	AiSkirmishBase load adapter	test baseser
 925800	inline	AiSkirmishBase save adapter	test baseser
 925810	inline	REF_Make<AiSkirmishQueryData>	test strategydefense
 9259c0	inline	vector<SkirmishPositionIndex> uninitialized fill	test skirmgrid
+925b00	inline	RPointerType<AiSkirmishBase>::MakeRef	test baseindex
+925c80	inline	RPointerType<AiSkirmishBase>::FromRef	test baseindex
+925d00	dup	Copy skirmish position range on assignment	test queryslots
 925d60	ported	AiSkirmishBase load	test baseser
 926060	ported	AiSkirmishBase save	test baseser
 9264e0	inline	std::map<string,int> subscript	test skirmcount
@@ -34351,6 +34469,8 @@
 926a40	inline	map<string,int> typed write	test strategymaps
 926a80	inline	vector<AiSkirmishQueryData> typed write	test strategydefense
 926ac0	inline	RAiSkirmishBaseBlueprint pointer write adapter	test baseser
+926af0	inline	Skirmish position raw copy adapter	test queryslots
+926b30	runtime	Copy construct skirmish position records	test queryslots
 926b70	inline	vector<SkirmishPositionIndex> transfer prior slots	test skirmgrid
 926bc0	inline	map<string,int> typed read	test strategymaps
 926bf0	inline	map<string,int> typed write	test strategymaps
@@ -36051,6 +36171,7 @@
 963770	ported	Moho::NearestSafeBase active-base search excluding threats except INITIAL	test neuralretreat
 9638c0	ported	AiSkirmishStrategicManager::NearestActive	test skirmclear
 9639f0	ported	AiSkirmishStrategicManager::AttackRoute marker and allied alert selection	test attackpath
+964f40	ported	AiSkirmishTeamManager::Alert copy	test teamvector
 964f70	ported	PlatoonBombardmentTask::Select artillery influence and economy targeting	test bombardment
 9652f0	ported	PlatoonBombardmentTask::Select tactical missile influence and economy targeting	test bombardment
 965590	ported	FindBombardmentTarget ordered enemy recon and defense economy score	test bombardment
@@ -36149,6 +36270,7 @@
 968e20	inline	AiSkirmishStrategicManager constructor installation	test strategyser
 968e50	inline	AiSkirmishStrategicManager serializer registration	test strategyser
 968e80	inline	AiSkirmishStrategicManager serializer installation	test strategyser
+968f70	runtime	team alert copy storage release	test teamvector
 969100	runtime	vector<AiSkirmishDefensivePoint*> erase	test strategydefense
 9691c0	inline	Defense pointer vector fill	test skirmboot
 969300	inline	Scout intel vector insert at end	test skirmboot
@@ -36440,6 +36562,7 @@
 977d80	inline	Skirmish target vector append	test teamselect
 977de0	runtime	vector<EnemyPick> clear	test strategyteam
 977e20	inline	vector<Alert> copy constructor	test skirmtargets
+977ea0	runtime	team alert copy rollback	test teamvector
 977ec0	inline	Team alert vector append	test skirmalert
 977f60	runtime	vector<TeamDistressPointEval> clear	test strategyteam
 977f90	inline	TeamDistressPointEval serializer installation	test strategyteam
@@ -36462,6 +36585,10 @@
 978400	inline	AiSkirmishTeamManager serializer installation	test strategyteam
 978480	runtime	vector<EnemyPick> resize	test strategyteam
 978530	runtime	vector<EnemyPick> erase	test strategyteam
+978570	runtime	EnemyPick vector allocation	test teamvector
+9785c0	runtime	EnemyPick copy storage release	test teamvector
+9785f0	runtime	EnemyPick vector surplus fill	test teamvector
+978690	runtime	team alert vector resize	test teamvector
 9786e0	runtime	vector<TeamDistressPointEval> size	test strategyteam
 9786f0	runtime	vector<TeamDistressPointEval> subscript	test strategyteam
 978750	runtime	vector<TeamDistressPointEval> erase	test strategyteam
@@ -36473,15 +36600,31 @@
 978aa0	inline	AiSkirmishTeamManager lifetime callbacks	test strategyteam
 978ab0	inline	vector<TeamDistressPointEval> load	test strategyteam
 978c40	inline	vector<TeamDistressPointEval> save	test strategyteam
+978d00	inline	TeamDistressPointEval type lookup	test strategyteam
+978d20	inline	EnemyPick type lookup	test strategyteam
 978d40	runtime	vector<EnemyPick> reserve	test strategyteam
+978e0f	runtime	EnemyPick reserve rollback	test teamvector
 978ec0	inline	Skirmish target vector growth and insertion	test teamselect
+979027	runtime	EnemyPick insertion rollback	test teamvector
+979120	runtime	EnemyPick vector length error	test teamvector
 9791f0	runtime	vector<TeamDistressPointEval> reserve	test strategyteam
+9792bf	runtime	team alert reserve rollback	test teamvector
 979350	inline	Team alert vector grow and append	test skirmalert
+9794a4	runtime	team alert insertion rollback	test teamvector
+979570	runtime	team alert vector length error	test teamvector
 979640	inline	AiSkirmishTeamManager heap constructor	test strategyteam
 9796c0	inline	AiSkirmishTeamManager deletion	test strategyteam
 9796e0	inline	AiSkirmishTeamManager placement constructor	test strategyteam
 979740	inline	AiSkirmishTeamManager placement destruction	test strategyteam
+979880	runtime	team alert assignment prefix copy	test teamvector
+9798b0	inline	EnemyPick element reference	test strategyteam
+9798e0	inline	TeamDistressPointEval element reference	test strategyteam
+979910	runtime	EnemyPick assignment prefix copy	test teamvector
+979ae0	runtime	EnemyPick insertion tail relocation	test teamvector
+979b20	runtime	EnemyPick insertion backward copy	test teamvector
 979b50	inline	Skirmish target vector allocate	test teamselect
+979bd0	runtime	team alert insertion tail relocation	test teamvector
+979c10	runtime	team alert insertion backward copy	test teamvector
 979c40	inline	Team alert vector allocate	test skirmalert
 979c90	inline	REF_Make<AiSkirmishTeamManager>	test strategyteam
 979d40	runtime	vector<EnemyPick> swap	test strategyteam
@@ -36492,21 +36635,32 @@
 979fa0	inline	TeamDistressPointEval typed write	test strategyteam
 979fe0	runtime	vector<EnemyPick> descriptor destruction	test strategyteam
 97a040	runtime	vector<TeamDistressPointEval> descriptor destruction	test strategyteam
+97a0a0	runtime	EnemyPick vector copy constructor	test teamvector
+97a120	runtime	EnemyPick copy rollback	test teamvector
+97a140	runtime	EnemyPick vector assignment	test teamvector
+97a260	runtime	team alert vector assignment	test teamvector
 97a410	inline	Team alert vector shift on erase	test skirmalert
 97a460	inline	REF_Make<EnemyPick>	test strategyteam
 97a600	inline	REF_Make<TeamDistressPointEval>	test strategyteam
 97a7c0	inline	Skirmish target vector clear	test teamselect
 97a800	inline	Skirmish target vector copy fill	test teamselect
 97a840	inline	Team alert vector value construction	test skirmalert
+97a8f0	runtime	EnemyPick vector repeated assignment	test teamvector
+97a9b0	runtime	team alert vector repeated assignment	test teamvector
+97aab0	runtime	EnemyPick assignment tail copy	test teamvector
+97aae0	runtime	team alert assignment tail copy	test teamvector
 97abb0	ported	TeamDistressPointEval load	test strategyteam
 97ac70	ported	TeamDistressPointEval save	test strategyteam
 97ad40	ported	AiSkirmishTeamManager load	test strategyteam
 97ade0	ported	AiSkirmishTeamManager save	test strategyteam
 97aea0	inline	vector<Alert> uninitialized copy	test skirmtargets
+97af50	runtime	EnemyPick vector backward copy	test teamvector
+97afe0	runtime	team alert vector backward copy	test teamvector
 97b120	inline	ESkirmishDistressType typed read	test strategyteam
 97b160	inline	ESkirmishDistressType typed write	test strategyteam
 97b1a0	inline	vector<TeamDistressPointEval> typed read	test strategyteam
 97b1e0	inline	vector<TeamDistressPointEval> typed write	test strategyteam
+97b290	runtime	EnemyPick uninitialized copy	test teamvector
 97b2d0	inline	Skirmish target vector uninitialized copy	test teamselect
 97b310	inline	Team alert vector copy to fresh storage	test skirmalert
 97b390	inline	ESkirmishDistressType typed read	test strategyteam
@@ -36514,6 +36668,11 @@
 97b400	inline	vector<TeamDistressPointEval> typed read	test strategyteam
 97b430	inline	vector<TeamDistressPointEval> typed write	test strategyteam
 97b470	inline	RTYPE_Of<vector<TeamDistressPointEval>>	test strategyteam
+97b4a0	runtime	EnemyPick reserve relocation	test teamvector
+97b4f0	runtime	team alert reserve relocation	test teamvector
+980160	ported	MauiLazyVar create through lazyvar.Create	test mauilazy
+980340	ported	MauiLazyVar cached or callable numeric value	test mauilazy
+9804e0	ported	MauiLazyVar::Set through SetValue	test mauilazy
 9842e0	ported	HandleMauiEvent	test mauievent
 9889b0	ported	Invoke Maui control event handler	test mauievent
 988be6	runtime	Maui control event exception continuation	test mauievent
@@ -38207,6 +38366,8 @@ b21240	ported	Moho::ui::Scene::Arrange	test uiscene
 b212a0	ported	Moho::ui::Scene::Pick	test uiscene
 b226c0	runtime	UISceneInterface deleting destructor	test scenerequest
 b226e0	ported	UISceneInterface::~UISceneInterface retire first registration	test scenerequest
+b24cf0	ported	UIStatusBar::Draw crops four axial fills, emits an untextured sector or rotates the two clock samples	test uistatusbar
+b25750	ported	UIStatusBar::SetValue clamps the fill and sets separate angles, UVs and pivots for both clock halves	test uistatusbar
 b258d0	inline	LanguageSettings::SetSubtitleChannel	test uilanguage
 b258e0	inline	LanguageSettings::SetAudioTrack	test uilanguage
 b258f0	inline	LanguageSettings::SetWhitespaceWrap	test uilanguage
@@ -44617,23 +44778,34 @@ eee0e0	ported	luaB_ipairs	test koreiter
 1080350	inline	AddAgentConstantForce global startup	test entityforce
 1080360	inline	Sim AudioSetLanguage static init	test uilanguage
 1080370	inline	Sim HasLocalizedVO static init	test uilanguage
+1080380	inline	SetAmbientReverb startup	test entitymarkers
+1080390	inline	TryCopyPose startup	test appearance
 10803a0	inline	Add DebugSetPlayableRect alias to the user console	test simalias
 10803d0	inline	DebugSetPlayableRect restricted command startup	test simchunk
 1080410	ported	add DebugDumpArmyStats alias to the user console	test simalias
 1080440	ported	register DebugDumpArmyStats in simulation console	test armydump
 1080480	inline	Add DebugMoveCamera alias to the user console	test simalias
 10804b0	inline	DebugMoveCamera restricted command startup	test simchunk
+10804f0	inline	SetArmyStatsSyncArmy startup	test armystatus
 1080500	inline	SubmitEliminatedArmyStats registration startup	test armystatus
 1080510	inline	SubmitVictoryArmyStats registration startup	test armystatus
 1080520	inline	SubmitXMLArmyStats registration startup	test armystatus
 1080530	inline	RequestAllArmyStatsSyncArmy startup	test armystatus
+1080540	inline	DrawLine startup	test simrect
+1080550	inline	DrawLinePop startup	test simrect
+1080560	inline	DrawCircle startup	test simrect
+1080570	inline	DebugGetSelection startup	test simcorelua
 1080580	inline	IsEntity registration startup	test entityidentity
 1080590	inline	IsUnit registration startup	test entityidentity
 10805a0	inline	IsProp registration startup	test entityidentity
 10805b0	inline	IsBlip registration startup	test entityidentity
 10805c0	inline	IsProjectile registration startup	test entityidentity
+10805d0	inline	IsCollisionBeam startup	test collisionbeam
 10805e0	inline	Add TrackStats alias to the user console	test simalias
+1080610	inline	TrackStats restricted command registration	test unitstats
 1080650	inline	Add DumpUnits alias to the user console	test simalias
+1080680	inline	DumpUnits restricted command registration	test unitstats
+10806c0	inline	SortEntitiesByDistanceXZ global registration	test simrect
 1080720	ported	Moho::CIntel registration	test intelhandleser
 1080740	inline	gpg::SerSaveLoadHelper<CIntel> registration	test intelhandleser
 1080780	runtime	intel statistics teardown	test intelhandleser
@@ -44881,8 +45053,13 @@ eee0e0	ported	luaB_ipairs	test koreiter
 1083f20	inline	AiSkirmishBase GetPosition startup	test baseinit
 1083f30	inline	AiSkirmishBase AddUnit startup	test baseinit
 1083f40	inline	AiSkirmishBase UseSkirmishBaseBlueprint startup	test baseinit
+1083f50	inline	AiSkirmishBase AddAllSkirmishItems startup	test baseinit
+1083f60	inline	AiSkirmishBase AddSkirmishItem startup	test baseinit
 1083f70	inline	AiSkirmishBase AddResourceManagerType startup	test baseinit
+1083f80	inline	AiSkirmishBase SetResourceCap startup	test baseinit
+1083f90	inline	AiSkirmishBase RequestExcessEconomy startup	test baseinit
 1083fa0	inline	vector<AiSkirmishQueryData> startup	test strategydefense
+1083fc0	inline	Strategic base index startup	test baseindex
 1083fe0	inline	map<string,int> startup	test strategymaps
 1084030	inline	AiSkirmishConditions type startup	test conditiontask
 1084050	inline	AiSkirmishConditions serializer startup	test conditiontask
@@ -46457,6 +46634,8 @@ eee0e0	ported	luaB_ipairs	test koreiter
 10b21d0	runtime	gpg::RVectorType<SimArmy*> shutdown	test aiglobal
 10b2330	runtime	release DebugDumpArmyStats user console alias	test simalias
 10b2390	runtime	unregister DebugDumpArmyStats simulation command	test armydump
+10b2470	inline	TrackStats command cleanup	test unitstats
+10b24e0	inline	DumpUnits command cleanup	test unitstats
 10b2510	runtime	Moho::CIntel descriptor cleanup	test intelhandleser
 10b2570	runtime	CIntel serializer unlink	test intelhandleser
 10b25a0	runtime	intel statistics teardown	test intelhandleser

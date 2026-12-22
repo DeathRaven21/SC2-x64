@@ -18,6 +18,7 @@ inline void Message(const char* line) {
 }
 inline constexpr const char* init=R"(
 unit={code='u'}
+second={code='s'}
 prop={code='p'}
 local function lookup(id)
     local a,b=GetEntityById(id),GetUnitById(id)
@@ -28,6 +29,10 @@ function begin(i,uid,pid,rid)
         tostring(IsGameOver()),lookup(uid),lookup(tonumber(uid)),lookup('  +'..uid..'zzz'),
         lookup(uid..'.875'),lookup(pid),lookup(tonumber(pid)),lookup(rid),
         lookup('0x10'),lookup('-42'),lookup(234567),lookup('invalid')},'/')
+    local selected=DebugGetSelection()
+    assert(type(selected)=='table' and DebugGetSelection()~=selected)
+    result=result..'/'
+    for _,v in ipairs(selected) do result=result..v.code end
     assert(select('#',GetEntityById(rid))==1)
     assert(select('#',GetCurrentCommandSource())==1)
     if i%3==0 then print() end
@@ -42,6 +47,14 @@ end
 )";
 struct Sample {
     U i;
+    template<class Add> void Select(const U* ids,Add add) const {
+        if (i%11==1) { add(ids[1]); return; } // A non-unit.
+        if (i%11==2) { add(ids[2]); return; } // Reserved but not bound.
+        if (i&1) add(ids[3]);
+        if (i&2) add(ids[0]);
+        if (i&4) add(ids[0]+170);
+        if (i&8) add(ids[0]);
+    }
     U Sender() const { return i%5==3 ? 0xff:i%3; }
     U Source(U j) const { return (i*11+j*5)%31; }
     int Pauses(U j) const { return int((i*7+j*3)%5)-1; }

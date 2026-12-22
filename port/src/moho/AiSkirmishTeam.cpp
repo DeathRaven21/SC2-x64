@@ -1,4 +1,5 @@
 #include "AiSkirmishEvent.h"
+#include "AiTeamVector.h"
 #include "AiSkirmishStrategicManager.h"
 #include "CAiBrain.h"
 #include "InfluenceMap.h"
@@ -75,7 +76,7 @@ void AiSkirmishTeamManager::SelectTarget(SimArmy& caller) {
             closest=candidate;
             nearest=distance;
         }
-        mTargets.push_back({candidate,value,distance,0});
+        AppendTeamEntry(mTargets,{candidate,value,distance,0});
     }
     float current=-1;
     for (auto& t:mTargets) {

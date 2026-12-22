@@ -32,6 +32,9 @@ static void Play(U sim,const Trial& d) {
     sync=false;
     Verify(Call(0x898780,{attached})==0);
     Show(sync);
+    Run(d.Selection());
+    Show(Word(sim+0xaf8));
+    Show(sync);
     auto* flags=reinterpret_cast<unsigned char*>(sim+0xaf0);
     auto& stop=*reinterpret_cast<unsigned char*>(sim+0x8fc);
     auto trace=[&] {
@@ -48,10 +51,16 @@ static void Play(U sim,const Trial& d) {
     flags[1]=0;flags[2]=1;flags[3]=0;
     Call(0x87e800,{sim});
     trace();
+    flags[0]=flags[1]=0;
+    Call(0x89d930,{sim});
+    Call(0x89d940,{sim});
+    Call(0x89d950,{sim,U(-17)});
+    trace();
+    Show(Word(sim+0xaf8));
 }
 } // namespace armystatus
 
 int main(int argc,char** argv) {
     return freshscript::Cases<armystatus::Trial>(argc,argv,
-        {0x107ddf0,0x107de00,0x107ff60,0x1080500,0x1080510,0x1080520,0x1080530},armystatus::Play);
+        {0x107ddf0,0x107de00,0x107ff60,0x10804f0,0x1080500,0x1080510,0x1080520,0x1080530},armystatus::Play);
 }

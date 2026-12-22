@@ -61,6 +61,8 @@ function run(i)
     end
     assert(beam:__init(args)==beam and beam:GetLauncher()==unit)
     assert(beam:IsEnabled())
+    assert(IsCollisionBeam(beam)==beam and IsCollisionBeam(unit)==nil)
+    assert(select('#',IsCollisionBeam(unit))==1)
     local mode=math.mod(i,7)
     if mode~=0 then
         if mode==1 then assert(beam:SetBeamFx(primary)==nil)

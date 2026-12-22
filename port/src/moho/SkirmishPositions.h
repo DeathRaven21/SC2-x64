@@ -1,6 +1,8 @@
 #pragma once
 #include "PositionList.h"
 #include "SimVectorCount.h"
+#include "gpg/VectorSlot.h"
+#include <algorithm>
 
 namespace Moho {
 // The utility owns the point arrays. Bases and defensive points keep the
@@ -9,6 +11,18 @@ struct SkirmishPositionIndex {
     int jumps=0,step=0;
     unsigned index=0;
 };
+
+inline auto InsertPositionSlots(std::vector<SkirmishPositionIndex>& slots,std::size_t pos,
+                                std::size_t count,SkirmishPositionIndex value) { // 0x922f50
+    if (pos>slots.size()) throw std::out_of_range("skirmish position slot");
+    const auto n=SimVectorCount<12>(slots.size()+SimVectorCount<12>(count));
+    if (n>slots.capacity()) {
+        const auto growth=slots.capacity()+slots.capacity()/2;
+        slots.reserve(growth<=0xffffffffu/12 ? std::max(growth,n):n);
+    }
+    return slots.insert(slots.begin()+pos,count,value);
+}
+
 struct SkirmishPositions {
     SkirmishPositions()=default;
     SkirmishPositions(const SkirmishPositions& src) { *this=src; }             // 0x942f80
@@ -51,3 +65,7 @@ inline auto InsertSkirmishPositions(std::vector<SkirmishPositions>& v,std::size_
     return v.begin()+index;
 }
 } // namespace Moho
+
+namespace gpg {
+template<> inline constexpr std::size_t VectorSlotBytes<Moho::SkirmishPositionIndex> = 12; // 0x923200
+} // namespace gpg

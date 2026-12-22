@@ -1,9 +1,11 @@
 #include "ai_brain_lua.h"
 #include "../src/moho/BuildOccupancy.h"
+#include "../src/moho/DebugDraw.h"
 #include "../src/moho/SimSpatialLua.h"
 #include "../src/moho/STIMap.h"
 #include "../src/moho/Unit.h"
 #include "simrect_fixture.h"
+#include <algorithm>
 
 namespace simrect {
 using namespace Moho;
@@ -39,6 +41,23 @@ struct Native {
         items[i]->mVariable.mTransform28.position=V(position);
         entries[i]->Update({V(box.low),V(box.high)});
     }
+    void Flags(U j,bool dead,bool removed) {
+        items[j]->mVariable.mUnknown115=dead;
+        items[j]->mUnknown1A1=removed;
+    }
+    void Sort(Point position,U budget) {
+        Entity* order[count];
+        std::copy_n(items,count,order);
+        SortEntitiesByDistanceXZ(order,order+count,V(position),int(budget));
+        for (auto* e:order) std::printf("%c",int(65+(std::find(items,items+count,e)-items)));
+    }
+    void Draw() {
+        auto& lines=sim.PendingDraw().lines;
+        aibrain64::Check(lines.size()==18);
+        for (const auto& line:lines) floats::Print(line);
+        lines.clear();
+        std::puts("");
+    }
     std::string Run(const char* text) {
         aibrain64::Run(vm,text);
         return aibrain64::Result(vm);
@@ -47,5 +66,6 @@ struct Native {
 } // namespace simrect
 
 int main(int argc,char** argv) {
+    Moho::Unit::RegisterReflection();
     return simrect::Cases<simrect::Native>(argc,argv);
 }

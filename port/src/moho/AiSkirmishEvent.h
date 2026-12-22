@@ -83,6 +83,22 @@ public:
         float distance,score;
     };
     struct Alert {
+        Alert()=default;
+        Alert(unsigned source,const gpg::Vector3& pos,unsigned until,float rank,float amount,unsigned type)
+            : army(source),position(pos),expiry(until),priority(rank),magnitude(amount),air(type) {}
+        // Original alert copies load the position and both scores through
+        // x87. EnemyPick above is copied as four unconverted words.
+        Alert(const Alert& other) noexcept { *this=other; }                    // 0x964f40
+        Alert& operator=(const Alert& other) noexcept {                        // 0x97a410
+            army=other.army;
+            position=LoadPosition(other.position);
+            expiry=other.expiry;
+            priority=gpg::LoadX87(other.priority);
+            magnitude=gpg::LoadX87(other.magnitude);
+            air=other.air;
+            return *this;
+        }
+
         unsigned army;
         gpg::Vector3 position;
         unsigned expiry;

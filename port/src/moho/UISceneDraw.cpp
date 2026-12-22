@@ -1,4 +1,6 @@
 #include "UISceneDraw.h"
+#include "UIStatusBar.h"
+#include "BatchCache.h"
 #include "D3DFont.h"
 #include "Disk.h"
 #include "DiskBdf.h"
@@ -221,12 +223,25 @@ struct ScenePainter::Graphics {
             return true;
         }
         case Kind::Bar: {
-            if (s.fill<=0) return true;
-            auto uv=s.uv;
-            float f=std::min(1.f,s.fill);
-            r.x1=r.x0+f*(r.x1-r.x0);
-            uv.x1=uv.x0+f*(uv.x1-uv.x0);
-            return image(0,r,uv);
+            bool textured=!s.textures[0].empty();
+            if (textured) {
+                auto it=textures.find(s.textures[0]);
+                if (it==textures.end()) return Fail("Unprepared status bar "+s.textures[0]);
+                batch.SetSheet(it->second);
+            } else if (s.barDirection==4) {
+                batch.SetTexture(BatchTextureCache::Get().Solid(0xffffffffu));
+            } else return true;
+            UIStatusBar bar;
+            bar.direction=s.barDirection;
+            bar.opacity=s.opacity;
+            bar.color=s.color;
+            bar.uv=s.uv;
+            bar.adjustUV=s.barAdjustUV;
+            bar.step=s.barStep;
+            bar.SetValue(s.fill);
+            bar.Draw(batch,e.rect,textured);
+            ++images;
+            return true;
         }
         default: return true;
         }
