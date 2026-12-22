@@ -2,6 +2,7 @@
 #include "SelectionPass.h"
 #include "LifeBarPass.h"
 #include "ResourceIcons.h"
+#include "ProjectileTrails.h"
 #include "StrategicIconRenderer.h"
 #include <memory>
 
@@ -32,6 +33,8 @@ public:
                    const StrategicIconSettings& settings=defaultStrategicIcons);
     bool DrawResources(const Camera&,const IResources&,const STIMap&,float elapsed,
                        const ResourceIconSettings& settings=defaultResourceIcons);
+    bool DrawProjectileArcs(UserFrameReceiver&,const Camera&,float fraction,
+                            const ProjectileIndicatorSettings& settings=defaultProjectileIndicators);
     unsigned IconCount() const;
     unsigned ResourceCount() const;
 

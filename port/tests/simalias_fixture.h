@@ -128,6 +128,9 @@ static constexpr const char* names[]={
     "ai_debug_recon",
     "ai_debug_enemypicker",
     "ai_debug_distress",
+    "SetUnitScaleMod",
+    "IncUnitScale",
+    "DecUnitScale",
     "DoSimCommand"
 };
 static constexpr const char* translate="LOC=function(x) return 'ui '..x end";

@@ -1530,3 +1530,16 @@ navpick 512
 commandrefresh 1024
 templategen 512
 worldowner 1024
+worldtextures 512
+uiconsole 512
+commandpass 512
+iconvector 4096
+texturepairs 512
+uiunit 512
+uiframe 256
+worldmesh 512
+projectilevars 4096
+icontextures 2048
+unitscale 512
+worldload 256
+projectilearcs 1024

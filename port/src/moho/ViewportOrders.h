@@ -38,6 +38,11 @@ struct OrderVisibility {
     const int* controllerMode=nullptr;                                        // optional controller +0x54
 
     bool Paused() const { return local?localPause:(pending?pendingPause:paused); }
+    bool ShowsOrders(bool shift,bool secondary=false) const {
+        const bool inputAllowed=!joystick || !controllerMode || *controllerMode==1;
+        return !secondary && (shift || forceOrders) && !Paused() && !allowFocusChange &&
+               !suppressOrders && inputAllowed;
+    }
 };
 
 struct ViewportOrders {

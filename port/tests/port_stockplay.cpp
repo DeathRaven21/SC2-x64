@@ -11,6 +11,9 @@
 #include "../src/moho/PrimBatcher.h"
 #include "../src/moho/VisionPass.h"
 #include "../src/moho/UnitOverlay.h"
+#include "../src/moho/CommandOverlay.h"
+#include "../src/moho/UIConsole.h"
+#include "../src/moho/UICommandGraph.h"
 #include "../src/moho/PlacementOverlay.h"
 #include "../src/moho/GroundDecals.h"
 #include "../src/moho/GroundDecalAtlas.h"
@@ -74,6 +77,8 @@ struct Player final : draw::SceneGeometry {
     draw::CommandMarkers markers;
     draw::ScenePostProcess post;
     stockframe::View v;
+    UIConsole::Session consoleSession{UIConsole::Get(),s.sim,s.view,
+        [this](const UserEntity& entity) { return v.scene.LookupMesh(entity); }};
     Controls controls;
     draw::UnitOverlay hud;
     CommandFeedback feedback{ResourceManager::Get()};
@@ -83,6 +88,7 @@ struct Player final : draw::SceneGeometry {
     MauiCursorUI pointer{v.device,hud};
     PlayerUI panels{controls};
     draw::PlacementOverlay placement{host.renderer,v.library,v.device,hud};
+    draw::CommandOverlay orders{s.input,host.renderer,v.library,v.device,hud};
     draw::GroundDecals decals{host.renderer,v.library,v.device,*v.world.terrain};
     draw::GroundDecalAtlas atlas;
     draw::SceneEffects effects{host.renderer,v.library,v.device};
@@ -106,6 +112,7 @@ struct Player final : draw::SceneGeometry {
         Require(shadows.Initialize(v.directory,2),"Shadow settings");
         Require(water.Initialize(v.directory,3),"Water settings");
         Require(placement.LoadLighting(v.directory),"Building preview lighting");
+        Require(orders.LoadLighting(v.directory),"Queued building lighting");
         BasicBDFLoadInterface io;
         Require(atlas.Load(io,Resolve(v.base+".decals.bdf").c_str()),"Map decal atlas");
         // Map decal additions arrive on the first player frame, before
@@ -151,6 +158,7 @@ struct Player final : draw::SceneGeometry {
         lights.Bind(v.library);
         v.scene.Blended(camera,targets);
         Require(placement.Draw(camera,targets),"Building preview");
+        Require(orders.DrawModels(targets),"Queued building models");
         Require(effects.Draw(camera,false,fraction),"View effects");
     }
     void Overlays(const draw::Camera& camera) {
@@ -167,7 +175,8 @@ struct Player final : draw::SceneGeometry {
                     fraction,false,v.controller.Distance(),v.controller.MaxDistance(),{}}),"Strategic icons");
         Require(hud.DrawBars(s.receiver,s.orders,{camera,v.controller.Focus(),0,fraction,false,false}),
                 "Health bars");
-        Require(hud.DrawBuildOrders(camera,s.orders,*s.sim.mMap),"Queued orders");
+        Require(hud.DrawProjectileArcs(s.receiver,camera,fraction),"Projectile arcs");
+        Require(orders.Draw(camera),"Queued orders");
         Require(placement.DrawBox(s.input,camera),"Selection box");
         worldIcons=hud.IconCount();
         worldResources=hud.ResourceCount();
@@ -215,9 +224,17 @@ struct Player final : draw::SceneGeometry {
         auto cursor=s.cursorState.current;
         if (!s.input.mouse.inside || panels.Over()) cursor.valid=false;
         Require(placement.Prepare(s.input,s.orders,s.world,s.services,cursor,s.camera),"Preview geometry");
+        draw::OrderVisibility visibility;
+        visibility.local=true;
+        visibility.localPause=controls.paused;
+        visibility.allowFocusChange=s.input.selection.allowFocusChange;
+        visibility.suppressOrders=panels.Modal();
+        visibility.joystick=s.services.controller;
+        Require(orders.Prepare(s.camera,visibility,controls.keys[VK_SHIFT],s.receiver.tick,fraction,
+                               cursor.hoveredCommand),"Command graph preparation");
         if (check) {
             auto ready=[&] {
-                return placement.Ready() && decals.Ready() && effects.Ready() &&
+                return orders.Ready() && placement.Ready() && decals.Ready() && effects.Ready() &&
                        shadows.Ready() && water.Ready();
             };
             for (int i=0;i<3000 && !ready();++i) Sleep(2);
@@ -481,6 +498,82 @@ struct Player final : draw::SceneGeometry {
     void CapturePanel(const char* suffix) {
         auto path=output?std::string(output)+suffix:std::string{};
         Render(true,output?path.c_str():nullptr);
+    }
+    void CheckRoute(UserUnit& commander) {
+        const auto start=commander.mPosition;
+        auto target=start;
+        target.x+=8;
+        auto screen=[&](gpg::Vector3 point) {
+            auto pixel=s.camera.Project(point);
+            return MAKELPARAM(std::lround(pixel.x),std::lround(pixel.y));
+        };
+        auto first=screen(target);
+        host.Post(WM_KEYDOWN,VK_SHIFT);
+        host.Post(WM_MOUSEMOVE,MK_SHIFT,first);
+        host.Post(WM_RBUTTONDOWN,MK_SHIFT|MK_RBUTTON,first);
+        host.Post(WM_RBUTTONUP,MK_SHIFT,first);
+        controls.Poll();
+        auto* command=commander.mQueue->Last();
+        Require(command && command->mPending && command->Type()==UNITCOMMAND_FormMove,
+                "Order graph move prediction");
+        auto id=unsigned(command->mConstant.mId);
+        auto initial=command->Target(s.orders.entities).Position();
+        Render(true);
+        auto* graph=s.input.ActiveGraph().get();
+        Require(graph && graph->Find(*command) && graph->Lines().size() && !orders.Labels(),
+                "Order graph and default ETA option");
+        stockskirmish::Script(s.L,"assert(world.showPings) displayETA=true");
+        auto hit=screen(initial);
+        host.Post(WM_MOUSEMOVE,MK_SHIFT,hit);
+        controls.Poll();
+        Require(s.cursorState.current.hoveredCommand==id,"Graph command hit");
+        CapturePanel(".route.png");
+        Require(orders.Labels()>0,"Visible ETA label");
+        host.Post(WM_LBUTTONDOWN,MK_SHIFT|MK_LBUTTON,hit);
+        target.z+=5;
+        auto last=screen(target);
+        host.Post(WM_MOUSEMOVE,MK_SHIFT|MK_LBUTTON,last);
+        controls.Poll();
+        auto* node=graph->Find(*command);
+        Require(s.input.EditDrag() && node && node->dragging,"Drag captured");
+        Render(true);
+        auto goal=node->Position();
+        Require(std::fabs(initial.z-goal.z)>2 && command->Target(s.orders.entities).Position().z==initial.z,
+                "Dragged position isolated from order");
+        host.Post(WM_KEYUP,VK_SHIFT);
+        controls.Poll();
+        Render();
+        Require(s.input.ActiveGraph().get()==graph && node->dragging,"Captured graph survives Shift up");
+        host.Post(WM_KEYDOWN,VK_SHIFT);
+        controls.Poll();
+        Render();
+        Require(s.input.ActiveGraph().get()==graph,"Restore captured graph");
+        host.Post(WM_LBUTTONUP,MK_SHIFT,last);
+        controls.Poll();
+        Require(!s.input.EditDrag() && !node->dragging &&
+                std::fabs(command->Target(s.orders.entities).Position().z-goal.z)<.1f,"Edited move order");
+        host.Post(WM_KEYUP,VK_SHIFT);
+        controls.Poll();
+        Render();
+        Require(!s.input.ActiveGraph(),"Release command graph");
+        stockskirmish::Script(s.L,"assert(world.showPings==false) displayETA=false");
+        std::printf("Shift order %u dragged %.2f to %.2f and released\n",id,initial.z,goal.z);
+        Key('S');
+    }
+    void CheckBuildOrder(UserCommand& build) {
+        host.Post(WM_KEYDOWN,VK_SHIFT);
+        controls.Poll();
+        CapturePanel(".order.png");
+        auto graph=s.input.ActiveGraph();
+        auto* node=graph?graph->Find(build):nullptr;
+        Require(node && node->ghost && orders.ModelDraws() && hud.BuildCount(),
+                "Queued building preview and footprint");
+        std::printf("Queued building %u model draws, %u footprints\n",orders.ModelDraws(),hud.BuildCount());
+        graph.reset();
+        host.Post(WM_KEYUP,VK_SHIFT);
+        controls.Poll();
+        Render();
+        Require(!s.input.ActiveGraph() && !orders.ModelDraws(),"Queued models released");
     }
     void CheckPanels(UserUnit& commander) {
         auto tick=s.sim.mTick;
@@ -909,6 +1002,7 @@ struct Player final : draw::SceneGeometry {
         Require(worldIcons>=3 && worldResources>0,"Strategic zoom");
         Key(VK_HOME);
         Render();
+        CheckRoute(commander);
         if (ai) construction.Select("uub0702"); else Key('B');
         Require(GetUserCommandMode(s.L).name=="build","Generator placement mode");
         auto site=gpg::Vector3{662,s.sim.mMap->TerrainSample(662,351),351};
@@ -917,6 +1011,7 @@ struct Player final : draw::SceneGeometry {
         auto* build=commander.mQueue->First();
         Require(build && build->mPending && build->Type()==UNITCOMMAND_BuildMobile,"Build prediction");
         Render();
+        CheckBuildOrder(*build);
         // Keep the particle queue active even in the accelerated test. Wait
         // for the construction textures at one known point during the build.
         for (int i=0;i<170;++i) {

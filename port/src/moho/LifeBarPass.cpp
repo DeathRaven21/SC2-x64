@@ -1,4 +1,5 @@
 #include "LifeBarPass.h"
+#include "StrategicIconState.h"
 #include "PrimitiveBatch.h"
 #include "UnitBlueprint.h"
 #include "UserFrame.h"
@@ -41,7 +42,7 @@ unsigned DrawLifeBars(LifeBarTarget& target,UserFrameReceiver& frame,const UserO
         for (auto* entity:visible) {
             auto* unit=dynamic_cast<UserUnit*>(entity);
             if (unit && Show(*unit,orders,view,settings))
-                items.push_back({unit,frame.Interpolate(*unit,view.fraction).position});
+                items.push_back({unit,LoadIconPosition(frame.Interpolate(*unit,view.fraction).position)});
         }
     }
     target.Select("TLifeBar");

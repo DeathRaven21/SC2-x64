@@ -66,7 +66,39 @@ struct Original {
         Check(W(owner)==0x13973fc && W(owner+4)==1 && W(owner+8)==1 && W(owner+12)==ghost);
         Check(!Call(W(W(owner)+12),{0,owner},{0}));
     }
+    void Probe(Sample s) {
+        U storage[32]{},row=P(storage),node=row+8;
+        Call(0xa23b20,{node});
+        auto before=command;
+        if (s.Command()) {
+            W(node+4)=P(&command);W(node+8)=command;
+            command=node+4;
+        }
+        auto owners=W(owner+4);
+        if (s.Ghost()) {
+            W(node+0x20)=ghost;W(node+0x24)=owner;
+            ++W(owner+4);
+        }
+        for (U k=0;k<2;++k) {
+            U v=node+0x48+k*0x18,n=s.Edges(k);
+            if (n>1) {
+                W(v+16)=W(v+8);
+                W(v)=Call(0xefa0e2,{},{4*n});
+                W(v+8)=W(v)+4*n;
+            }
+            W(v+4)=W(v)+4*n;
+            for (U i=0;i<n;++i) W(W(v)+4*i)=P(links+i%4);
+            if (!k) {
+                Call(0xa2a300,{0,0,0,0,v});
+                Check(W(v)==W(v+12) && W(v+4)==W(v) && W(v+8)==W(v)+4);
+            }
+        }
+        Call(0xa2a4e0,{row});
+        Check(command==before && W(owner+4)==owners);
+        Check(W(node+0x60)==W(node+0x6c) && W(node+0x64)==W(node+0x60));
+    }
     void Add(Sample s) {
+        Probe(s);
         auto* w=reinterpret_cast<U*>(src.widths.Append(16));
         w[0]=s.seed;w[1]=s.Bits(0);
         auto* e=reinterpret_cast<U*>(src.edges.Append(44));

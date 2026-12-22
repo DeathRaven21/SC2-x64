@@ -49,6 +49,45 @@ inline void Script(lua_State* L,const char* code) {
     Require(!lua_gettop(L),"unbalanced simulation script stack");
 }
 
+// Sync is replaced after every publication. Read the last score pair sent
+// to the player, including when several non-scoring frames follow it.
+struct PublishedScores {
+    bool published=false,both=false;
+    double values[2]{};
+    std::unique_ptr<ScriptState> receiver;
+    void Observe(const SimFrame& frame) {
+        published=true;
+        if (!frame.mArmyStatsSyncRequested || frame.mSync.empty()) return;
+        if (!receiver) receiver=std::make_unique<ScriptState>();
+        auto* L=receiver->Get();
+        struct Restore {
+            lua_State* L;
+            int top;
+            ~Restore() { lua_settop(L,top); }
+        } restore{L,lua_gettop(L)};
+        auto sync=LuaDecode(frame.mSync,L);
+        Require(sync.Push() && lua_istable(L,-1),"decoding player score frame");
+        lua_getfield(L,-1,"Score");
+        if (!lua_istable(L,-1)) return;
+        double pair[2]{};
+        for (int i=0;i<2;++i) {
+            lua_rawgeti(L,-1,i+1);
+            if (!lua_istable(L,-1)) return;
+            lua_getfield(L,-1,"score");
+            if (lua_type(L,-1)!=LUA_TNUMBER) return;
+            pair[i]=lua_tonumber(L,-1);
+            lua_pop(L,2);
+        }
+        values[0]=pair[0];
+        values[1]=pair[1];
+        both=true;
+    }
+    void Verify(lua_State* simulation) const {
+        if (published) Require(both,"missing published scores for both armies");
+        else Script(simulation,"assert(Sync.Score[1].score and Sync.Score[2].score)");
+    }
+};
+
 // The omitted choice keeps the original regression fixture and its exact
 // asset counts. A configured player session gets its ID and army slots
 // from the mounted skirmish catalog before booting a new simulation.
@@ -344,12 +383,15 @@ inline int Run(bool ai,std::function<void(Sim&,freshproduction::LocalClient&)> c
     if (choice) CheckMatch(sim,*choice);
     else CheckStart(sim);
     if (capture) capture(launch);
+    PublishedScores scores;
     {
         auto speed=choice?choice->Option("GameSpeed"):std::string{};
         auto manager=connect?connect():nullptr;
         if (connect) Require(bool(manager),"missing local peer manager");
         freshproduction::LocalClient client(sim,std::move(manager),speed=="fast"?4:0,speed=="adjustable");
         client.initialFrame=false;
+        if (checkOutcome)
+            client.observePublication=[&](const SimFrame& frame) { scores.Observe(frame); };
         if (checkpoint) checkpoint(sim,client);
         else {
             draw::Camera camera;
@@ -419,13 +461,12 @@ inline int Run(bool ai,std::function<void(Sim&,freshproduction::LocalClient&)> c
         assert(ArmyBrains[1]:GetCurrentUnits(categories.COMMAND)==0)
         assert(ArmyBrains[1]:IsDefeated() and not ArmyBrains[2]:IsDefeated())
         assert(ArmyBrains[2]:GetCurrentUnits(categories.COMMAND)==1)
-        assert(Sync.Score[1].score and Sync.Score[2].score)
     )lua");
     else Script(sim.mLua,R"lua(
         assert(ArmyBrains[1]:GetCurrentUnits(categories.COMMAND)==1)
         assert(ArmyBrains[2]:GetCurrentUnits(categories.COMMAND)==1)
-        assert(Sync.Score[1].score and Sync.Score[2].score)
     )lua");
+    if (checkOutcome) scores.Verify(sim.mLua);
     boot.DestroySession();
     std::printf("finished %d callback_errors %u fatal %u\n",sim.mTick,errors.count,errors.fatal);
     Require(!errors.fatal,"startup, shutdown or task failure");

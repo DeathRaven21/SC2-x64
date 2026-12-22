@@ -11,7 +11,7 @@ class SpatialTree;
 class CD3DFont;
 struct CommandTextures;
 struct CommandGhostResources;
-namespace draw { struct Camera; struct Point2; class MeshInstance; }
+namespace draw { struct CommandGraphTarget; struct Camera; struct Point2; class MeshInstance; }
 
 struct CommandWaypointParams {
     int curveSegments=20;
@@ -60,6 +60,8 @@ public:
     void Invalidate() { mDirty=true; }                                         // 0xa8c140
     bool Dirty() const { return mDirty; }
     void Update(unsigned tick,unsigned hoveredId=~0u,CommandGhostResources* resources=nullptr); // 0xa28d40
+    void Draw(draw::CommandGraphTarget&,const draw::Camera&,int animationTick,float fraction,
+              unsigned currentTick,unsigned hoveredId);                       // 0xa28ea0
     void Show(bool);                                                            // 0xa23c60
     bool Visible() const { return mVisible; }
     void LoadStyles(const CommandTextures&);

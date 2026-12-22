@@ -26,10 +26,7 @@ void ViewportOrders::Prepare(const ViewportIndicators& view,ViewportOrderTarget&
 void ViewportOrders::Draw(const ViewportIndicators& view,ViewportOrderTarget& target,
                           const OrderVisibility& state,std::uintptr_t context,
                           float fraction,float) {                                              // 0xc203f0
-    const bool show=target.ShiftDown() || state.forceOrders;
-    const bool inputAllowed=!state.joystick || !state.controllerMode || *state.controllerMode==1;
-    if (!view.secondary && show && !state.Paused() && !state.allowFocusChange &&
-        !state.suppressOrders && inputAllowed) {
+    if (state.ShowsOrders(target.ShiftDown(),view.secondary)) {
         if (!graph) graph=session.Acquire(*view.frame,target,true);
         const auto& projection=view.Projection();
         session.Draw(*view.frame,target,projection,context,fraction);

@@ -55,6 +55,18 @@ struct Host {
             Check(Call(0xa09a90,{set,0,P(&p)})==lower);
             Call(0xa09600,{p,0,0,0,0,P(tmp)},{set});
             Check(tmp[0]==set && tmp[1]==match);
+            U previous=p?Word(p+8):0;
+            Check(Call(0xa2a180,{set},{p})==U(match!=head));
+            if (p) Check(Word(p+8)==previous);
+            U a[3]{},b[3]{};
+            Call(0xa2cc70,{P(a),p});
+            Call(0xa2cc70,{P(b),p});
+            Check(a[0]==p && b[0]==p && a[1]==(p?p+8:0) && a[1]==b[1]);
+            Check(a[2]==previous && b[2]==(p?P(a+1):0));
+            Call(0xa2a1f0,{0,P(a+1)});
+            Check(b[2]==previous && (!p || Word(p+8)==P(b+1)));
+            Call(0xa2a1f0,{0,P(b+1)});
+            if (p) Check(Word(p+8)==previous);
             Put(match!=head);
             Put(lower==head ? ~0u : Index(Word(lower+12)));
             if (match!=head) {

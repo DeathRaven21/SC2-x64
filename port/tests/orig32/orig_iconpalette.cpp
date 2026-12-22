@@ -4,7 +4,8 @@
 
 namespace iconpalette {
 using bvser32::Word;
-static U environment[5];
+static U environment[5],cleanup;
+static int __cdecl Register(U fn) { cleanup=fn;return 0; }
 static U __cdecl Environment() { return P(environment); }
 static U __cdecl Solid(U out,U argb) {
     Word(out)=argb;Word(out+4)=0;
@@ -35,6 +36,30 @@ int main(int argc,char** argv) {
         Call(0xa63760,{},{P(state)});
         if (vm.Top()) std::abort();
     });
+    HookJump(0xefdfec,reinterpret_cast<void*>(Register));
+    Call(0x108c4c0);
+    if (cleanup!=0x10bd630 || Word(0x18efefc)) std::abort();
+    Call(cleanup);
+    U temp=0;
+    Call(0xa62580,{P(&temp)});
+    auto make=[] {
+        auto p=P(std::malloc(0xac));
+        if (!p || Call(0xa5e7a0,{},{p})!=p) std::abort();
+        return p;
+    };
+    temp=make();
+    Call(0xa62580,{P(&temp)});
+    Call(0xa625a0,{make()});
+    temp=make();
+    U old=Word(0x18efefc),next=temp;
+    Call(0xa62a60,{P(&temp)});
+    if (temp!=old) std::abort();
+    for (U read:{0xa625d0,0xa625e0,0xa625f0})
+        if (Call(read)!=next) std::abort();
+    Call(0xa62580,{P(&temp)});
+    Call(0xa625a0,{make()});
+    Call(cleanup);
+    Word(0x18efefc)=0;
     Call(0x422870,{0,P(environment)});
     Call(0x109b920);
     return result;

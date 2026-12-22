@@ -18,6 +18,8 @@ def check(root, ai):
     report = launch(root, "stockplay", [mode, image])
     for pattern in (
         r"Maui key modifiers, translation and focus loss passed",
+        r"Shift order \d+ dragged .* and released",
+        r"Queued building [1-9]\d* model draws, [1-9]\d* footprints",
         r"Player shadows [1-9]\d* casters [1-9]\d* draws 2048 texture",
         r"Box selection 3 units 2 groups, selected 2 engineers then excluded them",
         r"Order blocked by selectbar_bg at \d+ \d+",
@@ -65,7 +67,7 @@ def check(root, ai):
         raise SystemExit(f"Unexpected production timing {ticks}")
     for name in ("factory", "commander", "menu", "confirm", "queue", "modules",
                  "selection", "research", "research-tip", "researched",
-                 "hunker", "hunkered", "cooldown"):
+                 "hunker", "hunkered", "cooldown", "route", "order"):
         source = image if name == "factory" else Path(f"{image}.{name}.png")
         with source.open("rb") as stream:
             header = stream.read(24)

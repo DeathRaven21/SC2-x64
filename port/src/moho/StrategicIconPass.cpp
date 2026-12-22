@@ -92,12 +92,15 @@ unsigned DrawStrategicIcons(StrategicIconPassTarget& target,StrategicIconState& 
         StrategicIcon icon{*entity,*owner,position,base,paused?state.icons.pause:nullptr,
             stunned?state.icons.stunned:nullptr,data.mStrategicIcon,damageTick,
             allied,paused,stunned,hideBase,false};
-        if (hover) hovered.emplace(icon);
-        else {
+        if (hover) {
+            icon.position=LoadIconPosition(icon.position);
+            hovered.emplace(std::move(icon));
+        } else {
             auto layer=selected ? StrategicIconState::Selected
                       : bp.mStrategicIconSortPriority<65 || icon.custom ? StrategicIconState::Priority
                       : air ? StrategicIconState::Air : StrategicIconState::Surface;
-            state.layers[layer].push_back(std::move(icon));
+            auto& items=state.layers[layer];
+            InsertIcon(items,items.size(),std::move(icon));
         }
     }
     target.Select("TStrategicIcon");

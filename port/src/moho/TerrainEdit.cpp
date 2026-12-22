@@ -10,7 +10,7 @@
 #include <algorithm>
 
 namespace Moho {
-void STIMap::FillHeights(gpg::Rect2i rect,float height) const {
+HeightMap& STIMap::MutableHeights() const {
     // A simulation launched over a borrowed read-only height field must
     // leave the caller's samples untouched. Subsequent edits and frames
     // share the same mutable backing as a map loaded from disk.
@@ -18,7 +18,11 @@ void STIMap::FillHeights(gpg::Rect2i rect,float height) const {
         mOwned=std::make_shared<HeightMap>(*mHeights);
         mHeights=mOwned.get();
     }
-    mOwned->Fill(rect,height);
+    return *mOwned;
+}
+
+void STIMap::FillHeights(gpg::Rect2i rect,float height) const {
+    MutableHeights().Fill(rect,height);
 }
 
 void FlattenMapRect(Sim& sim,gpg::Rect2i rect,float height) {

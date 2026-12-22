@@ -30,6 +30,19 @@ int main(int argc,char** argv) {
     for (U obj:{P(&item),0u}) {
         if (Call(0xa638c0,{},{P(ref),obj})!=P(ref) || ref[0]!=obj || ref[1]!=type)
             std::abort();
+        U copy[2]{};
+        if (Call(0xa63450,{obj,0,0,0,P(copy)})!=P(copy) || copy[0]!=obj || copy[1]!=type)
+            std::abort();
+    }
+    for (U flags:{0u,1u}) {
+        U storage[0x78/4]{};
+        U obj=flags ? P(std::malloc(sizeof(storage))):P(storage);
+        if (!obj || Call(0x41f430,{},{obj})!=obj) std::abort();
+        Word(obj)=Word(type);
+        Call(0xa5e470,{},{obj});
+        if (Word(obj+0x70)-Word(obj+0x6c)!=8*8) std::abort();
+        if (Call(0xa5e440,{0,obj},{flags})!=obj) std::abort();
+        if (!flags && (Word(obj+0x6c) || Word(obj+0x70) || Word(obj+0x74))) std::abort();
     }
     script32::State vm;
     U root[12]{},state[0xac/4]{};

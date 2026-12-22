@@ -9,6 +9,8 @@ class SpatialTree;
 class UIBuildDragger;
 class UICommandDragger;
 class UICommandGraph;
+struct CommandTextures;
+struct CommandGhostResources;
 struct WorldCursorState;
 class SelectionCycle;
 
@@ -118,6 +120,10 @@ public:
     UserOrderContext& Orders() const { return mOrders; }
     WorldOrderServices& Services() const { return mServices; }
     UICommandGraph& CommandGraph();
+    std::shared_ptr<UICommandGraph> ActiveGraph() const;
+    std::shared_ptr<UICommandGraph> OpenGraph(const CommandTextures&,unsigned tick,
+                                               unsigned hoveredId,CommandGhostResources*);
+    void CloseGraph() { mGraph.reset(); }
     void BeginEdit(const MauiEvent&,unsigned commandId);                        // 0xa238b0
     void CancelEdit();                                                         // 0xa23890
     UICommandDragger* EditDrag() const { return mEdit.get(); }

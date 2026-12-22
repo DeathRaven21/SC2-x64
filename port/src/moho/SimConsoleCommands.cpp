@@ -125,6 +125,9 @@ constexpr Alias aliases[]={
     {"ai_debug_recon","Toggle AI recon debug info."}, // 0x1085400
     {"ai_debug_enemypicker","Toggle AI enemy picker debug info."}, // 0x1085770
     {"ai_debug_distress","Toggle AI distress info."}, // 0x10857f0
+    {"SetUnitScaleMod","Change the selected unit's scale for testing purposes."}, // 0x108ab90
+    {"IncUnitScale","Change the selected unit's scale for testing purposes."}, // 0x108ac00
+    {"DecUnitScale","Change the selected unit's scale for testing purposes."}, // 0x108ac70
 };
 } // namespace
 

@@ -33,6 +33,12 @@ const UserMesh* UnitModelSet::Find(unsigned id) const {
     return &it->second.model;
 }
 
+UserMesh* UnitModelSet::LookupMesh(const UserEntity& entity) {
+    auto it=entries.find(entity.mId.value);
+    if (it==entries.end() || it->second.owner.Get()!=&entity) return nullptr;
+    return &it->second.model;
+}
+
 UserModelView UnitModelSet::Inspect(const UserFrameReceiver::Record& record) {
     if (!record.object) return {record,nullptr};
     auto it=entries.find(record.object->mId.value);

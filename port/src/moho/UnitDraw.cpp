@@ -43,16 +43,22 @@ void UnitColors::Apply(ShaderPrograms& library) const {
     s.SetVector(device,s[ShaderSemantic::TeamColor2],secondary);
 }
 
-bool UnitDraw::Matches(const UserMesh& model) const {
+bool UnitDraw::Matches(const UserMesh& model,const RMeshMaterialBlueprint* replacement) const {
     if (mesh!=model.resource || sources.size()!=model.sections.size()) return false;
     for (size_t i=0;i<model.sections.size();++i)
-        if (sources[i]!=model.sections[i].material) return false;
+        if (sources[i]!=(replacement?replacement:model.sections[i].material)) return false;
     return true;
 }
 
 bool UnitDraw::Prepare(Renderer& renderer,ShaderPrograms& shaders,ID3DDeviceResources& resources,
                        const UnitLighting& lighting,const std::vector<const UserMesh*>& group,
                        unsigned lights) {
+    return Prepare(renderer,shaders,resources,lighting,group,lights,nullptr);
+}
+
+bool UnitDraw::Prepare(Renderer& renderer,ShaderPrograms& shaders,ID3DDeviceResources& resources,
+                       const UnitLighting& lighting,const std::vector<const UserMesh*>& group,
+                       unsigned lights,const RMeshMaterialBlueprint* replacement) {
     if (group.empty() || !group.front()) return false;
     const auto& model=*group.front();
     if (!model.resource || model.sections.empty()) return false;
@@ -60,7 +66,7 @@ bool UnitDraw::Prepare(Renderer& renderer,ShaderPrograms& shaders,ID3DDeviceReso
     auto& scm=*model.resource;
     int weights=animated?scm.Influences():0;
     if (weights<0 || weights>4) return false;
-    if (Matches(model) && skinning==weights && lightCount==lights)
+    if (Matches(model,replacement) && skinning==weights && lightCount==lights)
         return streams.Prepare(renderer,group,animateUV,animated,lights);
 
     if (!scm.Upload() || !scm.VerticesBuffer() || !scm.IndicesBuffer()) return false;
@@ -72,7 +78,7 @@ bool UnitDraw::Prepare(Renderer& renderer,ShaderPrograms& shaders,ID3DDeviceReso
     // pass needs a different set, retain both sets over one geometry stream.
     const auto* first=model.lod && !model.lod->mMaterialSets.empty()
         ? &model.lod->mMaterialSets.front().mMaterials : nullptr;
-    const bool alternate=first && !first->empty() && model.sections.front().material!=&first->front();
+    const bool alternate=!replacement && first && !first->empty() && model.sections.front().material!=&first->front();
     std::size_t count=model.sections.size();
     result.animateUV.resize(count);
     result.sources.reserve(count);
@@ -81,7 +87,8 @@ bool UnitDraw::Prepare(Renderer& renderer,ShaderPrograms& shaders,ID3DDeviceReso
         bool color=&set==&result.materials.back();
         for (std::size_t i=0;i<count;++i) {
             const auto& section=model.sections[i];
-            auto* source=color ? section.material : &(*first)[std::min(i,first->size()-1)];
+            auto* source=replacement ? replacement :
+                color ? section.material : &(*first)[std::min(i,first->size()-1)];
             if (!source) return false;
             if (color) result.sources.push_back(source);
             // Older models populate only their first material set.

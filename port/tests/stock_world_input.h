@@ -57,7 +57,7 @@ local modules={
     ['/lua/user/userdecal.lua']={},
     ['/lua/ui/game/construction.lua']={DisablePauseToggle=function() end},
     ['/lua/ui/uimain.lua']={StopCursorText=function() end},
-    ['/lua/user/prefs.lua']={GetOption=function() return false end},
+    ['/lua/user/prefs.lua']={GetOption=function(key) return key=='display_eta' and displayETA or false end},
     ['/lua/ui/game/gamemain.lua']={AddBeatFunction=function(f) OnBeat=f end},
 }
 function import(name)
@@ -66,6 +66,7 @@ function import(name)
         assert(name=='/lua/ui/game/commandmode.lua' or name=='/lua/ui/game/commandresources.lua'
             or name=='/lua/ui/game/selection.lua'
             or name=='/lua/ui/game/orders.lua' or name=='/lua/ui/controls/worldview.lua'
+            or name=='/lua/ui/game/commandgraphparams.lua' or name=='/lua/sim/game.lua'
             or name=='/lua/ui/game/commandwaypoint.lua' or name=='/lua/ui/game/commandgraph.lua',name)
         local env=setmetatable({},{__index=_G})
         modules[name]=env
@@ -78,6 +79,8 @@ function IsJoystickTriggerDown() return false end
 function ClearBuildTemplates() end
 function UIIssuedCommand(command) issued=command end
 world=setmetatable({},import('/lua/ui/controls/worldview.lua').WorldView)
+function world:ShowPings(show) self.showPings=show end
+displayETA=false
 mode=import('/lua/ui/game/commandmode.lua')
 commander={}
 shift=false

@@ -40051,6 +40051,7 @@ a283c0	ported	CommandGraphDraw::Label	test commandlabel
 a28690	ported	CommandGraphDraw::Line animates the path and applies its glow mask	test commanddraw
 a28b50	ported	MoveCommandGhost	test commandghost
 a28d40	ported	UICommandGraph::Update	test commandrefresh
+a28ea0	ported	UICommandGraph::Draw	test commandpass
 a29390	ported	UICommandGraph::Pick projects, clips and ranks command waypoint hits	test worldgraph
 a29640	ported	UICommandGraph::Move edit preview, queued construction, target choice and order submission	test worldedit
 a29ba0	ported	UICommandGraph::Cancel reset to predicted target	test worldedit
@@ -40060,7 +40061,11 @@ a29e30	adapted	Directed waypoint edge table lookup or insertion	test worldqueue
 a29f10	ported	GraphTable edge reset and eight empty buckets	test graphtable
 a2a010	ported	GraphLines::For by shared owner	test graphlines
 a2a140	adapted	Read command member set to choose travel speed without modifying the selection	test worldqueue
+a2a180	inline	UserSelection::count by raw user entity	test selectionstore
+a2a1f0	inline	ScopedWeakPtr<UserEntity> destructor unlink	test selectionstore
+a2a300	inline	CommandEdge pointer list ResetStorage	test graphlist
 a2a410	runtime	AppendLineEdge texture-group pointer append	test lineedges
+a2a4e0	inline	Command graph entry destruction	test graphlist
 a2a4f0	inline	GraphLines sheet key and edge vector destructor	test graphlines
 a2a590	runtime	Initialize the two command waypoint maps	test worldqueue
 a2a640	runtime	Find a command pointer in the waypoint map	test worldqueue
@@ -40105,6 +40110,7 @@ a2c879	runtime	texture line edge copy failure cleanup	test lineedges
 a2c8e0	runtime	release and clear line edge vector	test lineedges
 a2c910	runtime	InsertLineEdge, preserve x86 pointer growth	test lineedges
 a2cba0	inline	Sheet group iterator increment	test graphlines
+a2cc70	inline	UserSelection entry construction	test selectionstore
 a2ce00	runtime	erase waypoint list element	test graphlist
 a2ce50	inline	GraphList waypoint clear	test graphtable
 a2cec0	inline	Initialize waypoint list sentinel	test graphtable
@@ -40215,13 +40221,36 @@ a32cc0	ported	DebugClearBuildTemplates	test templategen
 a32d60	ported	UserOrderConsole::Teleport	test orderconsole
 a33010	ported	UserOrderConsole::ProcessInfoPair	test orderconsole
 a33220	adapted	Moho::CameraTrackingConsole UI_TrackUnit using the active view and camera list	test cameracommands
+a333c0	ported	UI_SetSkin	test uiconsole
+a33560	ported	UI_RotateSkin	test uiconsole
+a33760	ported	UI_RotateLayout	test uiconsole
+a33970	ported	UI_HandleEscape	test uiconsole
+a339d0	ported	UI_ToggleGamePanels	test uiconsole
 a33b40	ported	UI_MakeSelectionSet	test worldgroups
 a33cc0	ported	UI_ApplySelectionSet	test worldgroups
+a33e40	ported	UI_CreateHead1Map	test uiconsole
+a33fb0	ported	SetFocusArmy	test uiunit
+a340f0	ported	ShowStats	test uiframe
+a34350	ported	ShowArmyStats	test uiframe
+a34520	ported	UI_Lua	test uiconsole
+a34690	ported	RenameUnit	test uiunit
+a34a40	ported	UI_ShowRenameDialog	test uiunit
+a34ca0	ported	UI_DumpControls	test uiframe
+a34d00	ported	UI_DumpControlsUnderCursor	test uiframe
+a34d20	ported	UIConsole::AdjustUnitScale	test unitscale
+a35180	ported	SetUnitScaleMod	test unitscale
+a35210	ported	IncUnitScale	test unitscale
+a35230	ported	DecUnitScale	test unitscale
 a35d20	runtime	Inline-capacity picking candidate arrays created in UserFrameReceiver::Pick	test worldhover
 a35d40	runtime	Picking candidate arrays released after cursor sampling	test worldhover
 a35e50	ported	invoke user selection command with one string	test worldgroups
+a35f30	inline	ArmyStats Show callback with signed float-converted index and key	test uiframe
 a36830	ported	WorldOrderServices::ResetFormation	test worldorders
 a36a30	ported	WorldOrderServices::CycleFormation	test worldevents
+a3b710	ported	ShowEscapeDialog	test uiconsole
+a3b85b	runtime	ShowEscapeDialog runtime_error handler	test uiconsole
+a3b880	ported	UpdateDisconnectDialog	test uiconsole
+a3b9ca	runtime	UpdateDisconnectDialog runtime_error handler	test uiconsole
 a3c5a0	ported	GetUserCommandMode	test worldmode
 a3c797	runtime	GetCommandMode exception continuation	test worldmode
 a3c7c0	ported	UserCommandMode copy constructor	test worldmode
@@ -40236,6 +40265,8 @@ a3d31d	runtime	VerifyScriptCommand failed callback returns event	test usermode
 a3d350	ported	Moho::OnUserCommandIssued	test usermode
 a3d4cc	runtime	OnCommandIssued protected call cleanup	test usermode
 a3d520	ported	UserOrderContext::NotifyIssued for selection	test worldbuild
+a3d880	ported	UIConsole::Rename UI state gate and dialog callback	test uiunit
+a3d9dc	runtime	ShowRenameDialog runtime_error continuation	test uiunit
 a3dbe0	ported	StartUserCursorText	test worldcursor
 a3dd5b	runtime	cursor script exception continuation	test worldcursor
 a3dd70	ported	StopUserCursorText	test worldmode
@@ -40376,9 +40407,11 @@ a5e1f0	adapted	CommandGraphSession::Draw session lookup and lifetime across rend
 a5e2a0	inline	UserOrderContext::SelectableUnit attachment lookup	test userselection
 a5e2e0	inline	SSTIEntityVariableData::mStrategicIcon via UserFrameReceiver	test iconpass
 a5e340	inline	Moho::draw::Paused masks toggle states	test iconpass
+a5e380	inline	Strategic icon default flags and empty texture owners	test iconvector
 a5e3b0	ported	Moho::ICON_RegisterReflection EGenericIconType	test iconsets
 a5e410	ported	Moho::detail::SerializedEnumInfo::Init for EGenericIconType	test iconsets
 a5e430	ported	Moho::detail::SerializedEnumInfo::GetName for EGenericIconType	test iconsets
+a5e440	runtime	EGenericIconType descriptor deleting destructor	test iconsets
 a5e470	ported	Moho::EGenericIconType GIT_ names	test iconsets
 a5e7a0	adapted	Moho::draw::StrategicIconState initialized with an explicit color environment and texture cache	test iconpalette
 a5ed90	adapted	Moho::draw::DrawStrategicIcons with explicit camera, cached palette, visible list and draw target	test iconpass
@@ -40394,16 +40427,99 @@ a618f0	adapted	Moho::draw::LifeBarLabel::GroupNames on the same font	test barlab
 a61ca0	ported	Moho::draw::LoadGenericIcons	test iconsets
 a61f20	ported	Moho::draw::LoadStatusIcons	test iconsets
 a622e0	adapted	Moho::draw::StrategicIconSet::generic cleanup using std::array	test iconsets
+a62320	inline	Generic icon palette initialize eight empty slots	test icontextures
+a62340	inline	Generic icon palette subscript	test icontextures
+a62350	runtime	Strategic icon vector construction	test iconvector
+a62360	runtime	Strategic icon vector release	test iconvector
 a62370	runtime	std::vector<Moho::draw::StrategicIcon>::reserve	test iconpalette
+a62478	runtime	Strategic icon reserve failed-copy cleanup and rethrow	test iconvector
+a62490	inline	Strategic icon vector size	test iconvector
+a624b0	inline	Strategic icon vector subscript	test iconvector
 a624c0	runtime	std::vector<Moho::draw::StrategicIcon>::push_back	test iconpass
+a62550	inline	Strategic icon vector clear	test iconvector
+a62580	runtime	Temporary strategic icon state release	test iconpalette
+a625a0	runtime	Strategic icon state replacement and old state release	test iconpalette
+a625d0	inline	Access current strategic icon state	test iconpalette
+a625e0	inline	Access current strategic icon state	test iconpalette
+a625f0	inline	Access current strategic icon state	test iconpalette
 a62630	adapted	Moho::draw::StrategicIconSet::generic uses eight fixed shared slots	test iconsets
+a626e0	runtime	Shared texture vector storage initialization	test icontextures
+a62730	runtime	Shared texture vector storage release	test icontextures
+a627e0	ported	Moho::draw::InsertIcon returning inserted slot	test iconvector
 a62840	runtime	std::vector<Moho::draw::StrategicIcon>::clear	test iconpass
 a628f0	runtime	std::vector<Moho::draw::StrategicIcon> destroy record range	test iconpass
 a62910	runtime	std::vector<Moho::draw::StrategicIcon> cleanup	test iconpalette
+a62960	runtime	Strategic icon repeated construction tail	test iconvector
+a62990	runtime	Strategic icon vector original length error	test iconvector
+a62a60	inline	Swap strategic icon state owners	test iconpalette
+a62b00	runtime	Generic icon palette erase and truncate	test icontextures
+a62b60	runtime	Shared texture vector destroy partial range	test icontextures
+a62b80	runtime	Generic icon palette insertion and growth	test icontextures
+a62cf6	runtime	Shared texture vector failed insert cleanup and rethrow	test icontextures
+a62dbb	runtime	Shared texture vector tail cleanup and rethrow	test icontextures
+a62e70	runtime	Shared texture vector length error	test icontextures
+a62f00	ported	Moho::draw::InsertIcon growth and in-place insertion	test iconvector
+a630ac	runtime	Strategic icon insertion failed-copy cleanup and rethrow	test iconvector
+a63183	runtime	Strategic icon tail construction unwind	test iconvector
+a632a0	ported	Moho::draw::LoadIconPosition and StrategicIcon copy	test iconvector
+a63340	runtime	Shared texture vector maximum length	test icontextures
+a63350	runtime	Shared texture vector capacity	test icontextures
+a63380	runtime	Shared texture vector uninitialized fill return	test icontextures
+a63450	inline	EGenericIconType reflected object reference return	test iconsets
+a63540	runtime	Strategic icon record allocation	test iconvector
+a63590	runtime	Shared texture vector allocation	test icontextures
+a63630	runtime	Shared texture vector copy construction dispatch	test icontextures
+a63670	runtime	Shared texture vector backward assignment dispatch	test icontextures
+a636a0	runtime	Strategic icon uninitialized tail copy	test iconvector
+a636d0	runtime	Strategic icon assignment range	test iconvector
+a636f0	runtime	Strategic icon backward assignment	test iconvector
 a63760	adapted	Moho::draw::StrategicIconState RAII destruction	test iconpalette
 a638c0	ported	gpg::REF_Make<Moho::EGenericIconType>	test iconsets
+a63b00	runtime	Strategic icon fill construction	test iconvector
+a63b50	runtime	Shared texture vector forward assignment	test icontextures
+a63bd0	runtime	Shared texture vector destroy range	test icontextures
+a63c40	runtime	Shared texture vector fill assignment	test icontextures
+a63d70	runtime	Shared texture vector fill construction	test icontextures
+a63e90	runtime	Shared texture vector backward assignment	test icontextures
+a640b0	runtime	Strategic icon reserve copy	test iconvector
+a640f0	runtime	Shared texture vector copy construction	test icontextures
+a64120	runtime	Strategic icon copy construction range	test iconvector
 a64190	ported	Moho::draw::ToScreen	test lifebars
 a641f0	ported	Moho::draw::HasLabelPoint	test barlabels
+a64250	inline	Moho::draw::ProjectileTrails::Trail default state	test projectilearcs
+a64280	runtime	Projectile trail map owner destruction	test projectilearcs
+a642c0	adapted	Moho::draw::ProjectileTrails::Draw and UnitOverlay::DrawProjectileArcs	test projectilearcs
+a64d10	runtime	Projectile trail sample array release	test projectilearcs
+a64d40	inline	Moho::draw::ProjectileTrails::Update initial sample assignment	test projectilearcs
+a64db0	runtime	Projectile trail sample fastvector cleanup	test projectilearcs
+a64df0	runtime	Empty projectile trail map initialization	test projectilearcs
+a64e30	ported	Moho::draw::ProjectileTrails::Update find or add	test projectilearcs
+a64fc0	runtime	Expired projectile trail erase	test projectilearcs
+a65320	runtime	Projectile trail lookup	test projectilearcs
+a65360	inline	Projectile entity query array initialization	test projectilearcs
+a65380	runtime	Projectile entity query array cleanup	test projectilearcs
+a653f0	inline	Expired projectile ID array initialization	test projectilearcs
+a65410	runtime	Expired projectile ID array cleanup	test projectilearcs
+a65440	runtime	Temporary projectile key and sample pair cleanup	test projectilearcs
+a65560	runtime	Hinted projectile trail insertion	test projectilearcs
+a656b0	runtime	Projectile trail map rotate left	test projectilearcs
+a65700	runtime	Projectile trail map rightmost position	test projectilearcs
+a65720	runtime	Projectile trail map leftmost position	test projectilearcs
+a65760	runtime	Projectile trail map rotate right	test projectilearcs
+a658b0	runtime	Projectile trail record copy construction	test projectilearcs
+a65910	runtime	Projectile trail sample fastvector copy construction	test projectilearcs
+a65990	runtime	Projectile trail unique insertion fallback	test projectilearcs
+a65a50	runtime	Projectile trail range erase	test projectilearcs
+a65b00	runtime	Projectile trail map checked node insertion	test projectilearcs
+a65cc0	runtime	Projectile trail lower bound	test projectilearcs
+a65d60	runtime	Projectile trail successor	test projectilearcs
+a65dd0	runtime	Projectile trail map clear	test projectilearcs
+a65e10	runtime	Projectile trail sentinel allocation	test projectilearcs
+a65e50	runtime	Projectile trail node construction	test projectilearcs
+a65edb	runtime	Projectile trail failed construction cleanup	test projectilearcs
+a65f30	runtime	Projectile trail predecessor	test projectilearcs
+a65fc0	runtime	Projectile trail subtree release	test projectilearcs
+a66140	runtime	Projectile trail map allocation	test projectilearcs
 a66b10	adapted	Moho::draw::DrawResourceIcons with explicit viewport, terrain, deposits, batch and elapsed time	test resicons
 a73b10	adapted	Moho::WriteReplayHeader PC v1.26 Replay v1.9 record header on supplied stream	test replayfile
 a74540	adapted	Moho::ReadReplayHeader PC replay launch fields and valid command sources	test replayfile
@@ -40850,11 +40966,19 @@ a94be0	inline	Moho::CWldTerrainRes::PlayableArea	test worldinfo
 a94c10	ported	CWldTerrainRes::HeightLimits scales the sampled tile range	test worldbounds
 a94c60	ported	CWldTerrainRes::TileBounds limits each tile span to the terrain dimensions	test worldbounds
 a94d40	runtime	Destroy the base world terrain resource with optional deallocation	test worldowner
+a94da0	runtime	Retain a texture name and shared sheet for insertion	test worldtextures
 a94e50	ported	CWldTerrainRes initializes the sky, sun, shadow, texture map and pending areas	test worldowner
 a94fa0	runtime	Release terrain resources before the owned STIMap	test worldowner
 a95150	inline	Get the const sky instance	test worldowner
 a95160	inline	Get the mutable sky instance	test worldowner
+a95170	ported	CWldTerrainRes::SetEnvironment requests a texture with fallback enabled	test worldtextures
+a95260	ported	CWldTerrainRes::RemoveEnvironment	test worldtextures
+a952a0	ported	CWldTerrainRes::Environment finds a named sheet or the default	test worldtextures
+a95360	ported	CWldTerrainRes::ListEnvironments replaces output with ordered names and paths	test worldtextures
+a954a0	ported	CWldTerrainRes::ClearEnvironments	test worldtextures
 a954e0	ported	Moho::CWldTerrainRes::ReadInfo environment, map, point cloud and wind parameters	test worldinfo
+a95a80	ported	CWldTerrainRes::LoadTerrain reads height and collision resources, Lua terrain types, height ranges and errors, info settings and sky	test worldload
+a95e40	ported	CWldTerrainRes::LoadMesh discards the prior mesh before loading a replacement and appends terrain texture requests	test worldmesh
 a95f20	adapted	Read a map decal BDF, bind relocated geometry and append both available preload slots	test groundatlas
 a960b0	adapted	Reset packed map resources and select an empty decal scene	test groundatlas
 a96140	inline	Access the pending world height rectangles	test worldowner
@@ -40902,8 +41026,18 @@ a96ef0	inline	Read the attached ground decal atlas	test worldowner
 a96f00	runtime	Destroy the world terrain resource with optional deallocation	test worldowner
 a96f20	inline	Initialize the terrain owner with an empty map slot	test worldowner
 a96f40	runtime	Release the world texture table	test worldowner
+a96fb0	runtime	Release a temporary texture path and shared sheet	test worldtextures
 a970c0	ported	CWldTerrainRes::Create	test worldowner
 a97140	runtime	Initialize the world texture table	test worldowner
+a97170	runtime	Find or create a named environment slot	test worldtextures
+a97260	dup	Destroy an environment table and release its sentinel	test worldtextures
+a97290	inline	Get the first environment iterator	test worldtextures
+a972a0	inline	Get the environment end iterator	test worldtextures
+a972b0	dup	Get the const environment end iterator	test worldtextures
+a972c0	runtime	Erase a named texture, rebalance and release its sheet	test worldtextures
+a975a0	runtime	Clear a named environment table	test worldtextures
+a975d0	runtime	Locate the named texture to remove	test worldtextures
+a97640	runtime	Locate the named texture for a shared lookup	test worldtextures
 a976b0	runtime	Construct a pending height area list	test worldowner
 a976d0	runtime	Destroy the pending height area list	test worldowner
 a976f0	inline	Begin pending height change iteration	test worldowner
@@ -40911,13 +41045,69 @@ a97700	inline	End pending height change iteration	test worldowner
 a97710	inline	Test whether a height change list is empty	test worldowner
 a97720	runtime	Append a pending area through the list wrapper	test worldowner
 a97750	runtime	Remove a pending area and return its successor	test worldowner
+a977d0	ported	Append an environment name and path	test worldtextures
+a97870	inline	Clear the environment name vector	test worldtextures
+a978c0	runtime	Destroy the named sheet and its key	test worldtextures
+a97a40	runtime	Insert an environment at its lower bound	test worldtextures
+a97bc0	runtime	Release all named textures in a subtree	test worldtextures
+a97c10	runtime	Rotate an environment subtree left	test worldtextures
+a97c60	runtime	Find the last environment in a subtree	test worldtextures
+a97c80	runtime	Find the first environment in a subtree	test worldtextures
+a97ca0	inline	Access the last environment link	test worldtextures
+a97cb0	inline	Access the root environment link	test worldtextures
+a97cc0	runtime	Rotate an environment subtree right	test worldtextures
 a97de0	runtime	Construct the pending height list sentinel	test worldowner
+a97eb0	runtime	Construct an environment key and value pair	test worldtextures
+a97fc0	runtime	Insert a name pair and return its new iterator	test worldtextures
+a98030	runtime	Erase an environment output range	test worldtextures
+a98080	runtime	Construct environment pairs in new slots	test worldtextures
+a98180	runtime	Insert a unique environment key without a hint	test worldtextures
+a98280	runtime	Erase part or all of the texture map	test worldtextures
+a98340	runtime	Construct an empty named texture table	test worldtextures
+a98370	ported	CheckEnvironmentCount rejects new names at the x86 map limit	test worldtextures
+a98520	runtime	Lower bound lookup by complete environment name	test worldtextures
 a985b0	inline	Access the height rectangle payload	test worldowner
 a985c0	runtime	Release the pending height rectangles	test worldowner
 a98600	runtime	Construct a height list node with the four rectangle coordinates	test worldowner
 a98650	ported	CheckTerrainChangeCount enforces the x86 list limit	test worldowner
+a98750	runtime	Advance the environment iterator	test worldtextures
+a987b0	runtime	Destroy moved environment name span	test texturepairs
+a987d0	ported	InsertEnvironment preserves the x86 56-byte pair growth policy	test worldtextures
+a989a7	runtime	Release a partially populated environment buffer on insertion failure	test worldtextures
+a98a92	runtime	Unwind newly constructed environment names after an in-place insert failure	test worldtextures
 a98ba0	runtime	Allocate and initialize the texture map sentinel	test worldowner
+a98be0	runtime	Construct a named environment map node	test worldtextures
+a98c5b	runtime	Free a failed environment node before rethrow	test worldtextures
+a98cc0	runtime	Decrement the environment map iterator	test worldtextures
+a98d20	inline	Maximum number of 56-byte environment records	test texturepairs
+a98d30	runtime	Raise the original name vector length error	test worldtextures
+a98db0	runtime	Checked environment table allocation	test texturepairs
+a98dd0	inline	Environment iterator advance	test texturepairs
+a98df0	inline	Environment iterator from pointer	test texturepairs
+a98e00	inline	Environment iterator equality	test texturepairs
+a98ec0	runtime	Copy the texture key and texture path with a shared sheet	test worldtextures
+a98fc0	runtime	Transfer environment names from the ordered table	test worldtextures
 a990e0	runtime	Allocate a 24-byte x86 pending area node	test worldowner
+a99180	runtime	Move environment suffix into empty records	test texturepairs
+a991b0	inline	Fill environment record span	test texturepairs
+a991c0	inline	Backward environment record transfer	test texturepairs
+a99210	runtime	Allocate checked 56-byte name pairs	test worldtextures
+a99280	runtime	Allocate checked 80-byte texture nodes	test worldtextures
+a99300	runtime	Copy the two environment name strings	test worldtextures
+a99390	runtime	Slide remaining environment records after range erase	test texturepairs
+a993d0	runtime	Construct copies of an environment name pair	test worldtextures
+a99428	runtime	Destroy partially initialized name pairs before rethrow	test worldtextures
+a99460	runtime	Release a range of environment pair strings	test worldtextures
+a994c0	inline	Move environment records into fresh storage	test texturepairs
+a994f0	runtime	Assign environment pairs throughout range	test texturepairs
+a99540	runtime	Swap pairs backward for overlapping environment insert	test texturepairs
+a99640	runtime	Construct copy of environment record	test texturepairs
+a99690	inline	Destroy environment record in place	test texturepairs
+a996a0	runtime	Copy an environment range into uninitialized storage	test worldtextures
+a99735	runtime	Unwind an interrupted environment range copy	test worldtextures
+a997a0	dup	Duplicate environment copy construction	test texturepairs
+a997f0	dup	Duplicate environment record destruction	test texturepairs
+a99800	runtime	Destroy environment record and return original slot	test texturepairs
 a99820	ported	GSMPlayerData constructor	test gsmplayer
 aa0cc0	ported	Moho::Contains (integer playable area)	test userorders
 aa0cf0	ported	Moho::EntityIds (UI selection)	test userorders
@@ -48954,8 +49144,30 @@ eee0e0	ported	luaB_ipairs	test koreiter
 108a650	inline	Register TeleportSelectedUnits	test orderconsole
 108a690	inline	Register ProcessInfoPair	test orderconsole
 108a6d0	adapted	Register UI_TrackUnit	test cameracommands
+108a710	inline	Register UI_SetSkin	test uiconsole
+108a750	inline	Register UI_RotateSkin	test uiconsole
+108a790	inline	Register UI_RotateLayout	test uiconsole
+108a7d0	inline	Register UI_Quit	test uiconsole
+108a810	inline	Register UI_HandleEscape	test uiconsole
+108a850	inline	Register UI_ToggleGamePanels	test uiconsole
 108a890	ported	SelectionConsole UI_MakeSelectionSet startup	test worldgroups
 108a8d0	ported	SelectionConsole UI_ApplySelectionSet startup	test worldgroups
+108a910	inline	Register UI_CreateHead1Map	test uiconsole
+108a950	inline	Register SetFocusArmy	test uiunit
+108a990	inline	Register ShowStats	test uiframe
+108a9d0	inline	Register ShowArmyStats	test uiframe
+108aa10	inline	Register UI_Lua	test uiconsole
+108aa50	inline	Register RenameUnit	test uiunit
+108aa90	inline	Register UI_ShowRenameDialog	test uiunit
+108aad0	inline	Register UI_DumpControls	test uiframe
+108ab10	inline	Register UI_DumpControlsUnderCursor	test uiframe
+108ab50	inline	Register ren_ScaleStep	test unitscale
+108ab90	inline	Register SetUnitScaleMod simulation alias	test simalias
+108abc0	inline	Register simulation SetUnitScaleMod	test unitscale
+108ac00	inline	Register IncUnitScale simulation alias	test simalias
+108ac30	inline	Register simulation IncUnitScale	test unitscale
+108ac70	inline	Register DecUnitScale simulation alias	test simalias
+108aca0	inline	Register simulation DecUnitScale	test unitscale
 108b260	inline	GetUnitCommandData startup	test commanddata
 108b270	inline	GetUnitCommandFromCommandCap startup	test usercap
 108b280	inline	IssueDockCommand startup	test userdock
@@ -49005,6 +49217,20 @@ eee0e0	ported	luaB_ipairs	test koreiter
 108c420	ported	ui_ClumpingAlphaModifier console registration	test iconvars
 108c460	ported	ui_ClumpingZoomDist console registration	test iconvars
 108c4a0	ported	Moho::ICON_RegisterReflection	test iconsets
+108c4c0	runtime	Register strategic icon state cleanup	test iconpalette
+108c4f0	ported	Register UI_RenProjectileArcs	test projectilevars
+108c530	ported	Register UI_RenProjectileTrailColor	test projectilevars
+108c570	ported	Register UI_RenProectileTrailWidth	test projectilevars
+108c5b0	ported	Register UI_RenProjectileArcsSampleInterval	test projectilevars
+108c5f0	runtime	Initialize projectile trail map	test projectilearcs
+108c640	ported	Register UI_RenProjectileIcons	test projectilevars
+108c680	ported	Register UI_StrategicProjectileLOD	test projectilevars
+108c6c0	ported	Register UI_RenProjectileGlow	test projectilevars
+108c700	ported	Register UI_RenProjectileGlowMin	test projectilevars
+108c740	ported	Register UI_RenProjectileGlowMax	test projectilevars
+108c780	ported	Register UI_RenProjectileGlowPeriod	test projectilevars
+108c7c0	ported	Register UI_forceWeaponsToYellow	test projectilevars
+108c800	ported	Register UI_ProjectileScale480	test projectilevars
 108c850	ported	UI_RenResources console registration	test indicatorvars
 108c890	ported	UI_ResourceLODCutoff console registration	test indicatorvars
 108c8d0	ported	ui_ResourceSize console registration	test indicatorvars
@@ -51019,8 +51245,30 @@ eee0e0	ported	luaB_ipairs	test koreiter
 10bc1c0	runtime	Unregister TeleportSelectedUnits	test orderconsole
 10bc1f0	runtime	Unregister ProcessInfoPair	test orderconsole
 10bc220	runtime	Destroy UI_TrackUnit registration	test cameracommands
+10bc250	runtime	Unregister UI_SetSkin	test uiconsole
+10bc280	runtime	Unregister UI_RotateSkin	test uiconsole
+10bc2b0	runtime	Unregister UI_RotateLayout	test uiconsole
+10bc2e0	runtime	Unregister UI_Quit	test uiconsole
+10bc310	runtime	Unregister UI_HandleEscape	test uiconsole
+10bc340	runtime	Unregister UI_ToggleGamePanels	test uiconsole
 10bc370	inline	SelectionConsole UI_MakeSelectionSet cleanup	test worldgroups
 10bc3a0	inline	SelectionConsole UI_ApplySelectionSet cleanup	test worldgroups
+10bc3d0	runtime	Unregister UI_CreateHead1Map	test uiconsole
+10bc400	runtime	Unregister SetFocusArmy	test uiunit
+10bc430	runtime	Unregister ShowStats	test uiframe
+10bc460	runtime	Unregister ShowArmyStats	test uiframe
+10bc490	runtime	Unregister UI_Lua	test uiconsole
+10bc4c0	runtime	Unregister RenameUnit	test uiunit
+10bc4f0	runtime	Unregister UI_ShowRenameDialog	test uiunit
+10bc520	runtime	Unregister UI_DumpControls	test uiframe
+10bc550	runtime	Unregister UI_DumpControlsUnderCursor	test uiframe
+10bc580	runtime	Unregister ren_ScaleStep	test unitscale
+10bc5b0	runtime	Unregister SetUnitScaleMod alias	test simalias
+10bc610	runtime	Unregister simulation SetUnitScaleMod	test unitscale
+10bc620	runtime	Unregister IncUnitScale alias	test simalias
+10bc680	runtime	Unregister simulation IncUnitScale	test unitscale
+10bc690	runtime	Unregister DecUnitScale alias	test simalias
+10bc6f0	runtime	Unregister simulation DecUnitScale	test unitscale
 10bca90	runtime	CommandFeedbackTechnique string destruction	test uifeedback
 10bcac0	ported	ren_CommandFeedbackTechnique console deregistration	test uifeedback
 10bcaf0	runtime	Feedback list release	test uifeedback
@@ -51061,6 +51309,20 @@ eee0e0	ported	luaB_ipairs	test koreiter
 10bd5c0	ported	ui_ClumpingAlphaModifier console deregistration	test iconvars
 10bd5f0	ported	ui_ClumpingZoomDist console deregistration	test iconvars
 10bd620	runtime	Moho::detail::SerializedEnumInfo static lifetime for EGenericIconType	test iconsets
+10bd630	runtime	Release optional strategic icon state at shutdown	test iconpalette
+10bd6a0	runtime	Unregister UI_RenProjectileArcs	test projectilevars
+10bd6d0	runtime	Unregister UI_RenProjectileTrailColor	test projectilevars
+10bd700	runtime	Unregister UI_RenProectileTrailWidth	test projectilevars
+10bd730	runtime	Unregister UI_RenProjectileArcsSampleInterval	test projectilevars
+10bd760	runtime	Release projectile trail map	test projectilearcs
+10bd7c0	runtime	Unregister UI_RenProjectileIcons	test projectilevars
+10bd7f0	runtime	Unregister UI_StrategicProjectileLOD	test projectilevars
+10bd820	runtime	Unregister UI_RenProjectileGlow	test projectilevars
+10bd850	runtime	Unregister UI_RenProjectileGlowMin	test projectilevars
+10bd880	runtime	Unregister UI_RenProjectileGlowMax	test projectilevars
+10bd8b0	runtime	Unregister UI_RenProjectileGlowPeriod	test projectilevars
+10bd8e0	runtime	Unregister UI_forceWeaponsToYellow	test projectilevars
+10bd910	runtime	Unregister UI_ProjectileScale480	test projectilevars
 10bd960	ported	UI_RenResources console deregistration	test indicatorvars
 10bd990	ported	UI_ResourceLODCutoff console deregistration	test indicatorvars
 10bd9c0	ported	ui_ResourceSize console deregistration	test indicatorvars

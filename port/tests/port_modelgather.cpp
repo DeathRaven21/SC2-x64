@@ -197,6 +197,12 @@ struct Native {
                 std::printf("%u/%d/%d ",unsigned(key.animated),key.textureSet,key.water);
             } else Check(!scene.Find(id.value));
             const auto& record=receiver.Entries().at(id.value);
+            auto* current=scene.LookupMesh(*record.object);
+            Check(bool(current)==v.present);
+            if (scene.Count()) Check(current==scene.Find(id.value));
+            UserEntity replacement;
+            replacement.mId=id;
+            Check(!scene.LookupMesh(replacement));
             const auto* poses=UserEntityPoses(record.object.get());
             Check(poses && model.Bind(record)==v.present);
             sight.Update(shown,*record.object,record.data,v.present);

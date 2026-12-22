@@ -3,6 +3,8 @@
 
 namespace Moho {
 struct ID3DDeviceResources;
+class RMeshMaterialBlueprint;
+class RMeshBlueprint;
 struct ResourceFactoryHost;
 class ShaderPrograms;
 namespace draw { class MeshRenderer; }
@@ -22,6 +24,7 @@ struct CommandFootprint {
     unsigned color=0;
 };
 
+RMeshMaterialBlueprint CommandGhostStyle(const RMeshBlueprint&);
 void CreateCommandGhost(CommandWaypoint&,RRuleGameRules&,CommandGhostResources&,unsigned tick); // 0xa26e00
 CommandFootprint MoveCommandGhost(CommandWaypoint&,const UserEntityMap&,unsigned tick);          // 0xa28b50
 } // namespace Moho

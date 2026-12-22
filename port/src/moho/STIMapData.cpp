@@ -114,7 +114,7 @@ std::unique_ptr<STIMap> STIMap::LoadTerrain(const char* mapName,gpg::BdfIO* io) 
 
 // Height and cell data transfer in the map loader, 0xa95b30..0xa95c4f.
 // Presentation, collision mesh and script initialization are separate steps.
-std::unique_ptr<STIMap> STIMap::FromHeightField(const gpg::Bdf& file) {
+std::unique_ptr<STIMap> STIMap::ReadHeightField(const gpg::Bdf& file) {
     if (!file.Count() || file.Size(0)<20) return {};
     const auto data=file.Data(0);
     const auto version=Word(data,0),width=Word(data,4),height=Word(data,8);
@@ -134,7 +134,12 @@ std::unique_ptr<STIMap> STIMap::FromHeightField(const gpg::Bdf& file) {
     std::memcpy(map->mOwned->Data(),heights,samples*2);
     if (types) std::copy_n(types,cells,map->mCells.begin());
     else std::fill(map->mCells.begin(),map->mCells.end(),0);
-    map->mOwned->UpdateRanges(map->mPlayable);
+    return map;
+}
+
+std::unique_ptr<STIMap> STIMap::FromHeightField(const gpg::Bdf& file) {
+    auto map=ReadHeightField(file);
+    if (map) map->mOwned->UpdateRanges(map->mPlayable);
     return map;
 }
 

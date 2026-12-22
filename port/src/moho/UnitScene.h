@@ -27,6 +27,7 @@ public:
     bool Good() const { return good; }
     const Statistics& Counts() const { return stats; }
     const UserMesh* Find(unsigned id) const;
+    UserMesh* LookupMesh(const UserEntity& entity) { return models.LookupMesh(entity); }
     const UnitQueue& Queue() const { return queue; }
 
     bool ProjectDecals(const Camera&,unsigned,TerrainTargets&) override { return false; }

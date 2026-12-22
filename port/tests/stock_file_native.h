@@ -78,6 +78,7 @@ inline void Play(Sim& sim,IClientManager& clients,CMarshaller& send,
     receiver.vision=&vision;
     receiver.Player().clients=&clients;
     SimFramePublisher publisher(sim);
+    stockskirmish::PublishedScores scores;
     const int initial=sim.mTick;
     int defeat=0,victory=0;
     for (unsigned beat=1;beat<=6001;++beat) {
@@ -86,6 +87,7 @@ inline void Play(Sim& sim,IClientManager& clients,CMarshaller& send,
         send.Advance(1);
         clients.DispatchBeat(beat);
         auto frame=publisher.Publish(beat==1 && initial!=0);
+        scores.Observe(frame);
         receiver.Apply(frame);
         control.mBeat=frame.mBeat+1;
         Require(!lua_gettop(sim.mLua) && sim.mTick==before+(stopped ? 0:1),"live beat");
@@ -111,8 +113,8 @@ inline void Play(Sim& sim,IClientManager& clients,CMarshaller& send,
         assert(ArmyBrains[1]:GetCurrentUnits(categories.COMMAND)==0)
         assert(ArmyBrains[1]:IsDefeated() and not ArmyBrains[2]:IsDefeated())
         assert(ArmyBrains[2]:GetCurrentUnits(categories.COMMAND)==1)
-        assert(Sync.Score[1].score and Sync.Score[2].score)
     )lua");
+    scores.Verify(sim.mLua);
     std::printf("game completed %d %d %d %d\n",initial,defeat,victory,sim.mTick);
 }
 

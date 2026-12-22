@@ -46,7 +46,7 @@ inline void Run(Sim& sim,freshproduction::LocalClient& client) {
 
     auto& graph=input.CommandGraph();
     Script(s.L,"assert(seen.show)");
-    graph.Collect();
+    Require(!graph.Dirty() && input.ActiveGraph().get()==&graph,"graph initialization");
     auto* node=graph.Find(*predicted);
     Require(node && node->incoming.size()==1 && node->incoming[0]->width==1,
             "missing command graph path");
@@ -69,7 +69,8 @@ inline void Run(Sim& sim,freshproduction::LocalClient& client) {
         return std::hypot(motion.position.x-p.x,motion.position.z-p.z)<.1f;
     };
     Require(atGoal(predicted->Target(s.orders.entities).Position()),"new predicted destination");
-    graph.Show(false);
+    input.CloseGraph();
+    Require(!input.ActiveGraph() && s.orders.refresh.expired(),"graph cleanup");
     Script(s.L,"assert(seen.show==false and seen.stop==0)");
     Require(!lua_gettop(s.L),"UI stack after route edit");
 

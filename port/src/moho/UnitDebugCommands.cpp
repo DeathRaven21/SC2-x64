@@ -10,6 +10,7 @@
 #include "Sim.h"
 #include "SimConsole.h"
 #include "Unit.h"
+#include "UIConsole.h"
 #include "UnitBlueprint.h"
 #include "UnitCount.h"
 #include "UnitEconomy.h"
@@ -201,5 +202,19 @@ void SIM_RegisterUnitDebugCommands() {
     static CSimConFunc statesOff("DebugAIStatesOff",false,DebugAIStates<false>); // 0x107bfc0
     static CSimConFunc track("TrackStats",false,TrackStats);                   // 0x1080610
     static CSimConFunc dump("DumpUnits",false,DumpUnits);                      // 0x1080680
+    static CSimConFunc scale("SetUnitScaleMod",false,
+        [](Sim& sim,const ConsoleArgs& args,SimCommandArgs) {                  // 0xa35180
+            UIConsole::Get().AdjustUnitScale(sim,args.size()>1 ? float(std::atof(args[1].c_str())):1.f);
+        });
+    static CSimConFunc increase("IncUnitScale",false,
+        [](Sim& sim,const ConsoleArgs&,SimCommandArgs) {                       // 0xa35210
+            auto& ui=UIConsole::Get();
+            ui.AdjustUnitScale(sim,ui.scaleStep);
+        });
+    static CSimConFunc decrease("DecUnitScale",false,
+        [](Sim& sim,const ConsoleArgs&,SimCommandArgs) {                       // 0xa35230
+            auto& ui=UIConsole::Get();
+            ui.AdjustUnitScale(sim,-ui.scaleStep);
+        });
 }
 } // namespace Moho

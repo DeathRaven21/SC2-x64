@@ -23,6 +23,18 @@ struct Host {
         for (U i=0;i<=n;++i) {
             auto* p=Ptr(i);
             auto match=set.find(p),lower=set.lower_bound(p);
+            auto* previous=p?p->mWeakHead:nullptr;
+            Check(set.count(p)==std::size_t(match!=set.end()));
+            using Entry=UserSelection::value_type;
+            {
+                auto a=std::make_unique<Entry>(p,p);
+                Entry b(p,p);
+                Check(a->first==p && b.first==p && a->second.Get()==p && b.second.Get()==p);
+                Check(a->second.mNext==previous && b.second.mNext==(p?&a->second:nullptr));
+                a.reset();
+                Check(b.second.mNext==previous && (!p || p->mWeakHead==&b.second));
+            }
+            if (p) Check(p->mWeakHead==previous);
             Put(match!=set.end());
             Put(lower==set.end() ? ~0u : lower->first ? U(lower->first-raw) : n);
             if (match!=set.end()) {

@@ -11,6 +11,7 @@
 #include "ClientConsole.h"
 #include "SimDriverConsole.h"
 #include "SelectionConsole.h"
+#include "UIConsole.h"
 #include "UserDebugConsole.h"
 #include "UserSpawnConsole.h"
 #include "UserOrderConsole.h"
@@ -20,6 +21,7 @@
 #include "StrategicIconConsole.h"
 #include "LifeBarConsole.h"
 #include "IndicatorConsole.h"
+#include "ProjectileConsole.h"
 #include "MeshConsole.h"
 #include "FrameDumpConsole.h"
 #include "SceneConsole.h"
@@ -62,12 +64,14 @@ auto& GetDefaults() {
         ClientConsole clients{registry};
         SimDriverConsole driver{registry};
         SimConsoleCommands simCommands{registry};
+        UIConsole userInterface{registry,simCommands.context};
         SelectionConsole groups{registry,simCommands.context};
         UserDebugConsole debugUI{registry,simCommands.context};
         UserOrderConsole userOrders{registry,simCommands.context};
         EmitterConsole emitters{registry,simCommands.context};
         draw::StrategicIconConsole icons{registry};
         draw::LifeBarConsole bars{registry};
+        draw::ProjectileConsole projectiles{registry};
         draw::IndicatorConsole indicators{registry};
         draw::MeshConsole meshes{registry};
         draw::FrameDumpConsole frameDump{registry,simCommands.context};
@@ -138,6 +142,7 @@ auto& GetDefaults() {
 } // namespace
 
 Console& Console::Get() { return GetDefaults().registry; }
+UIConsole& UIConsole::Get() { return GetDefaults().userInterface; }
 UserSpawnConsole& UserSpawnConsole::Get() { return GetDefaults().spawn; }
 CameraList& CameraList::Get() { return GetDefaults().cameras; }
 GpNavConsole& GpNavConsole::Get() { return GetDefaults().gpnav; }

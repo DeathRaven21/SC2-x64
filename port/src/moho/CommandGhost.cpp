@@ -18,6 +18,19 @@ void Place(draw::MeshInstance& actor,gpg::Vector3 p,unsigned tick) {
 }
 } // namespace
 
+RMeshMaterialBlueprint CommandGhostStyle(const RMeshBlueprint& mesh) {
+    RMeshMaterialBlueprint style;
+    if (!mesh.mLODs.empty() && !mesh.mLODs.front().mMaterialSets.empty() &&
+        !mesh.mLODs.front().mMaterialSets.front().mMaterials.empty())
+        style.mNormalName=mesh.mLODs.front().mMaterialSets.front().mMaterials.front().mNormalName;
+    style.mDiffuseSampler=style.mNormalSampler="DefaultSampler";
+    style.mShaderFile="/effects/unit.hlsl";
+    style.mShaderPrefix="Unit";
+    style.mShaderMacros="EDGE_HIGHLIGHT";
+    style.mShaderState="AlphaBlendState";
+    return style;
+}
+
 void CreateCommandGhost(CommandWaypoint& node,RRuleGameRules& rules,CommandGhostResources& r,unsigned tick) {
     auto* command=node.command.Get();
     if (node.ghost || !command || command->Type()!=UNITCOMMAND_BuildMobile) return;
@@ -29,13 +42,7 @@ void CreateCommandGhost(CommandWaypoint& node,RRuleGameRules& rules,CommandGhost
     auto& sets=mesh->mLODs.front().mMaterialSets;
     if (sets.empty() || sets.front().mMaterials.empty()) return;
 
-    RMeshMaterialBlueprint style;
-    style.mNormalName=sets.front().mMaterials.front().mNormalName;
-    style.mDiffuseSampler=style.mNormalSampler="DefaultSampler";
-    style.mShaderFile="/effects/unit.hlsl";
-    style.mShaderPrefix="Unit";
-    style.mShaderMacros="EDGE_HIGHLIGHT";
-    style.mShaderState="AlphaBlendState";
+    auto style=CommandGhostStyle(*mesh);
     auto material=std::make_shared<MeshMaterial>();
     material->Prepare(style,r.textures,r.shaders);
     auto scale=unit->mDisplay.mUniformScale;

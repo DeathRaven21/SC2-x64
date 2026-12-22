@@ -57,15 +57,30 @@ void UICommandDragger::End(const MauiEvent& event,const WorldCursor& cursor) {
 
 void UICommandDragger::Cancel() { mGraph->Cancel(mId); }
 
+std::shared_ptr<UICommandGraph> UserWorldInput::ActiveGraph() const {
+    return mGraph || !mEdit?mGraph:mEdit->Graph();
+}
+
+std::shared_ptr<UICommandGraph> UserWorldInput::OpenGraph(const CommandTextures& textures,
+        unsigned tick,unsigned hoveredId,CommandGhostResources* resources) {
+    // Releasing Shift can drop the viewport's reference mid-drag. Reuse
+    // the captured graph if the viewport opens again before button-up.
+    if (auto graph=ActiveGraph()) {
+        graph->scene=selection.scene;
+        mGraph=graph;
+    } else {
+        auto next=std::make_shared<UICommandGraph>(mOrders,mView,mServices);
+        next->scene=selection.scene;
+        next->Initialize(textures,tick,hoveredId,resources);
+        mOrders.refresh=std::shared_ptr<bool>(next,&next->mDirty);
+        mGraph=std::move(next);
+    }
+    return mGraph;
+}
+
 UICommandGraph& UserWorldInput::CommandGraph() {
-    if (!mGraph) {
-        mGraph=std::make_shared<UICommandGraph>(mOrders,mView,mServices);
-        mGraph->scene=selection.scene;
-        auto* frames=mOrders.view.frames;
-        mGraph->Initialize({},frames?unsigned(frames->tick):0);
-        mOrders.refresh=std::shared_ptr<bool>(mGraph,&mGraph->mDirty);
-    } else mGraph->scene=selection.scene;
-    return *mGraph;
+    auto* frames=mOrders.view.frames;
+    return *OpenGraph({},frames?unsigned(frames->tick):0,~0u,nullptr);
 }
 
 void UserWorldInput::BeginEdit(const MauiEvent& event,unsigned id) {

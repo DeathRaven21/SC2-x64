@@ -12,6 +12,7 @@ public:
     void Cancel();                                                             // 0xa23890
     std::function<void()> onPadRelease;
     int Key() const { return mKey; }
+    std::shared_ptr<UICommandGraph> Graph() const { return mGraph; }
 private:
     void Sample(const WorldCursor&,bool controller,bool finish);
     std::shared_ptr<UICommandGraph> mGraph;

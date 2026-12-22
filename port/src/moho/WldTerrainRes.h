@@ -2,9 +2,15 @@
 #include "STIMap.h"
 #include <array>
 #include <list>
+#include <string>
+#include <utility>
 
+namespace gpg { class BdfIO; }
 namespace Moho {
+class CBackgroundTaskControl;
 class TerrainMesh;
+struct ID3DDeviceResources;
+struct ID3DTextureSheet;
 namespace draw { class GroundDecalAtlas; class SkyDome; }
 
 // The view and the simulation map share the water levels and playable bounds.
@@ -27,6 +33,23 @@ public:
     const draw::SkyDome& Sky() const;                                          // 0xa95150
     TerrainMesh* Mesh() const;                                                 // 0xa96ee0
     draw::GroundDecalAtlas* Decals() const;                                     // 0xa96ef0
+    bool LoadTerrain(gpg::BdfIO&,const gpg::Bdf& info,lua_State*,
+                     CBackgroundTaskControl&,const std::string& heightPath,
+                     const std::string& collisionPath);                       // 0xa95a80
+    bool LoadMesh(gpg::BdfIO&,const char* path,
+                  std::vector<std::string>* preloads=nullptr);                  // 0xa95e40
+    void UnloadMesh();                                                         // 0xa950d0
+    bool LoadDecals(gpg::BdfIO&,const char* path,
+                    std::vector<std::string>* preloads=nullptr);                // 0xa95f20
+    void UnloadDecals();                                                       // 0xa95110
+    void ResetDecals();                                                        // 0xa960b0
+    using EnvironmentNames=std::vector<std::pair<std::string,std::string>>;
+    void SetEnvironment(ID3DDeviceResources&,const std::string& name,
+                        const std::string& texture);                          // 0xa95170
+    void RemoveEnvironment(const std::string& name);                           // 0xa95260
+    std::shared_ptr<ID3DTextureSheet> Environment(const std::string& name) const; // 0xa952a0
+    void ListEnvironments(EnvironmentNames&) const;                            // 0xa95360
+    void ClearEnvironments();                                                  // 0xa954a0
     void QueueHeightChange(gpg::Rect2i);                                       // 0xa96150
     const PendingAreas& PendingHeights() const;                                // 0xa96140
 

@@ -16,6 +16,7 @@ public:
         queue.Build(visible,pass,water,lights);
     }
     const UserMesh* Find(unsigned id) const;
+    UserMesh* LookupMesh(const UserEntity&);                                   // current owner, including culled meshes
     UserModelView Inspect(const UserFrameReceiver::Record&);
     const std::vector<UnitQueue::Object>& Visible() const { return visible; }
     std::size_t Count() const { return visible.size(); }

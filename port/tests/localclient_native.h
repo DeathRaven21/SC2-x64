@@ -21,6 +21,14 @@ struct LocalClient {
     unsigned beat=0;
     SimFramePublisher publisher{sim};
     std::function<void(const SimFrame&)> onFrame;
+    // An observer can check the published payload even when a checkpoint
+    // installs and removes several different player views.
+    std::function<void(const SimFrame&)> observePublication;
+    void Publish(bool initial=false) {
+        auto frame=publisher.Publish(initial);
+        if (observePublication) observePublication(frame);
+        if (onFrame) onFrame(frame);
+    }
     // A peer submits each beat once and waits for both acknowledgements.
     std::function<bool(unsigned)> peerBeat;
     explicit LocalClient(Sim& s,std::unique_ptr<IClientManager> loaded={},
@@ -38,7 +46,7 @@ struct LocalClient {
     bool PublishRestored() {
         if (!initialFrame || !onFrame) return false;
         initialFrame=false;
-        onFrame(publisher.Publish(true));
+        Publish(true);
         return true;
     }
     bool TryAdvance() {
@@ -47,8 +55,8 @@ struct LocalClient {
         } else send.Advance(1);
         clients.DispatchBeat(++beat);
         if (onFrame) {
-            if (!PublishRestored()) onFrame(publisher.Publish());
-        } else if (peerBeat) publisher.Publish();
+            if (!PublishRestored()) Publish();
+        } else if (peerBeat) Publish();
         else ++sim.mBeat;
         return true;
     }

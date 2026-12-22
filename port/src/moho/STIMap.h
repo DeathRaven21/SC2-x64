@@ -93,12 +93,18 @@ public:
     float TraceSurfaceAt(gpg::Vector3 pos) const;                               // 0x6275f0
     float HighestAt(gpg::Vector3 pos,float& terrain) const;                     // 0x627670
     float HighestAt(gpg::Vector3 pos) const;                                    // 0x6276c0
-    void SetGeometry(const draw::Geometree* tree) { mGeometry=tree; }           // borrowed
+    // Geometry supplied by the caller stays borrowed, including on a copy.
+    void SetGeometry(const draw::Geometree* tree) {
+        if (tree!=mGeometry.get())
+            mGeometry=std::shared_ptr<const draw::Geometree>(std::shared_ptr<void>{},tree);
+    }
     void SetWater(bool enabled,float elevation) {
         mWater=enabled;
         mWaterElevation=elevation;
     }
 private:
+    HeightMap& MutableHeights() const;
+    static std::unique_ptr<STIMap> ReadHeightField(const gpg::Bdf&);
     bool TraceGeometry(const draw::Ray&,gpg::Vector3& hit) const;
     bool Contains(int x,int z) const;
     mutable std::shared_ptr<HeightMap> mOwned;
@@ -110,7 +116,8 @@ private:
     bool mWater=false;                                                         // +0x1534
     float mWaterElevation=0;                                                   // +0x1538
     std::array<float,4> mLevels{-1,0,0,0};                                      // +0x153c
-    const draw::Geometree* mGeometry=nullptr;                                  // +0x1570 -> +4 -> +0x14
+    // An imported tree keeps its vertex and index buffers alive across map copies.
+    std::shared_ptr<const draw::Geometree> mGeometry;                            // +0x1570 -> +4 -> +0x14
 };
 
 } // namespace Moho

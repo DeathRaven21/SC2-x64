@@ -37,6 +37,7 @@ struct UnitOverlay::Graphics {
     std::unique_ptr<StrategicIconRenderer> icons;
     D3DShaderLibrary* shaders;
     unsigned resourceCount=0;
+    ProjectileTrails trails;
 
     explicit Graphics(ShaderBindings& library) : shaders(dynamic_cast<D3DShaderLibrary*>(&library)) {
         resources.Initialize();
@@ -78,6 +79,23 @@ public:
     void SetTime(float elapsed) override {
         if (shaders) shaders->SetTime(elapsed);
     }
+};
+
+class ProjectileSubmission final : public ProjectileIndicatorTarget {
+    PrimBatcher& batch;
+    BatchTextureCache& cache;
+public:
+    bool ok=true;
+    ProjectileSubmission(PrimBatcher& batch,BatchTextureCache& textures)
+        : batch(batch),cache(textures) {}
+    PrimitiveBatch& Queue() override { return batch; }
+    void Select(const char* name) override {
+        batch.Select(name);
+        if (batch.Programs().Program()<0) ok=false;
+    }
+    IconTexture File(const char* path) override { return cache.File(path,0); }
+    IconTexture Solid(unsigned color) override { return cache.Solid(color); }
+    void Bind(const IconTexture& texture) override { batch.SetTexture(texture); }
 };
 
 class BarSubmission final : public LifeBarTarget,public LifeBarFont,public BuildOrderTarget {
@@ -174,6 +192,13 @@ bool UnitOverlay::DrawResources(const Camera& camera,const IResources& deposits,
     ResourceSubmission target(*graphics->batch,graphics->textures,graphics->shaders);
     graphics->resourceCount=DrawResourceIcons(target,camera,deposits,map.Heights().View(),
                                                map.PlayableArea(),elapsed,settings);
+    return target.ok;
+}
+
+bool UnitOverlay::DrawProjectileArcs(UserFrameReceiver& frame,const Camera& camera,float fraction,
+                                      const ProjectileIndicatorSettings& settings) {
+    ProjectileSubmission target(*graphics->batch,graphics->textures);
+    graphics->trails.Draw(target,frame,camera,fraction,settings);
     return target.ok;
 }
 

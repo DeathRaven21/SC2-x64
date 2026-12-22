@@ -23,6 +23,7 @@ struct ResultTest {
     }
     CD3DDeviceResources resources{Options()};
     ui::PostGameReport local,opponent;
+    stockskirmish::PublishedScores scores;
 
     void Advance(Sim& sim,freshproduction::LocalClient& client) {
         draw::Camera camera;
@@ -42,6 +43,7 @@ struct ResultTest {
         receiver.vision=&vision;
         receiver.Player().clients=&client.clients;
         client.onFrame=[&](const SimFrame& frame) {
+            scores.Observe(frame);
             receiver.Apply(frame);
             driver.mBeat=frame.mBeat+1;
         };
@@ -77,8 +79,8 @@ struct ResultTest {
         Require(sim.mOthersEjected && sim.mStopped,"No final gameplay event");
         stockskirmish::Script(sim.mLua,R"lua(
             assert(ArmyBrains[1]:IsDefeated() and not ArmyBrains[2]:IsDefeated())
-            assert(Sync.Score[1].score and Sync.Score[2].score)
         )lua");
+        scores.Verify(sim.mLua);
         ScriptState vm;
         auto* L=vm.Get();
         RegisterDoScript(L);
@@ -94,7 +96,7 @@ struct ResultTest {
         Require(!lua_gettop(sim.mLua),"Scoring left items on the simulation stack");
         for (unsigned i=0;i<local.players.size();++i) {
             auto& p=local.players[i];
-            LuaScore(sim.mLua,i,p);
+            LuaScore(i,p);
             Require(p.score==opponent.players[i].score &&
                     p.values==opponent.players[i].values && p.won==opponent.players[i].won,
                     "Changing focus changed the match totals");
@@ -128,13 +130,9 @@ struct ResultTest {
         library.Verify();
     }
 
-    static void LuaScore(lua_State* L,unsigned i,const ui::PostGameReport::Player& p) {
-        lua_getglobal(L,"Sync");
-        lua_getfield(L,-1,"Score");
-        lua_rawgeti(L,-1,int(i+1));
-        lua_getfield(L,-1,"score");
-        double score=lua_tonumber(L,-1);
-        lua_pop(L,4);
+    void LuaScore(unsigned i,const ui::PostGameReport::Player& p) {
+        Require(i<2 && scores.both,"Missing synced score");
+        double score=scores.values[i];
         std::printf("Score %u %s %d synced %.6f won %d",i,p.name.c_str(),p.score,score,p.won);
         for (auto& label:p.values) std::printf(" %s",label.c_str());
         std::putchar('\n');

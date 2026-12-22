@@ -30,6 +30,8 @@ class SkyDome final : public ResourceWatcher {
 public:
     bool ReadInfo(const gpg::Bdf&);
     const std::string& TexturePath() const { return path; }
+    const gpg::AxisAlignedBox& Bounds() const { return bounds; }
+    float Elevation() const { return elevation; }
     void SetTexture(const std::string&);                                       // 0xa121b0
     void SetBounds(const STIMap&);
     void SetBounds(const gpg::AxisAlignedBox&,float height);                    // 0xa12170

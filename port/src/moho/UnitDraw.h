@@ -29,11 +29,15 @@ class UnitDraw {
     std::vector<bool> animateUV;
     int skinning=0;
     unsigned lightCount=0;
-    bool Matches(const UserMesh&) const;
+    bool Matches(const UserMesh&,const RMeshMaterialBlueprint*) const;
     bool DrawSections(Renderer&,ShaderPrograms&,const UnitInputs&,int blendFilter,unsigned& draws);
 public:
     bool Prepare(Renderer&,ShaderPrograms&,ID3DDeviceResources&,const UnitLighting&,
                  const std::vector<const UserMesh*>& group,unsigned lights=0);
+    // A preview supplies a single color material for all geometry sections.
+    bool Prepare(Renderer&,ShaderPrograms&,ID3DDeviceResources&,const UnitLighting&,
+                 const std::vector<const UserMesh*>& group,unsigned lights,
+                 const RMeshMaterialBlueprint* replacement);
     bool Ready() const;
     void ResetStreams(bool release) {
         if (release) streams=UnitStreams{};                                    // 0x9dfee0

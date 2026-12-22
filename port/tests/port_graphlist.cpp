@@ -34,7 +34,27 @@ struct Native {
         Check(bool(ghost)==active && ghost.use_count()==1);
         Check(!std::get_deleter<int>(ghost));
     }
+    void Probe(Sample s) {
+        auto* before=command.mWeakHead;
+        auto owners=ghost.use_count();
+        {
+            std::pair<UserCommand*,CommandWaypoint> entry{};
+            auto& node=entry.second;
+            if (s.Command()) node.command.Set(&command);
+            if (s.Ghost()) node.ghost=ghost;
+            for (U k=0;k<2;++k) {
+                auto& edges=k?node.outgoing:node.incoming;
+                edges.resize(s.Edges(k),nullptr);
+                for (U i=0;i<edges.size();++i) edges[i]=links+i%4;
+            }
+            node.incoming.ResetStorage();
+            Check(node.incoming.mStart==node.incoming.mOriginal && !node.incoming.size() &&
+                  node.incoming.capacity()==1);
+        }
+        Check(command.mWeakHead==before && ghost.use_count()==owners);
+    }
     void Add(Sample s) {
+        Probe(s);
         auto f=[&](U index) { return floats::FromBits(s.Bits(index)); };
         src.widths.emplace_back(int(s.seed),f(0));
         auto* a=anchors+(s.seed&1);
