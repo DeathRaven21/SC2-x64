@@ -2,6 +2,7 @@
 #include "UIDialog.h"
 #include "UISceneNavigation.h"
 #include "gpg/Str.h"
+#include <cstdlib>
 
 namespace Moho {
 void SkirmishMenu::CloseDropdowns() {
@@ -55,7 +56,7 @@ void SkirmishMenu::ConfirmLeave() {
 }
 
 bool SkirmishMenu::Dispatch(SkirmishAction action,ui::Element& source,const MauiEvent& event,
-                            const std::string&) {
+                            const std::string& argument) {
     using Action=SkirmishAction;
     const bool click=event.keyCode==1;
     switch (action) {
@@ -70,6 +71,28 @@ bool SkirmishMenu::Dispatch(SkirmishAction action,ui::Element& source,const Maui
         if (click) {
             if (host.requestLaunch) host.requestLaunch();
             else RequestLaunch();
+        }
+        return true;
+    case Action::AISelect:                                                    // 0xc7f060
+    case Action::TeamSelect:                                                  // 0xc7f4e0
+    case Action::ColorSelect:                                                 // 0xc7fab0
+    case Action::FactionSelect:                                               // 0xc7ff40
+        if (click && menu) {
+            CloseDropdowns();
+            const char* group=action==Action::AISelect?"g_name_dropdown":
+                              action==Action::TeamSelect?"g_team_dropdown":
+                              action==Action::ColorSelect?"g_color_dropdown":"g_faction_dropdown";
+            if (auto* panel=menu->Find(group)) {
+                const int seat=int(unsigned(panel->userData)-1);
+                if (action==Action::AISelect) {
+                    if (menu->Find("lb_name_dropdown")) SetAI(seat,playerList.selected);
+                } else {
+                    const int value=std::atoi(argument.c_str());
+                    if (action==Action::TeamSelect) SetTeam(seat,value);
+                    else if (action==Action::ColorSelect) SetColor(seat,int(unsigned(value)-1));
+                    else SetFaction(seat,int(unsigned(value)-1));
+                }
+            }
         }
         return true;
     case Action::MapSelect:                                                   // 0xc7fff0

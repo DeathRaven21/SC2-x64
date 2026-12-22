@@ -5,25 +5,29 @@
 #include "Message.h"
 
 namespace Moho {
-bool GSMConnection::SendRequest(const GSMPlayerData& player,const unsigned char* slot) {
+bool GSMConnection::SendRequest(const GSMPlayerData& player,unsigned char type,
+                                const void* data,unsigned size) {
     std::lock_guard lock(mMutex);
     auto lobby=mLobby;
     if (!lobby) return false;
-    auto peer=lobby->recipients.find(lobby->hostId);
-    if (peer==lobby->recipients.end() || !peer->second) return false;
-    CMessage request(slot?0x8f:0x9a);
+    CMessage request(type);
     CMessageStream stream(request);
     if (!WriteGSMPlayerData(stream,player)) return false;
-    if (slot && !stream.WriteBlock(reinterpret_cast<const char*>(slot),1)) return false;
-    peer->second(request);
-    return true;
+    if (size && !stream.WriteBlock(static_cast<const char*>(data),size)) return false;
+    return SendTo(lobby->hostId,request);
 }
 
 bool GSMConnection::SendMove(const GSMPlayerData& player,unsigned char slot) {
-    return SendRequest(player,&slot);
+    return SendRequest(player,0x8f,&slot,sizeof slot);
 }
 bool GSMConnection::SendObserve(const GSMPlayerData& player) {
-    return SendRequest(player,nullptr);
+    return SendRequest(player,0x9a,nullptr,0);
+}
+bool GSMConnection::SendTrim(const GSMPlayerData& player) {
+    return SendRequest(player,0x8d,nullptr,0);
+}
+bool GSMConnection::SendPlayer(const GSMPlayerData& player,unsigned source) {
+    return SendRequest(player,0x91,&source,sizeof source);
 }
 } // namespace Moho
 
@@ -94,4 +98,31 @@ bool GameSessionManager::MovePlayer(const GSMPlayerData& player,unsigned char sl
         return true;
     }
     return false;
+}
+
+bool GameSessionManager::HandleRemoval(const GSMPlayerData& player,unsigned& reason) {
+    std::unique_lock lock(mMutex);
+    if (!mActive) return true;
+    // The listener receives the request's record. The active player count
+    // uses the roster's copy, which may differ from the one on the wire.
+    auto request=player;
+    Moho::gsm::RoundPlayer(request);
+    auto range=mGame.mPlayers.equal_range(player.mUnknown28);
+    for (auto it=range.first;it!=range.second;++it) {
+        const auto& current=it->second;
+        if (current.mUnknown10!=player.mUnknown10) continue;
+        if (current.mUnknown10==LocalPlayer().mUnknown10) {
+            reason|=0x10;
+            return false;
+        }
+        const bool human=current.mUnknown2A;
+        mGame.mPlayers.erase(it);
+        if (human) --mGame.mUnknown25;
+        lock.unlock();
+        Publish();
+        lock.lock();
+        break;
+    }
+    NotifyRemoved(request,reason);
+    return true;
 }

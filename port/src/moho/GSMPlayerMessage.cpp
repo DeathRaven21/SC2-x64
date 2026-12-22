@@ -1,5 +1,5 @@
 #include "GSMPlayerMessage.h"
-#include "gpg/Stream.h"
+#include "GSMMessageFields.h"
 #include <cstdint>
 #include <utility>
 
@@ -19,35 +19,10 @@ bool Prefix(Player& p,Field field) {
         && field(p.mDifficulty) && field(p.mUnknown34) && field(p.mUnknown35)
         && field(p.mUnknown36) && field(p.mUnknown38);
 }
-struct Writer {
-    gpg::Stream& stream;
-    template<class T> bool operator()(const T& value) const {
-        return stream.WriteBlock(reinterpret_cast<const char*>(&value),sizeof value);
-    }
-    bool operator()(const std::string& s) const {
-        return s.size()<UINT32_MAX && stream.WriteBlock(s.c_str(),unsigned(s.size()+1));
-    }
-};
-struct Reader {
-    gpg::Stream& stream;
-    template<class T> bool operator()(T& value) const {
-        return stream.ReadBlock(reinterpret_cast<char*>(&value),sizeof value)==sizeof value;
-    }
-    bool operator()(bool& value) const {
-        std::uint8_t byte;
-        if (!stream.ReadUInt8(byte)) return false;
-        value=byte!=0;
-        return true;
-    }
-    bool operator()(std::string& s) const {
-        s=stream.ReadCString();
-        return true; // The mandatory fields after each string detect short packets.
-    }
-};
 } // namespace
 
 bool WriteGSMPlayerData(gpg::Stream& stream,const GSMPlayerData& p) {
-    Writer write{stream};
+    gsm_message::Writer write{stream};
     if (!Prefix(p,write) || !write(std::uint32_t(p.mUnknown94.size()))) return false;
     for (auto& pair:p.mUnknown94)
         if (!write(pair.first) || !write(pair.second)) return false;
@@ -55,7 +30,7 @@ bool WriteGSMPlayerData(gpg::Stream& stream,const GSMPlayerData& p) {
 }
 
 bool ReadGSMPlayerData(gpg::Stream& stream,GSMPlayerData& result) {
-    Reader read{stream};
+    gsm_message::Reader read{stream};
     GSMPlayerData p;
     std::int32_t count;
     if (!Prefix(p,read) || !read(count)) return false;

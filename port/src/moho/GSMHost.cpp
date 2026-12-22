@@ -32,7 +32,11 @@ bool GameSessionManager::BeginHost(const GSMGameData& game,GSMPlayerData& player
     lock.unlock();
 
     if (transport && transport->connection) transport->connection->Attach(this);
-    if (service && service->start && !service->start(*copy,true)) return false;
+    if (service && service->start) {
+        if (!service->start(*copy,true)) return false;
+    } else if (transport && transport->connection && !transport->connection->Start(*copy,1)) {
+        return false;
+    }
     lock.lock();
     mState=1;
     return true;

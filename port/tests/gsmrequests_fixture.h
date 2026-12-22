@@ -35,6 +35,7 @@ inline void Sent(U id,const Byte* p,U size) {
 inline void Chat(U id,U channel,const char* text) {
     std::printf(" chat%u.%u=%s",id,channel,text?text:"");
 }
+inline void Removed(U id,U reason,U human) { std::printf(" removed%u.%u.%u",id,reason,human); }
 inline void ShowSlot(U key,U id,U slot) { std::printf(" p%u.%u.%u",key,id,slot); }
 template<class Client> int Run(int argc,char** argv) {
     std::setvbuf(stdout,nullptr,_IONBF,0);
@@ -48,6 +49,11 @@ template<class Client> int Run(int argc,char** argv) {
             U reason=1000+i;
             bool ok=c.Step(t,j,reason);
             std::printf(" %u:%u",ok,reason);
+        }
+        U reason=t.i%7?0x20:1;
+        for (U which:{t.Local(),(t.Local()+1)%3,(t.Local()+1)%3,8u}) {
+            bool ok=c.Remove(t,which,reason);
+            std::printf(" removedResult%u.%u",ok,reason);
         }
         c.Show();
         std::putchar('\n');

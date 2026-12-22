@@ -6,6 +6,7 @@
 namespace gsmrequests {
 using namespace Moho;
 static void Display(const GSMGameData& g) {
+    std::printf(" count%u",g.mUnknown25);
     for (const auto& item:g.mPlayers)
         ShowSlot(item.first,item.second.mUnknown10,item.second.mUnknown28);
 }
@@ -15,6 +16,7 @@ struct Native {
     explicit Native(Trial t) {
         GSMGameData game;
         game.mUnknown28=t.Mask();
+        game.mUnknown25=Byte(t.i%5);
         for (U n=0;n<3;++n) {
             auto& p=game.mPlayers.emplace(t.Slot(n),GSMPlayerData{})->second;
             p.mUnknown10=t.Id(n);
@@ -35,6 +37,10 @@ struct Native {
         actions->connection=link;
         actions->publish=[](const auto& g) { std::printf(" publish");Display(g); };
         s->SetTransport(actions);
+        for (U j=0;j<t.Listeners();++j) Check(s->AddListener(4,[](const auto& e) {
+            Removed(e.player->mUnknown10,e.value,e.player->mUnknown2A);
+            return false;
+        }));
         for (U j=0;j<t.Listeners();++j) Check(s->AddListener(8,[](const auto& event) {
             Chat(event.player->mUnknown10,event.value,event.text.c_str());
             return false;
@@ -52,6 +58,13 @@ struct Native {
         case 5:return link->SendObserve(p);
         default:return s->MovePlayer(p,t.Target());
         }
+    }
+    bool Remove(Trial t,U n,U& reason) {
+        GSMPlayerData request;
+        request.mUnknown10=t.Id(n);
+        request.mUnknown28=n==t.Local()?t.Target():t.Slot(n);
+        request.mUnknown2A=n==1;
+        return s->HandleRemoval(request,reason);
     }
     void Show() { Display(*s->CopyGame()); }
 };

@@ -18,7 +18,7 @@ struct Native {
               layer.children.empty() && layer.events.empty() && !layer.parent &&
               layer.name.empty() && layer.userData==0 && !layer.secondary && !layer.skipHit);
         Check(!menu.sessions->sessionResult && !menu.sessions->Stored() && !menu.sound.event && menu.sound.name.empty() &&
-              !menu.background && !menu.rings && !menu.loading && !menu.dlcEnabled);
+              !menu.background && !menu.rings && !menu.profileChanged && !menu.networkLost && !menu.dlcEnabled);
         menu.background=&background;
         menu.movie=[this](ui::Element& node) { Check(&node==&control);return &movie; };
         control.name=i&2?"movie":"other";

@@ -87,11 +87,8 @@ bool GSMConnection::AnnounceLaunch() {
     std::lock_guard lock(mMutex);
     auto lobby=mLobby;
     CMessage message(0x98);
-    if (lobby) {
-        for (const auto& entry:lobby->recipients)
-            if (entry.second) entry.second(message);
-        if (lobby->mode==3 && lobby->launchProvider) lobby->launchProvider();
-    }
+    Broadcast(message);
+    if (lobby && lobby->mode==3 && lobby->launchProvider) lobby->launchProvider();
     mPhase=4;
     return true;
 }
@@ -124,5 +121,7 @@ bool GameSessionManager::Launch(bool force) {
     // startup hook has its own result, which the caller discards.
     auto transport=mTransport;
     if (transport && transport->startMatch) transport->startMatch(*this);
+    else if (transport && transport->userLua && transport->queue)
+        StartMatch(transport->userLua,*transport->queue);
     return true;
 }

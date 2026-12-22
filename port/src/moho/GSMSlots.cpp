@@ -1,4 +1,5 @@
 #include "GameSessionManager.h"
+#include "GSMConnection.h"
 #include "GSMDataCopy.h"
 #include "gpg/Str.h"
 #include <algorithm>
@@ -90,6 +91,7 @@ bool GameSessionManager::RemovePlayer(const GSMPlayerData& player,unsigned& reas
     auto transport=mTransport;
     lock.unlock();
     if (transport && transport->remove) transport->remove(copy,2);
+    else if (transport && transport->connection) transport->connection->Remove(copy,2);
     lock.lock();
     // The transport may have updated the roster during the call.
     auto range=mGame.mPlayers.equal_range(copy.mUnknown28);
@@ -125,6 +127,7 @@ bool GameSessionManager::RequestTrim() {
     auto transport=mTransport;
     lock.unlock();
     if (transport && transport->trimPlayers) transport->trimPlayers(LocalPlayer());
+    else if (transport && transport->connection) transport->connection->SendTrim(LocalPlayer());
     return true;
 }
 

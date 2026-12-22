@@ -23,7 +23,7 @@ public:
     SoundHandle sound;
     ui::Scene* background=nullptr;
     ui::Scene* rings=nullptr;
-    bool loading=false,dlcEnabled=false;
+    bool profileChanged=false,networkLost=false,dlcEnabled=false;             // +0xc0,+0xc1,+0xc3
     std::function<ui::SceneMovie*(ui::Element&)> movie;
 
     bool Active() const { return active; }                                     // 0xc49e50

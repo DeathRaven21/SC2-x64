@@ -1,6 +1,7 @@
 #pragma once
 #include "BackgroundTask.h"
 #include "CustomAINames.h"
+#include "CustomAIPlayer.h"
 #include "FrontendMenuHost.h"
 #include "FrontendSessionArgs.h"
 #include "GameSessionManager.h"
@@ -10,6 +11,8 @@
 
 namespace Moho {
 struct DialogRequest;
+class SkirmishPlayerMenu;
+namespace UICustomAI { struct Menu; }
 enum class SkirmishAction {
     Analog,Button,CancelDropdown,Launch,AIToggle,AISelect,TeamToggle,TeamSelect,
     ColorToggle,ColorSelect,FactionToggle,FactionSelect,MapSelect,CheckSubmitChat,
@@ -60,6 +63,11 @@ struct SkirmishMenuHost : FrontendMenuHost<SkirmishAction> {
     std::function<void()> testPing,observe;
     std::function<void(unsigned)> showStarts;
     std::function<void(long long)> showProfile;
+    UICustomAI::RandomIndex random;
+    UICustomAI::ScriptReader reader;
+    SkirmishPlayerMenu* playerOptions=nullptr;
+    UICustomAI::Menu* customAI=nullptr;
+    std::function<void(const char*)> selectionSound;
     std::function<bool(bool)> loadPacks;
     std::function<bool()> dialogVisible,selectorVisible,exclusionsVisible;
     std::function<void(bool)> toggleDialog;
@@ -101,9 +109,17 @@ public:
     void ApplyPlayer(const GSMPlayerData&);                                   // 0xc75710
     bool ReadPlayer(int seat,GSMPlayerData&) const;                           // 0xc758d0
     void ClearReady(GSMGameData&);                                            // 0xc75880
+    void ClearSelection();                                                    // 0xc759c0
+    void SelectSetting(int index);                                            // 0xc75b20..0xc75c40
+    void SelectSeat(int row);                                                 // 0xc75d40
+    void OpenPlayer(int seat);                                                // 0xc76a20
     void ShowExclusionsMark();                                                // 0xc77370
     void SyncMap();                                                           // 0xc78240
     void CycleMap(bool next);                                                 // 0xc784c0,0xc78640
+    void SetAI(int seat,int choice);                                          // 0xc787d0
+    void SetTeam(int seat,int team);                                          // 0xc78ce0
+    void SetColor(int seat,int color);                                        // 0xc78da0
+    void SetFaction(int seat,int faction);                                    // 0xc78ff0
     void CloseDropdowns();                                                    // 0xc791b0
     bool RequestLaunch();                                                     // 0xc7c6f0
     void StepStart(int index,bool next);                                      // 0xc7d090,0xc7d220
@@ -123,6 +139,8 @@ public:
     ui::Scene* menu=nullptr;
     LuaObject globalOptions;
     std::vector<Option> options;
+    int controllerRow=0;                                                      // +0x34
+    ui::Element* controllerFocus=nullptr;                                      // +0x38
     ui::Element* contextY=nullptr;
     UICustomAI::PlayerNames names;
     std::map<int,bool> slots;
@@ -149,6 +167,8 @@ private:
     bool MapAvailable(const SkirmishSetup::Map&) const;
     void SubmitMap(bool clearReady);
     void SubmitPlayer(const GSMPlayerData&);
+    void RemovePlayer(const GSMPlayerData&);
+    bool InsertAI(GSMPlayerData&);
     void SelectFlag(const ui::Element&);                                      // 0xc7d460
     void MuteToggle(const ui::Element&);                                      // 0xc7d640
     void ToggleVoice();                                                       // 0xc7d810
@@ -156,6 +176,10 @@ private:
     void ObserveButton();                                                     // 0xc7d9b0
     void SelectAvatar(const ui::Element&);                                    // 0xc7dac0
     void SelectPlayer(unsigned);
+    static std::string Text(const LuaObject&,const char*);
+    LuaObject ControllerUI() const;
+    void SetPositionTexture(ui::Element&,const LuaObject&,bool selected);
+    void SetSeatTexture(ui::Element&,bool selected);
     void HidePositions(int first);
     void ConfirmLeave();
     void StartPreload();

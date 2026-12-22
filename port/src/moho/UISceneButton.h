@@ -2,6 +2,13 @@
 #include "UIScene.h"
 
 namespace Moho::ui {
+// The visual state at +0x98 is independent of the toggle at +0x95.
+inline void SetButtonState(Element& button,int state,const std::function<void(Element&)>& refresh) {
+    if (button.buttonState==state) return;
+    button.buttonState=state;
+    if (refresh) refresh(button);
+}
+
 // 0xb102c0 queues all four textures in order, including duplicate paths.
 inline void SetButtonTextures(Element& button,const char* normal,const char* over,
                               const char* down,const char* disabled,

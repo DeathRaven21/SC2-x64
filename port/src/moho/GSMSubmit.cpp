@@ -1,14 +1,16 @@
 #include "GameSessionManager.h"
+#include "GSMConnection.h"
 #include "GSMDataCopy.h"
 #include "gpg/Log.h"
 
 void GameSessionManager::Publish() {
     std::unique_lock lock(mMutex);
     auto transport=mTransport;
-    if (!transport || !transport->publish) return;
+    if (!transport || (!transport->publish && !transport->connection)) return;
     auto game=CopyGame();
     lock.unlock();
-    transport->publish(*game);
+    if (transport->publish) transport->publish(*game);
+    else transport->connection->Publish(*game);
 }
 
 bool GameSessionManager::SubmitPlayer(const GSMPlayerData& player,unsigned source) {
@@ -20,6 +22,7 @@ bool GameSessionManager::SubmitPlayer(const GSMPlayerData& player,unsigned sourc
     auto transport=mTransport;
     lock.unlock();
     if (transport && transport->submitPlayer) transport->submitPlayer(player,source);
+    else if (transport && transport->connection) transport->connection->SendPlayer(player,source);
     return true;
 }
 
@@ -32,6 +35,7 @@ bool GameSessionManager::SubmitGame(const GSMGameData& game,unsigned source) {
     auto transport=mTransport;
     lock.unlock();
     if (transport && transport->submitGame) transport->submitGame(game,source);
+    else if (transport && transport->connection) transport->connection->SendGame(game,source);
     return true;
 }
 

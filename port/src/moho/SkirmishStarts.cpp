@@ -55,6 +55,10 @@ void SkirmishMenu::ShowStarts(unsigned selected) {
 void SkirmishMenu::ApplyPlayer(const GSMPlayerData& player) {
     if (!Current()) return;
     if (player.mUnknown2A || !player.mDifficulty.empty()) return SubmitPlayer(player);
+    RemovePlayer(player);
+}
+
+void SkirmishMenu::RemovePlayer(const GSMPlayerData& player) {
     names.Release(player.mUnknown29,player.mUnknown40.c_str());
     if (localIndex==player.mUnknown10) {
         const auto& local=host.session->LocalPlayer();

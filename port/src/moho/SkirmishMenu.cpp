@@ -5,14 +5,14 @@
 #include "LuaUtility.h"
 #include "SimVectorCount.h"
 #include "UIMap.h"
+#include "UISceneButton.h"
 #include "gpg/ByteString.h"
 extern "C" {
 #include <lua.h>
 }
 
 namespace Moho {
-namespace {
-std::string Text(const LuaObject& table,const char* key) {
+std::string SkirmishMenu::Text(const LuaObject& table,const char* key) {
     auto value=LuaRawField(table,key);
     if (!value.Push()) return {};
     auto* text=lua_tostring(value.State(),-1);
@@ -20,6 +20,7 @@ std::string Text(const LuaObject& table,const char* key) {
     lua_pop(value.State(),1);
     return result;
 }
+namespace {
 int Number(const LuaObject& value) {
     if (!value.Push()) return 0;
     int result=LuaArgument(value.State(),-1).ToInteger();
@@ -52,6 +53,7 @@ void SkirmishMenu::Shutdown() {
     options.clear();
     loaded=initialized=false;
     menu=nullptr;
+    controllerFocus=nullptr;
     contextY=nullptr;
     playerList=ui::ListBox{};
     mapList=ui::ListBox{};
@@ -104,10 +106,7 @@ void SkirmishMenu::LoadOptions() {
         auto id="p"+std::to_string(i)+(host.controller?"_bg":"_micon");
         auto* e=menu?menu->Find(id.c_str()):nullptr;
         if (host.controller) {
-            if (e && e->checked) {
-                e->checked=false;
-                if (host.refresh) host.refresh(*e);
-            }
+            if (e) ui::SetButtonState(*e,0,host.refresh);
         } else if (e) e->SetVisible(false);
         ui::MapSlot<8>(slots,i)=false;
     }

@@ -23,7 +23,7 @@ struct Native {
             Check(&s==&screen && s.active && !s.visible);
             mainmenu::Transition(false);
         };
-        host.refresh=[](ui::Element& e) { Check(!e.checked);Refresh(e.name.c_str()); };
+        host.refresh=[](ui::Element& e) { Check(!e.buttonState);Refresh(e.name.c_str()); };
         host.localize=Lookup;
         host.preferenceInt=Integer;
         host.catalog=&catalog;
@@ -43,7 +43,7 @@ struct Native {
             auto& item=controls[j];
             item.name=Name(j);
             item.visible=true;
-            item.checked=j>=8 && j<12 && trial.Pressed(j);
+            item.buttonState=j>=8 && j<12 && trial.Pressed(j);
             if (trial.Has(j)) screen.AddLayer(item);
         }
         state->Initialize();
@@ -85,7 +85,7 @@ struct Native {
         U hidden=0,pressed=0;
         for (int j=0;j<Count;++j) {
             if (!controls[j].visible) hidden|=1u<<j;
-            if (controls[j].checked) pressed|=1u<<j;
+            if (controls[j].buttonState) pressed|=1u<<j;
         }
         Check(!state->dropdownSource || state->dropdownSource==&controls[0]);
         Status(screen.visible,hidden,pressed,state->contextY==&controls[Context],state->dropdownSource?97:0);

@@ -1,4 +1,5 @@
 #include "SkirmishMenu.h"
+#include "SkirmishPlayerMenu.h"
 #include "GameSessionManager.h"
 #include "LuaTable.h"
 #include "UISceneButton.h"
@@ -73,7 +74,12 @@ void SkirmishMenu::ControllerControls() {
                     "set3_leftarr","set3_rightarr"}) Visible(key,hosting);
     if (hosting) {
         if (host.selectHost) host.selectHost();
-    } else if (Current() && host.selectSeat) host.selectSeat(host.session->LocalPlayer().mUnknown28+1);
+        else SelectSetting(0);
+    } else if (Current()) {
+        int row=host.session->LocalPlayer().mUnknown28+1;
+        if (host.selectSeat) host.selectSeat(row);
+        else SelectSeat(row);
+    }
     if (auto* x=menu->Find("g_context_x"))
         x->SetVisible(Current() && multiplayer && Current() && host.session->Active());
     Visible("g_gametype_arrows",false);
@@ -102,8 +108,13 @@ void SkirmishMenu::Activate(bool show,int nextMode,int nextExtra,const FrontendS
         Actions(false);
         if (host.frameUpdates) host.frameUpdates(false);
         SaveOptions();
-        if (host.controller && host.selectorVisible && host.selectorVisible() && host.closeSelector)
-            host.closeSelector();
+        if (host.controller) {
+            auto* popup=host.playerOptions;
+            if (host.selectorVisible?host.selectorVisible():popup && popup->active) {
+                if (host.closeSelector) host.closeSelector();
+                else if (popup) popup->Activate(false);
+            }
+        }
         if (host.exclusionsVisible && host.exclusionsVisible() && host.closeExclusions)
             host.closeExclusions();
         return;

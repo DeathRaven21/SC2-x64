@@ -6,18 +6,23 @@
 #include <mutex>
 #include <vector>
 
-namespace Moho { struct SavedGameManager; class GSMConnection; struct GSMHostServices; }
+namespace Moho {
+struct SavedGameManager;
+class GSMConnection;
+struct GSMHostServices;
+class SessionLaunchQueue;
+}
 
 // The settings and player records used by the session and saved-game paths.
 // The manager owns the fallback player for a missing local index.
-class GameSessionManager {
+class GameSessionManager : public std::enable_shared_from_this<GameSessionManager> {
 public:
     // The executable stores a list of callbacks for each integer event.
     // Value and player carry the arguments used by the individual dispatchers.
     struct Event {
         enum Kind : int {
             HostResult=0,JoinResult=1,PlayerAdded=2,PlayerUpdated=3,PlayerRemoved=4,
-            State5=5,State6=6,GameChanged=7,Chat=8,Launch=10,PlayerNotice=11,
+            State5=5,State6=6,GameChanged=7,Chat=8,MatchStarted=9,Launch=10,PlayerNotice=11,
             CheckPlayer=12,GameEnded=13
         };
         int kind;
@@ -54,11 +59,14 @@ public:
     bool CanLaunch(std::string& reason) const;                               // 0xad6bf0
     bool Launch();                                                            // 0xad6c50
     bool Launch(bool force);                                                  // 0xad6c60
+    bool StartMatch(lua_State*,Moho::SessionLaunchQueue&);                    // 0xad9bc0
+    unsigned NextArmyPlayer(int index);                                       // 0xad8520
     void MarkClosed();                                                        // 0xad72d0
     bool MarkClosedOnce();                                                    // 0xad8070
     bool Disconnect();                                                        // 0xad6d80
     bool IsParticipant() const;                                               // 0xad73c0
     void Host(const GSMGameData&,GSMPlayerData&);                              // 0xad54a0
+    bool StartHostedGame(unsigned flags);                                    // 0xad5610
     bool BeginHost(const GSMGameData&,GSMPlayerData&);                         // 0xad56d0
     bool PrepareHost(const GSMGameData&,const GSMPlayerData&);                 // 0xad5bb0
     void BeginJoin(const GSMGameData&,unsigned char mode);                     // 0xad5ad0
@@ -82,6 +90,9 @@ public:
         std::shared_ptr<Moho::GSMConnection> connection;
         std::shared_ptr<Moho::GSMHostServices> host;
         std::function<bool(GameSessionManager&)> startMatch;
+        // Borrowed from the active user session during the launch.
+        lua_State* userLua=nullptr;
+        Moho::SessionLaunchQueue* queue=nullptr;
     };
     void SetTransport(std::shared_ptr<const Transport>);
     bool SubmitPlayer(const GSMPlayerData&,unsigned source);                  // 0xad65f0
@@ -89,6 +100,7 @@ public:
     bool SetPlayerOptions(const GSMPlayerData&);                              // 0xad9140
     bool SetGameOptions(const GSMGameData&);                                  // 0xad9230
     bool InsertPlayer(GSMPlayerData&,unsigned& reason);                       // 0xad5dd0
+    bool HandleRemoval(const GSMPlayerData&,unsigned& reason);                // 0xadb3b0
     bool RemovePlayer(const GSMPlayerData&,unsigned& reason);                 // 0xad58b0
     bool ReadSlot(unsigned char,GSMPlayerData&) const;                        // 0xad8100
     bool SetSlotBit(unsigned char);                                           // 0xad6010
@@ -128,6 +140,13 @@ private:
     int mState=0;                                                              // +0x29c
     std::map<int,ListenerList> mListeners;                                     // +0x08
     std::shared_ptr<const Transport> mTransport;
+    struct ArmyGroup {
+        std::vector<unsigned> players;
+        std::string name;
+        bool human;
+        unsigned next=0;
+    };
+    std::vector<ArmyGroup> mArmies;                                           // +0x288
 };
 
 namespace Moho {
