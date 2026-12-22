@@ -23,6 +23,18 @@ public:
     RangeRenderer()=default;                                                   // 0x9f0370
     virtual ~RangeRenderer();                                                  // 0x9f0450, 0x9f04a0
     void Reset();                                                              // 0x9f12a0
+    template<class Render>
+    void Initialize(Render& device,ID3DDeviceResources& resources,ShaderBindings& shaders) { // 0x9f0690
+        Reset();
+        format=device.GetVertexFormat(16);
+        vertexCount=75;
+        indexCount=333;
+        geometry=device.CreateVertexBuffer({2,vertexCount,20,1});
+        for (auto& stream:instances) stream=device.CreateVertexBuffer({3,100,16,2});
+        nextInstance=0;
+        indices=device.CreateIndexBuffer(gpg::gal::IndexBufferContext(indexCount));
+        Prepare(resources,shaders);
+    }
     void Define(const std::string& name,const EntityCategory& categories,
                 unsigned normal,unsigned selected,unsigned rollover,
                 draw::Point2 inner,draw::Point2 outer,bool cutout);             // 0x9f1420
@@ -44,6 +56,8 @@ public:
     draw::FrameQuad quad;
     int featherOut=-1,featherIn=-1,blend=-1;
     ShaderBinding sourceMap;
+private:
+    void Prepare(ID3DDeviceResources&,ShaderBindings&);
 };
 
 inline void SetOverlayFilter(RangeRenderer& renderer,const std::string& name,

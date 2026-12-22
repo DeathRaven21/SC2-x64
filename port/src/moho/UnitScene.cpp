@@ -9,6 +9,13 @@ UnitScene::UnitScene(gpg::gal::Renderer& render,ShaderPrograms& library,ID3DDevi
     : renderer(render),shaders(library),resources(device),map(terrain),
       models(map.Width(),map.Height()) {}
 
+void UnitScene::StreamOwner::ResetStreams(bool release) {
+    for (auto& pair:scene.groups) pair.second.batch.ResetStreams(release);
+    scene.order.clear();
+    scene.queue.groups.clear();
+    scene.good=false;
+}
+
 bool UnitScene::LoadLighting(const std::string& mapDirectory) {
     order.clear();
     groups.clear();
@@ -54,11 +61,14 @@ bool UnitScene::PrepareBatches(UserFrameReceiver& receiver,ResourceFactoryHost& 
     // The model tree includes ornaments and static geometry. The selectable
     // entity tree uses different bounds. Sample geometry only for this view.
     models.Prepare(receiver,host,camera,fraction,options);
+    auto& meshes=MeshRenderer::Get();
+    streamOwner.Attach(meshes);
+    auto& pending=meshes.passes[pass];
     if (extra && !extra->empty()) {
         auto combined=models.Visible();
         combined.insert(combined.end(),extra->begin(),extra->end());
-        queue.Build(combined,pass,elevation,lights);
-    } else models.Build(queue,pass,elevation,lights);
+        queue.Build(combined,pass,elevation,lights,pending);
+    } else queue.Build(models.Visible(),pass,elevation,lights,pending);
     for (const auto& entry:queue.groups) {
         const auto& key=entry.key;
         if (pass==2 && !(key.water&2)) continue;

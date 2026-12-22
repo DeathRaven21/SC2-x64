@@ -35,8 +35,8 @@ public:
                           VTransform& out,const AnimCamera* camera=nullptr);
     // Resolve the dirty pose once for attachments or palette upload. A
     // separate depth pass can request a fresh blend of the same endpoints.
-    CAniPose& ResolvePose(unsigned tick,const AnimCamera* camera=nullptr); // 0x9d3ce0
-    CAniPose* RefreshPose(unsigned tick,const AnimCamera* camera=nullptr); // 0x9e0920
+    CAniPose& ResolvePose(unsigned tick,const AnimCamera* camera=nullptr) const; // 0x9d3ce0
+    CAniPose* RefreshPose(unsigned tick,const AnimCamera* camera=nullptr) const; // 0x9e0920
     void Release();                                                            // 0xaab770
     bool Update(const UserFrameReceiver::Record&,ResourceFactoryHost&,const draw::Camera&,
                 unsigned tick,float fraction,const UserMeshOptions& options={});
@@ -51,7 +51,7 @@ public:
     int lodIndex=-1;
     float scale=1,distance=0,opacity=0;
     VTransform transform{{1,0,0,0},{}};
-    CAniPose pose;
+    mutable CAniPose pose;
     std::vector<SkinMatrix> palette;                                           // packed vertex index order
     std::vector<UserMeshSection> sections;
 
@@ -80,7 +80,7 @@ public:
         unsigned stamp=0;
         std::optional<UserMeshMotion> motion{};
         std::array<std::shared_ptr<CAniPose>,2> endpoints{};                  // 0x9e0b90
-        bool poseDirty=false;
+        mutable bool poseDirty=false;
     };
     std::optional<Body> body;
     bool castShadow=true;
@@ -93,6 +93,6 @@ public:
     }
 private:
     void SampleTransform(const SSTIEntityVariableData&,float fraction);
-    void InterpolatePose(unsigned tick,float fraction,const AnimCamera*);
+    void InterpolatePose(unsigned tick,float fraction,const AnimCamera*) const;
 };
 } // namespace Moho

@@ -90,6 +90,14 @@ struct Native {
         Words(streams.palette.data(),streams.palette.size()*48);
         // With lighting suppressed the same range uses the previous upload.
         Check(streams.Prepare(device,entries,active,s.animated,0));
+        if ((s.rotations>2 && frame==4) || frame+1==s.rotations) {
+            const auto bones=streams.bones;
+            const auto* staging=streams.palette.data();
+            streams.Reset();
+            Check(!streams.capacity && !streams.count && !streams.perBatch);
+            Check(!streams.instances && streams.uv.empty() && streams.bones==bones);
+            Check(streams.palette.data()==staging);
+        }
     }
 };
 } // namespace streams

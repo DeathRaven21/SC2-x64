@@ -1,6 +1,7 @@
 #pragma once
 #include "TerrainView.h"
 #include "UnitDraw.h"
+#include "MeshRenderer.h"
 #include "UnitModelSet.h"
 #include "UnitSubmission.h"
 #include <map>
@@ -26,6 +27,7 @@ public:
     bool Good() const { return good; }
     const Statistics& Counts() const { return stats; }
     const UserMesh* Find(unsigned id) const;
+    const UnitQueue& Queue() const { return queue; }
 
     bool ProjectDecals(const Camera&,unsigned,TerrainTargets&) override { return false; }
     void Depth(const Camera&,gpg::gal::RenderTarget* fogIntel,bool water,unsigned mask) override;
@@ -56,5 +58,10 @@ private:
     std::vector<Group*> order;
     bool good=false,waterVisible=false;
     Statistics stats{};
+    struct StreamOwner final : MeshRenderer::Owner {
+        UnitScene& scene;
+        explicit StreamOwner(UnitScene& view):scene(view) {}
+        void ResetStreams(bool release) override;
+    } streamOwner{*this};
 };
 } // namespace Moho::draw

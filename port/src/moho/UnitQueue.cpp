@@ -1,6 +1,7 @@
 #include "UnitQueue.h"
 #include "UserModelView.h"
 #include "GameSort.h"
+#include "SimVectorCount.h"
 #include "UnitLightCandidate.h"
 #include "DynamicLightStorage.h"
 #include <cmath>
@@ -42,11 +43,31 @@ unsigned TerrainLights::ForUnit(const Box3f& box,float radius,UserMesh& mesh) co
     return count;
 }
 
+UnitQueue::Entry& UnitQueue::Pass::InsertEntry(std::size_t at,Entry value) {
+    if (at>entries.size()) throw std::out_of_range("unit queue entry");
+    if (entries.size()==entries.capacity())
+        entries.reserve(SimVectorAppendCapacity<40>(entries.size()));
+    return *entries.insert(entries.begin()+at,value);
+}
+
+void UnitQueue::Pass::InsertSpan(std::size_t at,Span value) {
+    if (at>spans.size()) throw std::out_of_range("unit queue span");
+    if (spans.size()==spans.capacity())
+        spans.reserve(SimVectorAppendCapacity<8>(spans.size()));
+    spans.insert(spans.begin()+at,value);
+}
+
 void UnitQueue::Build(const std::vector<Object>& objects,unsigned pass,float waterHeight,
                       const TerrainLights* lighting) {
+    Pass scratch;
+    Build(objects,pass,waterHeight,lighting,scratch);
+}
+
+void UnitQueue::Build(const std::vector<Object>& objects,unsigned pass,float waterHeight,
+                      const TerrainLights* lighting,Pass& scratch) {
     groups.clear();
-    std::vector<Entry> entries;
-    entries.reserve(objects.size());
+    scratch.Clear();
+    auto& entries=scratch.entries;
     for (const auto& object:objects) {
         auto* model=object.blueprint;
         if (pass==2 && (!model || !model->mReflectInWater)) continue;
@@ -60,16 +81,21 @@ void UnitQueue::Build(const std::vector<Object>& objects,unsigned pass,float wat
             else mesh.lights={};
         }
         int water=(waterHeight>box.center.y-radius?1:0)|(box.center.y+radius>waterHeight?2:0);
-        entries.push_back({{model?model->mSortOrder:0,object.animated,mesh.lod,lights,
-                            object.textureSet,object.primaryColor,object.secondaryColor,water},&mesh});
+        scratch.InsertEntry(entries.size(),{{model?model->mSortOrder:0,object.animated,mesh.lod,lights,
+                                           object.textureSet,object.primaryColor,object.secondaryColor,water},&mesh});
     }
+    scratch.count=unsigned(entries.size());
     GameSort(entries.begin(),entries.end(),int(entries.size()));               // 0x9e8510
     for (auto it=entries.begin();it!=entries.end();) {
         auto end=std::upper_bound(it,entries.end(),*it);                       // 0x9e8680
+        scratch.InsertSpan(scratch.spans.size(),{it-entries.begin(),end-entries.begin()});
+        it=end;
+    }
+    for (auto [begin,end]:scratch.spans) {
         auto& group=groups.emplace_back();
-        group.key=it->key;
-        group.models.reserve(std::size_t(end-it));
-        while (it!=end) group.models.push_back((it++)->mesh);
+        group.key=entries[begin].key;
+        group.models.reserve(end-begin);
+        for (auto i=begin;i<end;++i) group.models.push_back(entries[i].mesh);
     }
 }
 } // namespace Moho::draw

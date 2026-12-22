@@ -1459,3 +1459,10 @@ rangefilters 512
 viewportlist 1024
 camweak 4096
 overlaylua 512
+unitdiagnostics 1024
+rangegpu 512
+meshreset 1024
+renviewport 512
+viewportdevice 512
+skeldump 1024
+rangevector 512

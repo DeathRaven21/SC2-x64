@@ -117,6 +117,14 @@ struct Original {
         std::printf(" p%u/%u/%u ",size,batch[8],batch[7]);
         Words(reinterpret_cast<const void*>(batch[0x9c/4]),48*n*(s.animated?s.rows:1));
         Check(Call(0x9ed870,{},{P(batch),first,last,s.animated,0})==n);
+        if ((s.rotations>2 && frame==4) || frame+1==s.rotations) {
+            const U staging=batch[0x9c/4];
+            Call(0x9ecac0,{},{P(batch)});
+            Check(!batch[7] && !batch[8] && batch[3]==s.rows);
+            Check(batch[0x9c/4]==staging && batch[0x44/4]==source.mesh);
+            for (U i=0;i<6;++i)
+                Check(!batch[0x4c/4+2*i] && !batch[0x50/4+2*i] && !batch[0x7c/4+i]);
+        }
     }
 };
 } // namespace streams

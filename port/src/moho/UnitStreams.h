@@ -26,6 +26,7 @@ class UnitStreams {
     bool Reserve(gpg::gal::Device&,const UserMesh&,unsigned,unsigned,unsigned,bool,
                  const std::vector<bool>&);                                  // 0x9ecde0
 public:
+    void Reset();                                                             // 0x9ecac0
     bool Prepare(gpg::gal::Device&,const std::vector<const UserMesh*>& group,
                  const std::vector<bool>& animateUV,bool animated=true,unsigned lights=0);
     Buffer instances;

@@ -38794,12 +38794,70 @@
 9c9720	runtime	Uninitialized camera result pointer copy	test camcopies
 9c9ae0	inline	CameraImpl deleting destructor from CScriptEvent	test cameracreate
 9c9af0	inline	CameraImpl deleting destructor from CScriptObject	test cameracreate
+9c9b10	ported	CameraHermiteBasis coefficient matrix	test camcurve
+9c9bd0	ported	CameraZoomLog use original x87 logarithm and rounded scale	test camcurve
+9c9c70	ported	PrintBones selected skeleton traversal to console and log	test skeldump
+9c9ed0	ported	ANI_DumpSkeleton selected pose hierarchy	test skeldump
 9ca100	runtime	release temporary guard set	test worldorders
+9ca130	runtime	Destroy parent map	test skeldump
 9ca190	runtime	initialize temporary guard set	test worldorders
 9ca1c0	runtime	UserCommand member iterator begin	test userretarget
+9ca1f0	inline	Temporary unit selection empty after dropping expired references	test skeldump
+9ca220	runtime	Temporary selection cleanup	test skeldump
+9ca280	runtime	Insert child bone address	test skeldump
+9ca370	runtime	Construct bone hierarchy	test skeldump
+9ca3a0	runtime	Get or insert bone child set	test skeldump
+9ca510	inline	Dereference temporary unit selection	test skeldump
+9ca540	runtime	Child set cleanup	test skeldump
+9ca570	runtime	Parent-and-children pair teardown	test skeldump
 9ca620	runtime	Strategic clump iteration removes expired weak units through DropExpired	test worldclump
+9ca7a0	runtime	Allocate and rebalance child insert	test skeldump
+9ca9b0	runtime	Advance child iterator	test skeldump
+9caa60	runtime	Insert parent by hint	test skeldump
 9cad90	runtime	UserSelection expired weak entity erase	test worldidle
 9cb070	runtime	clear temporary guard set	test worldorders
+9cb1c0	runtime	Copy child set	test skeldump
+9cb22f	runtime	Child copy unwind	test skeldump
+9cb260	runtime	Child left rotation	test skeldump
+9cb2b0	runtime	Child leftmost descent	test skeldump
+9cb2e0	runtime	Child right rotation	test skeldump
+9cb330	runtime	Construct child node	test skeldump
+9cb370	runtime	Child copy failure cleanup	test skeldump
+9cb440	runtime	Parent ordinary insert	test skeldump
+9cb500	runtime	Erase parent range	test skeldump
+9cb5f0	runtime	Parent insertion and balance	test skeldump
+9cb880	unused		Uncalled zero store. Both apparent references at 66f301 and 670171 are instruction bytes for cmp byte ptr [eax+9c],0.
+9cb980	runtime	Selection left rotation	test skeldump
+9cb9d0	runtime	Selection rightmost	test skeldump
+9cb9f0	runtime	Selection leftmost	test skeldump
+9cba30	runtime	Selection right rotation	test skeldump
+9cbaf0	runtime	Erase child range	test skeldump
+9cbbb0	runtime	Copy child set root and bounds	test skeldump
+9cbcd0	runtime	Previous child	test skeldump
+9cbd60	runtime	Erase parent and repair	test skeldump
+9cc090	runtime	Parent left rotation	test skeldump
+9cc0f0	runtime	Parent right rotation	test skeldump
+9cc140	runtime	Allocate parent sentinel	test skeldump
+9cc180	runtime	Construct parent and child set	test skeldump
+9cc203	runtime	Parent construction unwind	test skeldump
+9cc2b0	runtime	Previous parent	test skeldump
+9cc310	runtime	Advance parent	test skeldump
+9cc3a0	runtime	Clear temporary selection subtree	test skeldump
+9cc400	runtime	Allocate selection sentinel	test skeldump
+9cc470	runtime	Erase child and repair	test skeldump
+9cc760	runtime	Clone child subtree	test skeldump
+9cc7f0	runtime	Clone subtree unwind	test skeldump
+9cc810	runtime	Child rightmost descent	test skeldump
+9cc830	runtime	Allocate child sentinel	test skeldump
+9cc890	runtime	Clear parent subtree and child sets	test skeldump
+9cc900	runtime	Parent rightmost	test skeldump
+9cc920	runtime	Parent leftmost	test skeldump
+9cc9b0	runtime	Temporary selection successor	test skeldump
+9cca90	runtime	Clear child subtree	test skeldump
+9ccb40	unused		Uncalled ret 4. The sole apparent reference at 531a68 is a rel32 displacement in a call to efe5ac.
+9ccba0	runtime	Allocate child set nodes	test skeldump
+9ccc40	runtime	Allocate parent map nodes	test skeldump
+9ccce0	runtime	Allocate temporary selection nodes	test skeldump
 9cd550	runtime	UserSelection entity count	test userselection
 9cef50	ported	DecodeTerrainAxis signed 10-bit tangent frame vector	test terrainupload
 9cefd0	ported	Pack projected decal coordinates and tangent coefficients to four half floats	test groundmesh
@@ -38972,8 +39030,11 @@
 9d9790	runtime	Move a saved candidate up through the heap	test unitlightorder
 9d98d0	runtime	Shift candidate lights backward by one	test unitqueue
 9d9930	runtime	Pop the best heap root to the end and restore heap order	test unitlightorder
+9d9a10	runtime	Destroy a queued unit draw record	test meshreset
 9d9a20	ported	Compare render keys by sort order, animation, level, lights, texture set, colors and water mask	test unitqueue
+9d9aa0	runtime	Scalar deleting destructor for a queued unit draw record	test meshreset
 9d9af0	runtime	Drop a temporary shared pose after sampling	test modelgather
+9d9df0	inline	Retain the animation resource from a pose control for debug text	test unitdiagnostics
 9d9e20	ported	UnitSurface::UnitSurface	test unitmaterial
 9da820	ported	UnitSurface::Load	test unitmaterial
 9db490	ported	Bind feedback material diffuse and normal paths with default samplers and Unit shader state	test markerunit
@@ -38985,6 +39046,8 @@
 9dd520	ported	UnitSurface::Compile	test unitshader
 9df7c0	inline	Borrow the first LOD skeleton resource when the mesh has levels	test usermesh
 9df8b0	ported	Select the first surviving LOD by scaled distance and fade range	test usermesh
+9dfee0	ported	Release each level's stream object and keep the mesh alive	test meshreset
+9dff60	ported	Release only the dynamic buffers across mesh levels	test meshreset
 9e05b0	runtime	Delete the model instance when the owner drops it	test modelgather
 9e0650	runtime	Release UV storage, pose endpoints, resource references and render-tree membership	test modelgather
 9e0840	inline	Update the render instance hidden flag	test meshprops
@@ -39002,33 +39065,95 @@
 9e1140	ported	Interpolate the active render pose against the primary skeleton	test usermesh
 9e1200	ported	Combine scaled previous and current model bounds for the render spatial tree	test meshmotion
 9e1340	ported	UserMeshMotion::ScaledBox applies model scale and cull scale before rotation	test meshmotion
+9e13d0	inline	Release level resources through the model owner	test meshreset
+9e13e0	inline	Reset level buffers through the model owner	test meshreset
+9e13f0	ported	Construct MeshRenderer and initialize the three pass queues and owner ring	test meshreset
+9e1530	runtime	MeshRenderer scalar deleting destructor	test meshreset
+9e1580	inline	Detach a mesh owner from its render list	test meshreset
+9e15d0	runtime	Release retained streams before tearing down renderer storage	test meshreset
 9e1b10	runtime	Own a render instance and retain its primary geometry while registered	test meshprops
 9e1c30	runtime	Remove an owned model from the render tree and destroy it	test meshprops
 9e1c40	ported	Collect models from the render tree for a camera pass and build sorted draw groups	test unitvisibility
 9e1d60	ported	Collect visible models for one view, rank lights and group matching keys	test unitqueue
+9e2190	runtime	Destroy a draw record in the insertion cleanup path	test meshreset
 9e21a0	inline	Clear queued models and draw groups for one view	test unitqueue
+9e2220	ported	DrawModelBones walk queued groups and emit the optional joint names	test unitdiagnostics
+9e22b0	ported	DrawBoneBounds queued skeleton bounds pass	test unitdiagnostics
+9e2330	ported	DrawAnimationLabels interpolated control labels using each group's first LOD	test unitdiagnostics
+9e23b0	ported	DrawModelAxes queued root transforms at unit length	test unitdiagnostics
+9e24a0	ported	DrawAnimationList queued user-thread control labels	test unitdiagnostics
 9e2520	ported	Select color groups by layer and water side, supply team colors and clipping, clamp material sets	test unitpasses
 9e2770	ported	Select depth groups by water side and submit the default material set with optional clipping	test unitpasses
+9e28d0	ported	Release all mesh streams and clear the three draw lists without unlinking owners	test meshreset
+9e2980	ported	Partial reset of dynamic mesh buffers and pending draw entries	test meshreset
+9e2a60	ported	Full reset releases mesh streams and unlinks the owner list head	test meshreset
+9e2b20	ported	MeshRenderer::Get lazy renderer instance	test meshreset
+9e2f20	ported	Skeleton draw refreshed bone axes, parent links, optional names and model box	test unitdiagnostics
+9e3280	ported	BoneBoxes transform and outline each scaled local bone bound	test unitdiagnostics
+9e34c0	ported	Format interpolated animation states and the selected LOD palette and influence counts	test unitdiagnostics
+9e38e0	ported	Format user-thread animation states in pose order	test unitdiagnostics
+9e3e90	runtime	Construct an empty unit draw record vector	test meshreset
+9e3ea0	runtime	Destroy one pass's unit draw vector	test meshreset
+9e3eb0	inline	Begin iterator over unit draw entries	test meshreset
+9e3ec0	inline	End iterator over unit draw entries	test meshreset
+9e3ed0	inline	Test the unit draw list for emptiness	test meshreset
 9e3ef0	runtime	Append a draw record for a surviving model	test unitqueue
+9e3f70	inline	Clear all unit draw entries retaining capacity	test meshreset
+9e4320	runtime	Construct an empty sorted draw range vector	test meshreset
+9e4330	runtime	Release storage for a pass's sorted draw ranges	test meshreset
+9e4360	inline	Begin iterator over sorted draw ranges	test meshreset
+9e4370	inline	End iterator over sorted draw ranges	test meshreset
+9e4380	inline	Test the sorted ranges for emptiness	test meshreset
+9e4390	inline	Append a matching draw range to a pass	test meshreset
+9e43f0	inline	Clear sorted draw ranges retaining capacity	test meshreset
+9e4420	inline	Dereference a draw record iterator	test meshreset
+9e4430	inline	Advance a draw record iterator	test meshreset
+9e4440	inline	Compare two draw record iterators for inequality	test meshreset
+9e4950	ported	UnitQueue::Pass::InsertEntry returns a reference after possible relocation	test meshreset
+9e49c0	runtime	Erase a range from a unit draw list and return the successor	test meshreset
+9e4a70	runtime	Release all unit draw records and reset their storage	test meshreset
+9e4ab0	runtime	Construct an inserted draw record in spare capacity	test meshreset
+9e5530	ported	Insert a draw record at a saved index with the original vector growth policy	test meshreset
+9e56fa	runtime	Release partially copied draw records and storage on insertion failure	test meshreset
+9e57d8	runtime	Unwind the spare-capacity draw record insertion	test meshreset
+9e5850	runtime	Draw record vector length error	test meshreset
+9e5d80	ported	UnitQueue::Pass::InsertSpan preserves ranges across in-place and growing insertions	test meshreset
+9e5ece	runtime	Release new sorted range storage if construction throws	test meshreset
+9e5fb0	runtime	Sorted range vector length error	test meshreset
+9e6580	runtime	Snapshot a draw record before moving overlapping entries	test meshreset
 9e7100	inline	Combine a view key with its render object	test unitqueue
+9e7470	runtime	Construct a draw record tail in reserved storage	test meshreset
+9e74b0	runtime	Shift overlapping draw entries toward the back	test meshreset
+9e74e0	runtime	Allocate storage for forty-byte x86 draw entries	test meshreset
+9e7640	runtime	Construct the sorted range tail on in-place insertion	test meshreset
+9e7670	runtime	Assign sorted ranges over the inserted span	test meshreset
+9e76a0	runtime	Shift overlapping sorted ranges toward the back	test meshreset
+9e76d0	runtime	Allocate storage for eight-byte x86 range records	test meshreset
 9e8510	runtime	Order the visible model records with the game partition swaps	test unitqueue
 9e8680	runtime	Find the end of an equal-key draw group	test unitqueue
+9e8800	runtime	Move surviving draw records left on range erase	test meshreset
 9e8850	runtime	Copy queued model records into reserved storage	test unitqueue
 9e8960	runtime	Store one range of matching records	test unitqueue
+9e8b60	runtime	Fill the gap in a draw queue with the captured record	test meshreset
 9e97a0	runtime	Partition model records around equal keys	test unitqueue
+9e9c70	runtime	Backward assignment of overlapping draw records	test meshreset
 9ea890	runtime	Choose a median record for the model sort	test unitqueue
 9ea9a0	runtime	Build a heap of model records	test unitqueue
 9eaa40	runtime	Sort a model heap after exhausting the partition budget	test unitqueue
 9eaaa0	runtime	Insert model records into sorted ranges	test unitqueue
 9eb150	runtime	Order three model records for median sampling	test unitqueue
 9eb230	runtime	Adjust a model heap after replacing the root	test unitqueue
+9eb410	runtime	Construct draw records into fresh vector storage	test meshreset
+9eb480	runtime	Construct sorted ranges into fresh vector storage	test meshreset
 9eb7b0	runtime	Sift a model record upward	test unitqueue
 9eb890	runtime	Retain the last model before popping the heap	test unitqueue
 9eb920	runtime	Shift model records backward to accept a new first entry	test unitqueue
 9ebab0	runtime	Move the top model to the end and restore the smaller heap	test unitqueue
 9ebb80	runtime	Swap model records while partitioning	test unitqueue
+9ebcb0	inline	Scale both endpoints of a local bone box by the pose scale	test unitdiagnostics
 9ebdd0	ported	Scale mesh bounds	test userbounds
 9ec0a0	ported	Interpolate material UV offset and rotation about the texture center	test unitstreams
+9ecac0	ported	UnitStreams::Reset releases six dynamic buffer sets and preserves CPU staging	test unitstreams
 9ecc10	runtime	Release palette, staging storage and the six rotating stream sets	test unitstreams
 9ecde0	ported	Grow instance and animated UV buffers by the mesh allocation step	test unitstreams
 9ed870	ported	Rotate, pack and upload an animated or static instance group	test unitstreams
@@ -39079,12 +39204,14 @@
 9f0450	runtime	RangeRenderer scalar deleting destructor	test rangefilters
 9f0470	runtime	Destroy range filter map	test rangefilters
 9f04a0	ported	RangeRenderer destructor	test rangefilters
+9f0690	ported	RangeRenderer::Initialize and Prepare	test rangegpu
 9f12a0	ported	RangeRenderer::Reset	test rangefilters
 9f1420	ported	RangeRenderer::Define	test rangefilters
 9f16f0	runtime	Destroy range filter name and category	test rangefilters
 9f1740	inline	Assign RangeFilter fields	test rangefilters
 9f17e0	ported	RangeRenderer::SetActive	test rangefilters
 9f1f60	runtime	WorldOrderEvent weak link destructor	test worldevents
+9f21c0	ported	RangeRings::NoRush	test rangevector
 9f2c50	inline	RangeRenderer::Define filter table slot	test rangefilters
 9f2db0	dup	Destroy range filter map	test rangefilters
 9f2e00	inline	Find filter by name	test rangefilters
@@ -39092,6 +39219,9 @@
 9f2f00	inline	Append active filter	test rangefilters
 9f2ff0	ported	RangeRegistry::Slot	test rangeregistry
 9f3120	inline	Find range extractor in ordered map	test rangeregistry
+9f31f0	runtime	RangeRings std::vector<RangeRing> destructor	test rangevector
+9f3240	ported	RangeRings::Add	test rangevector
+9f32a0	ported	RangeRings::Clear	test rangevector
 9f3360	runtime	UserCommand member iterator increment	test userretarget
 9f33c0	runtime	Destroy range filter key and record	test rangefilters
 9f3410	runtime	Destroy range filter string	test rangefilters
@@ -39099,6 +39229,7 @@
 9f3700	ported	RangeRenderer::Insert	test rangefilters
 9f3830	runtime	Construct copies of an active filter	test rangefilters
 9f38e0	runtime	Insert range extractor slot with hint	test rangeregistry
+9f3ca0	runtime	RangeRing uninitialized fill with end iterator	test rangevector
 9f3d50	runtime	Construct range filter key and record	test rangefilters
 9f3e20	inline	Copy RangeFilter fields	test rangefilters
 9f3f70	runtime	Unique insert of range filter name	test rangefilters
@@ -39114,6 +39245,9 @@
 9f4960	runtime	Erase range extractor iterator interval	test rangeregistry
 9f4a40	inline	RangeRegistry::CheckSize and tree insert	test rangeregistry
 9f4c20	runtime	Range extractor lower bound	test rangeregistry
+9f4d30	ported	RangeRings::Insert	test rangevector
+9f4e7a	runtime	RangeRing growth allocation cleanup	test rangevector
+9f4f50	runtime	SimVectorAppendCapacity<16> length_error	test rangevector
 9f5040	runtime	Advance filter table iterator	test rangefilters
 9f5160	runtime	Erase individual range filter	test rangefilters
 9f5540	runtime	Rotate range filter tree	test rangefilters
@@ -39145,16 +39279,25 @@
 9f62d0	runtime	Assign active filter range	test rangefilters
 9f6300	runtime	Shift active filter range backward	test rangefilters
 9f6330	runtime	Allocate active filter vector storage	test rangefilters
+9f63a0	runtime	RangeRing tail construction	test rangevector
+9f63e0	runtime	RangeRing shift right	test rangevector
+9f6410	runtime	RangeRing checked allocation	test rangevector
 9f6490	runtime	Allocate range filter map storage	test rangefilters
 9f6530	runtime	Allocate extractor node storage	test rangeregistry
 9f66e0	runtime	Construct active filter copies	test rangefilters
 9f673b	runtime	Repeated active filter construction unwind	test rangefilters
+9f6790	runtime	RangeRing erase forward copy	test rangevector
+9f67d0	runtime	RangeRing repeated construction	test rangevector
 9f6810	runtime	Release active filter range	test rangefilters
+9f6950	runtime	RangeRing in-place fill	test rangevector
 9f69c0	runtime	Placement copy of range filter	test rangefilters
+9f6ad0	runtime	RangeRing backward copy	test rangevector
 9f6b10	runtime	Placement copy of range filter	test rangefilters
 9f6bf0	runtime	Uninitialized copy of active filter range	test rangefilters
 9f6c4d	runtime	Active filter copy unwind	test rangefilters
+9f6c90	runtime	RangeRing uninitialized copy	test rangevector
 9f7b70	ported	Allocate six post-processing targets, compile Gaussian and Bloom programs, prepare the star palette	test bloompass
+9f9910	ported	draw::BloomRenderer::Reset	test rangegpu
 9f9960	ported	Reuse case-insensitive grading names and specialize the color programs from loaded lookup sheets	test bloompass
 9fa0e0	ported	Composite scene correction, fog, optional depth of field, bloom and star rays in player view order	test bloompass
 9fb1e0	ported	Compile a ColorCorrect variant and resolve its six shader bindings	test bloompass
@@ -39162,8 +39305,23 @@
 9fbbe0	ported	Accumulate quarter-resolution star rays with per-pass sampling and additive blending	test bloompass
 9fc190	ported	Compute eight tinted star weights and offset pairs per draw and reject oversize offsets	test bloompass
 9fc450	ported	Filter the reflected scene vertically and restore the main screen texel offset	test waterpass
+9fc720	ported	draw::BloomRenderer::OnChanged	test rangegpu
 9fc810	ported	Generate 15 Gaussian taps with rotated texture offsets and an adjustable weight scale	test waterpass
 9fcba0	ported	Generate four quarter-weight samples at the source half-texel offsets	test bloompass
+9fd9c0	ported	draw::FrameQuad::Reset	test rangegpu
+9fd9e0	ported	draw::FrameQuad::Initialize	test rangegpu
+9fdd20	ported	draw::FrameQuad::Draw named state	test rangegpu
+9fddf0	ported	draw::FrameQuad::Draw triangle strip	test rangegpu
+9fdf10	ported	draw::BloomRenderer::BloomRenderer	test rangegpu
+9fe000	ported	draw::BloomRenderer::~BloomRenderer	test rangegpu
+9fe1d0	ported	draw::BloomRenderer::Target	test rangegpu
+9ff320	ported	Moho::WRenViewport::WRenViewport head selection and per-view resource ownership	test renviewport
+9ff530	runtime	Moho::WRenViewport scalar deleting destructor	test renviewport
+9ff560	runtime	Moho::WRenViewport shared atlas release	test renviewport
+9ff5a0	runtime	Moho::WRenViewport shared primitive batch release	test renviewport
+9ff5e0	ported	Moho::WRenViewport::~WRenViewport font, targets, batches, shadow, bloom, vision, ranges and window	test renviewport
+9ff7c0	ported	Moho::WRenViewport::OnDeviceCreated display dimensions, MSAA depth path and per-head targets	test viewportdevice
+9ffef0	ported	Moho::WRenViewport::OnDeviceLost final versus temporary resource and stream teardown	test viewportdevice
 a002b0	ported	draw::SceneTargets::AllocateVisibility	test scenetargets
 a004d0	ported	draw::SceneTargets::ReleaseVisibility	test scenetargets
 a00580	ported	Moho::draw::ViewportList::Render ordered view updates, dual heads and tiled screenshot dispatch	test viewportlist
@@ -39181,21 +39339,39 @@ a046a0	ported	Moho::draw::mini::DrawOutline	test minimap
 a04c70	ported	Moho::draw::ViewportList::Add unique by pointer then stable priority	test viewportlist
 a04cd0	ported	Moho::draw::ViewportList::Remove first pointer match	test viewportlist
 a04d80	adapted	draw::SceneMapBinding::SetMap borrowing the selected world map	test scenetargets
+a04e40	ported	Moho::WRenViewport::Create display viewport factory	test renviewport
 a04ed0	ported	Moho::draw::SceneFrameTime::Update beat fraction and smoothed frame stats	test viewportlist
 a055c0	ported	TConVar<uint32>::TConVar	test consolevars
 a055f0	ported	TConVar<uint32>::Execute	test consolevars
+a05640	runtime	shared_ptr reset with last-owner disposal, pointee type unknown	test renviewport
 a056b0	runtime	Moho::draw::ViewportList::List storage destruction	test viewportlist
 a05730	inline	Moho::draw::ViewportList::Render single-view copy	test viewportlist
 a057c0	inline	Moho::draw::ViewportList::List insert and recover the selected position	test viewportlist
+a05870	runtime	Moho::WRenViewport shared atlas reset	test renviewport
+a05900	runtime	Moho::WRenViewport shared primitive batch reset	test renviewport
 a05b40	ported	Moho::draw::ViewportList::Add signed priority insertion and x86 capacity growth	test viewportlist
 a05cc7	runtime	Moho::draw::ViewportList::List release uncommitted storage and in-place insert	test viewportlist
 a05dd0	runtime	Moho::draw::ViewportList::List uninitialized fill dispatcher	test viewportlist
 a05f00	runtime	Moho::draw::ViewportList::List length error	test viewportlist
+a06030	runtime	Moho::WRenViewport assign new shared atlas owner	test renviewport
+a060a0	runtime	Moho::WRenViewport assign new shared primitive batch owner	test renviewport
 a06160	runtime	Moho::draw::ViewportList::List uninitialized copy dispatcher	test viewportlist
 a06190	runtime	Moho::draw::ViewportList::List fill initialized range	test viewportlist
 a061c0	runtime	Moho::draw::ViewportList::List move initialized tail backward	test viewportlist
 a06230	runtime	Moho::draw::ViewportList::List over-limit allocation	test viewportlist
 a063b0	runtime	Moho::draw::ViewportList::List uninitialized fill	test viewportlist
+a06410	runtime	shared_ptr<BatchAtlas> counted owner allocation	test renviewport
+a0647e	runtime	shared_ptr<BatchAtlas> rollback and rethrow	test renviewport
+a06490	runtime	shared_ptr<PrimBatcher> counted owner allocation	test renviewport
+a064fe	runtime	shared_ptr<PrimBatcher> rollback and rethrow	test renviewport
+a065b0	runtime	shared_ptr<BatchAtlas> last-owner disposal	test renviewport
+a065d0	runtime	shared_ptr<BatchAtlas> empty deleter query	test renviewport
+a06600	runtime	shared_ptr<PrimBatcher> last-owner disposal	test renviewport
+a06620	runtime	shared_ptr<PrimBatcher> empty deleter query	test renviewport
+a06630	runtime	shared_ptr<BatchAtlas> control block destruction	test renviewport
+a06650	runtime	shared_ptr<PrimBatcher> control block destruction	test renviewport
+a06690	runtime	shared_ptr<BatchAtlas> delete orphan on failed shared ownership	test renviewport
+a066b0	runtime	shared_ptr<PrimBatcher> delete orphan on failed shared ownership	test renviewport
 a06730	runtime	Moho::draw::ViewportList::List uninitialized copy	test viewportlist
 a06a30	adapted	Moho::draw::SelectionStyle::Load — imported RenderSelectParams for the player session	test selectstyle
 a07000	adapted	Moho::draw::EmitSelectionBrackets — typed visible entity and supplied render parameters instead of the lazy settings singleton	test brackets
@@ -39212,6 +39388,8 @@ a0a670	ported	Solve the projective transform from four shadow trapezoid corners	
 a0ab00	ported	Construct a shadow trapezoid from the extreme rays and a focus percentage	test shadowfit
 a0b670	ported	Sum the projected polygon triangle areas in alternating accumulators	test shadowfit
 a0b7a0	ported	Select the shadow projection that maximizes coverage of the near frustum	test shadowfit
+a0c550	runtime	Moho::ShadowBuffer scalar deleting destructor	test renviewport
+a0c570	ported	Moho::ShadowBuffer::~ShadowBuffer color then depth release	test renviewport
 a0c640	ported	Select shadow map dimensions, depth and color targets and four half-texel sample offsets	test shadowmap
 a0cb80	ported	Configure quality and color-output shader defines, sampler fallback and program refresh	test shadowmap
 a0cf70	ported	Publish the shadow sampling matrix, comparison column and four sample offsets	test shadowmap
@@ -47779,6 +47957,7 @@ eee0e0	ported	luaB_ipairs	test koreiter
 10881a0	inline	EnableReticleDrift startup	test cammethod
 10881b0	inline	CameraSetMinNearClipNIS startup	test cammethod
 10881c0	inline	CameraImpl script factory index	test cammethod
+1088230	inline	ANI_DumpSkeleton startup	test skeldump
 1088420	runtime	Initialize ground material map at startup	test groundmaterials
 1088460	runtime	Initialize player lights at process startup	test scenelight
 1088a70	inline	RangeRegistry::Get startup	test rangeregistry
@@ -49741,8 +49920,10 @@ eee0e0	ported	luaB_ipairs	test koreiter
 10ba540	runtime	cam_SetLOD teardown	test camconsole
 10ba570	runtime	DumpCamera teardown	test camconsole
 10ba5a0	runtime	ReloadCameraDefaults teardown	test camconsole
+10ba5f0	runtime	ANI_DumpSkeleton exit	test skeldump
 10ba780	dup	Ground material shutdown jump to 9cf150	test groundmaterials
 10ba790	dup	Player light shutdown jump to 9d3e00	test scenelight
+10baa30	runtime	Tear down the process mesh renderer at exit	test meshreset
 10bac50	runtime	RangeRegistry exit callback	test rangeregistry
 10baea0	runtime	ren_RenderNothing cleanup	test scenevars
 10baed0	runtime	ren_Oblivion cleanup	test scenevars

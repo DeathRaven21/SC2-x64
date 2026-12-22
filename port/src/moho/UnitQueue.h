@@ -33,10 +33,21 @@ struct UnitQueue {
         Key key;
         std::vector<const UserMesh*> models;
     };
+    struct Pass {
+        using Span=std::pair<std::size_t,std::size_t>;
+        std::vector<Entry> entries;
+        std::vector<Span> spans;
+        unsigned count=0;
+        Entry& InsertEntry(std::size_t at,Entry);                             // 0x9e4950, 0x9e5530
+        void InsertSpan(std::size_t at,Span);                                 // 0x9e5d80
+        void Clear() { entries.clear(); count=0; spans.clear(); }             // 0x9e21a0
+    };
     std::vector<Group> groups;
 
     // Pass zero evaluates nearby lights. Pass two also checks reflection.
     void Build(const std::vector<Object>&,unsigned pass,float waterHeight,
-               const TerrainLights* lights=nullptr);                           // 0x9e1d60
+               const TerrainLights* lights=nullptr);
+    void Build(const std::vector<Object>&,unsigned pass,float waterHeight,
+               const TerrainLights*,Pass&);                                    // 0x9e1d60
 };
 } // namespace Moho::draw

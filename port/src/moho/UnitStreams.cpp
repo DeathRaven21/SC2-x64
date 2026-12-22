@@ -58,6 +58,20 @@ bool Upload(VertexBuffer& buffer,const void* bytes,unsigned size) {
 }
 } // namespace
 
+void UnitStreams::Reset() {
+    // The partial reset drops all six GPU buffer sets. The CPU staging
+    // storage and SCM stay alive until the LOD itself is released.
+    instances.reset();
+    uv.clear();
+    for (auto& set:slots) {
+        set.instances.reset();
+        std::vector<Buffer>().swap(set.uv);
+    }
+    first=nullptr;
+    previous.clear();
+    count=capacity=perBatch=0;
+}
+
 bool UnitStreams::Reserve(Device& device,const UserMesh& mesh,unsigned n,unsigned rows,
                           unsigned width,bool animated,const std::vector<bool>& animateUV) {
     bool compatible=source==mesh.resource && skinned==animated && stride==width && bones==rows &&

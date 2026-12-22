@@ -1,0 +1,41 @@
+#pragma once
+#include "UnitQueue.h"
+#include "gpg/DListNode.h"
+
+namespace Moho::draw {
+
+// The renderer links the owners of the live LOD streams. It does not own
+// the models. A full reset unlinks its head and leaves callers free to
+// release or reattach their models later.
+class MeshRenderer {
+public:
+    class Owner : private gpg::DListNode {
+        friend class MeshRenderer;
+    public:
+        Owner()=default;
+        Owner(const Owner&)=delete;
+        Owner& operator=(const Owner&)=delete;
+        virtual ~Owner() { Unlink(); }
+        void Attach(MeshRenderer& renderer) { MoveToTailOf(&renderer.owners); }
+        void Detach() { Unlink(); }
+        virtual void ResetStreams(bool release)=0;                            // 0x9e13d0, 0x9e13e0
+    };
+
+    MeshRenderer()=default;                                                   // 0x9e13f0
+    MeshRenderer(const MeshRenderer&)=delete;
+    MeshRenderer& operator=(const MeshRenderer&)=delete;
+    virtual ~MeshRenderer();                                                  // 0x9e1530, 0x9e15d0
+    static MeshRenderer& Get();                                               // 0x9e2b20
+    void Reset(bool full);                                                    // 0x9e2980, 0x9e2a60
+    void ReleaseStreams();                                                    // 0x9e28d0
+    bool Empty() const { return owners.Empty(); }
+
+    // Color, depth and reflection use separate queues. The owning view
+    // retains a copy of the sorted groups for its later submissions.
+    UnitQueue::Pass passes[3];
+private:
+    void ResetOwners(bool release);
+    gpg::DListNode owners;
+};
+
+} // namespace Moho::draw

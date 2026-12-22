@@ -15,8 +15,12 @@ UserSelection Gather(SimConsoleContext& view,bool unitsOnly) {
 }
 } // namespace
 
-UserSelection UserOrderContext::Selected() {
+UserSelection SelectedUserUnits(SimConsoleContext& view) {
     return Gather(view,true);
+}
+
+UserSelection UserOrderContext::Selected() {
+    return SelectedUserUnits(view);
 }
 
 UserUnit* UserOrderContext::SelectableUnit(UserUnit& unit) const {

@@ -1,4 +1,5 @@
 #include "CameraImpl.h"
+#include "CameraCurve.h"
 #include "CameraLua.h"
 #include "DebugDraw.h"
 #include "Joystick.h"
@@ -18,6 +19,21 @@ namespace {
 constexpr float radians=.01745329238474369f;
 constexpr float pi=3.1415927410125732f;
 constexpr float infinity=std::numeric_limits<float>::infinity();
+}
+
+double CameraZoomLog(float value) {
+    // FYL2X leaves the natural logarithm on the x87 stack. The camera
+    // multiplies by the single-precision reciprocal before rounding to 53 bits.
+    constexpr float reciprocal=1.4426950216293335f;
+    unsigned short saved;
+    __asm__ volatile("fnstcw %0" : "=m"(saved));
+    const unsigned short control=(saved&~0x0300u)|0x0200u;
+    double result;
+    __asm__ volatile("fldcw %3\n\tflds %1\n\tfldln2\n\tfxch %%st(1)\n\t"
+                     "fyl2x\n\tfmuls %2\n\tfstpl %0\n\tfldcw %4"
+                     : "=&m"(result) : "m"(value),"m"(reciprocal),"m"(control),"m"(saved)
+                     : "st","st(1)");
+    return result;
 }
 
 float CameraImpl::ZoomFraction() const {
@@ -83,8 +99,8 @@ void CameraImpl::Advance(const STIMap& map,float fraction,float elapsed) {
         return;
     }
     if (!lockFocus) {
-        const double current=std::log(double(distance))*1.4426950216293335f;
-        const double gap=std::log(double(targetDistance))*1.4426950216293335f-current;
+        const double current=CameraZoomLog(distance);
+        const double gap=CameraZoomLog(targetDistance)-current;
         const double speed=controller && !pad.mouseMode
             ? (double(pad.zoomScale)*settings.zoomRate*std::fabs(gap)+settings.minimumRate)*controls.joyZoomSpeed
             : std::fabs(gap)*settings.zoomRate+settings.minimumRate;

@@ -11,7 +11,7 @@ class SelectionConsole {
 public:
     SelectionConsole(Console&,SimConsoleContext&);
 private:
-    CConFunc mMake,mApply,mExpand,mCategory;
+    CConFunc mMake,mApply,mExpand,mCategory,mSkeleton;
 };
 
 // Each unit can belong to several groups. The view consumes this temporary

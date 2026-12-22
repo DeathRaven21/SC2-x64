@@ -1,4 +1,9 @@
 #include "SelectionConsole.h"
+#include "AniPose.h"
+#include "ScmResource.h"
+#include "gpg/Log.h"
+#include "gpg/Str.h"
+#include <set>
 #include "Localization.h"
 #include "LuaCallObserver.h"
 #include "LuaTable.h"
@@ -10,6 +15,44 @@
 
 namespace Moho {
 namespace {
+using Bone=CAniSkel::Bone;
+using Hierarchy=std::map<const Bone*,std::set<const Bone*>>;
+
+void PrintBones(Hierarchy& tree,const Bone* parent,std::size_t depth) {        // 0x9c9c70
+    for (const auto* bone:tree[parent]) {
+        const auto& p=bone->local.position;
+        const auto& q=bone->local.rotation;
+        const auto width=depth+bone->name.size();
+        const std::string indent(depth,' '),padding(width<48?50-width:2,' ');
+        auto line=gpg::STR_Printf("%s%s%sp=<%5.2f,%5.2f,%5.2f> q=<%5.2f,%5.2f,%5.2f,%5.2f>",
+            indent.c_str(),bone->name.c_str(),padding.c_str(),p.x,p.y,p.z,q.x,q.y,q.z,q.w);
+        ConsolePrint("%s",line.c_str());
+        gpg::LOG_Printf("%s",line.c_str());
+        PrintBones(tree,bone,depth+2);
+    }
+}
+
+void DumpSkeleton(SimConsoleContext& view) {                                 // 0x9c9ed0
+    auto units=SelectedUserUnits(view);
+    if (units.empty()) {
+        ConsolePrint("There is no selected unit.");
+        return;
+    }
+    auto* unit=static_cast<UserUnit*>(units.begin()->second.Get());
+    const auto& pose=unit->mPoses[1];
+    if (!pose || !pose->mMesh || !pose->mMesh->Skeleton()) return;
+
+    // Both keys in the original tree are addresses in the same bone array.
+    // Thus siblings are visited in mesh order, independently of their names.
+    auto& bones=pose->mMesh->Skeleton()->Bones();
+    Hierarchy tree;
+    for (auto& bone:bones) {
+        const auto i=std::size_t(bone.parent);
+        tree[i<bones.size()?&bones[i]:nullptr].insert(&bone);
+    }
+    PrintBones(tree,nullptr,0);
+}
+
 LuaObject SelectionMethod(lua_State* L,const char* name) {
     auto module=LuaImport(L,"/lua/ui/game/selection.lua");
     if (!module.Push()) return {};
@@ -96,7 +139,9 @@ SelectionConsole::SelectionConsole(Console& console,SimConsoleContext& view)
                   else if (view.world) view.world->ExpandCurrentSelection();
               }),
       mCategory(console,"UI_SelectByCategory","Select a set of units by category",
-                [&view](const ConsoleArgs& args) { SelectByCategory(view,args); }) {} // 0xc12960
+                [&view](const ConsoleArgs& args) { SelectByCategory(view,args); }), // 0xc12960
+      mSkeleton(console,"ANI_DumpSkeleton","Dump the skeleton for the selected entity",
+                [&view](const ConsoleArgs&) { DumpSkeleton(view); }) {}        // 0x1088230
 
 void RestoreSelectionSets(UserOrderContext& orders,std::shared_ptr<SavedSelectionSets>& saved) {
     if (!saved) return;

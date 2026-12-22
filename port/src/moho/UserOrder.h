@@ -10,6 +10,8 @@ struct PathGrids;
 struct UserArmyContext;
 class RRuleGameRules;
 
+UserSelection SelectedUserUnits(SimConsoleContext&);                          // 0xa8c2a0
+
 struct UserSelectionChange {
     const UserSelection &previous,&current,&added,&removed;
 };

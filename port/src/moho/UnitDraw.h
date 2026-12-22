@@ -38,6 +38,10 @@ public:
     bool Prepare(Renderer&,ShaderPrograms&,ID3DDeviceResources&,const UnitLighting&,
                  const std::vector<const UserMesh*>& group,unsigned lights=0);
     bool Ready() const;
+    void ResetStreams(bool release) {
+        if (release) streams=UnitStreams{};                                    // 0x9dfee0
+        else streams.Reset();                                                  // 0x9dff60
+    }
     bool DrawAll(Renderer&,ShaderPrograms&,const UnitInputs&,unsigned& draws);
     bool Draw(Renderer&,ShaderPrograms&,const UnitInputs&,bool blended,unsigned& draws);
 };

@@ -218,7 +218,7 @@ void UserMesh::SampleTransform(const SSTIEntityVariableData& data,float fraction
     }
 }
 
-void UserMesh::InterpolatePose(unsigned tick,float fraction,const AnimCamera* camera) {
+void UserMesh::InterpolatePose(unsigned tick,float fraction,const AnimCamera* camera) const {
     auto& [previous,current]=body->endpoints;
     if (previous && current) {
         pose.Interpolate(fraction,*previous,*current,int(body->primary->Header().bones),
@@ -229,7 +229,7 @@ void UserMesh::InterpolatePose(unsigned tick,float fraction,const AnimCamera* ca
     }
 }
 
-CAniPose& UserMesh::ResolvePose(unsigned tick,const AnimCamera* camera) {
+CAniPose& UserMesh::ResolvePose(unsigned tick,const AnimCamera* camera) const {
     if (body && body->poseDirty) {
         pose.SetTransform(transform);                                         // 0x9e1140
         InterpolatePose(tick,fraction,camera);
@@ -238,7 +238,7 @@ CAniPose& UserMesh::ResolvePose(unsigned tick,const AnimCamera* camera) {
     return pose;
 }
 
-CAniPose* UserMesh::RefreshPose(unsigned tick,const AnimCamera* camera) {
+CAniPose* UserMesh::RefreshPose(unsigned tick,const AnimCamera* camera) const {
     if (!body || !body->animated || body->frozen) return nullptr;
     auto& [previous,current]=body->endpoints;
     if (previous && current) pose.BuildInterpolation(*previous,*current);

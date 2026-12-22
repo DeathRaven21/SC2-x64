@@ -34,13 +34,14 @@ struct Hermite {
     float from,to,out,in,pitchOut;
     explicit Hermite(float t) {
         const float t2=t*t,t3=t2*t;
-        from=((2*t3-3*t2)+0*t)+1;
-        to=3*t2-2*t3+0*t;
-        out=t3-2*t2+t;
+        const auto& m=CameraHermiteBasis.row;
+        from=m[0][0]*t3+m[1][0]*t2+m[2][0]*t+m[3][0];
+        to=m[1][1]*t2+m[0][1]*t3+m[2][1]*t;
+        out=t3+m[1][2]*t2+t;
         // Pitch evaluates the linear term first at 0x9bf5e6. Rounding
         // differs when the angular transition has its own duration.
-        pitchOut=t-2*t2+t3;
-        in=t3-t2+0*t;
+        pitchOut=t+m[1][2]*t2+t3;
+        in=t3-t2+m[2][3]*t;
     }
     float Scalar(float a,float b,float startSlope,float endSlope) const {
         return a*from+endSlope*in+startSlope*out+b*to;

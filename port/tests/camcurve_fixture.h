@@ -5,7 +5,8 @@
 namespace camcurve {
 using gpg::Vector3;
 using gpg::Matrix4;
-template<class Sample> int Run(int argc,char** argv,Sample sample) {
+template<class Log,class Sample> int Run(int argc,char** argv,Matrix4 hermite,Log log,Sample sample) {
+    floats::Print(hermite);
     const int n=argc>1?std::atoi(argv[1]):16384;
     floats::Random rng{0x9c86b0};
     for (int i=0;i<n;++i) {
@@ -14,7 +15,7 @@ template<class Sample> int Run(int argc,char** argv,Sample sample) {
             if (i%7==6) return floats::FromBits(rng.Next());
             return rng.Value();
         };
-        Matrix4 basis{{{2,-2,1,1},{-3,3,-2,-1},{0,0,1,0},{1,0,0,0}}};
+        Matrix4 basis=hermite;
         if (i%7>2)
             for (auto& row:basis.row)
                 for (float& x:row) x=value();
@@ -24,6 +25,8 @@ template<class Sample> int Run(int argc,char** argv,Sample sample) {
         const float t=times[i%8];
         auto result=sample(basis,t,p);
         floats::Print(result);
+        floats::Print(log(t));
+        floats::Print(log(floats::FromBits(rng.Next()&0x7fffffff)));
         std::puts("");
     }
     return 0;
