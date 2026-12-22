@@ -291,6 +291,8 @@ void UserFrameReceiver::ApplyAt(const SimFrame& f,float fraction,Broadcaster<Use
         if (auto* scene=UISceneInterface::Find(request.mName.Data()))
             scene->OnRequest(request);
     }
+    mCurrentRequest=f.mCurrentRequest;                                        // 0xa8b089
+    mPendingRequest=f.mPendingRequest;                                        // 0xa8b0f4
     fogOfWar=f.mFogOfWar;                                                     // 0xa8b15f
     UserMeshSight sight{mPlayer,FocusArmy(),localArmy,fogOfWar};
     for (auto it=mKilledProps.begin();it!=mKilledProps.end();) {              // 0xa8b572

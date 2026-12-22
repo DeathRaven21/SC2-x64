@@ -7,7 +7,31 @@ class SceneConsole {
 public:
     explicit SceneConsole(Console& owner) : registry(owner) {}
 private:
+    static void ToggleSkeletons(const ConsoleArgs&);                           // 0x9fe5d0
+    static void Fog(const ConsoleArgs&);                                       // 0x9fe600
+    static void Depth(const ConsoleArgs&);                                     // 0x9fe850
+    static void Shadow(const ConsoleArgs&);                                    // 0x9feae0
     Console& registry;
+    TConVar<bool> renderSelectedRanges{registry,"range_RenderSelected",     // 0x10888f0
+        "",SceneRenderSettings::renderSelectedRanges};
+    TConVar<bool> renderHighlightedRanges{registry,"range_RenderHighlighted",// 0x1088930
+        "",SceneRenderSettings::renderHighlightedRanges};
+    TConVar<bool> renderBuildRanges{registry,"range_RenderBuild",           // 0x1088970
+        "",SceneRenderSettings::renderBuildRanges};
+    TConVar<bool> rangeFill{registry,"range_Fill",                          // 0x10889b0
+        "",SceneRenderSettings::rangeFill};
+    TConVar<float> innerThicknessCoeff{registry,"range_InnerThicknessCoeff",// 0x10889f0
+        "",SceneRenderSettings::innerThicknessCoeff};
+    TConVar<float> outerThicknessCoeff{registry,"range_OuterThicknessCoeff",// 0x1088a30
+        "",SceneRenderSettings::outerThicknessCoeff};
+    TConVar<float> bandwidthDisplaySeconds{registry,"ren_BandwidthDisplaySeconds",// 0x1088b20
+        "Number of seconds of bandwidth data to display.",SceneRenderSettings::bandwidthDisplaySeconds};
+    TConVar<float> bandwidthDisplayKernel{registry,"ren_BandwidthDisplayKernel",// 0x1088b60
+        "Width of bandwidth filter (in seconds).",SceneRenderSettings::bandwidthDisplayKernel};
+    TConVar<bool> colorCorrect{registry,"ren_ColorCorrect",                 // 0x1088bc0
+        "Color correction",SceneRenderSettings::colorCorrect};
+    TConVar<bool> bloomStar{registry,"ren_BloomStar",                       // 0x1088c00
+        "Bloom an additional star pattern overlay",SceneRenderSettings::bloomStar};
     TConVar<bool> renderNothing{registry,"ren_RenderNothing",               // 0x1088d60
         "Render nothing?",SceneRenderSettings::renderNothing};
     TConVar<bool> oblivion{registry,"ren_Oblivion",                         // 0x1088da0
@@ -106,5 +130,13 @@ private:
         "Show various network stats.",SceneRenderSettings::showNetworkStats};
     TConVar<bool> showBandwidthUsage{registry,"ren_ShowBandwidthUsage",     // 0x1089980
         "Show the amount of network bandwidth we are using.",SceneRenderSettings::showBandwidthUsage};
+    CConFunc skeletons{registry,"ren_ShowSkeletons",                           // 0x10899c0
+        "Show mesh skeletons",ToggleSkeletons};
+    CConFunc fog{registry,"fogOfWarOverride",                                  // 0x1089a00
+        "Override fog of war visualization settings",Fog};
+    CConFunc depth{registry,"depthOfFieldOverride",                            // 0x1089a40
+        "Override fog of war visualization settings",Depth};
+    CConFunc shadow{registry,"shadowDepthOverride",                            // 0x1089a80
+        "Override shadow depth settings",Shadow};
 };
 } // namespace Moho::draw

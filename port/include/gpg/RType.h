@@ -181,6 +181,10 @@ template <class T> RRef REF_MakeDynamic(T* object) {
     }
     static thread_local RTypeCacheEntry sCache[3];
     RType* dyn = RTYPE_CachedLookup(sCache, &typeid(*object));
+    // A native UI host can supply a concrete implementation of an abstract
+    // engine class without its own reflection record. Only the declared
+    // base is known in that case. Derived Lua casts must still fail.
+    if (!dyn) return {object, stat};
     int offset = 0;
     bool derived = dyn->IsDerivedFrom(stat, &offset);
     r.mType = dyn;

@@ -47,6 +47,8 @@ public:
     bool fogOfWar=true;                                                        // 0x15268bb
     unsigned localArmy=~0u;                                                    // +0x4c4
     const ArmyScoreTable& ArmyScores() const { return mArmyScores; }
+    std::shared_ptr<draw::DebugDraw> CurrentRequest() const { return mCurrentRequest; } // 0x9fde70
+    std::shared_ptr<draw::DebugDraw> PendingRequest() const { return mPendingRequest; } // 0x9fdea0
     unsigned FocusArmy() const { return mOrders.view.army; }
 private:
     UserOrderContext& mOrders;
@@ -58,6 +60,7 @@ private:
     // Extracted nodes retain their spatial entry addresses until removal.
     std::map<const UserEntity*,decltype(mRecords)::node_type> mKilledProps;          // +0x448
     ArmyScoreTable mArmyScores;                                               // +0x568
+    std::shared_ptr<draw::DebugDraw> mCurrentRequest,mPendingRequest;          // +0x430,+0x438
     Record* FindRecord(const UserEntity&);
     UserArmy* Owner(EntId) const;
     void UpdateArmies(const SimFrame&);

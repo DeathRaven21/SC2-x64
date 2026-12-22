@@ -45,7 +45,7 @@ struct RenderViewportHost : draw::ViewportList::Host {
     virtual World GetWorld() const { return {}; }
     virtual bool HasUI() const { return false; }
     virtual void SetFrameSize(unsigned,unsigned,unsigned) {}
-    virtual void SetDisplaySize(unsigned,unsigned)=0;
+    virtual void SetDisplaySize(unsigned width,unsigned height);
     virtual void DrawMiniMap(WRenViewport&)=0;
 
     virtual CD3DDevice& Device();

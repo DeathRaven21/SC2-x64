@@ -1466,3 +1466,11 @@ renviewport 512
 viewportdevice 512
 skeldump 1024
 rangevector 512
+sceneresize 1024
+meshcon 1024
+sceneaccess 512
+scenebatch 1024
+sceneoverride 512
+meshpaths 1024
+scenehud 4096
+pathdebugger 512

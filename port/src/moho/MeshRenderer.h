@@ -30,12 +30,17 @@ public:
     void ReleaseStreams();                                                    // 0x9e28d0
     bool Empty() const { return owners.Empty(); }
 
+    using LightPaths=std::array<std::string,4>;
+    void SetLighting(CVirtualFileSystem&,const LightPaths&);                   // 0x9e2d90
+    const LightPaths& Lighting() const { return lighting; }
+
     // Color, depth and reflection use separate queues. The owning view
     // retains a copy of the sorted groups for its later submissions.
     UnitQueue::Pass passes[3];
 private:
     void ResetOwners(bool release);
     gpg::DListNode owners;
+    LightPaths lighting;
 };
 
 } // namespace Moho::draw

@@ -24,6 +24,8 @@ static_assert(sizeof(MeshVertex) == 108);
 class MeshFormatter {
 public:
     static bool hardwareInstancing; // 0x151ffa5. Cleared by /softwareinstancing.
+    static bool allowFloat16;       // 0x151deef
+    static bool CanFloat16();       // 0xb99410
     static bool CanInstance9();     // 0xb99440
     static const MeshFormatter* Select(int influences); // 0xb99470
 

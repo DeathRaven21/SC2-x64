@@ -4,6 +4,7 @@
 #include "MeshRenderer.h"
 #include "PrimBatcher.h"
 #include "SkyDome.h"
+#include "UISceneDisplay.h"
 
 namespace Moho {
 
@@ -16,6 +17,9 @@ WindowSize RenderViewportHost::HeadSize(unsigned head) {
 }
 CD3DFont::Ptr RenderViewportHost::GetFont(int height,const char* face) {
     return CD3DFont::Get(height,face);
+}
+void RenderViewportHost::SetDisplaySize(unsigned width,unsigned height) {
+    ui::SceneDisplay::Get().Resize(int(width),int(height));
 }
 void RenderViewportHost::InitializeRanges(RangeRenderer& r) {
     r.Initialize(Renderer(),Resources(),Shaders());

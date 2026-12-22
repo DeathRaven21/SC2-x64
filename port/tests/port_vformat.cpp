@@ -10,6 +10,7 @@ struct Probe final : Device {
     const DeviceContext& GetContext() const override {
         context.api=DeviceContext::API(sample.api);
         context.supportsInstancing=ReadCapability();
+        context.supportsFloat16=(sample.capabilities>>13)&1;
         return context;
     }
     std::shared_ptr<VertexFormat> GetVertexFormat(unsigned type) override {
@@ -36,6 +37,7 @@ static void Id(const std::shared_ptr<VertexFormat>& v) {
 }
 static void ProbeFormats() {
     MeshFormatter::hardwareInstancing=(sample.capabilities>>15)&1;
+    MeshFormatter::allowFloat16=(sample.capabilities>>14)&1;
     reads=0;
     const auto* f=MeshFormatter::Select(sample.influences);
     U which=0;
@@ -47,6 +49,7 @@ static void ProbeFormats() {
     floats::Print(which);
     floats::Print(reads);
     floats::Print(U(MeshFormatter::CanInstance9()));
+    floats::Print(U(MeshFormatter::CanFloat16()));
     for (const auto* p : formats) {
         floats::Print(U(p->Supports(sample.influences)));
         Id(p->Format());

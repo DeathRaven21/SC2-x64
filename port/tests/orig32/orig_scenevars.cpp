@@ -6,6 +6,16 @@ namespace scenevars {
 struct Original {
     struct Command { Value init,cleanup,address; };
     static constexpr Command commands[]{
+        {0x10888f0,0x10bab30,0x1526904},
+        {0x1088930,0x10bab60,0x1526905},
+        {0x1088970,0x10bab90,0x1526906},
+        {0x10889b0,0x10babc0,0x18ca565},
+        {0x10889f0,0x10babf0,0x1526908},
+        {0x1088a30,0x10bac20,0x152690c},
+        {0x1088b20,0x10bac80,0x15268e8},
+        {0x1088b60,0x10bacb0,0x15268ec},
+        {0x1088bc0,0x10bace0,0x15268d2},
+        {0x1088c00,0x10bad10,0x15268d3},
         {0x1088d60,0x10baea0,0x18ca566},
         {0x1088da0,0x10baed0,0x18ca567},
         {0x1088de0,0x10baf00,0x1526872},
@@ -59,6 +69,18 @@ struct Original {
     Original() {
         console32::SetupCommands();
         HookJump(0xf05a6b,reinterpret_cast<void*>(&_stricmp));
+        // The adjacent unused globals are masked in place from their
+        // image defaults. Their sole exit handler sees a null object.
+        constexpr Value words[]{0x18ed47c,0x18ed484,0x18ed48c,0x1529f0c,0x1529f14,0x1529f1c};
+        auto check=[](const Value* p) {
+            for (Value i=0;i<6;++i)
+                if (*reinterpret_cast<const Value*>(p[i])!=(i==3?0x1000000u:0u)) std::abort();
+        };
+        check(words);
+        for (Value init:{0x1088a90,0x1088ac0,0x1088ae0,0x1088af0,0x1088b00,0x1088b10}) Call(init);
+        check(words);
+        Call(0x10bac60);
+        check(words);
         unsigned i=0;
         for (auto row:commands) {
             Call(row.init);

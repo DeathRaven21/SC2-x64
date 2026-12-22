@@ -17,6 +17,7 @@
 #include "StrategicIconConsole.h"
 #include "LifeBarConsole.h"
 #include "IndicatorConsole.h"
+#include "MeshConsole.h"
 #include "SceneConsole.h"
 #include "UserWorldInput.h"
 #include "LogConsole.h"
@@ -61,6 +62,7 @@ auto& GetDefaults() {
         draw::StrategicIconConsole icons{registry};
         draw::LifeBarConsole bars{registry};
         draw::IndicatorConsole indicators{registry};
+        draw::MeshConsole meshes{registry};
         draw::SceneConsole scene{registry};
         CameraList cameras;
         CameraTrackingConsole tracking{registry,simCommands.context,cameras};

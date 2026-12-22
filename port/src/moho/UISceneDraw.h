@@ -8,6 +8,7 @@ namespace Moho {
 struct ID3DDeviceResources;
 class PrimBatcher;
 namespace ui {
+class SceneDisplay;
 
 // Shared by the PC scenes of one player. The font handles are private to
 // this process and are released after their glyph caches.
@@ -31,6 +32,7 @@ public:
         // A live camera or other custom surface can occupy an image slot.
         std::function<bool(const Element&)> surface;
     };
+    bool Draw(PrimBatcher&,const SceneDisplay&,unsigned head,const State&);
     bool Draw(PrimBatcher&,const Scene&,const State&);
     bool Draw(PrimBatcher&,const std::vector<Element>&,const State&);
     void Wrap(Element& label,unsigned maxLines) const;

@@ -193,7 +193,8 @@ RType* RTYPE_CachedLookup(RTypeCacheEntry* cache, const std::type_info* info) {
         }
         i += 2;
     }
-    if (i > 0) {
+    // A missing native type may be registered later by a Lua binding.
+    if (i > 0 && type) {
         for (int k = i; k >= 1; k--) cache[k] = cache[k - 1];
         cache[0].mInfo = info;
         cache[0].mType = type;

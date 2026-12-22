@@ -13,6 +13,16 @@ struct Variable {
     Type type;
 };
 inline constexpr Variable variables[]{
+    {"range_RenderSelected",Variable::Boolean},
+    {"range_RenderHighlighted",Variable::Boolean},
+    {"range_RenderBuild",Variable::Boolean},
+    {"range_Fill",Variable::Boolean},
+    {"range_InnerThicknessCoeff",Variable::Number},
+    {"range_OuterThicknessCoeff",Variable::Number},
+    {"ren_BandwidthDisplaySeconds",Variable::Number},
+    {"ren_BandwidthDisplayKernel",Variable::Number},
+    {"ren_ColorCorrect",Variable::Boolean},
+    {"ren_BloomStar",Variable::Boolean},
     {"ren_RenderNothing",Variable::Boolean},
     {"ren_Oblivion",Variable::Boolean},
     {"ren_Ui",Variable::Boolean},

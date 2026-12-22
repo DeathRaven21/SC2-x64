@@ -7,6 +7,12 @@
 namespace gpg::gal {
 
 bool MeshFormatter::hardwareInstancing = true;
+bool MeshFormatter::allowFloat16 = true;
+
+bool MeshFormatter::CanFloat16() {
+    const auto& context = Device::GetInstance()->GetContext();
+    return allowFloat16 && context.supportsFloat16;
+}
 
 // 0xb99440. Query the current device even when the command line disables it.
 bool MeshFormatter::CanInstance9() {

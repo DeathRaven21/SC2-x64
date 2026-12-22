@@ -2,6 +2,7 @@
 #include "AniPose.h"
 #include "Camera.h"
 #include "MeshBlueprint.h"
+#include "MeshSettings.h"
 #include "ScmResource.h"
 #include "UserFrame.h"
 #include "UserMeshMotion.h"
@@ -11,8 +12,8 @@ namespace Moho {
 struct ResourceFactoryHost;
 
 struct UserMeshOptions {
-    int reduceLOD=0,forceLOD=-1;
-    float fadeDistance=20,minimumOpacity=.2f;
+    int reduceLOD=draw::MeshSettings::reduceLOD,forceLOD=draw::MeshSettings::forceLOD;
+    float fadeDistance=draw::MeshSettings::dissolve,minimumOpacity=draw::MeshSettings::dissolveCutoff;
     const AnimCamera* animationCamera=nullptr;
 };
 

@@ -24,6 +24,16 @@ struct Native {
         std::printf(" %x",bits);
     }
     void Report() {
+        Field(SceneRenderSettings::renderSelectedRanges);
+        Field(SceneRenderSettings::renderHighlightedRanges);
+        Field(SceneRenderSettings::renderBuildRanges);
+        Field(SceneRenderSettings::rangeFill);
+        Field(SceneRenderSettings::innerThicknessCoeff);
+        Field(SceneRenderSettings::outerThicknessCoeff);
+        Field(SceneRenderSettings::bandwidthDisplaySeconds);
+        Field(SceneRenderSettings::bandwidthDisplayKernel);
+        Field(SceneRenderSettings::colorCorrect);
+        Field(SceneRenderSettings::bloomStar);
         Field(SceneRenderSettings::renderNothing);
         Field(SceneRenderSettings::oblivion);
         Field(SceneRenderSettings::ui);

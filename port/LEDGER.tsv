@@ -38859,6 +38859,23 @@
 9ccc40	runtime	Allocate parent map nodes	test skeldump
 9ccce0	runtime	Allocate temporary selection nodes	test skeldump
 9cd550	runtime	UserSelection entity count	test userselection
+9cd8c0	inline	CPathDebugger::GetClass	test pathdebugger
+9cd8e0	inline	CPathDebugger::GetDerivedObjectRef	test pathdebugger
+9cd900	ported	CPathDebugger::CPathDebugger	test pathdebugger
+9cd950	runtime	CPathDebugger deleting destructor	test pathdebugger
+9cd980	inline	CPathDebugger::RegisterReflection	test pathdebugger
+9cd9e0	inline	PathDebuggerType::Init	test pathdebugger
+9cda00	inline	PathDebuggerType::GetName	test pathdebugger
+9cda10	runtime	PathDebuggerType deleting destructor	test pathdebugger
+9cdac0	inline	PathDebugger Destroy stack adapter	test pathdebugger
+9cdad0	inline	PathDebugger Destroy binding	test pathdebugger
+9cdb30	ported	CPathDebugger Destroy method	test pathdebugger
+9cdc00	inline	_c_CreatePathDebugger stack adapter	test pathdebugger
+9cdc10	inline	_c_CreatePathDebugger binding	test pathdebugger
+9cdc70	ported	_c_CreatePathDebugger table attachment	test pathdebugger
+9cdfe0	inline	LuaMetatableFactory PathDebugger methods	test pathdebugger
+9ce010	inline	CScriptObject base metadata	test pathdebugger
+9ce070	inline	RequireScriptObject<CPathDebugger>	test pathdebugger
 9cef50	ported	DecodeTerrainAxis signed 10-bit tangent frame vector	test terrainupload
 9cefd0	ported	Pack projected decal coordinates and tangent coefficients to four half floats	test groundmesh
 9cf0a0	ported	Order terrain decal batches by sort order and the two texture hashes	test groundpass
@@ -39088,6 +39105,8 @@
 9e2980	ported	Partial reset of dynamic mesh buffers and pending draw entries	test meshreset
 9e2a60	ported	Full reset releases mesh streams and unlinks the owner list head	test meshreset
 9e2b20	ported	MeshRenderer::Get lazy renderer instance	test meshreset
+9e2b80	ported	Resolve a lighting texture directly or with a win-prefixed extension before using the fallback	test meshpaths
+9e2d90	ported	MeshRenderer::SetLighting chooses the environment, ramp and two cloud paths	test meshpaths
 9e2f20	ported	Skeleton draw refreshed bone axes, parent links, optional names and model box	test unitdiagnostics
 9e3280	ported	BoneBoxes transform and outline each scaled local bone bound	test unitdiagnostics
 9e34c0	ported	Format interpolated animation states and the selected LOD palette and influence counts	test unitdiagnostics
@@ -39159,6 +39178,7 @@
 9ed870	ported	Rotate, pack and upload an animated or static instance group	test unitstreams
 9edf10	ported	draw::DrawUnitBatches	test unitbatches
 9ee330	runtime	Find the first exact primary bone name for an alternate LOD	test usermesh
+9ee3d0	ported	mesh_Rebatch applies the two exact true literals and releases mesh streams	test meshcon
 9ee4a0	ported	RangeSource::Position interpolates the live unit position	test rangeextract
 9ee4d0	ported	Destination from UserCommand::Target	test worldselect
 9ee520	runtime	UserCommandTarget temporary weak entity link release	test worldqueue
@@ -39312,9 +39332,19 @@
 9fd9e0	ported	draw::FrameQuad::Initialize	test rangegpu
 9fdd20	ported	draw::FrameQuad::Draw named state	test rangegpu
 9fddf0	ported	draw::FrameQuad::Draw triangle strip	test rangegpu
+9fde70	ported	UserFrameReceiver::CurrentRequest	test sceneaccess
+9fdea0	ported	UserFrameReceiver::PendingRequest	test sceneaccess
+9fded0	inline	RangeOverlaySession::OverlayNames	test sceneaccess
 9fdf10	ported	draw::BloomRenderer::BloomRenderer	test rangegpu
 9fe000	ported	draw::BloomRenderer::~BloomRenderer	test rangegpu
 9fe1d0	ported	draw::BloomRenderer::Target	test rangegpu
+9fe4d0	ported	draw::SceneDimensions	test sceneaccess
+9fe520	ported	draw::SceneWaterHeight	test sceneaccess
+9fe5b0	runtime	CConCommand unregister by name	test sceneoverride
+9fe5d0	ported	SceneConsole::ToggleSkeletons	test sceneoverride
+9fe600	ported	SceneConsole::Fog	test sceneoverride
+9fe850	ported	SceneConsole::Depth	test sceneoverride
+9feae0	ported	SceneConsole::Shadow	test sceneoverride
 9ff320	ported	Moho::WRenViewport::WRenViewport head selection and per-view resource ownership	test renviewport
 9ff530	runtime	Moho::WRenViewport scalar deleting destructor	test renviewport
 9ff560	runtime	Moho::WRenViewport shared atlas release	test renviewport
@@ -39332,6 +39362,7 @@ a01050	ported	Reflect a camera across the water plane, clip and draw map-selecte
 a01800	ported	Apply the view gate and submit underwater or above-water world effects	test scenefx
 a01870	ported	Submit world refraction with the selected head's color copy and fractional tick	test scenefx
 a018e0	ported	Select the particle viewport from the camera or display dimensions	test scenefx
+a019a0	ported	Moho::draw::SceneHud::Submit full viewport, Maui brackets, scene list, diagnostics and final render hook	test scenehud
 a01ab0	ported	Convert depth-of-field and sharpening settings to view-relative shader constants	test bloompass
 a01b80	ported	Refresh WATER_QUALITY and recompile affected Water programs only when their define changes	test waterpass
 a03860	adapted	Moho::draw::MiniMap::Draw fog layout, indicator viewport and active camera dispatch with explicit HUD inputs	test minimap
@@ -39341,6 +39372,7 @@ a04cd0	ported	Moho::draw::ViewportList::Remove first pointer match	test viewport
 a04d80	adapted	draw::SceneMapBinding::SetMap borrowing the selected world map	test scenetargets
 a04e40	ported	Moho::WRenViewport::Create display viewport factory	test renviewport
 a04ed0	ported	Moho::draw::SceneFrameTime::Update beat fraction and smoothed frame stats	test viewportlist
+a04ff0	ported	Moho::draw::SceneHud::DrawStatistics frame text, timing bars, network, bandwidth and hovered control	test scenehud
 a055c0	ported	TConVar<uint32>::TConVar	test consolevars
 a055f0	ported	TConVar<uint32>::Execute	test consolevars
 a05640	runtime	shared_ptr reset with last-owner disposal, pointee type unknown	test renviewport
@@ -40737,8 +40769,16 @@ b258e0	inline	LanguageSettings::SetAudioTrack	test uilanguage
 b258f0	inline	LanguageSettings::SetWhitespaceWrap	test uilanguage
 b25900	ported	LanguageSettings::SetLanguageId by value	test uilanguage
 b25960	ported	LanguageSettings::GetLanguageId copy	test uilanguage
+b267e0	ported	Moho::ui::SceneDisplay::NotifyUpdate deferred removal, addition and ordered callbacks	test scenebatch
+b268d0	ported	Moho::ui::SceneDisplay::Draw primary-head projection, visible scenes and batch submission	test scenebatch
+b26940	ported	Moho::ui::SceneDisplay::SetProjection pixel center projection and identity view	test scenebatch
 b26d50	ported	UISceneInterface::Find first exact name including null buffers	test scenerequest
 b26dc0	ported	UISceneInterface registration append	test scenerequest
+b26f50	ported	Moho::ui::SceneDisplay::Resize arrange scenes then apply deferred registration changes and dispatch	test sceneresize
+b273f0	ported	Moho::ui::SceneDisplay::RegisterUpdate	test scenebatch
+b27490	ported	Moho::ui::SceneDisplay::UnregisterUpdate	test scenebatch
+b27670	ported	Moho::ui::SceneDisplay::RegisterResize cancel pending removals and queue absent callback	test sceneresize
+b27710	ported	Moho::ui::SceneDisplay::UnregisterResize cancel pending additions and queue active callback	test sceneresize
 b277b0	ported	Moho::ui::PickSceneControl active scene stack in reverse	test mousepick
 b28b80	inline	UISetMovieSubtitleChannel Lua entry	test uilanguage
 b28b90	ported	UISetMovieSubtitleChannel core registration	test uilanguage
@@ -40752,13 +40792,34 @@ b28d90	ported	UISetEnableWhitespaceWordWrap Lua callback	test uilanguage
 b28dc0	inline	UISetLanguageId Lua entry	test uilanguage
 b28dd0	ported	UISetLanguageId core registration	test uilanguage
 b28e30	ported	UISetLanguageId Lua callback	test uilanguage
+b29670	runtime	set<SceneDisplay::Callback> insert and report duplicate	test sceneresize
+b29730	runtime	set<SceneDisplay::Callback> erase key	test sceneresize
+b29790	runtime	set<SceneDisplay::Callback> lookup	test sceneresize
 b2a970	runtime	vector<UISceneInterface*> uninitialized fill	test scenerequest
+b2ae60	runtime	set<SceneDisplay::Callback> range erase and clear	test sceneresize
+b2af60	runtime	set<SceneDisplay::Callback> bounded insertion and rebalance	test sceneresize
+b2b200	runtime	list<SceneDisplay::Callback> sentinel	test sceneresize
 b2c460	runtime	vector<UISceneInterface*> insert pointer	test scenerequest
 b2c620	runtime	vector<UISceneInterface*> length error	test scenerequest
+b2c960	runtime	set<SceneDisplay::Callback> erase iterator and rebalance	test sceneresize
+b2cc50	runtime	set<SceneDisplay::Callback> equal range	test sceneresize
+b2cd30	runtime	set<SceneDisplay::Callback> left rotation	test sceneresize
+b2cd90	runtime	set<SceneDisplay::Callback> right rotation	test sceneresize
+b2cde0	runtime	set<SceneDisplay::Callback> allocate and initialize node	test sceneresize
+b2ceb0	runtime	list<SceneDisplay::Callback> initialize queued callback node	test sceneresize
+b2cef0	ported	Moho::ui::SceneDisplay::CheckPending list length guard	test sceneresize
+b2df80	runtime	set<SceneDisplay::Callback> successor	test sceneresize
+b2e220	runtime	set<SceneDisplay::Callback> free subtree	test sceneresize
+b2e260	runtime	set<SceneDisplay::Callback> rightmost node	test sceneresize
+b2e280	runtime	set<SceneDisplay::Callback> leftmost node	test sceneresize
+b2e2a0	runtime	set<SceneDisplay::Callback> allocate sentinel	test sceneresize
+b2ef60	runtime	set<SceneDisplay::Callback> predecessor	test sceneresize
 b2fb30	runtime	vector<UISceneInterface*> copy tail	test scenerequest
 b2fb60	runtime	vector<UISceneInterface*> fill assignment	test scenerequest
 b2fb80	runtime	vector<UISceneInterface*> copy backward	test scenerequest
 b2fbb0	runtime	allocator<UISceneInterface*>::allocate	test scenerequest
+b2fc30	runtime	list<SceneDisplay::Callback> node allocation	test sceneresize
+b2fe30	runtime	set<SceneDisplay::Callback> node allocation	test sceneresize
 b30e70	ported	AnimSampleContext register	test animarchive
 b30ed0	ported	AnimSampleContext Init	test animarchive
 b30f00	inline	AnimSampleContext GetName	test animarchive
@@ -47958,10 +48019,50 @@ eee0e0	ported	luaB_ipairs	test koreiter
 10881b0	inline	CameraSetMinNearClipNIS startup	test cammethod
 10881c0	inline	CameraImpl script factory index	test cammethod
 1088230	inline	ANI_DumpSkeleton startup	test skeldump
+1088360	inline	moho.PathDebugger_methods class binding	test pathdebugger
+1088380	inline	CPathDebugger type startup	test pathdebugger
+10883a0	inline	PathDebugger Destroy method startup	test pathdebugger
+10883b0	inline	_c_CreatePathDebugger startup	test pathdebugger
+1088400	inline	PathDebugger method factory index	test pathdebugger
 1088420	runtime	Initialize ground material map at startup	test groundmaterials
 1088460	runtime	Initialize player lights at process startup	test scenelight
+10884e0	inline	Register ren_MeshSkinned	test meshcon
+1088520	inline	Register ren_MeshStatic	test meshcon
+1088560	inline	Register ren_MeshDissolve	test meshcon
+10885a0	inline	Register ren_MeshDissolveCutoff	test meshcon
+10885e0	inline	Register ren_MaxHiresMaterials	test meshcon
+1088620	inline	Register ren_MaxLoresMaterials	test meshcon
+1088660	inline	Register ren_ShowMeshMaterialsList	test meshcon
+10886a0	inline	Register ren_allowMeshMaterialLoading	test meshcon
+10886e0	inline	Register ren_allowMeshMaterialStreaming	test meshcon
+1088720	inline	Register mem_lowMemoryLimitLower	test meshcon
+1088760	inline	Register mem_lowMemoryLimitPad	test meshcon
+10887a0	inline	Register ren_forceLODLevel	test meshcon
+10887e0	inline	Register ren_LODReduction	test meshcon
+1088820	inline	Initialize the Windows cooked texture extension prefix	test meshpaths
+1088840	runtime	Register unused mesh profiling pointer cleanup	test meshpaths
+1088850	inline	Register ren_ShowMaxBoneWeightCounts	test meshcon
+1088890	runtime	Register unused mesh weight diagnostic profiling pointer cleanup	test meshpaths
+10888a0	inline	Register mesh_Rebatch	test meshcon
+10888e0	runtime	Register unused mesh rebatch profiling pointer cleanup	test meshpaths
+10888f0	inline	range_RenderSelected registration	test scenevars
+1088930	inline	range_RenderHighlighted registration	test scenevars
+1088970	inline	range_RenderBuild registration	test scenevars
+10889b0	inline	range_Fill registration	test scenevars
+10889f0	inline	range_InnerThicknessCoeff registration	test scenevars
+1088a30	inline	range_OuterThicknessCoeff registration	test scenevars
 1088a70	inline	RangeRegistry::Get startup	test rangeregistry
+1088a90	runtime	Unused post-registry global exit registration	test scenevars
 1088aa0	inline	Positive infinity for blueprint minimum range comparisons	test rangeextract
+1088ac0	runtime	Startup zero flags at 18ed484	test scenevars
+1088ae0	runtime	Startup low flag mask at 18ed48c	test scenevars
+1088af0	runtime	Startup low flag mask at 1529f0c	test scenevars
+1088b00	runtime	Startup low flag mask at 1529f14	test scenevars
+1088b10	runtime	Startup low flag mask at 1529f1c	test scenevars
+1088b20	inline	ren_BandwidthDisplaySeconds registration	test scenevars
+1088b60	inline	ren_BandwidthDisplayKernel registration	test scenevars
+1088bc0	inline	ren_ColorCorrect registration	test scenevars
+1088c00	inline	ren_BloomStar registration	test scenevars
 1088d60	inline	Register ren_RenderNothing	test scenevars
 1088da0	inline	Register ren_Oblivion	test scenevars
 1088de0	inline	Register ren_Ui	test scenevars
@@ -48012,6 +48113,10 @@ eee0e0	ported	luaB_ipairs	test koreiter
 1089900	inline	Register ren_FrameTimeSeconds	test scenevars
 1089940	inline	Register ren_ShowNetworkStats	test scenevars
 1089980	inline	Register ren_ShowBandwidthUsage	test scenevars
+10899c0	inline	ren_ShowSkeletons registration	test sceneoverride
+1089a00	inline	fogOfWarOverride registration	test sceneoverride
+1089a40	inline	depthOfFieldOverride registration	test sceneoverride
+1089a80	inline	shadowDepthOverride registration	test sceneoverride
 1089db0	ported	ren_SelectionMeshes console registration	test indicatorvars
 1089df0	ported	ren_CullVolume console registration	test indicatorvars
 1089e30	ported	ren_InterpolatedSphere console registration	test indicatorvars
@@ -49921,10 +50026,41 @@ eee0e0	ported	luaB_ipairs	test koreiter
 10ba570	runtime	DumpCamera teardown	test camconsole
 10ba5a0	runtime	ReloadCameraDefaults teardown	test camconsole
 10ba5f0	runtime	ANI_DumpSkeleton exit	test skeldump
+10ba6f0	runtime	PathDebuggerType static cleanup	test pathdebugger
 10ba780	dup	Ground material shutdown jump to 9cf150	test groundmaterials
 10ba790	dup	Player light shutdown jump to 9d3e00	test scenelight
+10ba7c0	runtime	Unregister ren_MeshSkinned	test meshcon
+10ba7f0	runtime	Unregister ren_MeshStatic	test meshcon
+10ba820	runtime	Unregister ren_MeshDissolve	test meshcon
+10ba850	runtime	Unregister ren_MeshDissolveCutoff	test meshcon
+10ba880	runtime	Unregister ren_MaxHiresMaterials	test meshcon
+10ba8b0	runtime	Unregister ren_MaxLoresMaterials	test meshcon
+10ba8e0	runtime	Unregister ren_ShowMeshMaterialsList	test meshcon
+10ba910	runtime	Unregister ren_allowMeshMaterialLoading	test meshcon
+10ba940	runtime	Unregister ren_allowMeshMaterialStreaming	test meshcon
+10ba970	runtime	Unregister mem_lowMemoryLimitLower	test meshcon
+10ba9a0	runtime	Unregister mem_lowMemoryLimitPad	test meshcon
+10ba9d0	runtime	Unregister ren_forceLODLevel	test meshcon
+10baa00	runtime	Unregister ren_LODReduction	test meshcon
 10baa30	runtime	Tear down the process mesh renderer at exit	test meshreset
+10baa40	runtime	Release the cooked texture extension prefix	test meshpaths
+10baa70	runtime	Unused mesh profiling pointer cleanup	test meshpaths
+10baa90	runtime	Unregister ren_ShowMaxBoneWeightCounts	test meshcon
+10baac0	runtime	Unused mesh weight diagnostic profiling pointer cleanup	test meshpaths
+10baae0	runtime	Unregister mesh_Rebatch	test meshcon
+10bab10	runtime	Unused mesh rebatch profiling pointer cleanup	test meshpaths
+10bab30	runtime	range_RenderSelected unregister	test scenevars
+10bab60	runtime	range_RenderHighlighted unregister	test scenevars
+10bab90	runtime	range_RenderBuild unregister	test scenevars
+10babc0	runtime	range_Fill unregister	test scenevars
+10babf0	runtime	range_InnerThicknessCoeff unregister	test scenevars
+10bac20	runtime	range_OuterThicknessCoeff unregister	test scenevars
 10bac50	runtime	RangeRegistry exit callback	test rangeregistry
+10bac60	runtime	Null post-registry global exit callback	test scenevars
+10bac80	runtime	ren_BandwidthDisplaySeconds unregister	test scenevars
+10bacb0	runtime	ren_BandwidthDisplayKernel unregister	test scenevars
+10bace0	runtime	ren_ColorCorrect unregister	test scenevars
+10bad10	runtime	ren_BloomStar unregister	test scenevars
 10baea0	runtime	ren_RenderNothing cleanup	test scenevars
 10baed0	runtime	ren_Oblivion cleanup	test scenevars
 10baf00	runtime	ren_Ui cleanup	test scenevars
@@ -49974,6 +50110,10 @@ eee0e0	ported	luaB_ipairs	test koreiter
 10bb740	runtime	ren_FrameTimeSeconds cleanup	test scenevars
 10bb770	runtime	ren_ShowNetworkStats cleanup	test scenevars
 10bb7a0	runtime	ren_ShowBandwidthUsage cleanup	test scenevars
+10bb7d0	runtime	ren_ShowSkeletons unregister	test sceneoverride
+10bb800	runtime	fogOfWarOverride unregister	test sceneoverride
+10bb830	runtime	depthOfFieldOverride unregister	test sceneoverride
+10bb860	runtime	shadowDepthOverride unregister	test sceneoverride
 10bbb30	ported	ren_SelectionMeshes console deregistration	test indicatorvars
 10bbb60	ported	ren_CullVolume console deregistration	test indicatorvars
 10bbb90	ported	ren_InterpolatedSphere console deregistration	test indicatorvars

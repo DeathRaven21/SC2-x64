@@ -13,7 +13,7 @@ public:
 
     // The caller owns the mesh and its catalog entry until Remove or Clear.
     void Set(UnitQueue::Object,const VTransform& previous,const VTransform& current,
-             const REntityBlueprint* entity=nullptr,float fadeDistance=20);
+             const REntityBlueprint* entity=nullptr,float fadeDistance=MeshSettings::dissolve);
     void Remove(const UserMesh& mesh) { models.erase(&mesh); }
     void Clear() { models.clear(); }
     std::vector<UnitQueue::Object> Query(const Camera&) const;

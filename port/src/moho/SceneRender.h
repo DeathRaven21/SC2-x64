@@ -3,6 +3,16 @@
 
 namespace Moho::draw {
 struct SceneRenderSettings {
+    static inline bool renderSelectedRanges=true;                           // 0x1526904
+    static inline bool renderHighlightedRanges=true;                        // 0x1526905
+    static inline bool renderBuildRanges=true;                              // 0x1526906
+    static inline bool rangeFill=false;                                     // 0x18ca565
+    static inline float innerThicknessCoeff=.0009765625f;                   // 0x1526908
+    static inline float outerThicknessCoeff=.0009765625f;                   // 0x152690c
+    static inline float bandwidthDisplaySeconds=10.f;                       // 0x15268e8
+    static inline float bandwidthDisplayKernel=1.f;                         // 0x15268ec
+    static inline bool colorCorrect=true;                                   // 0x15268d2
+    static inline bool bloomStar=true;                                      // 0x15268d3
     static inline bool renderNothing=false;                                 // 0x18ca566
     static inline bool oblivion=false;                                      // 0x18ca567
     static inline bool ui=true;                                             // 0x1526872
@@ -49,6 +59,14 @@ struct SceneRenderSettings {
     static inline float frameTimeSeconds=1.0f;                              // 0x15268dc
     static inline bool showNetworkStats=false;                              // 0x18ca592
     static inline bool showBandwidthUsage=false;                            // 0x18ca593
+
+    static inline bool showSkeletons=false;                                  // 0x18ca594
+    static inline bool fogOverride=false,fogEnabled=false;                    // 0x18ca595,0x18ca596
+    static inline bool depthOfFieldOverride=false;                            // 0x18ca597
+    static inline float depthValues[7]{};                                     // 0x18ca598
+    static inline bool shadowDepthOverride=false;                             // 0x18ca5b4
+    static inline float shadowDepth=0;                                         // 0x18ca5b8
+    static inline void (*setSkeletons)(bool)=nullptr;                         // session +0x3c
 
     static void Configure(const CommandLine& args) {                         // 0x10895a0
         mouseAutoFocus=args.Find("/mouseautofocus");

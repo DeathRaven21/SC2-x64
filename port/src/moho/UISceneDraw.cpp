@@ -1,4 +1,5 @@
 #include "UISceneDraw.h"
+#include "UISceneDisplay.h"
 #include "UIStatusBar.h"
 #include "BatchCache.h"
 #include "D3DFont.h"
@@ -47,9 +48,7 @@ bool Screen(PrimBatcher& batch,const ScenePainter::State& state) {
     if (w<=0 || h<=0) return false;
     batch.Select("TAlphaBlendLinearSampleNoDepth");
     if (batch.Programs().Program()<0) return false;
-    batch.SetProjection({{{2/w,0,0,0},{0,2/-h,0,0},{0,0,-.5f,0},
-                          {-1-1/w,1+1/h,.5f,1}}});
-    batch.SetView({{{1,0,0,0},{0,1,0,0},{0,0,1,0},{0,0,0,1}}});
+    SceneDisplay::SetProjection(batch,state.width,state.height);
     return true;
 }
 } // namespace
@@ -281,6 +280,18 @@ bool ScenePainter::Prepare(const Element& e) { return g->Prepare(e); }
 unsigned ScenePainter::Color(const char* name,unsigned fallback) const {
     auto it=g->colors.find(name);
     return it==g->colors.end()?fallback:it->second;
+}
+bool ScenePainter::Draw(PrimBatcher& batch,const SceneDisplay& display,unsigned head,const State& state) {
+    g->images=g->labels=0;
+    bool ok=true;
+    display.Draw(head,batch,state.width,state.height,[&](const Scene& scene) {
+        if (batch.Programs().Program()<0) {
+            ok=g->Fail("HUD shader");
+            return;
+        }
+        scene.Draw([&](const Element& e) { if (ok) ok=g->Paint(batch,e,state); });
+    });
+    return ok;
 }
 bool ScenePainter::Draw(PrimBatcher& batch,const Scene& scene,const State& state) {
     g->images=g->labels=0;

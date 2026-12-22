@@ -1,4 +1,6 @@
 #include "UnitDraw.h"
+#include "MeshRenderer.h"
+#include "Disk.h"
 #include "UnitBatches.h"
 #include "ShaderPrograms.h"
 #include "gpg/VertexFormat.h"
@@ -6,6 +8,18 @@
 namespace Moho::draw {
 bool UnitLighting::Load(ID3DDeviceResources& resources,const std::string& mapDirectory) {
     auto load=[&](const char* name) { return resources.LoadTexture(name,nullptr,false); };
+    if (auto* files=DISK_GetFileSystem()) {
+        auto folder=mapDirectory;
+        if (!folder.empty() && folder.back()!='/' && folder.back()!='\\') folder+='/';
+        folder+="lighting/";
+        auto& renderer=MeshRenderer::Get();
+        renderer.SetLighting(*files,{"/textures/environment/defaultenvcube.dds",
+                                     "/textures/lights/Default_Light_Ramp.dds",
+                                     folder+"pcloud_up.dds",folder+"pcloud_down.dds"});
+        for (std::size_t i=0;i<textures.size();++i) textures[i]=load(renderer.Lighting()[i].c_str());
+        return std::all_of(textures.begin(),textures.end(),[](const auto& t) {return bool(t);});
+    }
+    // Some standalone device hosts load directly without a mounted game VFS.
     auto cloud=[&](const char* name) {
         if (!mapDirectory.empty()) {
             auto t=load((mapDirectory+"/lighting/"+name).c_str());

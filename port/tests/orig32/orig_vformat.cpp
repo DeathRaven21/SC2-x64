@@ -14,7 +14,7 @@ static U* __thiscall Context(U** ptr) {
     Check(ptr==&device);
     static U ctx[6]{};
     ctx[1]=sample.api;
-    ctx[4]=U(ReadCapability())<<8;
+    ctx[4]=(U(ReadCapability())<<8)|(((sample.capabilities>>13)&1)<<16);
     return ctx;
 }
 static U* __thiscall Format(U** ptr, U* out, U type) {
@@ -26,6 +26,7 @@ static U* __thiscall Format(U** ptr, U* out, U type) {
 }
 static void ProbeFormats() {
     *reinterpret_cast<uint8_t*>(0x151ffa5)=(sample.capabilities>>15)&1;
+    *reinterpret_cast<uint8_t*>(0x151deef)=(sample.capabilities>>14)&1;
     reads=0;
     const U f=Call(0xb99470,{0,0,0,0,0,U(sample.influences)});
     U which=0;
@@ -37,6 +38,7 @@ static void ProbeFormats() {
     floats::Print(which);
     floats::Print(reads);
     floats::Print(Call(0xb99440)&255);
+    floats::Print(Call(0xb99410)&255);
     for (U i=0; i<3; ++i) {
         Regs self{0,formats[i]};
         floats::Print(Call(Slot(i,1),self,{U(sample.influences)})&255);
