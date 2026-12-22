@@ -36,6 +36,9 @@ struct Camera {
     Point2 Project(gpg::Vector3,gpg::Rect2f viewport) const;                   // 0x48e700
     Point2 Project(gpg::Vector3 p) const { return Project(p,Viewport()); }     // 0x48e780
     Frustum Selection(gpg::Rect2f rect) const;                                 // 0x48e830
+    float PixelSize(gpg::Vector3 p) const {                                    // 0xa09ad0
+        return pixel.z*p.z+pixel.y*p.y+pixel.x*p.x+pixel.w;
+    }
     void SetLookAt(gpg::Vector3 eye,gpg::Vector3 target,gpg::Vector3 up);        // 0x48eb80
     void SetOrthographic(int width,int height,float nearZ,float farZ);           // 0x48ec50
     void SetFPS(float aspect);                                                 // 0x48edb0

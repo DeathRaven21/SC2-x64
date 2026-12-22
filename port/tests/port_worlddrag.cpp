@@ -1,5 +1,6 @@
 #include "worldclick_native.h"
 #include "worlddrag_fixture.h"
+#include "../src/moho/SelectionPass.h"
 #include "../src/moho/Camera.h"
 #include "../src/moho/DrawBounds.h"
 #include "../src/moho/UnitBlueprint.h"
@@ -7,6 +8,7 @@
 namespace worldselect {
 struct Drag : Click {
     using Click::Click;
+    draw::SelectionPass pass;
     draw::Camera cam;
     draw::Box3f box[3];
     bool visibleBox[3]{},captured=false;
@@ -52,16 +54,19 @@ struct Drag : Click {
         auto* d=input.SelectionDrag();
         VerifyInput(captured && d && input.SelectionKey()==1);
         Show(AsBits(d->Origin().x));Show(AsBits(d->Origin().z));
-        Display(d->Highlights());
+        VerifyInput(&pass.Additional(orders)==&d->Highlights());
+        Display(pass.Additional(orders));
     }
     void Update(Pixel p) {
         VerifyInput(input.Handle(Event(MET_MouseMotion,p),point));
         auto* d=input.SelectionDrag();
         Show(d->Dragging());
-        Display(d->Highlights());
+        VerifyInput(&pass.Additional(orders)==&d->Highlights());
+        Display(pass.Additional(orders));
     }
     void Cancel() {
         input.CancelSelection();
+        VerifyInput(&pass.Additional(orders)==&pass.additional);
         VerifyInput(!captured && !input.SelectionDrag() && !input.SelectionKey());
     }
     void Release(Pixel p,U mods) {

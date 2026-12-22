@@ -14,6 +14,15 @@ Vec Offset(Vec d,float scale) {
 }
 } // namespace
 
+gpg::Vector3 CommandCurve::Derivative(const gpg::Matrix4& basis,float t) const {
+    const float d2=t*2.f,d3=t*t*3.f;
+    auto weight=[&](unsigned i) {
+        auto& a=basis.row;
+        return ((a[1][i]*d2+a[0][i]*d3)+a[3][i]*0.f)+a[2][i];
+    };
+    return from*weight(0)+to*weight(1)+depart*weight(2)+arrive*weight(3);
+}
+
 void CommandCurve::Draw(PrimitiveBatch& batch,int segments,float width,std::uint32_t color,
                         float startU,float repeat) const {
     // The original increments a signed 32-bit count, then clamps to two samples.
@@ -26,9 +35,8 @@ void CommandCurve::Draw(PrimitiveBatch& batch,int segments,float width,std::uint
         const float a=(c*2.f-s*3.f)+t*0.f+1.f,b=(s*3.f-c*2.f)+t*0.f;
         const float ta=(c-s*2.f)+t,tb=(c-s)+t*0.f;
         const Vec p=from*a+to*b+depart*ta+arrive*tb;
-        const float ds=t*2.f,dc=s*3.f;
-        const Vec derivative=from*(dc*2.f-ds*3.f)+to*(ds*3.f-dc*2.f)
-                            +depart*((dc-ds*2.f)+1.f)+arrive*(dc-ds);
+        static constexpr gpg::Matrix4 hermite{{{2,-2,1,1},{-3,3,-2,-1},{0,0,1,0},{1,0,0,0}}};
+        const Vec derivative=Derivative(hermite,t);
         const double length=Magnitude(derivative);
         const Vec direction=length>1.e-6f?derivative*(1.f/float(length)):Vec{};
         const Vec side=Offset(direction,width*.5f);

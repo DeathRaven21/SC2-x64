@@ -75,6 +75,7 @@ struct SceneRenderSettings {
     static inline bool shadowUseClippingBox=true;                           // 0x1526870
     // The image starts with the extra-highlight flag clear. The session
     // can subsequently replace these same fields from RenderSelectParams.
+    static inline bool selectionLoaded=false;                                // 0x18ed4ac
     static inline SelectionStyle selection=[] {
         SelectionStyle style;                                               // 0x1089d50
         style.params.extraHighlight=false;                                  // 0x18ca5cb

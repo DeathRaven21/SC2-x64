@@ -10,6 +10,13 @@ using Data=SSessionSaveData;
 using Shared=std::shared_ptr<Data>;
 
 static void Verify(const Data& data,const Values& expected) {
+    auto reverse=data.mSelectionSets.rbegin();
+    for (auto entry=expected.rbegin();entry!=expected.rend();++entry) {
+        Check(reverse!=data.mSelectionSets.rend());
+        Check(reverse->first==entry->first && reverse->second==entry->second);
+        ++reverse;
+    }
+    Check(reverse==data.mSelectionSets.rend());
     auto it=data.mSelectionSets.begin();
     Check(data.mSelectionSets.size()==expected.size());
     for (const auto& [id,text]:expected) {
@@ -44,6 +51,9 @@ struct Native {
         destroy(ref.mObj);
         construct(&ref,nullptr);
         Check(!ref.mObj && ref.mType==type);
+        auto owned=std::make_unique<SavedSelectionSets>();
+        owned->emplace(7,"a long saved group name");
+        owned.reset();
     }
 
     void Save(FILE* f,U n) {

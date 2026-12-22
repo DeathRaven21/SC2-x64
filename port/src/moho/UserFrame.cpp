@@ -4,6 +4,8 @@
 #include "UserFrame.h"
 #include "UISceneInterface.h"
 #include "UserHealth.h"
+#include "UserUnitVector.h"
+#include "UserEntityInsert.h"
 #include "UserEntityPose.h"
 #include "UserMeshSight.h"
 #include <cstring>
@@ -80,19 +82,21 @@ void UserFrameReceiver::UpdateArmies(const SimFrame& f) {                     //
         mArmies.at(i)->mVariable=f.mUpdates.mArmies[i];                        // 0xa8a496
 }
 
-void UserFrameReceiver::Create(const SSTIEntityConstantData& info,
-                               const SSTIUnitConstantData* unitInfo) {
+UserUnit* UserFrameReceiver::Create(const SSTIEntityConstantData& info,
+                                    const SSTIUnitConstantData* unitInfo) {
     auto id=info.mEntity;
     auto result=mRecords.try_emplace(id.value);
     if (!result.second) throw std::logic_error("duplicate visible entity");
     auto& record=result.first->second;
     record.constant=info;
+    UserUnit* created=nullptr;
     if (unitInfo) {
         auto unit=std::make_unique<UserUnit>();
         unit->mId=id;
         unit->mBlueprint=info.mBlueprint;
         unit->mUnitConstant=*unitInfo;
         unit->InitializeQueues(mOrders.commands,*mOrders.rules,Owner(id));
+        created=unit.get();
         record.object=std::move(unit);
     } else {
         record.object=std::make_unique<UserFrameEntity>();
@@ -102,7 +106,8 @@ void UserFrameReceiver::Create(const SSTIEntityConstantData& info,
     constexpr unsigned kinds[]={0x100,0x400,0x200,0x100};                      // 0xaab398
     unsigned kind=id.value>>28,army=(id.value>>20)&255;
     record.entry.Attach(mScene,record.object.get(),army|(kind<4?kinds[kind]:0x800));
-    mOrders.entities.emplace(id.value,record.object.get());
+    InsertUserEntity(mOrders.entities,id.value,record.object.get());
+    return created;
 }
 
 bool RefreshUserPoses(UserEntity& entity,const SSTIEntityVariableData& previous,
@@ -258,7 +263,10 @@ void UserFrameReceiver::ApplyAt(const SimFrame& f,float fraction,Broadcaster<Use
     mOrders.view.army=f.mFocusArmy;
     UpdateArmies(f);
     for (auto& e:f.mNewEntities) Create(e,nullptr);
-    for (auto& item:f.mNewUnits) Create(item.mEntity,&item.mUnit);
+    std::vector<UserUnit*> created;
+    ReserveUserUnits(created,f.mNewUnits.size());                              // 0xa8a570
+    for (auto& item:f.mNewUnits)
+        InsertUserUnit(created,created.size(),Create(item.mEntity,&item.mUnit));
     // Unit queues contain weak links to commands. Establish both command
     // databases before translating the queue IDs on this very same frame.
     const auto& u=f.mUpdates;
@@ -270,6 +278,9 @@ void UserFrameReceiver::ApplyAt(const SimFrame& f,float fraction,Broadcaster<Use
         unit->Apply(mOrders,update.mData,update.mUnknown458);                   // 0xa8a780
     }
     for (auto& update:u.mEntities) Update(update,fraction,healthChanges);
+    // Observers see every new unit's first state and queue, in creation
+    // order, before this frame hides any of the previous entities.
+    for (auto* unit:created) mUnitCreated.Notify(unit);                         // 0xa8a832, 0xa8f610
     for (auto id:f.mKilledProps) {                                           // 0xa8a847
         auto it=mRecords.find(id.value);
         if (it==mRecords.end()) continue;

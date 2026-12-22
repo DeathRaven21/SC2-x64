@@ -1,4 +1,5 @@
 #include "UserWorldView.h"
+#include "UserSelectionInsert.h"
 #include "UserCommandMode.h"
 #include "LuaTable.h"
 #include "ScriptObjectCast.h"
@@ -265,7 +266,7 @@ void UserWorldView::Guard(UserSelection& selected,const WorldOrderEvent& event,
     UserSelection mobile;
     for (const auto& item:selected)
         if (auto* u=item.second.Get();u && u->mBlueprint && u->mBlueprint->Query10())
-            mobile.try_emplace(u,u);
+            InsertUserSelection(mobile,u,u);
     if (mobile.empty()) return;
     order.mTarget=Point(event.position);
     bool formed=mobile.size()>1;

@@ -70,7 +70,7 @@ struct Native {
             units[i].mFlags698=(t.flags&(1u<<i))?16:0;
             units[i].mDead=!(t.selectable&(1u<<i));
             if (t.selected&(1u<<i)) view.selected[ids[i]].Set(&units[i]);
-            if (t.additional&(1u<<i)) pass.additional[ids[i]].Set(&units[i]);
+            if (t.additional&(1u<<i)) pass.AddAdditional(&units[i]);
             if (t.highlighted&(1u<<i)) pass.highlighted[ids[i]].Set(&units[i]);
         }
         for (U j=0;j<t.count;++j) {

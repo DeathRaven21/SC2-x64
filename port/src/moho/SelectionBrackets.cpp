@@ -30,9 +30,7 @@ void EmitSelectionBrackets(PrimitiveBatch& batch,const Camera& camera,const Rend
     }
     const float radius=z>x ? z : x;
     float weight=std::fabs(bp.mSelectionThickness)<.00001f ? params.bracketSize : bp.mSelectionThickness;
-    const auto& p=data.mTransform28.position;
-    const auto& k=camera.pixel;
-    const float pixel=k.z*p.z+k.y*p.y+k.x*p.x+k.w;
+    const float pixel=camera.PixelSize(data.mTransform28.position);
     if (radius*weight/pixel<params.minPixels) weight=pixel*params.minPixels/radius;
 
     // Keep the bracket thickness fixed when the highlight expands the box.

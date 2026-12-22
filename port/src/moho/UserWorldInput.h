@@ -113,6 +113,8 @@ public:
     bool Handle(const MauiEvent&,WorldCursorState&);                            // 0xc22548
     void BeginSelection(const MauiEvent&,const WorldCursor&);                  // 0xc107f0
     void CancelSelection();
+    UserOrderContext& Orders() const { return mOrders; }
+    WorldOrderServices& Services() const { return mServices; }
     UICommandGraph& CommandGraph();
     void BeginEdit(const MauiEvent&,unsigned commandId);                        // 0xa238b0
     void CancelEdit();                                                         // 0xa23890

@@ -14,6 +14,8 @@ static int Run(unsigned count) {
         floats::Print(Shared(lo,hi));
         floats::Print(Next());
         floats::Print(Bit());
+        const unsigned bound[]{0,1,2,13,65536,0x80000000u,~0u,r.Next()};
+        floats::Print(Integer(bound[i%8]));
         std::putchar('\n');
     }
     return 0;

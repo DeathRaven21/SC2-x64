@@ -2,7 +2,6 @@
 #include "../src/moho/UICommandGraph.h"
 #include "../src/moho/Camera.h"
 #include "worldgraph_fixture.h"
-#include <algorithm>
 
 namespace worldselect {
 struct HitDriver : Native {
@@ -46,10 +45,11 @@ struct HitDriver : Native {
             camera.size={p.viewport[2],p.viewport[3]};
             auto pick=[&](float x,float y) { return graph.Pick(camera,{x,y}); };
             Show(pick(0,0));
-            std::sort(commands,commands+4,std::less<UserCommand*>{});
-            for (U j=0;j<4;++j) {
-                auto* cmd=commands[j];
-                auto& node=graph.Track(*cmd);
+            for (auto* cmd:commands) graph.Track(*cmd);
+            U j=0;
+            for (const auto& entry:graph.Waypoints()) {
+                auto* cmd=entry.first;
+                auto& node=*graph.Find(*cmd);
                 node.id=j+42;
                 float data[4];
                 p.Data(j,data);
@@ -59,6 +59,7 @@ struct HitDriver : Native {
                 auto center=node.Position();
                 Point(&center.x);
                 cmd->AddUnit(3,units[j==1 && p.selected?0:2]);
+                ++j;
             }
             p.Query(pick);
         }

@@ -2,6 +2,7 @@
 #include "SceneRender.h"
 #include "UserOrder.h"
 #include "UserResearch.h"
+#include "UserWorldInput.h"
 
 namespace Moho::draw {
 namespace {
@@ -31,6 +32,16 @@ bool Has(const SelectionPass::Set& set,const UserEntity* entity) {
 }
 } // namespace
 
+const UserSelection& SelectionPass::Additional(const UserOrderContext& orders) const {
+    auto* world=orders.view.world;
+    auto* drag=world ? world->SelectionDrag() : nullptr;
+    return drag ? drag->Highlights() : additional;
+}
+
+void SelectionPass::AddAdditional(UserEntity* entity) {
+    additional.try_emplace(entity,entity);
+}
+
 void SelectionPass::DrawConfigured(SelectionTarget& batch,const Camera& camera,
                                    const UserOrderContext& orders,float fraction,float seconds) {
     enabled=SceneRenderSettings::selectBrackets;
@@ -47,7 +58,7 @@ void SelectionPass::Draw(SelectionTarget& batch,const Camera& camera,
         auto* file=HighlightTexture(entity,orders);
         return file && batch.Load(file);
     };
-    auto emit=[&](const Set& group,bool highlight) {
+    auto emit=[&](const auto& group,bool highlight) {
         for (const auto& [id,link]:group) {
             if (auto* entity=link.Get()) {
                 if (highlight) {
@@ -59,14 +70,16 @@ void SelectionPass::Draw(SelectionTarget& batch,const Camera& camera,
         }
     };
     const auto& selected=orders.view.selected;
-    if (!selected.empty() || !additional.empty()) {
-        if (batch.Load(player)) {
-            select();
-            batch.Bind();
-            emit(selected,false);
-            emit(additional,false);
-            batch.Flush();
-        }
+    const auto& extra=Additional(orders);
+    if (!selected.empty() || !extra.empty()) {
+        // 0xa0804d binds even a missing player texture. Only the
+        // per-entity highlight paths branch on an empty reference.
+        batch.Load(player);
+        select();
+        batch.Bind();
+        emit(selected,false);
+        emit(extra,false);
+        batch.Flush();
     }
     if (!highlighted.empty()) {
         select();

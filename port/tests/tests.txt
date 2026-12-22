@@ -1506,3 +1506,13 @@ lineedges 512
 indicatorwires 1024
 meshsections 2048
 graphlist 512
+usercreated 1024
+selectionstore 1024
+guardselection 512
+commandtime 1024
+commandlabel 1024
+selectionpaint 1024
+visibleindex 1024
+userspawn 512
+graphtable 256
+shadowlines 4096

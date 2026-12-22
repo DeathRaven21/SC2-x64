@@ -1,7 +1,6 @@
 #pragma once
 #include "SelectionStyle.h"
-#include "ScopedWeakPtr.h"
-#include "UserEntity.h"
+#include "UserCommand.h"
 #include <list>
 #include <map>
 
@@ -30,9 +29,15 @@ struct SelectionPass {
     using Set=std::map<unsigned,ScopedWeakPtr<UserEntity>>;
     bool enabled=true;
     SelectionStyle style;
-    Set additional;                                                           // 0x18ed4a0
+    UserSelection additional;                                                 // 0x18ed4a0
     Set highlighted;                                                          // player +0x4e4
     std::list<SelectionFlash> flashes;                                         // 0x152a4a0
+
+    // During a box gesture the dragger holds the original additional set.
+    // Otherwise these entries belong to this player's selection pass.
+    const UserSelection& Additional(const UserOrderContext&) const;
+    void AddAdditional(UserEntity*);                                          // 0xa093a0
+    void ClearAdditional() { additional.clear(); }                            // 0xa093c0
 
     void DrawConfigured(SelectionTarget&,const Camera&,const UserOrderContext&,float fraction,
                         float seconds);

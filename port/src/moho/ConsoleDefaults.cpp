@@ -12,6 +12,7 @@
 #include "SimDriverConsole.h"
 #include "SelectionConsole.h"
 #include "UserDebugConsole.h"
+#include "UserSpawnConsole.h"
 #include "SelectionBox.h"
 #include "CommandFeedback.h"
 #include "StrategicSettings.h"
@@ -69,6 +70,7 @@ auto& GetDefaults() {
         draw::FrameDumpConsole frameDump{registry,simCommands.context};
         draw::SceneConsole scene{registry};
         CameraList cameras;
+        UserSpawnConsole spawn{registry,simCommands.context,cameras};
         CameraTrackingConsole tracking{registry,simCommands.context,cameras};
         bool debugBeam=false;
         TConVar<bool> collisionBeam{registry,"dbg_CollisionBeam",
@@ -132,6 +134,7 @@ auto& GetDefaults() {
 } // namespace
 
 Console& Console::Get() { return GetDefaults().registry; }
+UserSpawnConsole& UserSpawnConsole::Get() { return GetDefaults().spawn; }
 CameraList& CameraList::Get() { return GetDefaults().cameras; }
 NavigationDebugCommands& NavigationDebugCommands::Get() { return GetDefaults().navigation; }
 EmitterConsole& EmitterConsole::Get() { return GetDefaults().emitters; }

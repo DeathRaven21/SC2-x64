@@ -1,5 +1,8 @@
 #include "CommandGraphDraw.h"
 #include "BatchCache.h"
+#include "Camera.h"
+#include "UserCommandMode.h"
+#include "gpg/Str.h"
 #include "CommandCurve.h"
 #include "DrawMath.h"
 #include "GlyphRenderer.h"
@@ -79,5 +82,29 @@ void CommandGraphDraw::Node(IGlyphRenderer& batch,const gpg::Vector4& pixel,
     batch.SetTexture(texture);
     batch.DrawQuad({{p.x-size,p.y,p.z+size},color,{0,1}},{{p.x-size,p.y,p.z-size},color,{0,0}},
                    {{p.x+size,p.y,p.z-size},color,{1,0}},{{p.x+size,p.y,p.z+size},color,{1,1}});
+}
+CommandLabel CommandGraphDraw::Label(const draw::Camera& camera,const CommandWaypoint& node,
+                                     unsigned currentTick,float fontDescent,lua_State* preferences) const {
+    auto* cmd=node.command.Get();
+    unsigned delta=node.arrival-currentTick;
+    if (!cmd || delta>=0x80000000u) return {};
+    auto type=unsigned(cmd->Type());
+    if (type>=styles.size()) return {};
+    auto state=Focus(node);
+    auto p=node.Position();
+    if (state==CommandFocus::Normal) {
+        auto a=camera.scaled;
+        if (((a.x*p.x+a.z*p.z)+a.y*p.y)+a.w>=params.maxTextLOD) return {};
+    }
+    if (!GetUserOption(preferences,"display_eta")) return {};
+    int seconds=int(float(delta)*.1f);
+    auto text=gpg::STR_Printf("ETA: %d.%02d",seconds/60,seconds%60);
+    float radius=styles[type].scale[Index(state)]*node.size;
+    auto point=camera.Project({p.x+radius,p.y,p.z-radius});
+    auto rounded=[](float v) {
+        if (!(v>=-0x1p31f && v<0x1p31f)) return -0x1p31f;
+        return float(int(std::nearbyint(v)));
+    };
+    return {std::move(text),rounded(point.x+1.f),rounded(point.y-(fontDescent+1.f))};
 }
 } // namespace Moho

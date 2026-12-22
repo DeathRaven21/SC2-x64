@@ -21,9 +21,7 @@ Point2 Direction(Point2 delta) {
     return length>1.e-6f ? Scale(delta,1.f/length) : Point2{};
 }
 Wide Distance(Point2 p,Point2 a,Point2 b) {
-    auto d=b-a;
-    float cross=float((Wide(a.y)-p.y)*d.x-(Wide(a.x)-p.x)*d.y);
-    return std::fabs(Wide(cross)/std::sqrt(Wide(Dot(d,d))));
+    return std::fabs(Line{a,b}.SignedDistance(p));
 }
 
 // The two intersections have different evaluation orders in the original.
@@ -49,6 +47,41 @@ Point2 Intersect(Point2 a,Point2 b,Point2 c,Point2 d) {
 Point2 XY(Vector3 p) { return {p.x,p.y}; }
 } // namespace
 
+Line Line::Perpendicular() const {
+    auto d=b-a;
+    return {a,Add(a,{-d.y,d.x})};
+}
+Line Line::Through(Point2 p) const { return {p,Add(p,b-a)}; }
+
+double Line::SignedDistance(Point2 p) const {
+    auto d=b-a;
+    // 0xa09d65 spills the signed numerator to a float before the x87 divide.
+    float cross=float((double(a.y)-p.y)*d.x-(double(a.x)-p.x)*d.y);
+    return cross/Sqrt(Dot(d,d));
+}
+
+bool Line::Crossing(Line other,Point2& out) const {
+    // Parallel and coincident lines also return true, leaving the division's
+    // infinity or NaN in the result.
+    out=Intersect<Cut::NearAxis>(a,b,other.a,other.b);
+    return true;
+}
+
+float Orientation(Point2 a,Point2 b,Point2 origin) {
+    return Det(a-origin,b-origin);
+}
+
+bool Before(Point2 p,Point2 q) {
+    return std::fabs(p.x-q.x)<FLT_EPSILON ? p.y>q.y : p.x>q.x;
+}
+
+Point2 Intersection(Point2 a,Point2 b,Point2 c,Point2 d) {
+    // The trapezoid apex uses a determinant form with a different order
+    // of operations from the center line and edge crossings.
+    Point2 x=b-a,y=c-d;
+    return Scale(Scale(x,Det(c,d))-Scale(y,Det(b,a)),1.f/Det(y,x));
+}
+
 Hull Silhouette(const Points& input) {
     Points sorted=input;
     // Eight-element stable insertion sort. For almost equal X use Y as
@@ -58,7 +91,7 @@ Hull Silhouette(const Points& input) {
         unsigned j=i;
         while (j) {
             auto q=sorted[j-1];
-            if (!(std::fabs(p.x-q.x)<FLT_EPSILON ? p.y>q.y : p.x>q.x)) break;
+            if (!Before(p,q)) break;
             sorted[j]=q;
             --j;
         }
@@ -73,7 +106,7 @@ Hull Silhouette(const Points& input) {
     auto extend=[&](unsigned index,unsigned base) {
         while (n>base+1) {
             auto a=sorted[path[n-2]],b=sorted[path[n-1]];
-            float cross=Det(b-a,sorted[index]-a);
+            float cross=Orientation(b,sorted[index],a);
             if (cross<0 && std::fabs(cross)>=FLT_EPSILON) break;
             removed[path[--n]]=true;
         }
@@ -118,9 +151,8 @@ float Hull::Area() const {
 }
 
 Matrix3 Trapezoid(Point2 a,Point2 b,Point2 c,Point2 d) {
-    Point2 half=Scale(b-a,.5f),u=c-a,v=d-b;
-    float inverse=1.f/Det(u,v);
-    Point2 apex=Scale(Scale(v,Det(c,a))-Scale(u,Det(d,b)),inverse);
+    Point2 half=Scale(b-a,.5f);
+    Point2 apex=Intersection(b,d,c,a);
     Vector3 x{half.x,half.y,-(apex.y*half.y+apex.x*half.x)};
     Vector3 y{half.y,-half.x,-(-half.x*apex.y+apex.x*half.y)};
     float shear=-(Eval(x,b)+Eval(x,a))/(Eval(y,a)+Eval(y,b));
@@ -134,11 +166,21 @@ Matrix3 Trapezoid(Point2 a,Point2 b,Point2 c,Point2 d) {
     return {{{x.x,x.y,x.z},{y.x,y.y,y.z},{w.x,w.y,w.z}}};
 }
 
+Matrix4 TrapezoidMatrix(Point2 a,Point2 b,Point2 c,Point2 d) {
+    const auto m=Trapezoid(a,b,c,d);
+    Matrix4 result{};
+    for (int i=0;i<3;++i)
+        for (int j=0;j<3;++j) result.row[j][i]=m.row[i][j];
+    result.row[3][3]=1;
+    return result;
+}
+
 Matrix3 Fit::Project(const Points& corners,float percent) const {
     Wide len=Distance(farA,nearA,nearB);
     float goal=-(percent*2.f*.01f-1.f);
     float slide=float((1.L+goal)*len*width/(len-(Wide(width)+width)-goal*len)+offset);
-    auto n=Intersect<Cut::NearAxis>(nearA,nearB,centerNear,centerFar);
+    Point2 n;
+    Line{nearA,nearB}.Crossing({centerNear,centerFar},n);
     auto f=Intersect<Cut::FarAxis>(farA,farB,centerNear,centerFar);
     auto axis=f-n;
     Point2 apex=Add(n,Scale(axis,float(-Wide(slide)/std::sqrt(Wide(Dot(axis,axis))))));
@@ -180,11 +222,9 @@ Matrix4 Warp(const Matrix4& light,const Matrix4& full,const Matrix4& focus,
     Point2 delta=n-XY(ProjectPoint(light,eye));
     float offset=float(Sqrt(Dot(delta,delta)));
 
-    Point2 across=Add(n,{-(f.y-n.y),f.x-n.x});
-    auto farA=fullHull.Farthest(n,across);
-    auto farB=Add(farA,across-n);
-    auto nearA=fullHull.Farthest(farA,farB);
-    auto nearB=Add(nearA,farB-farA);
+    auto across=Line{n,f}.Perpendicular();
+    auto [farA,farB]=across.Through(fullHull.Farthest(n,across.b));
+    auto [nearA,nearB]=Line{farA,farB}.Through(fullHull.Farthest(farA,farB));
     auto width=float(Distance(focusHull.Farthest(nearA,nearB),nearA,nearB));
     Fit fit{nearA,nearB,farA,farB,n,f,width,offset};
     float best=0;

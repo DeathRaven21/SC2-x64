@@ -38,6 +38,7 @@ public:
     std::vector<UserEntity*> Visible(const draw::Camera&) const;
     UserUnit* FindUnit(EntId) const;
     UserArmyContext& Player() { return mPlayer; }
+    Broadcaster<UserUnit*>& UnitCreated() { return mUnitCreated; }             // +0x10
 
     VisionDB* vision=nullptr;                                                 // optional, borrowed
     void (*researchChanged)(unsigned)=nullptr;
@@ -61,10 +62,11 @@ private:
     std::map<const UserEntity*,decltype(mRecords)::node_type> mKilledProps;          // +0x448
     ArmyScoreTable mArmyScores;                                               // +0x568
     std::shared_ptr<draw::DebugDraw> mCurrentRequest,mPendingRequest;          // +0x430,+0x438
+    Broadcaster<UserUnit*> mUnitCreated;
     Record* FindRecord(const UserEntity&);
     UserArmy* Owner(EntId) const;
     void UpdateArmies(const SimFrame&);
-    void Create(const SSTIEntityConstantData&,const SSTIUnitConstantData*);
+    UserUnit* Create(const SSTIEntityConstantData&,const SSTIUnitConstantData*);
     void Update(const STIEntityUpdate&,float fraction,Broadcaster<UserUnit*>*);
     void Hide(EntId);
     void UpdateCommands(const STISnapshotVectors&);

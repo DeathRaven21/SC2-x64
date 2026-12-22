@@ -1,5 +1,6 @@
 #pragma once
 #include "UserWorldView.h"
+#include "GraphTable.h"
 #include "gpg/fastvector.h"
 
 namespace Moho {
@@ -27,6 +28,8 @@ struct CommandWaypoint {
     float size=0;
     unsigned arrival=0;
     gpg::fastvector_n<CommandEdge*,1> incoming,outgoing;
+    unsigned BuildTicks(UserOrderContext&) const;                               // 0xa26950
+    void Estimate(UserOrderContext&,unsigned tick);                             // 0xa26d40
     bool Selected(UserOrderContext&) const;                                    // 0xa28030
     gpg::Vector3 Position() const { return position*(1.f/weight); }             // 0xa23be0
 };
@@ -53,6 +56,7 @@ public:
     unsigned Pick(const draw::Camera&,draw::Point2) const;                     // 0xa29390
     void Collect(unsigned hoveredId=~0u);                                      // 0xa260d0
     void Layout();                                                            // 0xa265f0
+    const auto& Waypoints() const { return mWaypoints; }
     const CommandWaypoint* FindOrigin(UserCommand&) const;
     CommandWaypoint& Track(UserCommand&);                                      // 0xa29c90
     CommandWaypoint* Find(UserCommand&);
@@ -68,9 +72,9 @@ private:
     UserOrderContext& mOrders;
     UserWorldView& mView;
     WorldOrderServices& mServices;
-    std::map<UserCommand*,CommandWaypoint> mWaypoints,mOrigins;
-    std::map<std::pair<CommandWaypoint*,CommandWaypoint*>,CommandEdge> mEdges;
-    std::map<int,float> mWidths;
+    GraphTable<UserCommand*,CommandWaypoint> mWaypoints,mOrigins;
+    GraphTable<std::pair<CommandWaypoint*,CommandWaypoint*>,CommandEdge> mEdges;
+    GraphTable<int,float> mWidths;
     CommandWaypointParams mParams;
     bool mVisible=false;
 };

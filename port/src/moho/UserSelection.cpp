@@ -1,4 +1,5 @@
 #include "UserCommandMode.h"
+#include "UserSelectionInsert.h"
 
 namespace Moho {
 namespace {
@@ -7,7 +8,7 @@ UserSelection Gather(SimConsoleContext& view,bool unitsOnly) {
     UserSelection selection;
     for (auto it=records.begin();it!=records.end();) {
         if (auto* entity=it->second.Get()) {
-            if (!unitsOnly || dynamic_cast<UserUnit*>(entity)) selection.try_emplace(entity,entity);
+            if (!unitsOnly || dynamic_cast<UserUnit*>(entity)) InsertUserSelection(selection,entity,entity);
             ++it;
         } else it=records.erase(it);
     }
@@ -38,7 +39,7 @@ void UserOrderContext::Select(const UserSelection& next,bool endMode) {
     UserSelection added,removed;
     for (auto& entry:next) {
         auto* entity=entry.second.Get();
-        if (entity && !previous.count(entity)) added.try_emplace(entity,entity);
+        if (entity && !previous.count(entity)) InsertUserSelection(added,entity,entity);
     }
     for (auto& entry:previous)
         if (!next.count(entry.first)) removed.insert(entry);

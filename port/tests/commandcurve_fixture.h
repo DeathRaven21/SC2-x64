@@ -6,6 +6,7 @@ namespace commandcurve {
 using U=unsigned;
 struct Trial {
     float p[4][3],width,start,repeat;
+    float matrix[4][4],time;
     U color;
     int segments;
 };
@@ -18,6 +19,7 @@ void Show(U n,U m,const V* vertices,const I* indices) {
 }
 template<class Batch> int Run(int argc,char** argv) {
     floats::Random rng{0x18c41ab9};
+    floats::Random derivative{0x98c714d3};
     U count=argc>1?std::atoi(argv[1]):1024;
     Batch batch;
     for (U i=0;i<count;++i) {
@@ -35,6 +37,8 @@ template<class Batch> int Run(int argc,char** argv) {
         if (i%13==1) std::memset(t.p,0,sizeof t.p);
         if (i%17==1) t.repeat=-1.f;
         if (i%23==1) t.start=0.f;
+        for (auto& row:t.matrix) for (float& v:row) v=derivative.Value();
+        t.time=(i%9)?derivative.Value()*.01f:0;
         batch.SetUV(.125f,-.25f,.5f,1.f);
         batch.Draw(t);
     }

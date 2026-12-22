@@ -1,4 +1,5 @@
 #include "UserWorldView.h"
+#include "UserSelectionInsert.h"
 #include "BoundsReflect.h"
 #include "CommandPath.h"
 #include "ArmyVariableData.h"
@@ -189,7 +190,7 @@ void UserWorldView::SplitRebuilders(const UserSelection& input,UserSelection& ot
                                     UserSelection& rebuilders) const {       // 0xc1dfe0
     for (auto& entry:input)
         if (auto* unit=dynamic_cast<UserUnit*>(entry.second.Get()))
-            (unit->HasCategory(mOrders.rules,"REBUILDER")?rebuilders:other).try_emplace(unit,unit);
+            InsertUserSelection(unit->HasCategory(mOrders.rules,"REBUILDER")?rebuilders:other,unit,unit);
 }
 
 void UserWorldView::SplitFireState(const UserSelection& input,UserSelection& mobile,

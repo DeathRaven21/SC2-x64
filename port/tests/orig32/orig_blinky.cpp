@@ -21,7 +21,7 @@ struct Original {
             map.nodes[i].value=i==3?0:P(entities[i]);
         }
         Call(0x1066560);
-        Call(0xa09410);
+        Call(0x1089fd0);
         auto entry=Word(0x1528298);
         auto text=[&](U offset) { return reinterpret_cast<const char*>(Word(entry+offset)); };
         Metadata(text(4),text(8),text(12));

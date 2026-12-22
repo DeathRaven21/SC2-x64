@@ -1,10 +1,12 @@
 #include "session_save.h"
+#include "vector_unwind.h"
 
 namespace sessionser {
 struct Original {
     U type,sets;
     Original() {
         bvser32::Redirect();
+        vector32::Cleanup(0xa92790,{0xa92822});
         for (U f:{0xa8ddc0,0xa8ddf0,0xa904f0,0xa8de20}) Call(f);
         Register();
         type=Lookup(0x157023c);
@@ -14,7 +16,12 @@ struct Original {
         Check(Word(type+28)==0xa8dd80 && Word(type+20)==0xa8dda0);
         Check(Word(sets+28)==0xa91220 && Word(sets+20)==0xa913e0);
         Check(Call(0xa94420)==sets && Call(0xa7e680)==type);
-        for (U j=0;j<6;++j) Check(bool(Word(type+0x48+j*4))==(j%3!=1) && !Word(sets+0x48+4*j));
+        U funcs[24]{};
+        Call(0xa904d0,{P(funcs)});
+        for (U j=0;j<6;++j) {
+            Check(bool(Word(type+0x48+j*4))==(j%3!=1) && !Word(sets+0x48+4*j));
+            Check(Word(type+0x48+j*4)==funcs[18+j]);
+        }
         auto name=Call(Slot(type,3),{0,type}),mapName=Call(Slot(sets,3),{0,sets});
         Check(Call(0xb5c9c0,{},{name})==type && Call(0xb5c9c0,{},{mapName})==sets);
         std::printf("%s %s\n",reinterpret_cast<const char*>(name),reinterpret_cast<const char*>(mapName));
@@ -31,6 +38,11 @@ struct Original {
         Check(!placed.head && !placed.count);
         Call(0xa92170,{},{P(ref),0});
         Check(!ref[0] && ref[1]==type);
+        U p=Call(0xefe00e,{},{sizeof(Record)});
+        Check(Call(0xa8d530,{0,0,0,0,p})==p);
+        auto& owned=*reinterpret_cast<Record*>(p);
+        Insert(owned,{7,"a long saved group name"});
+        Check(Call(0xa922a0,{p},{1})==p);
     }
     ~Original() {
         for (U fn:{0xa8dcb0,0xa8dd10,0xa93530}) {
@@ -43,6 +55,19 @@ struct Original {
         }
         Finish();
     }
+    void VerifyReverse(const Record& data,const Values& expected) {
+        U it=0;
+        Call(0xa92030,{P(&it),data.head});
+        for (auto entry=expected.rbegin();entry!=expected.rend();++entry) {
+            if ((entry-expected.rbegin())&1) Check(Call(0xa92050,{0,0,0,0,P(&it)})==P(&it));
+            else Call(0xa92b40,{0,0,P(&it)});
+            U p=Call(0xa92040,{P(&it)});
+            Check(p==it && p!=data.head && Word(p+12)==entry->first);
+            const auto& text=*reinterpret_cast<reftest::Text*>(p+16);
+            Check(std::string(reftest::Data(text),text.size)==entry->second);
+        }
+        Check(it==Word(data.head));
+    }
     void Save(FILE* f,U n) {
         std::vector<Record> records(n);
         bvser32::Writer a(f);
@@ -52,7 +77,9 @@ struct Original {
             U p=P(&data),version=Version(i);
             Check(Call(0xa8d530,{0,0,0,0,p})==p);
             for (auto& entry:Inputs(i)) Insert(data,entry);
-            Verify(data,Expected(i));
+            auto expected=Expected(i);
+            Verify(data,expected);
+            VerifyReverse(data,expected);
             data.version2=version<2;
             switch (i%8) {
             case 7: a.Write(type,&data); break;
@@ -74,7 +101,13 @@ struct Original {
             }
             Check(data.version2);
         }
-        for (auto& data:records) Call(0xa8d5c0,{P(&data)});
+        for (U i=0;i<n;++i) {
+            U p=P(&records[i]);
+            if (i%3==0) Call(0xa8d5c0,{p});
+            else if (i%3==1) Call(0xa922f0,{p});
+            else Check(Call(0xa922a0,{p},{0})==p);
+            Check(!records[i].head && !records[i].count);
+        }
     }
     void Load(FILE* f,U n) {
         bvser32::Reader a(f);

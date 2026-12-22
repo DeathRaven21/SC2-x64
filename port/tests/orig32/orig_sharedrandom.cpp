@@ -15,6 +15,7 @@ float Shared(float a,float b) {
     return floats::FromBits(CallSSE(0x50f3c0,{},{floats::Bits(a),floats::Bits(b)}));
 }
 unsigned Next() { return Call(0x537600); }
+unsigned Integer(unsigned high) { return Call(0xa31570,{},{high}); }
 unsigned Bit() { return Call(0x537670); }
 #include "../sharedrandom_script.inc"
 }

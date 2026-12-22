@@ -2,6 +2,7 @@
 #include "RenderViewport.h"
 #include "SceneHead.h"
 #include "SceneHud.h"
+#include "SelectionPass.h"
 
 struct lua_State;
 namespace Moho {
@@ -22,8 +23,6 @@ class SceneLights;
 class ScenePostProcess;
 class SceneShadows;
 class SceneWater;
-struct SelectionPass;
-struct SelectionTarget;
 class VisionPass;
 
 // The map, render resources and script objects stay with their owners.
@@ -54,6 +53,8 @@ struct ScenePlayer {
     SelectionTarget* selectionTarget=nullptr;
     CommandFeedback* feedback=nullptr;
     IndicatorLayers* indicators=nullptr;
+    SelectionPass defaultSelection;
+    SelectionPass& Selection() { return selection ? *selection : defaultSelection; }
 };
 
 // The window can exist before a world or a session. Any of the UI callbacks

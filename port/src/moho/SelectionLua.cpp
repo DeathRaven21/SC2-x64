@@ -31,6 +31,7 @@ int SelectionLuaBindings::Blink(lua_State* L) {
     return 0;
 }
 
+// Startup 0x1089fd0 forwards to 0xa09410.
 SelectionLuaBindings::SelectionLuaBindings(LuaInitGroups& groups,UserOrderContext& client,
                                            SelectionPass& selection)
     : orders(client),pass(selection),

@@ -12,7 +12,7 @@
 #include "SceneSnapshot.h"
 #include "SceneWater.h"
 #include "SceneWorld.h"
-#include "SelectionPass.h"
+#include "SelectionBrush.h"
 #include "ShaderPrograms.h"
 #include "UserFrame.h"
 #include "VisionPass.h"
@@ -251,9 +251,20 @@ struct SceneRenderer::Submission {
         Terrain(camera,TerrainLayer::Water(water));
     }
     void Selection(const Camera& camera) {
-        if (player->selection && player->selectionTarget)
-            player->selection->DrawConfigured(*player->selectionTarget,camera,player->ranges.orders,
-                                              Clock::fraction,Clock::seconds);
+        if (!player) return;
+        auto& pass=player->Selection();
+        auto paint=[&](SelectionTarget& target) {
+            pass.DrawConfigured(target,camera,player->ranges.orders,Clock::fraction,Clock::seconds);
+        };
+        if (player->selectionTarget) {
+            paint(*player->selectionTarget);
+        } else if (window.batch && world) {
+            auto texture=[&](const char* path,unsigned border) {
+                return BatchTextureCache::Get().File(world->resources,path,border);
+            };
+            SelectionBrush brush(*window.batch,texture,player->frame.Entries(),pass,owner.state);
+            paint(brush);
+        }
     }
     void Feedback() {
         const auto& m=window.currentCamera->matrices;

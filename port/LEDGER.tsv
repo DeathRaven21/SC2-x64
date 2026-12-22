@@ -39673,10 +39673,28 @@ a08d70	ported	Moho::draw::IndicatorWires::Spatial render tree bounds	test indica
 a09020	ported	Moho::draw::IndicatorWires::Spatial session tree bounds	test indicatorwires
 a092d0	inline	Moho::draw::IndicatorWires::SpatialLayers	test indicatorwires
 a09300	ported	Moho::draw::AddBlinkyBox	test blinky
+a093a0	ported	Moho::draw::SelectionPass::AddAdditional keyed by UserEntity address	test selectionstore
+a093c0	inline	Moho::draw::SelectionPass::ClearAdditional	test selectionstore
 a09400	inline	Moho::ani_lua::Invoke<SelectionLuaBindings::Blink>	test blinky
 a09410	ported	Moho::draw::SelectionLuaBindings::SelectionLuaBindings	test blinky
 a09470	ported	Moho::draw::SelectionLuaBindings::Blink	test blinky
+a095d0	runtime	Moho::UserSelection::clear retaining the map	test selectionstore
 a09600	runtime	UserSelection lookup in replacement set	test userselection
+a09690	runtime	Moho::draw::SelectionFlash list node initialization	test selectionstore
+a096a0	runtime	Moho::draw::SelectionPass::flashes detach list head	test selectionstore
+a096d0	runtime	Moho::draw::SelectionFlash unlink	test selectionstore
+a096f0	inline	Moho::draw::SelectionFlash next node	test selectionstore
+a09700	runtime	Moho::draw::SelectionPass::flashes list initialization	test selectionstore
+a09720	inline	Moho::draw::SelectionPass::flashes.end	test selectionstore
+a09730	inline	Moho::draw::SelectionPass::flashes.empty	test selectionstore
+a09780	adapted	Selection style initialization marker disposal	test selectionpaint
+a09790	adapted	Selection style initialization marker reset	test selectionpaint
+a097b0	inline	Moho::draw::SceneRenderSettings::selectionLoaded	test selectionpaint
+a097c0	inline	Moho::draw::SelectionFlash iterator construction	test selectionstore
+a097d0	inline	Moho::draw::SelectionFlash iterator increment	test selectionstore
+a097e0	inline	Moho::draw::SelectionFlash iterator dereference	test selectionstore
+a097f0	dup	Moho::draw::SelectionFlash iterator dereference	test selectionstore
+a09800	inline	Moho::draw::SelectionFlash iterator inequality	test selectionstore
 a09810	inline	gpg::fastvector<void*>::begin	test indicatorwires
 a09820	inline	gpg::fastvector<void*>::end	test indicatorwires
 a09830	inline	gpg::fastvector_n<void*,20> viewport query construction	test indicatorwires
@@ -39687,12 +39705,33 @@ a098a0	inline	gpg::fastvector_n<gpg::AxisAlignedBox,20> spatial debug buffer con
 a098c0	runtime	gpg::fastvector<gpg::AxisAlignedBox>::ResetStorage	test indicatorwires
 a098f0	dup	gpg::fastvector<gpg::AxisAlignedBox>::begin	test indicatorwires
 a09900	dup	gpg::fastvector<gpg::AxisAlignedBox>::end	test indicatorwires
+a09910	runtime	Moho::UserSelection::find by UserEntity address	test selectionstore
+a09970	runtime	Moho::draw::SelectionPass::flashes move to back	test selectionstore
+a099a0	dup	Moho::draw::SelectionPass::flashes.empty	test selectionstore
 a099e0	inline	gpg::fastvector<gpg::AxisAlignedBox>::InitBuffer external 20 boxes	test indicatorwires
 a09a00	dup	gpg::fastvector<gpg::AxisAlignedBox>::ResetStorage	test indicatorwires
+a09a30	runtime	Moho::UserSelection::lower_bound	test selectionstore
 a09a60	dup	gpg::fastvector<gpg::AxisAlignedBox>::ResetStorage	test indicatorwires
+a09a90	dup	Moho::UserSelection::lower_bound returning node	test selectionstore
+a09ad0	inline	Moho::draw::Camera::PixelSize	test selectionpaint
+a09b30	inline	Moho::draw::shadow::Line endpoint pair	test shadowlines
+a09b60	ported	Moho::draw::shadow::Line::Perpendicular	test shadowlines
+a09bb0	ported	Moho::draw::shadow::Line::Through	test shadowlines
 a09bf0	ported	Select the hull vertex farthest from a reference line	test shadowfit
+a09d00	ported	Moho::draw::shadow::Line::SignedDistance	test shadowlines
+a09d80	ported	Moho::draw::shadow::Line::Crossing with axis evaluation order	test shadowlines
+a09ed0	ported	Moho::draw::shadow::Orientation	test shadowlines
+a09f20	inline	Moho::draw::shadow::Hull construction via Silhouette	test shadowlines
+a09f70	inline	Moho::draw::shadow::Hull empty construction	test shadowlines
+a09f80	adapted	Moho::draw::shadow::Hull copy with inline storage	test shadowlines
+a09fd0	adapted	Moho::draw::shadow::Hull assignment with inline storage	test shadowlines
+a09ff0	adapted	Moho::draw::shadow::Hull destructor with inline storage	test shadowlines
+a0a020	inline	Moho::draw::shadow::Hull::count	test shadowlines
+a0a030	ported	Moho::draw::shadow::Before near-equal X comparator	test shadowlines
 a0a090	ported	Build the clockwise silhouette of eight projected frustum corners	test shadowfit
+a0a590	ported	Moho::draw::shadow::Intersection determinant form	test shadowlines
 a0a670	ported	Solve the projective transform from four shadow trapezoid corners	test shadowfit
+a0aa60	ported	Moho::draw::shadow::TrapezoidMatrix	test shadowlines
 a0ab00	ported	Construct a shadow trapezoid from the extreme rays and a focus percentage	test shadowfit
 a0b670	ported	Sum the projected polygon triangle areas in alternating accumulators	test shadowfit
 a0b7a0	ported	Select the shadow projection that maximizes coverage of the near frustum	test shadowfit
@@ -39868,12 +39907,16 @@ a23890	ported	Cancel command edit and restore displayed order position	test worl
 a238b0	adapted	UserWorldInput::BeginEdit and per-view command capture	test worldedit
 a23940	adapted	WaypointStyle defaults with zero for otherwise unset arrow offset	test commandstyles
 a239b0	inline	UserCommandTarget weak entity constructor in UICommandGraph::Retarget	test worldedit
+a23a10	ported	Resolve the builder's current project through the visible entities	test commandtime
 a23a70	inline	Lookup of the entity from predicted command target	test worldedit
 a23b20	adapted	Default state of editable waypoint including validity and current drag flags	test worldedit
 a23be0	inline	CommandWaypoint::Position normalizes accumulated coordinates by weight	test worldgraph
 a23c60	ported	Script OnCommandGraphShow with a boolean visibility flag	test worldgraph
 a23da7	runtime	OnCommandGraphShow protected cleanup continuation	test worldgraph
 a23f50	runtime	WaypointStyle releases arrow, node and line textures	test commandstyles
+a24030	inline	GraphTable<UserCommand*,CommandWaypoint> destructor	test graphtable
+a24070	inline	GraphTable<Ends,CommandEdge> destructor	test graphtable
+a240b0	inline	GraphTable<int,float> destructor	test graphtable
 a24120	adapted	Command graph hidden notification, node, edge and width cache teardown without render resources	test worldqueue
 a242e0	ported	ReadCommandStyles default and per-order Lua style resolution	test commandstyles
 a24640	runtime	WaypointStyle assignment retains texture ownership	test commandstyles
@@ -39887,11 +39930,15 @@ a260d0	ported	UICommandGraph::Collect gathers unit and static factory queues fro
 a262f0	adapted	UICommandGraph::Connect merges directed edges and caches Lua line widths, deferred texture batches	test worldqueue
 a265f0	ported	UICommandGraph::Layout walks shared queue origins and command waypoints	test worldqueue
 a266a0	ported	CommandEdge::TravelTicks estimates movement time using the slowest positive member speed	test worldqueue
+a26950	ported	CommandWaypoint::BuildTicks	test commandtime
+a26c38	adapted	Builder exception continuation with native Lua stack recovery	test commandtime
+a26d40	ported	CommandWaypoint::Estimate	test commandtime
 a27360	ported	Per-node weighted tangent, branch spacing and waypoint size	test worldqueue
 a277a0	ported	CommandCurve::Draw generates cubic Hermite waypoint strips with distance-scaled UVs	test commandcurve
 a27f80	ported	CommandGraphDraw::Focus checks hovered and selected command members	test commanddraw
 a28030	ported	CommandWaypoint::Selected	test commanddraw
 a28070	ported	CommandGraphDraw::Node scales the waypoint icon and resolves a highlight fallback	test commanddraw
+a283c0	ported	CommandGraphDraw::Label	test commandlabel
 a28690	ported	CommandGraphDraw::Line animates the path and applies its glow mask	test commanddraw
 a29390	ported	UICommandGraph::Pick projects, clips and ranks command waypoint hits	test worldgraph
 a29640	ported	UICommandGraph::Move edit preview, queued construction, target choice and order submission	test worldedit
@@ -39899,22 +39946,34 @@ a29ba0	ported	UICommandGraph::Cancel reset to predicted target	test worldedit
 a29c90	adapted	UICommandGraph::Track with native weak ownership and map insertion	test worldedit
 a29df0	inline	UICommandGraph existing waypoint lookup	test worldedit
 a29e30	adapted	Directed waypoint edge table lookup or insertion	test worldqueue
+a29f10	ported	GraphTable edge reset and eight empty buckets	test graphtable
 a2a140	adapted	Read command member set to choose travel speed without modifying the selection	test worldqueue
 a2a410	runtime	AppendLineEdge texture-group pointer append	test lineedges
 a2a590	runtime	Initialize the two command waypoint maps	test worldqueue
 a2a640	runtime	Find a command pointer in the waypoint map	test worldqueue
+a2a6c0	ported	GraphTable::equal_range for waypoints	test graphtable
+a2a750	inline	GraphList waypoint destructor	test graphtable
+a2a790	inline	GraphBuckets waypoint destructor	test graphtable
 a2a7c0	runtime	Initialize the directed command edge map	test worldqueue
 a2a880	runtime	Find the directed pair of waypoint addresses	test worldqueue
+a2a990	inline	GraphList edge destructor	test graphtable
 a2a9b0	runtime	Clear directed command edge nodes	test worldqueue
+a2a9f0	inline	GraphBuckets edge destructor	test graphtable
 a2aa20	runtime	Initialize the line width cache	test worldqueue
 a2aab0	runtime	Search the line width cache by edge count	test worldqueue
 a2ab30	runtime	Insert a measured line width in the count cache	test worldqueue
+a2ad20	inline	GraphList width destructor	test graphtable
+a2ad50	inline	GraphBuckets width destructor	test graphtable
 a2aff0	runtime	StrategicClump::Matches live selection membership lookup	test worldclump
 a2b060	runtime	Grow the incoming or outgoing waypoint edge vector	test worldqueue
 a2b170	runtime	Assign an array of waypoint edge references	test worldqueue
 a2b240	runtime	command edge array reset after waypoint copy	test graphlist
 a2b370	runtime	fill command edge pointer slots	test lineedges
 a2b570	ported	CopyWaypoint including ghost, weak command, x87 fields and both inline arrays	test graphlist
+a2b720	ported	Command pointer hash and bucket	test graphtable
+a2b7a0	ported	Insert and grow waypoint buckets	test graphtable
+a2bab0	ported	Insert and grow command edge buckets	test graphtable
+a2be80	ported	Signed width-key hash and bucket	test graphtable
 a2bfe0	runtime	erase width list element	test graphlist
 a2c540	runtime	UserSelection::find by entity address	test worldidle
 a2c5c0	runtime	initialize command edge array copy	test graphlist
@@ -39926,11 +39985,20 @@ a2c879	runtime	texture line edge copy failure cleanup	test lineedges
 a2c8e0	runtime	release and clear line edge vector	test lineedges
 a2c910	runtime	InsertLineEdge, preserve x86 pointer growth	test lineedges
 a2ce00	runtime	erase waypoint list element	test graphlist
+a2ce50	inline	GraphList waypoint clear	test graphtable
+a2cec0	inline	Initialize waypoint list sentinel	test graphtable
+a2d060	ported	Hash directed command edge endpoints	test graphtable
 a2d120	runtime	erase edge list element	test graphlist
+a2d190	inline	Initialize command edge list sentinel	test graphtable
 a2d1e0	runtime	edge GraphBuckets::assign	test graphbuckets
+a2d390	inline	GraphList line width clear	test graphtable
+a2d3d0	inline	GraphList width splice during growth	test graphtable
+a2d430	inline	Initialize width list sentinel	test graphtable
 a2dae0	runtime	line edge vector length error	test lineedges
+a2dd50	inline	GraphList waypoint splice during growth	test graphtable
 a2ddf0	runtime	waypoint GraphBuckets::assign	test graphbuckets
 a2de40	runtime	waypoint bucket vector length error	test graphbuckets
+a2df50	inline	GraphList command edge splice during growth	test graphtable
 a2e050	runtime	edge bucket vector length error	test graphbuckets
 a2e180	runtime	construct width list node	test graphlist
 a2e1c0	runtime	width list length guard	test graphlist
@@ -39949,6 +40017,8 @@ a2ef30	runtime	width GraphBuckets::Insert	test graphbuckets
 a2f08e	runtime	width bucket growth exception cleanup	test graphbuckets
 a2f2e0	inline	EndUserCommandMode protected boolean call	test usermode
 a2f380	adapted	Lua invocation of CalculateWaypointLineWidth with numeric edge count	test worldqueue
+a2f470	ported	ConstructSeconds using the unit script object and the blueprint Economy table	test commandtime
+a2f640	ported	CommandCurve::Derivative	test commandcurve
 a2f7e0	ported	Test whether selected units intersect the predicted command members	test worldgraph
 a2f910	runtime	UserSelection snapshot range construction	test worldidle
 a2fb90	runtime	copy line edge pointers forward	test lineedges
@@ -39973,6 +40043,10 @@ a302d0	runtime	width bucket iterator copy wrapper	test graphbuckets
 a30300	runtime	width fill bucket iterator range	test graphbuckets
 a30320	runtime	width shift bucket iterator suffix	test graphbuckets
 a303f0	runtime	insert unique guard unit	test worldorders
+a304e0	runtime	guard selection tree insertion, x86 count limit and rebalance	test guardselection
+a306c0	runtime	allocate guard selection node	test guardselection
+a30720	runtime	guard selection iterator predecessor	test guardselection
+a30780	runtime	construct guard selection key and attach weak entity	test guardselection
 a30900	runtime	copy a four-byte range and return the supplied continuation	test lineedges
 a30a70	runtime	insert width list range	test graphlist
 a30ad3	runtime	roll back width list insertion	test graphlist
@@ -39992,6 +40066,10 @@ a31290	runtime	mesh shared pointer control block destruction	test graphlist
 a313f0	runtime	edge copy bucket iterators into fresh storage	test graphbuckets
 a31420	runtime	waypoint copy bucket iterators into fresh storage	test graphbuckets
 a31450	runtime	width copy bucket iterators into fresh storage	test graphbuckets
+a31570	ported	SharedRandom::Integer bounded draw on the process stream	test sharedrandom
+a31610	adapted	UserSpawnConsole::CreateUnit	test userspawn
+a319f0	ported	UserSpawnConsole::LotsOfProps	test userspawn
+a31c80	ported	UserSpawnConsole::CreateProp	test userspawn
 a324a0	ported	UserCommandMode default constructor	test worldbuttons
 a33220	adapted	Moho::CameraTrackingConsole UI_TrackUnit using the active view and camera list	test cameracommands
 a33b40	ported	UI_MakeSelectionSet	test worldgroups
@@ -40063,6 +40141,7 @@ a47ad0	runtime	VerifyScriptCommand reserve unit pointer list	test usermode
 a47c10	runtime	Dock candidate vector insertion	test userdock
 a481e0	runtime	Grow and insert into dock candidate storage	test userdock
 a48530	runtime	Advance the player entity map iterator	test userdock
+a487f0	runtime	Find minimum node in an entity ID subtree	test visibleindex
 a49190	ported	StartUserCommandMode string and Lua argument call	test worldmode
 a492e0	ported	VerifyScriptCommand protected single result call	test usermode
 a493f0	ported	StartUserCursorText six-argument Lua call	test worldcursor
@@ -40436,22 +40515,57 @@ a8f200	runtime	construct an ArmyScoreTable copy for the receiving view	test army
 a8f26f	runtime	release the table on failed ArmyScoreTable copy construction	test armyscore
 a8f350	inline	Moho::SavedSelectionSets capture insertion	test sessiongroups
 a8f3d0	ported	Broadcaster<const UserSelectionChange&>::Notify	test userselection
+a8f610	ported	Notify user-unit creation listeners through the detached pending ring	test usercreated
+a8f910	runtime	Construct the visible entity lookup map	test visibleindex
+a8f940	runtime	Destroy the visible entity lookup map	test visibleindex
+a8f970	inline	Get the first visible entity iterator	test visibleindex
+a8f980	inline	Get the visible entity end iterator	test visibleindex
+a8f990	ported	InsertUserEntity keeps the existing pointer for a duplicate ID	test visibleindex
+a8fa50	runtime	Erase a visible entity iterator and return its successor	test visibleindex
 a8fd10	runtime	UserCommandEvent entity ID lookup	test usermode
 a8fd90	ported	Moho::UserWorldInput::ToggleTarget erase selection	test worldpad
 a8fe30	runtime	UserSelection lookup in previous set	test userselection
 a8fee0	runtime	Construction of local placement template array	test worldplace
+a90000	inline	Initialize a pointer slot for an iterator	test visibleindex
+a90010	runtime	Destroy an owned UserSelection if present	test guardselection
 a90070	runtime	UICommandGraph weak lock	test vieworders
 a900a0	runtime	temporary guard unit weak link insertion	test worldorders
+a90150	inline	Access an iterator payload	test visibleindex
+a90170	inline	Advance a borrowed unit pointer iterator	test usercreated
+a90180	inline	Access a newly created unit by index	test usercreated
+a90190	inline	Initialize a unit pointer vector	test usercreated
+a901a0	runtime	Destroy the per-frame unit notification vector	test usercreated
+a901d0	ported	ReserveUserUnits applies the x86 four-byte capacity limit	test usercreated
+a9029b	runtime	Release reserved pointer storage after a failed range copy	test usercreated
+a902c0	inline	Address a unit pointer slot	test usercreated
+a902d0	inline	Append a newly created unit	test usercreated
 a90360	ported	Moho::SavedSelectionSets type name	test sessionser
 a90420	ported	Moho::SavedSelectionSets type initialization	test sessionser
 a90440	ported	Moho::SavedSelectionSets lexical value	test sessionser
+a904d0	inline	Install the reflective session allocation and placement hooks	test sessionser
 a904f0	runtime	Moho::SSessionSaveData archive helper base	test sessionser
 a90520	ported	Moho::SSessionSaveData serializer installation	test sessionser
 a90600	runtime	assign a deep copy of an ArmyScoreTable	test armyscore
 a906d0	runtime	Moho::SavedSelectionSets duplicate insertion	test sessionser
+a90a20	ported	CheckUserEntitySize rejects new keys at the x86 map size limit	test visibleindex
+a90bd0	runtime	Rotate an entity index subtree left	test visibleindex
+a90c20	runtime	Find maximum node in an entity ID subtree	test visibleindex
+a90c40	inline	Access the rightmost link of the entity index sentinel	test visibleindex
+a90c50	inline	Access the root link of the entity index sentinel	test visibleindex
+a90c60	runtime	Rotate an entity index subtree right	test visibleindex
 a90d30	runtime	UserSelection::erase	test worldpad
 a90d90	runtime	UserSelection replacement set copy	test userselection
 a90e20	runtime	Placement template vector copy	test worldplace
+a90f70	inline	Read unit pointer vector capacity	test usercreated
+a90f90	inline	Read unit pointer vector begin	test usercreated
+a90fa0	inline	Read unit pointer vector end	test usercreated
+a90fb0	inline	Read unit pointer vector size	test usercreated
+a90fc0	inline	Unit pointer vector maximum count	test usercreated
+a90fd0	inline	Insert one unit pointer and return its iterator	test usercreated
+a91010	runtime	Allocate initial unit pointer storage	test usercreated
+a91070	runtime	Release allocated unit pointer storage	test usercreated
+a910a0	runtime	Construct copies of the inserted unit pointer	test usercreated
+a910d0	runtime	Reject an oversized unit pointer vector	test usercreated
 a911c0	runtime	saved unit group multimap iterator increment	test worldgroups
 a91220	ported	Moho::SavedSelectionSets read records	test sessionser
 a913e0	ported	Moho::SavedSelectionSets write records	test sessionser
@@ -40460,31 +40574,57 @@ a9165f	runtime	release partial ArmyScoreTable branch on unwind	test armyscore
 a91700	runtime	Moho::SavedSelectionSets range erase	test sessionser
 a91820	runtime	Moho::SavedSelectionSets insertion and rebalance	test sessionser
 a919c0	runtime	Moho::SavedSelectionSets subtree minimum	test sessionser
+a91af0	runtime	Erase an entity ID range including whole-tree clear	test visibleindex
+a91bb0	runtime	Initialize the entity index sentinel and zero the count	test visibleindex
+a91be0	runtime	Find the first visible entity at or after an unsigned ID	test visibleindex
+a91c10	runtime	Construct the entity map node and borrowed pointer	test visibleindex
+a91c80	inline	Retrieve a map element count	test visibleindex
+a91ca0	runtime	Recursively copy the selection tree with independent weak references	test guardselection
+a91d30	runtime	Destroy a partially copied selection subtree before rethrow	test guardselection
+a91e40	ported	InsertUserUnit preserves aliased pointers and original growth	test usercreated
+a92030	inline	Initialize a saved selection set iterator	test sessionser
+a92040	inline	Access the node of a saved selection set iterator	test sessionser
+a92050	inline	Prefix decrement for a saved selection set iterator	test sessionser
 a92090	ported	Moho::SSessionSaveData reflective allocation	test sessionser
 a92130	ported	Moho::SSessionSaveData reflective delete	test sessionser
 a92170	ported	Moho::SSessionSaveData reflective placement construct	test sessionser
 a921f0	ported	Moho::SSessionSaveData reflective destroy	test sessionser
+a922a0	runtime	Destroy a selection set multimap with optional deallocation	test sessionser
+a922f0	runtime	Destroy an embedded selection set multimap	test sessionser
 a92350	runtime	Moho::SavedSelectionSets erase node	test sessionser
 a92640	runtime	Moho::SavedSelectionSets subtree destruction	test sessionser
 a926a0	runtime	Moho::SavedSelectionSets rotate right	test sessionser
 a92700	runtime	Moho::SavedSelectionSets rotate left	test sessionser
 a92750	runtime	Moho::SavedSelectionSets sentinel construction	test sessionser
 a92790	runtime	Moho::SavedSelectionSets node construction	test sessionser
+a92822	runtime	Release a partially constructed saved selection node before rethrow	test sessionser
+a92880	runtime	Allocate and initialize the entity ID sentinel	test visibleindex
 a928f0	runtime	UserSelection::equal_range	test worldpad
+a92970	inline	Advance the entity iterator and return its previous position	test visibleindex
+a92980	runtime	Decrement the visible entity map iterator	test visibleindex
 a92a50	runtime	Moho::SavedSelectionSets subtree maximum	test sessionser
+a92ae0	runtime	Release visible entity subtrees	test visibleindex
+a92b40	runtime	Find the previous saved selection set entry	test sessionser
 a92cb0	runtime	UICommandGraph shared constructor and assignment	test vieworders
 a92d20	runtime	UICommandGraph session weak record	test vieworders
 a92d90	runtime	Moho::SSessionSaveData shared pointer construction	test sessiongroups
 a92db0	runtime	Moho::SavedSelectionSets pair construction	test sessiongroups
 a92e50	inline	Moho::SSessionSaveData read fields forwarding	test sessionser
 a92e60	inline	Moho::SSessionSaveData write fields forwarding	test sessionser
+a92f70	runtime	Copy a unit pointer range into reserved storage	test usercreated
+a93050	runtime	Allocate checked four-byte pointer slots	test usercreated
+a93110	runtime	Copy a unit pointer tail to uninitialized storage	test usercreated
+a93140	runtime	Fill unit pointer slots	test usercreated
+a93160	runtime	Move overlapping unit pointer slots backward	test usercreated
 a93190	inline	Moho::SSessionSaveData placement reference	test sessionser
+a931e0	runtime	Allocate a checked 24-byte x86 entity map node	test visibleindex
 a93250	runtime	Moho::SavedSelectionSets node allocation	test sessionser
 a934d0	ported	Moho::SavedSelectionSets type registration	test sessionser
 a93530	runtime	Moho::SavedSelectionSets deleting type destructor	test sessionser
 a93700	runtime	Moho::SSessionSaveData shared control block allocation	test sessiongroups
 a93780	inline	Moho::SSessionSaveData read fields wrapper	test sessionser
 a93790	inline	Moho::SSessionSaveData write fields wrapper	test sessionser
+a937a0	runtime	Copy a pointer range through the allocator	test usercreated
 a939c0	runtime	Moho::SSessionSaveData shared object disposal	test sessiongroups
 a93a00	runtime	Moho::SSessionSaveData shared deleter lookup	test sessiongroups
 a93a10	runtime	Moho::SSessionSaveData shared control block destruction	test sessiongroups
@@ -40492,13 +40632,16 @@ a93a40	runtime	UICommandGraph shared control block creation	test vieworders
 a93ca0	runtime	Moho::SSessionSaveData checked deletion	test sessiongroups
 a93ce0	ported	Moho::SSessionSaveData read fields	test sessionser
 a93d30	ported	Moho::SSessionSaveData write fields	test sessionser
+a93d80	dup	Forward a pointer range to the uninitialized copy	test usercreated
 a93e50	runtime	UICommandGraph shared owner disposal	test vieworders
 a93e80	runtime	UICommandGraph shared control block release	test vieworders
 a94250	inline	Moho::SavedSelectionSets archive input forwarding	test sessionser
 a94290	inline	Moho::SavedSelectionSets archive output forwarding	test sessionser
+a942d0	runtime	Forward a pointer range using its value trait	test usercreated
 a943b0	inline	Moho::SavedSelectionSets read field	test sessionser
 a943e0	inline	Moho::SavedSelectionSets write field	test sessionser
 a94420	inline	Moho::SavedSelectionSets type lookup	test sessionser
+a94760	runtime	Construct a contiguous borrowed pointer range	test usercreated
 a94b30	inline	Moho::STIMap::SetWater enabled	test mapdata
 a94b40	inline	Moho::STIMap::SetWater elevation	test mapdata
 a94be0	inline	Moho::CWldTerrainRes::PlayableArea	test worldinfo
@@ -48542,12 +48685,19 @@ eee0e0	ported	luaB_ipairs	test koreiter
 1089eb0	ported	ren_SessionSpatialDB console registration	test indicatorvars
 1089ef0	inline	Register ren_HighlightScaleMultiplier	test scenevars
 1089f30	inline	Register ren_RenderExtraHighlightSelection	test scenevars
+1089f70	runtime	Moho::draw::SelectionPass::flashes lifetime registration	test selectionstore
+1089f80	adapted	Moho::draw::SelectionPass additional set initialization per player	test selectionstore
+1089fc0	adapted	Selection style initialization marker lifetime registration	test selectionpaint
+1089fd0	inline	Startup forwarding to SelectionLuaBindings::SelectionLuaBindings	test selectionstore
 1089ff0	inline	Register ren_ShadowFitPercent	test scenevars
 108a030	inline	Register ren_ShadowUseClippingBox	test scenevars
 108a080	inline	LightView negative infinity initialization	test shadowcamera
 108a0a0	inline	LightView positive infinity initialization	test shadowcamera
 108a120	inline	EUIActionType startup registration	test uiaction
 108a3b0	inline	Positive infinity initial distance for command target search	test worldedit
+108a3d0	inline	Register CreateUnit	test userspawn
+108a410	inline	Register LotsOfProps	test userspawn
+108a450	inline	Register CreateProp	test userspawn
 108a6d0	adapted	Register UI_TrackUnit	test cameracommands
 108a890	ported	SelectionConsole UI_MakeSelectionSet startup	test worldgroups
 108a8d0	ported	SelectionConsole UI_ApplySelectionSet startup	test worldgroups
@@ -50590,9 +50740,14 @@ eee0e0	ported	luaB_ipairs	test koreiter
 10bbc20	runtime	ren_HighlightScaleMultiplier cleanup	test scenevars
 10bbc50	runtime	ren_RenderExtraHighlightSelection cleanup	test scenevars
 10bbc80	runtime	SelectionPass::flashes ring teardown via std::list	test blinky
+10bbcb0	runtime	Moho::draw::SelectionPass additional set teardown	test selectionstore
+10bbcf0	adapted	Selection style initialization marker shutdown	test selectionpaint
 10bbd20	runtime	ren_ShadowFitPercent cleanup	test scenevars
 10bbd50	runtime	ren_ShadowUseClippingBox cleanup	test scenevars
 10bbdc0	runtime	EUIActionType exit cleanup	test uiaction
+10bbfe0	runtime	Unregister CreateUnit	test userspawn
+10bc010	runtime	Unregister LotsOfProps	test userspawn
+10bc040	runtime	Unregister CreateProp	test userspawn
 10bc220	runtime	Destroy UI_TrackUnit registration	test cameracommands
 10bc370	inline	SelectionConsole UI_MakeSelectionSet cleanup	test worldgroups
 10bc3a0	inline	SelectionConsole UI_ApplySelectionSet cleanup	test worldgroups
