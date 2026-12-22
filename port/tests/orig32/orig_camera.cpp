@@ -10,6 +10,7 @@ static Matrix4 MultiplyMatrices(const Matrix4& a,const Matrix4& b) {
     Call(0xfb9eca,{},{P(&out),P(&a),P(&b)});
     return out;
 }
+static float Clip() { return *reinterpret_cast<const float*>(0x1526a40); }
 static void Execute(const char* command) { console32::ExecuteCommand(command); }
 #include "../camera_script.inc"
 
@@ -18,15 +19,18 @@ static int Run(int count) {
     console32::SetupCommands();
     Call(0x1064620);
     Call(0x1087a20);
-    for (auto name:{"cam_DefaultLOD","cam_FPSFOV"}) {
+    Call(0x1087e20);
+    for (auto name:{"cam_DefaultLOD","cam_FPSFOV","cam_MinNearClipNIS"}) {
         auto cmd=console32::FindCommand(name);
         if (!cmd) return 4;
         std::printf("%s %s\n",cmd->name,cmd->help);
     }
     int rc=Exercise(count);
+    Call(0x10ba470);
     Call(0x10ba170);
     Call(0x109a1c0);
-    if (console32::FindCommand("cam_DefaultLOD") || console32::FindCommand("cam_FPSFOV")) return 5;
+    if (console32::FindCommand("cam_DefaultLOD") || console32::FindCommand("cam_FPSFOV") ||
+        console32::FindCommand("cam_MinNearClipNIS")) return 5;
     console32::FinishCommands();
     return rc;
 }

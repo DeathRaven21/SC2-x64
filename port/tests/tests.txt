@@ -1418,3 +1418,17 @@ mauidraglua 1024
 camref 512
 cameracoords 4096
 mauimesh 1024
+frameweak 256
+framejoy 2048
+mauiselector 1024
+mauimovie 1024
+mauivars 256
+drawpoints 2048
+mauicapture 512
+cameraclock 4096
+cameraentries 1024
+mauiscroll 1024
+mauiinputlua 512
+cammethod 4096
+groundvertices 1024
+cameracreate 2048

@@ -57,7 +57,7 @@ void CameraImpl::BeginMotion(float seconds,float rotationSeconds) {
     tracking.duration=seconds;
     tracking.rotationDuration=rotationSeconds;
     if (seconds>0) {
-        tracking.startTime=tracking.clock ? tracking.clock() : tracking.elapsed;
+        tracking.startTime=float(MotionTime());
         tracking.start={focus,distance,pitch,draw::WrapAngle(yaw),tracking.targetFov};
         tracking.complete.Set(false);
     }

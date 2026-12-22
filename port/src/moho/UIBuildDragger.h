@@ -1,5 +1,6 @@
 #pragma once
 #include "UserWorldView.h"
+#include "MauiInputSettings.h"
 #include <string>
 #include <vector>
 
@@ -32,7 +33,7 @@ public:
     float mWidth=0,mHeight=0;                                                 // +0x3d8, +0x3dc
     gpg::Vector3 mStart,mEnd;
     UserSelection mBuilders;                                                  // view +0x4d8
-    bool mAppend=false;                                                       // 0x18ca544
+    inline static bool& mAppend=MauiInputSettings::autoAppendMode;              // 0x18ca544
     float mSearchRadius=4;                                                    // 0x15264cc
     std::function<void()> mAfterIssue;                                        // +0x2c
     int mKey=0;

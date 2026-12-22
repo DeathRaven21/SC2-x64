@@ -1,5 +1,6 @@
 #pragma once
 #include "CameraUpdate.h"
+#include "CameraDefaults.h"
 #include "Camera.h"
 #include "Console.h"
 #include <memory>
@@ -14,6 +15,15 @@ struct SimFrame;
 class CameraList {
 public:
     static CameraList& Get();
+    CameraList()=default;
+    CameraList(const CameraList&)=delete;
+    CameraList& operator=(const CameraList&)=delete;
+    ~CameraList();
+    CameraDefaults& Defaults() { return defaults; }
+    // Create owns its camera. Add borrows an existing view.
+    CameraImpl& Create(const char* name,const STIMap&,lua_State* =nullptr,
+                       GameTimeSource::Sample={});                            // 0x9c1090
+    void Shutdown(std::vector<std::unique_ptr<CameraImpl>>* skipped=nullptr);   // 0x9c0ff0
     CameraUpdate& Add(CameraImpl&);
     void Remove(CameraImpl&);                                                  // 0x9c1150
     CameraImpl* Find(const char* name) const;                                 // 0x9c11a0
@@ -26,9 +36,13 @@ public:
 private:
     struct Entry {
         CameraImpl* camera;
+        std::unique_ptr<CameraImpl> owner;
         std::unique_ptr<CameraUpdate> update;
     };
+    friend class CameraImpl;
+    std::unique_ptr<CameraImpl> Detach(CameraImpl&);                            // 0x9c1300
     std::vector<Entry> entries;
+    CameraDefaults defaults;
 };
 
 class CameraTrackingConsole {

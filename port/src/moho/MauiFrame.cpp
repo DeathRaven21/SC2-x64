@@ -7,6 +7,13 @@
 
 namespace Moho {
 namespace {
+// Boost's weak owner exception reports this literal even though its RTTI
+// names boost::bad_weak_ptr. Preserve it through native exception copies.
+class BadFrameOwner final : public std::bad_weak_ptr {
+public:
+    const char* what() const noexcept override { return "tr1::bad_weak_ptr"; }  // 0x99ad20
+};
+
 struct FrameType final : gpg::RType {
     FrameType() { gpg::RTYPE_Register(&typeid(CMauiFrame),this,".?AVCMauiFrame@Moho@@"); }
     void Init() override {
@@ -56,7 +63,8 @@ void CMauiFrame::SetSize(int width,int height) {
 void CMauiFrame::OnFrame(float seconds) {
     // The callbacks may release the last external owner, or destroy the
     // current control. Acquire a strong reference and advance before calling.
-    auto keepAlive=shared_from_this();
+    auto keepAlive=weak_from_this().lock();                                    // 0x99ad50
+    if (!keepAlive) throw BadFrameOwner();
     for (auto* c=Next(this);c;) {
         auto* current=c;
         c=current->Next(this);

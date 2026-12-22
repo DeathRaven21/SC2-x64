@@ -7,6 +7,7 @@
 #include "D3DTextureConsole.h"
 #include "ConsoleVariables.h"
 #include "Joystick.h"
+#include "MauiInputSettings.h"
 #include "ClientConsole.h"
 #include "SimDriverConsole.h"
 #include "SelectionConsole.h"
@@ -47,6 +48,10 @@ auto& GetDefaults() {
             "Joystick Double Click Detection Window",Joystick::Get().doubleClickMs};
         TConVar<float> joystickHold{registry,"joy_heldbuttonwindow",
             "Joystick Held Button Detection Window",Joystick::Get().holdMs};
+        TConVar<bool> disableMouse{registry,"con_disableMouseEvents",
+            "Disable All Mouse Events? (true/false)",MauiInputSettings::disableMouseEvents}; // 0x10873a0
+        TConVar<bool> appendQueue{registry,"ui_AutoAppendMode",
+            "If false, modifier key will cancel the build queue rather than append.",MauiInputSettings::autoAppendMode}; // 0x10873e0
         ClientConsole clients{registry};
         SimDriverConsole driver{registry};
         SimConsoleCommands simCommands{registry};

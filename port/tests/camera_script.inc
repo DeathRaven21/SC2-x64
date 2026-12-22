@@ -25,6 +25,11 @@ static int Exercise(int count) {
     Print(Camera::fpsFov);
     std::puts("");
     State(Camera{},true);
+    Print(Clip());
+    Execute("cam_MinNearClipNIS 3.125");
+    Print(Clip());
+    Execute("cam_MinNearClipNIS 2.5");
+    Print(Clip());
     Execute("cam_DefaultLOD 2.5");
     Execute("cam_FPSFOV = 67.125");
     Print(Camera::defaultLOD);

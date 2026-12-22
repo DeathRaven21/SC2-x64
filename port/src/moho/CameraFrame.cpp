@@ -1,4 +1,5 @@
 #include "CameraImpl.h"
+#include "CameraLua.h"
 #include "Orientation.h"
 #include "STIMap.h"
 #include "../gpg/FloatExp.h"
@@ -7,6 +8,7 @@
 #include <limits>
 
 namespace Moho {
+float CameraMinNearClipNIS=2.5f;
 namespace {
 constexpr float radians=.01745329238474369f;
 constexpr float pi=3.1415927410125732f;
@@ -117,7 +119,7 @@ void CameraImpl::Advance(const STIMap& map,float fraction,float elapsed) {
 
 void CameraImpl::RefreshView(bool cinematic,SharedRandom* random) {
     eyeRange=float(distance/std::tan(double(fov)*.5)*.5);
-    const float front=-std::max(eyeRange*.01f,cinematic?2.5f:.5f);
+    const float front=-std::max(eyeRange*.01f,cinematic?CameraMinNearClipNIS:.5f);
     const float back=-(eyeRange+12000.f);
     const auto q=draw::Multiply(draw::Orientation(yaw,pitch),{0,0,1,0});
     const gpg::Vector3 axis{(q.x*q.z+q.y*q.w)*2,(q.y*q.z-q.x*q.w)*2,

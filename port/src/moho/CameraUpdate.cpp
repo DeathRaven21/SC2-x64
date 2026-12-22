@@ -16,11 +16,16 @@ void CameraUpdate::Advance(CameraImpl& camera,const STIMap& map,float fraction,f
                            const CameraScene* scene,bool cinematic,SharedRandom* random) {
     const bool gameTime=camera.gameClock==1 || useClock;
     const auto& source=gameTime && camera.tracking.clock ? camera.tracking.clock : clock;
-    if (gameTime && source) seconds=source()-lastTime;
+    auto readGameTime=[&] {
+        if (source) return source();
+        if (camera.clocks[1]) return float(camera.clocks[1]->Time());
+        return lastTime+seconds;
+    };
+    if (gameTime && (source || camera.clocks[1])) seconds=readGameTime()-lastTime;
     camera.Advance(map,fraction,seconds);
     camera.RefreshView(cinematic,random);
     if (scene) RefreshVisibility(camera,seconds,*scene);
-    lastTime=source ? source() : lastTime+seconds;
+    lastTime=readGameTime();
 }
 
 void CameraUpdate::RefreshVisibility(const CameraImpl& camera,float seconds,const CameraScene& scene) {

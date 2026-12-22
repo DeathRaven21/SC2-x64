@@ -29,9 +29,17 @@ static void Probe(unsigned kind, bool coroutine, bool negative, int padding) {
     U full[4]{}, payload = 0;
     Slot values[]{{}, Slot::Boolean(true), {2, P(full)}, Slot::Number(5.25f), input.String("text"),
                   {5, P(full)}, {7, P(full)}, {9, P(input.closure)}, {10, P(input.closure)}};
-    if (kind == 2) payload = P(full);
+    if (kind == 2) {
+        payload = padding ? P(full) : 0;
+        Slot light{99,~0u};
+        Call(0x9b93b0, {}, {payload,P(&light)});
+        Check(light.tag==2 && light.value==payload);
+        Call(0x9b93d0, {}, {P(input.state),payload});
+        Check(input.Top()==padding+1);
+        Check(input.Item(padding+1).tag==light.tag && input.Item(padding+1).value==light.value);
+    }
     if (kind == 6) payload = P(full + 2);
-    input.Push(values[kind]);
+    if (kind != 2) input.Push(values[kind]);
     U index = negative ? U(-1) : U(padding + 1);
     U ref[]{P(input.wrapper), index};
     U firstArg[]{P(input.wrapper), 1};

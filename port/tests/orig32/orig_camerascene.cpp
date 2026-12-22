@@ -10,6 +10,10 @@ struct Scene : Driver {
     U viewClock[2]{P(&clockSlot)};
     U items[count][0x1c0/4]{},links[count][2]{};
     float now;
+    void SetGameTime() {
+        session[0x474/4]=U(int(now));
+        session[0x47c/4]=Bits(now-int(now));
+    }
     Scene(const Trial& t,terrain32::Map& h) : Driver(t,h),now(t.Time()) {
         Flag(0x18ca540,false);
         Flag(c+0x10e5,true);
@@ -19,6 +23,11 @@ struct Scene : Driver {
         Word(c+0xc3c)=t.n&1;
         Word(c+0xc44)=P(viewClock);
         viewClock[1]=Word(c+0xc48)=Bits(now);
+        if (t.n%4==3) {
+            viewClock[0]=0x1394008;
+            SetGameTime();
+            Word(c+0xc48)=Bits(float(CallF(0x9b97b0,{0,P(viewClock)})));
+        }
         for (U offset:{0xce8,0xe38,0xf88}) {
             U base=c+offset;
             Word(base)=Word(base+4)=Word(base+12)=base+16;
@@ -66,6 +75,7 @@ struct Scene : Driver {
         now+=elapsed;
         Word(0x18ca63c)=present?P(session):0;
         session[0x4c0/4]=focus;
+        SetGameTime();
         clock[1]=viewClock[1]=Bits(now);
         U registry[]{0,P(&c),P(&c)+4,P(&c)+4};
         Call(0x9c1260,{},{P(registry),Bits(.375f),Bits(Word(c+0xc3c) ? .0625f : elapsed)});

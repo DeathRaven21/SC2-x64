@@ -6,6 +6,7 @@ namespace cameras {
 using namespace Moho;
 using namespace Moho::draw;
 using gpg::gal::MultiplyMatrices;
+static float Clip() { return CameraMinNearClipNIS; }
 static void Execute(const char* command) { Console::Get().Execute(command); }
 #include "camera_script.inc"
 
@@ -14,13 +15,13 @@ static int Run(int count) {
     Console local;
     {
         CameraCommands handlers(local);
-        for (auto name:{"cam_DefaultLOD","cam_FPSFOV"}) {
+        for (auto name:{"cam_DefaultLOD","cam_FPSFOV","cam_MinNearClipNIS"}) {
             auto cmd=Console::Get().Find(name);
             if (!cmd || !local.Find(name)) return 3;
             std::printf("%s %s\n",cmd->Name(),cmd->Help());
         }
     }
-    if (local.Find("cam_DefaultLOD") || local.Find("cam_FPSFOV")) return 4;
+    if (local.Find("cam_DefaultLOD") || local.Find("cam_FPSFOV") || local.Find("cam_MinNearClipNIS")) return 4;
     return Exercise(count);
 }
 }

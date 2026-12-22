@@ -1,6 +1,10 @@
 #include "CameraList.h"
+#include "CameraVector.h"
 #include "CameraEvents.h"
 #include "CameraImpl.h"
+#include "CameraLua.h"
+#include "LuaFactory.h"
+#include "STIMap.h"
 #include "Localization.h"
 #include "SimConsoleCommands.h"
 #include <algorithm>
@@ -8,15 +12,68 @@
 
 namespace Moho {
 
+CameraImpl::~CameraImpl() {
+    // A caller can destroy a camera through its event or script base.
+    if (owner) owner->Detach(*this).release();
+}
+
+CameraList::~CameraList() { Shutdown(); }
+
+CameraImpl& CameraList::Create(const char* name,const STIMap& map,lua_State* state,
+                               GameTimeSource::Sample sample) {
+    auto camera=std::make_unique<CameraImpl>(map.Width(),map.Height());        // 0x9bb9a0
+    camera->tracking.name=name;
+    camera->settings=defaults.settings;
+    camera->SetExpanded(true);
+    camera->strength=1;
+    camera->InstallClocks(std::move(sample));
+    if (state) camera->Initialize(CameraLuaFactory().Get(state));              // 0x9c8530
+    camera->SetViewport({0,0},{1,1});
+    camera->ResetWorld(map);
+    if (state) defaults.Load(state,*camera,"/lua/system/CameraDefaults.lua",
+                             "CurrentCameraDefaults",this);
+    auto* result=camera.get();
+    InsertCameraEntry(entries,entries.size(),
+                      Entry{result,std::move(camera),std::make_unique<CameraUpdate>()});
+    result->owner=this;
+    return *result;
+}
+
+void CameraList::Shutdown(std::vector<std::unique_ptr<CameraImpl>>* skipped) {
+    // The original increments the index even though a camera destructor
+    // removes its own entry. Keep the skipped cameras available to the host
+    // until the registry has been released, without leaving dangling owners.
+    if (skipped) skipped->reserve(skipped->size()+entries.size());
+    for (std::size_t i=0;i<entries.size();++i)
+        if (entries[i].owner) Remove(*entries[i].camera);
+    for (auto& entry:entries) if (entry.owner) {
+        entry.owner->owner=nullptr;
+        if (skipped) skipped->push_back(std::move(entry.owner));
+    }
+    std::vector<Entry>().swap(entries);
+}
+
 CameraUpdate& CameraList::Add(CameraImpl& camera) {
-    entries.push_back({&camera,std::make_unique<CameraUpdate>()});
+    InsertCameraEntry(entries,entries.size(),Entry{&camera,{},std::make_unique<CameraUpdate>()});
     return *entries.back().update;
 }
 
-void CameraList::Remove(CameraImpl& camera) {
+std::unique_ptr<CameraImpl> CameraList::Detach(CameraImpl& camera) {
+    std::unique_ptr<CameraImpl> result;
+    if (camera.owner==this) {
+        camera.owner=nullptr;
+        for (auto& entry:entries)
+            if (entry.owner.get()==&camera) {
+                result=std::move(entry.owner);
+                break;
+            }
+    }
     entries.erase(std::remove_if(entries.begin(),entries.end(),
         [&camera](const Entry& entry) { return entry.camera==&camera; }),entries.end());
+    return result;
 }
+
+void CameraList::Remove(CameraImpl& camera) { Detach(camera); }
 
 CameraImpl* CameraList::Find(const char* name) const {
     for (auto it=entries.rbegin();it!=entries.rend();++it)

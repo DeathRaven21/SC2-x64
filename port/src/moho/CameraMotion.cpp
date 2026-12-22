@@ -75,8 +75,7 @@ void CameraImpl::AdvanceTarget(float fraction,float elapsed) {
 }
 
 void CameraImpl::AdvanceTransition(float fraction) {
-    auto now=[&] { return tracking.clock ? tracking.clock() : tracking.elapsed; };
-    const float phase=float((double(now())-tracking.startTime)/tracking.duration);
+    const float phase=float((MotionTime()-tracking.startTime)/tracking.duration);
     if (!controller && mode==2) {
         if (auto* target=TrackedEntity()) goal=SubjectPose(*target,fraction,-1).position;
     }
@@ -94,7 +93,7 @@ void CameraImpl::AdvanceTransition(float fraction) {
         float t=phase;
         if (!controller) {
             if (mode==3) t=tracking.rotationDuration>0
-                ? std::min(1.f,(now()-tracking.startTime)/tracking.rotationDuration) : 1.f;
+                ? std::min(1.f,float((MotionTime()-tracking.startTime)/tracking.rotationDuration)) : 1.f;
             t=Ease(t,tracking.easing);
         }
         const Hermite curve(t);

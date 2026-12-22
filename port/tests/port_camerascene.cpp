@@ -11,6 +11,7 @@ struct Scene : Driver {
     CameraList cameras;
     CameraUpdate& updates=cameras.Add(c);
     float now;
+    bool active=true;
     SpatialTree tree;
     std::unique_ptr<UserEntity> items[count];
     SpatialTreeEntry links[count];
@@ -24,6 +25,14 @@ struct Scene : Driver {
         c.gameClock=t.n%4==3;
         updates.clock=[this] { return now; };
         updates.lastTime=now;
+        if (c.gameClock==1) {
+            updates.clock={};
+            c.tracking.clock={};
+            c.InstallClocks([this] {
+                return active ? GameTimeSource::Frame{int(now),now-int(now)} : GameTimeSource::Frame{};
+            });
+            updates.lastTime=float(c.MotionTime());
+        }
     }
     void Attach(U j,U owner,bool unit,bool dead,U mask,const Box& b) {
         if (unit) items[j]=std::make_unique<UserUnit>();
@@ -42,6 +51,7 @@ struct Scene : Driver {
     }
     void Frame(float elapsed,U focus,bool present) {
         now+=elapsed;
+        active=present;
         CameraScene scene{tree,player,focus};
         cameras.Advance(terrain,.375f,(updates.useClock || c.gameClock==1) ? .0625f : elapsed,present?&scene:nullptr);
         Print(updates.lastTime);Print(updates.visibilityTime);Print(updates.lastRange);

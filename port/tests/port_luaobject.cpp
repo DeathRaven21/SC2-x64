@@ -24,7 +24,12 @@ static void Probe(unsigned kind, bool coroutine, bool negative, int padding) {
     switch (kind) {
         case 0: lua_pushnil(input); break;
         case 1: lua_pushboolean(input, 1); break;
-        case 2: payload = &root; lua_pushlightuserdata(input, payload); break;
+        case 2:
+            payload = padding ? &root : nullptr;
+            lua_pushlightuserdata(input, payload);
+            Check(lua_gettop(input)==padding+1 && lua_type(input,-1)==LUA_TLIGHTUSERDATA);
+            Check(lua_touserdata(input,-1)==payload);
+            break;
         case 3: lua_pushnumber(input, 5.25); break;
         case 4: lua_pushstring(input, "text"); break;
         case 5: lua_newtable(input); break;

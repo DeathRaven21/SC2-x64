@@ -1,5 +1,7 @@
 #pragma once
 #include "Camera.h"
+#include "CameraClock.h"
+#include <memory>
 #include "CameraShake.h"
 #include "ScriptEvent.h"
 #include "UserWorldInput.h"
@@ -9,6 +11,7 @@
 
 namespace Moho {
 class STIMap;
+class CameraList;
 
 struct CameraTrackingEvent {
     std::string camera;
@@ -65,6 +68,7 @@ struct CameraSettings {
 class CameraImpl final : public WorldCamera, public CScriptEvent {
 public:
     explicit CameraImpl(int width,int height);
+    ~CameraImpl() override;                                                    // 0x9bc080
     static void RegisterReflection();                                         // 0x9c1580
     gpg::RType* GetClass() const override;                                     // 0x9b9b70
     gpg::RRef GetDerivedObjectRef() override;                                  // 0x9b9b90
@@ -172,7 +176,13 @@ private:
 public:
     CameraTracking tracking{*this};
     bool joyStickDead=false,reticleDrift=false;                                // +0xb8c, +0xc01
+    void InstallClocks(GameTimeSource::Sample);
+    double MotionTime() const;
     int gameClock=0;                                                           // +0xc3c
     bool orthographic=false,destroyed=false;                                   // +0xb54, +0x10e4
+    std::unique_ptr<ITimeSource> clocks[2];                                    // +0xc40, +0xc44
+private:
+    friend class CameraList;
+    CameraList* owner=nullptr;
 };
 } // namespace Moho

@@ -1,4 +1,6 @@
 #include "GroundDecalMesh.h"
+#include "GroundDecalVertex.h"
+#include "../gpg/FloatMath.h"
 #include "DecalBuffer.h"
 #include "GeometreeCollision.h"
 #include "gpg/Str.h"
@@ -11,7 +13,7 @@
 #include <cstring>
 #include <limits>
 #include <tuple>
-#include <unordered_map>
+#include <map>
 
 namespace Moho::draw {
 namespace {
@@ -99,22 +101,33 @@ bool GroundDecalMesh::Project(const SDecalInfo& info,const std::vector<TerrainVe
     const float expires=info.mExpires ? float(double(info.mExpires)*.1f)
                                       : std::numeric_limits<float>::max();
     indices.reserve(hits.size());
-    std::unordered_map<unsigned,unsigned> remap;
+    ProjectedDecalVertices projected;
+    ReserveDecalVertices(projected,hits.size()/3);
+    std::map<unsigned,std::uint16_t> remap;
     for (auto index:hits) {
-        auto [entry,fresh]=remap.emplace(index,unsigned(remap.size()));
-        if (index>=source.size() || entry->second>65535) {
-            vertices.clear();
+        if (index>=source.size()) {
             indices.clear();
             return false;
         }
-        indices.push_back(std::uint16_t(entry->second));
+        // The remap stores only a word. The original keeps appending
+        // vertices past 65,535 even when the index wraps back to zero.
+        auto [entry,fresh]=remap.emplace(index,std::uint16_t(projected.size()));
+        indices.push_back(entry->second);
         if (!fresh) continue;
         const auto& v=source[index];
         auto uv=ProjectPoint(matrix,v.position);
+        ProjectedDecalVertex vertex{v.position,{uv.x,uv.y,uv.z},{},{}};
+        if (key.normal) TangentFrame(box,v,vertex.frame);
+        AppendDecalVertex(projected,vertex);
+    }
+    vertices.reserve(projected.size()*Stride());
+    for (const auto& v:projected) {
+        const auto& p=v.position;
+        const auto& uv=v.coordinates;
         float packed[12]={uv.x,uv.y,uv.z,1};
-        NormalVertex vertex{{v.position,expires,{}},{}};
+        NormalVertex vertex{{{gpg::LoadX87(p.x),gpg::LoadX87(p.y),gpg::LoadX87(p.z)},expires,{}},{}};
         if (key.normal) {
-            TangentFrame(box,v,packed+3);
+            std::memcpy(packed+3,v.frame,sizeof(v.frame));
             Pack(vertex.frame,packed+4);
             Pack(vertex.frame+4,packed+8);
         }

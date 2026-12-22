@@ -1,6 +1,7 @@
 #include "ResourceIcons.h"
 #include "Camera.h"
 #include "DebugDraw.h"
+#include "DrawPoints.h"
 #include "PrimitiveBatch.h"
 #include "SimResources.h"
 #include <cmath>
@@ -35,8 +36,8 @@ unsigned DrawResourceIcons(ResourceIconTarget& target,const Camera& camera,const
         double px=(double(v.x)+1)*camera.size.x*.5;
         float py=float(camera.size.y+(double(v.y)+1)*-camera.size.y*.5);
         Point2 p{float(std::floor(px)),std::floor(py)};
-        if (deposit.type==RESTYPE_Mass) mass.InsertRange(mass.end(),&p,&p+1);
-        else hydro.InsertRange(hydro.end(),&p,&p+1);
+        if (deposit.type==RESTYPE_Mass) AppendPoint(mass,p);
+        else AppendPoint(hydro,p);
     }
 
     unsigned count=0;

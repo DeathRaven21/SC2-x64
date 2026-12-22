@@ -1,4 +1,5 @@
 #include "MauiCursor.h"
+#include "MauiInputSettings.h"
 #include "D3DResources.h"
 #include "QuadPrimitives.h"
 
@@ -72,7 +73,8 @@ void CMauiCursor::SetVisible(bool visible) {
 
 void CMauiCursor::UpdateDevice(const MauiPointer& p) {
     if (!mDeviceVisible || !mHost.display) return;
-    bool next=mVisible && (!p.world || !p.alternate || (mHost.controller && p.blocksCancel));
+    const bool alternate=p.alternate || MauiInputSettings::disableMouseEvents;
+    bool next=mVisible && (!p.world || !alternate || (mHost.controller && p.blocksCancel));
     if (!mDirty && next==mHost.previous) return;
     mDirty=false;
     if (mDeviceTexture && mTexture && mHost.texture) mHost.texture(mHotspot,mTexture);

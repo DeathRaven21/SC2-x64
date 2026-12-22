@@ -1,4 +1,5 @@
 #include "CameraImpl.h"
+#include "AimMath.h"
 #include "DrawBounds.h"
 #include "Orientation.h"
 #include "../gpg/FloatMath.h"
@@ -94,11 +95,7 @@ void CameraImpl::Pan(float dx,float dy) {
 
 void CameraImpl::Orbit(float dx,float dy) {
     float scale=settings.spinSpeed/mCamera.size.x*radians;
-    double wrapped=std::fmod(double(yaw)-dx*scale,2.*pi);
-    float value=float(wrapped);
-    if (wrapped< -pi) value+=2*pi;
-    else if (value>pi) value-=2*pi;
-    SetYaw(value);
+    SetYaw(draw::WrapAngle(double(yaw)-dx*scale));
     if (settings.spinPitch) {
         float next=pitch+dy*scale;
         constexpr float limit=1.5607963800430298f;

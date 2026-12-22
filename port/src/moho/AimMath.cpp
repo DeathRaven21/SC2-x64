@@ -103,6 +103,9 @@ double AimHeading(Rotation q) {
 // The lower comparison is made before the x87 result is stored. The
 // upper test and both adjustments use the rounded value.
 float WrapAngle(double angle) {
+    // Both 0x70b790 and 0x9bd9f0 lose the sign of zero on input. A negative
+    // whole turn, however, yields a negative zero remainder.
+    if (angle==0) return 0.f;
     double reduced=std::fmod(angle,double(TwoPi));
     float value=float(reduced);
     if (reduced< -Pi) return value+TwoPi;

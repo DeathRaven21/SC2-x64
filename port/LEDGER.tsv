@@ -37592,6 +37592,27 @@
 99a840	runtime	CMauiFrame shared owner default deleter query	test mauiframe
 99a850	runtime	CMauiFrame shared control block deleting destructor	test mauiframe
 99a870	runtime	CMauiFrame shared control block destructor	test mauiframe
+99a890	runtime	boost::bad_weak_ptr clone_impl constructor	test frameweak
+99a940	runtime	boost::bad_weak_ptr clone factory	test frameweak
+99a960	runtime	boost::bad_weak_ptr error_info_injector constructor	test frameweak
+99a9a0	runtime	boost::bad_weak_ptr exception metadata constructor	test frameweak
+99a9e0	runtime	boost::bad_weak_ptr clone_impl destructor	test frameweak
+99aa20	runtime	boost::bad_weak_ptr error_info_injector destruction	test frameweak
+99aa50	runtime	boost::bad_weak_ptr clone_impl exception base adjustor	test frameweak
+99aa60	runtime	boost::bad_weak_ptr clone_impl::clone	test frameweak
+99aad0	runtime	boost::bad_weak_ptr clone_impl::rethrow	test frameweak
+99ab10	runtime	boost::bad_weak_ptr clone_impl deleting destructor	test frameweak
+99ab60	runtime	boost::bad_weak_ptr clone_base adjustor	test frameweak
+99ab70	runtime	boost::bad_weak_ptr clone_impl copy	test frameweak
+99aba0	runtime	boost::bad_weak_ptr error_info_injector deleting destructor	test frameweak
+99abf0	runtime	boost::bad_weak_ptr injected exception adjustor	test frameweak
+99ac00	runtime	boost::bad_weak_ptr error_info_injector copy	test frameweak
+99ac90	runtime	boost::bad_weak_ptr copy	test frameweak
+99acb0	runtime	boost::bad_weak_ptr throw with attached exception metadata	test frameweak
+99ad00	runtime	boost::bad_weak_ptr deleting destructor	test frameweak
+99ad20	inline	Maui frame bad_weak_ptr diagnostic	test frameweak
+99ad30	runtime	boost::bad_weak_ptr default construction	test frameweak
+99ad40	runtime	boost::bad_weak_ptr destruction	test frameweak
 99ad50	runtime	CMauiFrame live weak reference acquisition	test mauiframe
 9a1020	runtime	joystick mapper base destructor	test joymapper
 9a1030	runtime	joystick mapper base deleting destructor	test joymapper
@@ -37685,6 +37706,7 @@
 9a4c00	runtime	joystick event vector construction	test joystick
 9a4c10	runtime	joystick event vector destruction	test joystick
 9a4c90	ported	JoystickEvents::Append	test joystick
+9a4d60	runtime	Maui weak control unlink via WeakLink::UnlinkFromChain	test mauicapture
 9a4d80	adapted	Reassign weak control focus link	test mauicontrol
 9a4e70	inline	joystick method metatable factory	test joystick
 9a4fb0	runtime	joystick event vector fill construction	test joystick
@@ -37744,7 +37766,110 @@
 9a92b0	inline	CMauiMesh Lua metatable factory	test mauimesh
 9a92e0	ported	Reflected CMauiControl base for CMauiMesh	test mauimesh
 9a9340	ported	Require a live CMauiMesh script object	test mauimesh
+9a94d0	ported	CMauiMovie::GetClass	test mauimovie
+9a94f0	ported	CMauiMovie::GetDerivedObjectRef	test mauimovie
+9a9510	ported	CMauiMovie descriptor registration	test mauimovie
+9a9570	ported	CMauiMovie descriptor initialization	test mauimovie
+9a9590	inline	CMauiMovie descriptor name	test mauimovie
+9a95a0	runtime	CMauiMovie descriptor deletion	test mauimovie
+9a9650	ported	CMauiMovie constructor and Lua layout variables	test mauimovie
+9a9740	runtime	CMauiMovie deleting destructor	test mauimovie
+9a9760	ported	CMauiMovie::~CMauiMovie	test mauimovie
+9a9880	ported	CMauiMovie::Set checks /nomovie then replaces and opens the host player	test mauimovie
+9a99f0	ported	CMauiMovie::Play	test mauimovie
+9a9a40	inline	CMauiMovie::Loop	test mauimovie
+9a9a50	inline	CMauiMovie::IsLoaded	test mauimovie
+9a9a70	ported	CMauiMovie::OnFrame	test mauimovie
+9a9ba0	ported	CMauiMovie::Draw YUV planes and tinted quad	test mauimovie
+9a9dc0	inline	CMauiMovie::GetNumFrames	test mauimovie
+9a9dd0	inline	CMauiMovie::GetFrameRate	test mauimovie
+9a9de0	ported	CMauiMovie::Pause	test mauimovie
+9a9e60	ported	CMauiMovie::Dump	test mauimovie
+9a9ea0	inline	InternalCreateMovie Lua trampoline	test mauimovie
+9a9eb0	ported	Register InternalCreateMovie	test mauimovie
+9a9f10	ported	InternalCreateMovie Lua callback	test mauimovie
+9aa0b0	inline	CMauiMovie.InternalSet Lua trampoline	test mauimovie
+9aa0c0	ported	Register CMauiMovie.InternalSet	test mauimovie
+9aa120	ported	CMauiMovie.InternalSet Lua callback	test mauimovie
+9aa220	inline	CMauiMovie.Loop Lua trampoline	test mauimovie
+9aa230	ported	Register CMauiMovie.Loop	test mauimovie
+9aa290	ported	CMauiMovie.Loop Lua callback	test mauimovie
+9aa390	inline	CMauiMovie.Play Lua trampoline	test mauimovie
+9aa400	ported	CMauiMovie.Play Lua callback	test mauimovie
+9aa520	inline	CMauiMovie.Stop Lua trampoline	test mauimovie
+9aa530	ported	Register CMauiMovie.Stop	test mauimovie
+9aa590	ported	CMauiMovie.Stop Lua callback	test mauimovie
+9aa690	inline	CMauiMovie.IsLoaded Lua trampoline	test mauimovie
+9aa6a0	ported	Register CMauiMovie.IsLoaded	test mauimovie
+9aa700	ported	CMauiMovie.IsLoaded Lua callback	test mauimovie
+9aa7f0	inline	CMauiMovie.GetNumFrames Lua trampoline	test mauimovie
+9aa800	ported	Register CMauiMovie.GetNumFrames	test mauimovie
+9aa860	ported	CMauiMovie.GetNumFrames Lua callback	test mauimovie
+9aa950	inline	CMauiMovie.GetFrameRate Lua trampoline	test mauimovie
+9aa960	ported	Register CMauiMovie.GetFrameRate	test mauimovie
+9aa9c0	ported	CMauiMovie.GetFrameRate Lua callback	test mauimovie
+9aaac0	runtime	Release temporary movie player	test mauimovie
+9aaad0	inline	Get owned movie player pointer	test mauimovie
+9aaae0	inline	Dereference owned movie player	test mauimovie
+9aaaf0	inline	Release player ownership	test mauimovie
+9aab00	inline	Reset owned player	test mauimovie
+9aab20	inline	CMauiMovie cached class lookup	test mauimovie
+9aab40	inline	CMauiMovie Lua metatable factory	test mauimovie
+9aab70	ported	Reflected CMauiControl base for CMauiMovie	test mauimovie
+9aabd0	ported	Require a live CMauiMovie script object	test mauimovie
+9aad60	ported	CMauiScrollbar::GetClass	test mauiscroll
+9aad80	ported	CMauiScrollbar::GetDerivedObjectRef	test mauiscroll
+9aadb0	ported	CMauiScrollbar descriptor registration	test mauiscroll
+9aae10	ported	CMauiScrollbar descriptor initialization	test mauiscroll
+9aae30	inline	CMauiScrollbar descriptor name	test mauiscroll
+9aae40	runtime	CMauiScrollbar descriptor deletion	test mauiscroll
+9aaef0	ported	CMauiScrollbar constructor	test mauiscroll
+9aafb0	runtime	CMauiScrollbar deleting destructor	test mauiscroll
+9aafd0	ported	CMauiScrollbar::~CMauiScrollbar	test mauiscroll
+9ab160	inline	CMauiScrollbar::SetScrollable	test mauiscroll
+9ab170	inline	CMauiScrollbar::Scrollable	test mauiscroll
+9ab190	ported	CMauiScrollbar::SetTextures	test mauiscroll
+9ab2a0	ported	CMauiScrollbar::Draw	test mauiscroll
+9abcb0	ported	CMauiScrollbar::HandleEvent	test mauiscroll
+9abf00	ported	CMauiScrollbar::OnMove	test mauiscroll
+9abff0	inline	CMauiScrollbar empty release callback	test mauiscroll
+9ac000	inline	CMauiScrollbar empty cancel callback	test mauiscroll
+9ac010	ported	CMauiScrollbar::Project	test mauiscroll
+9ac080	inline	InternalCreateScrollbar Lua trampoline	test mauiscroll
+9ac0f0	ported	InternalCreateScrollbar Lua callback	test mauiscroll
+9ac2e0	ported	Register CMauiScrollbar.SetScrollable	test mauiscroll
+9ac340	ported	CMauiScrollbar.SetScrollable Lua callback	test mauiscroll
+9ac4b0	inline	CMauiScrollbar.SetNewTextures Lua trampoline	test mauiscroll
+9ac520	ported	CMauiScrollbar.SetNewTextures Lua callback	test mauiscroll
+9acaf0	inline	CMauiScrollbar.DoScrollLines Lua trampoline	test mauiscroll
+9acb00	ported	Register CMauiScrollbar.DoScrollLines	test mauiscroll
+9acb60	ported	CMauiScrollbar.DoScrollLines Lua callback	test mauiscroll
+9accb0	inline	CMauiScrollbar.DoScrollPages Lua trampoline	test mauiscroll
+9accc0	ported	Register CMauiScrollbar.DoScrollPages	test mauiscroll
+9acd20	ported	CMauiScrollbar.DoScrollPages Lua callback	test mauiscroll
+9ace70	inline	CMauiScrollbar.GetVisibleLines Lua trampoline	test mauiscroll
+9ace80	ported	Register CMauiScrollbar.GetVisibleLines	test mauiscroll
+9acee0	ported	CMauiScrollbar.GetVisibleLines Lua callback	test mauiscroll
+9ad040	inline	CMauiScrollbar cached class lookup	test mauiscroll
+9ad060	inline	Initialize four inline draw::Point2 slots	test drawpoints
+9ad080	inline	Reset draw::Point2 storage to the inline buffer	test drawpoints
+9ad0b0	ported	draw::AppendPoint with x87 loads	test drawpoints
+9ad0e0	inline	Index a draw::Point2 fastvector	test drawpoints
+9ad0f0	inline	CMauiScrollbar Lua metatable factory	test mauiscroll
 9ad120	runtime	gpg::fastvector<Moho::draw::Point2>::InsertRange overflow	test resicons
+9ad1f0	inline	Initialize draw::Point2 fastvector over externally supplied storage	test drawpoints
+9ad210	dup	Reset draw::Point2 fastvector as at 9ad080	test drawpoints
+9ad240	inline	Read draw::Point2 fastvector size	test drawpoints
+9ad250	inline	Read draw::Point2 fastvector capacity	test drawpoints
+9ad260	dup	Reset draw::Point2 fastvector as at 9ad080	test drawpoints
+9ad290	ported	Grow draw::Point2 storage and copy prefix, inserted range and suffix	test drawpoints
+9ad350	ported	draw::CopyPoints to uninitialized slots	test drawpoints
+9ad390	ported	Reflected CMauiControl base for CMauiScrollbar	test mauiscroll
+9ad3f0	ported	Require a live CMauiScrollbar script object	test mauiscroll
+9ad4f0	ported	draw::CopyPointsBackward for inserted entries	test drawpoints
+9ad520	dup	draw::CopyPointsBackward for moved suffix	test drawpoints
+9ad5d0	inline	draw::CopyPointsBackward alternate calling convention	test drawpoints
+9ad610	runtime	CMauiScrollbar IMauiDragger deleting thunk	test mauiscroll
 9ad620	inline	RTYPE_Of<CMauiText>	test mauitext
 9ad640	inline	Moho::CMauiText::GetClass	test mauitext
 9ad660	ported	Moho::CMauiText::GetDerivedObjectRef	test mauitext
@@ -37922,15 +38047,188 @@
 9b42a0	inline	WheelBits move vertices backward	test mauiwheelvec
 9b43d0	inline	WheelBits relocate layers	test mauiwheelvec
 9b4400	inline	WheelBits relocate vertices	test mauiwheelvec
+9b4480	inline	CMauiWheelSelector::GetClass	test mauiselector
+9b44a0	inline	CMauiWheelSelector::GetDerivedObjectRef	test mauiselector
+9b44e0	inline	CMauiWheelSelector reflection registration	test mauiselector
+9b4540	inline	CMauiWheelSelector descriptor initialization	test mauiselector
+9b4560	inline	CMauiWheelSelector descriptor name	test mauiselector
+9b4570	runtime	CMauiWheelSelector descriptor destruction	test mauiselector
+9b4620	adapted	CMauiWheelSelector constructor initializes unwritten radius to zero	test mauiselector
+9b4770	inline	CMauiWheelSelector deleting destructor	test mauiselector
+9b4790	ported	CMauiWheelSelector::Dump	test mauiselector
+9b47b0	inline	CMauiWheelSelector underlay and bitmap teardown	test mauiselector
+9b4810	ported	CMauiWheelSelector::HandleEvent	test mauiselector
+9b4910	adapted	CMauiWheelSelector::RethinkSelection guards division by zero	test mauiselector
+9b4ad0	adapted	CMauiWheelSelector::Search guards inconsistent availability after one full turn	test mauiselector
+9b4bb0	ported	CMauiWheelSelector::ClearSelection	test mauiselector
+9b4bd0	ported	CMauiWheelSelector::Select	test mauiselector
+9b4c70	ported	CMauiWheelSelector::Draw	test mauiselector
+9b4f70	ported	CMauiWheelSelector::Center	test mauiselector
+9b4fe0	ported	CMauiWheelSelector::IconPosition	test mauiselector
+9b5140	ported	CMauiWheelSelector::OnFrame	test mauiselector
+9b51a0	ported	CMauiWheelSelector::AdvanceAngle	test mauiselector
+9b52b0	ported	CMauiWheelSelector::SetHidden	test mauiselector
+9b52f0	ported	CMauiWheelSelector::SetUnderlayTexture	test mauiselector
+9b5340	inline	InternalCreateWheelSelector Lua trampoline and registration	test mauiselector
+9b53b0	ported	InternalCreateWheelSelector Lua callback	test mauiselector
+9b5550	inline	SelectAnalogControl Lua trampoline and registration	test mauiselector
+9b55c0	ported	CMauiWheelSelector.SelectAnalogControl	test mauiselector
+9b5780	inline	SetRadius Lua trampoline	test mauiselector
+9b5790	ported	Register CMauiWheelSelector.SetRadius	test mauiselector
+9b57f0	ported	CMauiWheelSelector.SetRadius	test mauiselector
+9b5910	inline	SetNumberOfSelections Lua trampoline and registration	test mauiselector
+9b5980	ported	CMauiWheelSelector.SetNumberOfSelections	test mauiselector
+9b5b40	inline	GetNumberOfSelections Lua trampoline	test mauiselector
+9b5b50	ported	Register CMauiWheelSelector.GetNumberOfSelections	test mauiselector
+9b5bb0	ported	CMauiWheelSelector.GetNumberOfSelections	test mauiselector
+9b5c90	inline	GetCurrentSelectionIndex Lua trampoline	test mauiselector
+9b5ca0	ported	Register CMauiWheelSelector.GetCurrentSelectionIndex	test mauiselector
+9b5d00	ported	CMauiWheelSelector.GetCurrentSelectionIndex	test mauiselector
+9b5de0	inline	GetSelectionAngle Lua trampoline	test mauiselector
+9b5df0	ported	Register CMauiWheelSelector.GetSelectionAngle	test mauiselector
+9b5e50	ported	CMauiWheelSelector.GetSelectionAngle	test mauiselector
+9b5f30	inline	GetDefaultOffsetAngle Lua trampoline	test mauiselector
+9b5f40	ported	Register CMauiWheelSelector.GetDefaultOffsetAngle	test mauiselector
+9b5fa0	ported	CMauiWheelSelector.GetDefaultOffsetAngle	test mauiselector
+9b6080	inline	SetDefaultOffsetAngle Lua trampoline	test mauiselector
+9b6090	ported	Register CMauiWheelSelector.SetDefaultOffsetAngle	test mauiselector
+9b60f0	ported	CMauiWheelSelector.SetDefaultOffsetAngle	test mauiselector
+9b6220	inline	RethinkSelection Lua trampoline	test mauiselector
+9b6230	ported	Register CMauiWheelSelector.RethinkSelection	test mauiselector
+9b6290	ported	CMauiWheelSelector.RethinkSelection	test mauiselector
+9b6370	inline	GetIconPosition Lua trampoline	test mauiselector
+9b6380	ported	Register CMauiWheelSelector.GetIconPosition	test mauiselector
+9b63e0	ported	CMauiWheelSelector.GetIconPosition	test mauiselector
+9b65a0	inline	SetUnderlayTexture Lua trampoline and registration	test mauiselector
+9b6610	ported	CMauiWheelSelector.SetUnderlayTexture	test mauiselector
+9b6860	inline	CMauiWheelSelector Lua reference metatable	test mauiselector
+9b6890	inline	Register the CMauiBitmap base class	test mauiselector
+9b68f0	inline	Require a live CMauiWheelSelector script object	test mauiselector
 9b6b60	runtime	Maui joystick receiver base deleting destructor	test mauiframe
+9b6c00	ported	MauiCaptureStack::Add	test mauicapture
+9b6c90	ported	MauiCaptureStack::Remove	test mauicapture
+9b6d40	ported	MauiCaptureStack::Current	test mauicapture
+9b6d80	inline	MauiCaptureStack::Any	test mauicapture
+9b6da0	inline	MauiCaptureStack::Clear	test mauicapture
+9b6e50	adapted	MauiCaptureStack::Prune with ascending historical indices and a bounded fallback	test mauicapture
+9b6fb0	ported	Moho::MauiFrameInput constructor	test framejoy
 9b6fe0	runtime	Maui frame input deleting destructor	test mauiframe
 9b7000	runtime	Maui joystick receiver base destructor	test mauiframe
 9b7010	ported	Moho::MauiFrameInput::~MauiFrameInput	test mauiframe
 9b7070	adapted	MauiFrameInput pointer capture through host callback	test mauiframe
 9b70c0	inline	MauiFrameInput::HoveredControl	test mauiframe
+9b7b00	adapted	Maui frame joystick event translation and focused dispatch	test framejoy
+9b7eb0	ported	AnyInputCapture Lua entry	test mauiinputlua
+9b7ef0	inline	AnyInputCapture binder	test mauiinputlua
+9b7f50	dup	AnyInputCapture Lua body	test mauiinputlua
+9b7f90	inline	GetInputCapture binder	test mauiinputlua
+9b7ff0	ported	GetInputCapture Lua body	test mauiinputlua
+9b8070	inline	AddInputCapture Lua entry	test mauiinputlua
+9b8080	inline	AddInputCapture binder	test mauiinputlua
+9b80e0	ported	AddInputCapture Lua body	test mauiinputlua
+9b81a0	inline	RemoveInputCapture Lua entry	test mauiinputlua
+9b81b0	inline	RemoveInputCapture binder	test mauiinputlua
+9b8210	ported	RemoveInputCapture Lua body	test mauiinputlua
+9b82d0	inline	LogicalXOR Lua entry	test mauiinputlua
+9b82e0	inline	LogicalXOR binder	test mauiinputlua
+9b8340	ported	LogicalXOR Lua body	test mauiinputlua
+9b83b0	inline	LogicalXOR boolean comparison	test mauiinputlua
+9b83d0	inline	IsBuildQueueInAppendMode flag	test mauiinputlua
+9b83e0	ported	IsBuildQueueInAppendMode Lua entry	test mauiinputlua
+9b8410	inline	IsBuildQueueInAppendMode binder	test mauiinputlua
+9b8470	dup	IsBuildQueueInAppendMode Lua body	test mauiinputlua
+9b84a0	ported	EnableMouse Lua entry	test mauiinputlua
+9b84b0	inline	EnableMouse binder	test mauiinputlua
+9b8510	dup	EnableMouse Lua body	test mauiinputlua
+9b8520	ported	DisableMouse Lua entry	test mauiinputlua
+9b8530	inline	DisableMouse binder	test mauiinputlua
+9b8590	dup	DisableMouse Lua body	test mauiinputlua
+9b85a0	inline	HashString Lua entry	test mauiinputlua
+9b85b0	inline	HashString binder	test mauiinputlua
+9b8610	ported	HashString Lua body	test mauiinputlua
+9b86d0	inline	GetBuildVersion binder	test mauiinputlua
+9b8730	ported	GetBuildVersion Lua body	test mauiinputlua
+9b8760	inline	Maui capture link assignment via WeakLink::Set	test mauicapture
+9b87a0	runtime	Maui capture vector initialization	test mauicapture
+9b87c0	runtime	Maui capture vector destructor	test mauicapture
+9b87d0	inline	Maui capture vector begin	test mauicapture
+9b87e0	inline	Maui capture vector end	test mauicapture
+9b87f0	inline	Maui capture vector size	test mauicapture
+9b8800	inline	Maui capture vector empty	test mauicapture
+9b8820	inline	Maui capture vector indexed slot	test mauicapture
+9b8830	inline	Maui capture vector back	test mauicapture
+9b8840	inline	Maui capture append via InsertWeak	test mauicapture
+9b88b0	inline	Maui capture single erase	test mauicapture
+9b8910	dup	Maui capture vector clear	test mauicapture
+9b8930	inline	Maui capture iterator dereference	test mauicapture
+9b8940	inline	Maui capture iterator decrement	test mauicapture
+9b8950	inline	Maui capture iterator plus offset	test mauicapture
+9b8960	inline	Maui capture iterator previous	test mauicapture
+9b8970	inline	Maui capture iterator inequality	test mauicapture
+9b8980	runtime	Maui capture empty iterator validation	test mauicapture
+9b8990	inline	Maui capture vector capacity	test mauicapture
+9b89b0	inline	Maui capture iterator construction	test mauicapture
+9b89c0	ported	MauiCaptureStack::Insert	test mauicapture
+9b8a00	ported	MauiCaptureStack::Erase	test mauicapture
+9b8a60	runtime	Maui capture vector storage allocation	test mauicapture
+9b8aa0	runtime	Maui capture vector range destruction	test mauicapture
+9b8ab0	runtime	Maui capture vector storage release	test mauicapture
+9b8b00	runtime	Maui capture uninitialized fill and advance	test mauicapture
+9b8b30	runtime	Maui capture vector storage owner	test mauicapture
+9b8b40	runtime	Maui capture empty allocator hook	test mauicapture
+9b8b50	runtime	Maui capture empty allocator hook	test mauicapture
+9b8b60	inline	Maui capture iterator slot assignment	test mauicapture
+9b8b70	inline	Maui capture iterator advance	test mauicapture
+9b8b80	inline	Maui capture iterator previous assignment	test mauicapture
+9b8b90	dup	Maui capture iterator dereference	test mauicapture
+9b8ba0	dup	Maui capture iterator decrement	test mauicapture
+9b8bb0	inline	Maui capture iterator equality	test mauicapture
+9b8bc0	inline	Maui capture vector maximum size	test mauicapture
+9b8bd0	ported	Maui capture insertion and reallocation via InsertWeak	test mauicapture
+9b8d45	runtime	Maui capture reallocation exception cleanup	test mauicapture
+9b8e10	runtime	Maui capture tail exception cleanup	test mauicapture
+9b8ea0	runtime	Maui capture vector length error	test mauicapture
+9b8f20	dup	Maui capture vector storage owner	test mauicapture
+9b8f30	runtime	Maui capture empty allocator hook	test mauicapture
+9b8f40	runtime	Maui capture storage deallocation	test mauicapture
+9b8f50	runtime	Maui capture storage allocation dispatch	test mauicapture
+9b8f70	dup	Maui capture iterator slot assignment	test mauicapture
+9b8f80	dup	Maui capture iterator advance	test mauicapture
+9b8f90	inline	Maui capture iterator difference	test mauicapture
+9b8fa0	dup	Maui capture vector maximum size	test mauicapture
+9b8fb0	runtime	Maui capture weak range copy dispatch	test mauicapture
+9b8fe0	runtime	Maui capture weak range destruction dispatch	test mauicapture
+9b8ff0	runtime	Maui capture weak range construction dispatch	test mauicapture
+9b9010	runtime	Maui capture uninitialized move dispatch	test mauicapture
+9b9030	runtime	Maui capture fill dispatch	test mauicapture
+9b9040	runtime	Maui capture backward copy dispatch	test mauicapture
+9b9070	runtime	Maui capture allocator element count check	test mauicapture
+9b90c0	runtime	Maui capture empty allocator hook	test mauicapture
+9b90d0	runtime	Maui capture iterator tag	test mauicapture
+9b90e0	runtime	Maui capture forward weak assignment	test mauicapture
+9b9130	runtime	Maui capture unlink range	test mauicapture
+9b9160	runtime	Maui capture weak construction fill	test mauicapture
+9b9190	runtime	Maui capture weak copy construction dispatch	test mauicapture
+9b91b0	runtime	Maui capture weak assignment fill	test mauicapture
+9b9200	runtime	Maui capture iterator tag	test mauicapture
+9b9210	runtime	Maui capture backward assignment dispatch	test mauicapture
+9b9240	runtime	Maui capture weak link construction	test mauicapture
+9b9260	runtime	Maui capture weak link destruction	test mauicapture
+9b9280	runtime	Maui capture uninitialized copy dispatch	test mauicapture
+9b92a0	runtime	Maui capture backward assignment loop	test mauicapture
+9b92f0	dup	Maui capture weak link construction	test mauicapture
+9b9310	dup	Maui capture weak link destruction	test mauicapture
+9b9330	runtime	Maui capture weak link unlink	test mauicapture
+9b9350	runtime	Maui capture weak copy dispatch	test mauicapture
+9b9370	runtime	Maui capture weak construction loop	test mauicapture
+9b93a0	runtime	Maui frame joystick handler deleting destructor adjustor	test framejoy
+9b93b0	inline	LuaPlus construct light userdata slot	test luaobject
+9b93d0	inline	LuaPlus push light userdata	test luaobject
+9b9430	inline	ITimeSource deleting destructor	test cameraclock
 9b9480	inline	Moho::UserOrderContext::InBounds (focused army lookup)	test userorders
 9b94f0	inline	Moho::CameraTrackingEvent from name and tracking state	test cameramotion
 9b9550	inline	Camera radial sample from the synchronized shared random generator	test camerashake
+9b97b0	ported	GameTimeSource::Time	test cameraclock
 9b98d0	ported	Camera shake spatial and temporal attenuation	test camerashake
 9b9980	ported	Moho::CameraShakeState::Offset near and distant tremors	test camerashake
 9b9b50	inline	CameraImpl cached type	test camref
@@ -37983,6 +38281,16 @@
 9bb920	inline	Moho::CameraUpdate::FocusUnits	test camerascene
 9bb940	inline	CameraImpl::SetStickStrength	test camerainput
 9bb960	inline	CameraImpl::SetExpanded	test camerainput
+9bb970	inline	Camera name and module string release	test cameracreate
+9bb9a0	ported	CameraImpl construction for a registered camera	test cameracreate
+9bbf40	inline	CameraImpl deleting destructor	test cameracreate
+9bbf70	inline	Null camera clock owner initializer	test cameraclock
+9bbfa0	inline	RCamCamera deleting destructor	test cameracreate
+9bbfd0	inline	Camera listener unlink	test cameracreate
+9bbff0	inline	SystemTimeSource deleting destructor	test cameraclock
+9bc020	inline	GameTimeSource deleting destructor	test cameraclock
+9bc040	inline	Camera listener unlink at teardown	test cameracreate
+9bc080	ported	CameraImpl::~CameraImpl	test cameracreate
 9bc250	adapted	CameraDefaults::Load — session-owned settings, raw imported camera table and InitialHeading writes	test cameradefaults
 9bce90	adapted	Moho::CameraImpl::ResetWorld — map-center surface, far view, maximum range, track cancellation and ray alignment. Controller cursor is callback-based, no controller-only pan cache or unused profile reads.	test camerastart
 9bd2c0	ported	CameraImpl::SetPointer	test camerainput
@@ -38006,12 +38314,15 @@
 9beb30	ported	Moho::CameraImpl::UpdateFov at current zoom	test cameraframe
 9bf350	adapted	Moho::CameraImpl::AdvanceTransition with frame time or supplied clock	test cameramotion
 9c0c80	ported	WorldCursor::operator=	test worldevents
+9c0ff0	adapted	CameraList::Shutdown	test cameracreate
+9c1090	ported	CameraList::Create	test cameracreate
 9c1150	adapted	Moho::CameraList::Remove from borrowed local cameras	test cameracommands
 9c11a0	ported	Moho::CameraList::Find exact reverse name search	test cameracommands
 9c1210	runtime	Copy a registered camera list for iteration	test cameracommands
 9c1230	ported	CameraList::ResetWorld	test cameradefaults
 9c1260	adapted	Moho::CameraList::Advance all registered camera views	test cameracommands
 9c12a0	adapted	Moho::CameraList::Get global console registry and injectable session registry	test cameracommands
+9c1300	ported	CameraList::Detach and camera listener release	test cameracreate
 9c13a0	inline	Moho::CameraList::Find on the global registry	test cameracommands
 9c13c0	ported	Moho::CameraList::Views snapshots except case-insensitive MiniMap	test cameracommands
 9c1480	ported	Moho::CameraList::Cameras	test cameracommands
@@ -38022,8 +38333,89 @@
 9c16c0	inline	GetCamera Lua closure wrapper	test camref
 9c16d0	ported	RegisterCameraLookup	test camref
 9c1730	ported	Lua GetCamera	test camref
+9c1b00	inline	Camera:SnapTo Lua binding and adapter	test cammethod
+9c1b70	ported	Camera:SnapTo script method	test cammethod
+9c1e10	inline	Camera:MoveTo Lua binding and adapter	test cammethod
+9c1e80	ported	Camera:MoveTo script method	test cammethod
 9c2560	runtime	UserSelection destructor	test worldselect
+9c2c00	inline	Camera:HoldRotation Lua adapter	test cammethod
+9c2c10	inline	Camera:HoldRotation Lua registration	test cammethod
+9c2c70	ported	Camera:HoldRotation script method	test cammethod
+9c2d30	inline	Camera:RevertRotation Lua adapter	test cammethod
+9c2d40	inline	Camera:RevertRotation Lua registration	test cammethod
+9c2da0	ported	Camera:RevertRotation script method	test cammethod
+9c2e60	inline	Camera:SetZoom Lua adapter	test cammethod
+9c2e70	inline	Camera:SetZoom Lua registration	test cammethod
+9c2ed0	ported	Camera:SetZoom script method	test cammethod
+9c3030	inline	Camera:SetTargetZoom Lua adapter	test cammethod
+9c3040	inline	Camera:SetTargetZoom Lua registration	test cammethod
+9c30a0	ported	Camera:SetTargetZoom script method	test cammethod
+9c3200	inline	Camera:CameraZoom Lua adapter	test cammethod
+9c3210	inline	Camera:CameraZoom Lua registration	test cammethod
+9c3270	ported	Camera:CameraZoom script method	test cammethod
+9c3370	inline	Camera:SetAccMode Lua adapter	test cammethod
+9c3380	inline	Camera:SetAccMode Lua registration	test cammethod
+9c33e0	ported	Camera:SetAccMode script method	test cammethod
+9c34f0	inline	Camera:GetZoom Lua adapter	test cammethod
+9c3500	inline	Camera:GetZoom Lua registration	test cammethod
+9c3560	ported	Camera:GetZoom script method	test cammethod
+9c3640	inline	Camera:GetFocusPosition Lua adapter	test cammethod
+9c3650	inline	Camera:GetFocusPosition Lua registration	test cammethod
+9c36b0	ported	Camera:GetFocusPosition script method	test cammethod
+9c37e0	inline	Camera:SaveSettings Lua binding and adapter	test cammethod
+9c3850	ported	Camera:SaveSettings script method	test cammethod
+9c3a40	inline	Camera:RestoreSettings Lua adapter	test cammethod
+9c3a50	inline	Camera:RestoreSettings Lua registration	test cammethod
+9c3ab0	ported	Camera:RestoreSettings script method	test cammethod
+9c3d70	inline	Camera:GetTargetZoom Lua adapter	test cammethod
+9c3d80	inline	Camera:GetTargetZoom Lua registration	test cammethod
+9c3de0	ported	Camera:GetTargetZoom script method	test cammethod
+9c3eb0	inline	Camera:GetMaxZoom Lua adapter	test cammethod
+9c3ec0	inline	Camera:GetMaxZoom Lua registration	test cammethod
+9c3f20	ported	Camera:GetMaxZoom script method	test cammethod
+9c4000	ported	Camera:GetMinZoom shared controller or mouse near zoom	test cammethod
+9c4040	inline	Camera:GetMinZoom Lua registration	test cammethod
+9c40a0	dup	GetMinZoom direct Lua adapter	test cammethod
+9c40e0	inline	Camera:Spin Lua adapter	test cammethod
+9c40f0	inline	Camera:Spin Lua registration	test cammethod
+9c4150	ported	Camera:Spin script method	test cammethod
+9c42f0	inline	Camera:CameraSpin Lua adapter	test cammethod
+9c4300	inline	Camera:CameraSpin Lua registration	test cammethod
+9c4360	ported	Camera:CameraSpin script method	test cammethod
+9c44d0	inline	Camera:UseGameClock Lua registration	test cammethod
+9c4530	ported	Camera:UseGameClock script method	test cammethod
+9c45f0	inline	Camera:UseSystemClock Lua adapter	test cammethod
+9c4600	inline	Camera:UseSystemClock Lua registration	test cammethod
+9c4660	ported	Camera:UseSystemClock script method	test cammethod
+9c4710	inline	Camera:EnableEaseInOut Lua adapter	test cammethod
+9c4720	inline	Camera:EnableEaseInOut Lua registration	test cammethod
+9c4780	ported	Camera:EnableEaseInOut script method	test cammethod
+9c4840	inline	Camera:DisableEaseInOut Lua adapter	test cammethod
+9c4850	inline	Camera:DisableEaseInOut Lua registration	test cammethod
+9c48b0	ported	Camera:DisableEaseInOut script method	test cammethod
+9c4960	inline	Camera:JoyStickDead Lua adapter	test cammethod
+9c4970	inline	Camera:JoyStickDead Lua registration	test cammethod
+9c49d0	ported	Camera:JoyStickDead script method	test cammethod
+9c4f80	inline	Camera:UseAbsoluteCoords Lua adapter	test cammethod
+9c4f90	inline	Camera:UseAbsoluteCoords Lua registration	test cammethod
+9c4ff0	ported	Camera:UseAbsoluteCoords script method	test cammethod
+9c50d0	inline	Camera:UseAbsoluteFOV Lua adapter	test cammethod
+9c50e0	inline	Camera:UseAbsoluteFOV Lua registration	test cammethod
+9c5140	ported	Camera:UseAbsoluteFOV script method	test cammethod
+9c5210	inline	Camera:SetAbsoluteFOV Lua adapter	test cammethod
+9c5220	inline	Camera:SetAbsoluteFOV Lua registration	test cammethod
+9c5280	ported	Camera:SetAbsoluteFOV script method	test cammethod
+9c53d0	inline	GetCameraPositionAndZoom Lua registration	test cammethod
+9c5430	ported	GetCameraPositionAndZoom script method	test cammethod
+9c5540	inline	GetCameraRotationAngle Lua adapter	test cammethod
+9c5550	inline	GetCameraRotationAngle Lua registration	test cammethod
+9c55b0	ported	GetCameraRotationAngle script method	test cammethod
 9c5810	adapted	CameraDefaults::ResetWorldCamera — takes the local player VM, camera list and terrain as parameters	test cameradefaults
+9c5910	inline	EnableReticleDrift Lua adapter	test cammethod
+9c5960	inline	EnableReticleDrift Lua registration	test cammethod
+9c59c0	ported	EnableReticleDrift script method	test cammethod
+9c5a50	inline	CameraSetMinNearClipNIS Lua registration	test cammethod
+9c5ab0	ported	CameraSetMinNearClipNIS shared projection setting	test cammethod
 9c5bd0	runtime	Append a draw camera snapshot by value	test cameracommands
 9c5c60	inline	Moho::ScopedWeakPtr<UserEntity> for a camera projectile	test cameraevents
 9c5cd0	inline	Moho::SpatialTree::QueryView with the camera for the displayed entity layers	test camerascene
@@ -38032,13 +38424,17 @@
 9c5e70	adapted	Moho::CameraImpl::NotifyTracking via Broadcaster of named tracking events	test camerafocus
 9c60a0	runtime	Insert a tracked camera subject before the current subject	test cameraevents
 9c6140	runtime	Moho::CameraTracking weak-subject vector clear	test camerafocus
+9c61f0	inline	Release owned camera clock	test cameraclock
 9c62d0	runtime	Append a weak unit link to a managed camera vector	test camerascene
 9c6330	runtime	initialize fastvector_n of 100 user scene pointers	test worldclick
 9c6350	runtime	release fastvector_n of 100 user scene pointers	test worldclick
 9c63a0	runtime	UserSelection next live element	test worldorders
+9c6700	inline	CameraImpl Lua reference metatable	test cammethod
 9c68e0	runtime	insert user selection entry with duplicate check	test worldclick
+9c6ae0	inline	Initialize empty tracked-entity list	test cameracreate
 9c6c10	runtime	Camera weak vector insertion and capacity growth	test camerascene
 9c6da0	runtime	Camera weak vector range destruction	test camerascene
+9c6f40	inline	Construct camera slots	test cameraentries
 9c7160	runtime	pair user entity key with its weak reference	test worldclick
 9c7590	runtime	UserSelection entity set range erase	test userselection
 9c7650	runtime	balanced user selection tree insertion	test worldclick
@@ -38046,15 +38442,26 @@
 9c78e0	runtime	Moho::CameraTracking weak-subject vector growth	test camerafocus
 9c79f0	runtime	Camera weak vector growth and transfer	test camerascene
 9c7a80	runtime	Camera weak vector link copy	test camerascene
+9c7b00	ported	InsertCameraEntry	test cameraentries
+9c7cc0	inline	Camera pointer vector length error	test cameraentries
 9c8170	runtime	allocate and construct user selection node	test worldclick
 9c8300	runtime	UserSelection entity set head allocation	test userselection
 9c8390	runtime	previous user selection iterator	test worldclick
 9c8420	runtime	initialize user selection node and link weak reference	test worldclick
+9c8530	inline	CameraLuaFactory prototype lookup	test cameracreate
 9c8840	runtime	Remove camera pointer from registry	test cameracommands
 9c8890	ported	CameraImpl CScriptEvent base registration	test camref
 9c88f0	ported	RequireCamera script receiver	test camref
+9c8c80	inline	Allocate tracked-entity list sentinel	test cameracreate
+9c8cf0	inline	Copy camera pointer suffix	test cameraentries
+9c8d20	inline	Assign camera pointer range	test cameraentries
+9c8d40	inline	Move camera pointer tail backward	test cameraentries
+9c8d70	inline	Allocate camera pointer storage	test cameraentries
 9c8ee0	runtime	user selection node allocator	test worldclick
+9c8f60	inline	CameraImpl Lua metatable factory construction	test cammethod
 9c95c0	runtime	Compact remaining camera pointers	test cameracommands
+9c9ae0	inline	CameraImpl deleting destructor from CScriptEvent	test cameracreate
+9c9af0	inline	CameraImpl deleting destructor from CScriptObject	test cameracreate
 9ca100	runtime	release temporary guard set	test worldorders
 9ca190	runtime	initialize temporary guard set	test worldorders
 9ca1c0	runtime	UserCommand member iterator begin	test userretarget
@@ -38072,6 +38479,22 @@
 9d00f0	ported	Cull material groups by intersection with the world frustum	test groundpass
 9d0150	ported	Collect projected terrain triangles and encode decal coordinates and tangent basis	test groundmesh
 9d1060	ported	Upload compact decal meshes with a material stride and aggregate index width	test groundpass
+9d1960	runtime	Destroy the vector of projected decal vertices	test groundvertices
+9d1990	ported	ReserveDecalVertices retains the 76-byte staging layout	test groundvertices
+9d1a76	runtime	Reserve cleanup and rethrow for projected decal vertices	test groundvertices
+9d1ad0	ported	AppendDecalVertex	test groundvertices
+9d2220	ported	InsertDecalVertex returns a relocated iterator	test groundvertices
+9d2310	inline	Initialize a spare projected vertex slot	test groundvertices
+9d2340	ported	Check projected vertex count against the x86 record limit	test groundvertices
+9d2a80	ported	Insert a projected vertex preserving the source during growth and suffix shifts	test groundvertices
+9d2c05	runtime	Projected vertex insertion cleanup and rethrow	test groundvertices
+9d3420	runtime	Allocate projected decal vertices	test groundvertices
+9d3560	inline	Copy a suffix into uninitialized projected vertex slots	test groundvertices
+9d3590	inline	Fill the projected vertex insertion gap	test groundvertices
+9d35c0	inline	Shift the projected vertex suffix backward	test groundvertices
+9d37a0	inline	Construct projected decal vertices by copying nineteen words	test groundvertices
+9d3b90	inline	Copy projected vertices into reserved storage	test groundvertices
+9d3c10	inline	Copy projected vertices into newly grown slots	test groundvertices
 9d3d90	ported	Initialize the player dynamic light table and spatial tree	test scenelight
 9d3e00	ported	Destroy player dynamic lights, release IDs and dispose of the tree	test scenelight
 9d3ea0	ported	Clear all light entries including pending allocations in creation order	test scenelight
@@ -46533,6 +46956,29 @@ eee0e0	ported	luaB_ipairs	test koreiter
 1086c80	inline	CMauiMesh.SetMesh startup jump to 9a8f00	test mauimesh
 1086c90	inline	CMauiMesh.SetOrientation startup jump to 9a9080	test mauimesh
 1086ca0	inline	Initialize CMauiMesh Lua metatable index	test mauimesh
+1086cc0	runtime	Register cleanup for movie static storage	test mauimovie
+1086cd0	inline	Register CMauiMovie at startup	test mauimovie
+1086cf0	ported	Register moho.movie_methods	test mauimovie
+1086d10	ported	Register CMauiControl base for moho.movie_methods	test mauimovie
+1086d30	dup	InternalCreateMovie startup jump to 9a9eb0	test mauimovie
+1086d40	dup	CMauiMovie.InternalSet startup jump to 9aa0c0	test mauimovie
+1086d50	dup	CMauiMovie.Loop startup jump to 9aa230	test mauimovie
+1086d60	inline	CMauiMovie.Play startup jump to 9aa3a0	test mauimovie
+1086d70	dup	CMauiMovie.Stop startup jump to 9aa530	test mauimovie
+1086d80	dup	CMauiMovie.IsLoaded startup jump to 9aa6a0	test mauimovie
+1086d90	dup	CMauiMovie.GetNumFrames startup jump to 9aa800	test mauimovie
+1086da0	dup	CMauiMovie.GetFrameRate startup jump to 9aa960	test mauimovie
+1086db0	inline	Initialize CMauiMovie Lua metatable index	test mauimovie
+1086dd0	inline	Register CMauiScrollbar at startup	test mauiscroll
+1086df0	ported	Register moho.scrollbar_methods	test mauiscroll
+1086e10	ported	Register CMauiControl base for moho.scrollbar_methods	test mauiscroll
+1086e30	inline	InternalCreateScrollbar startup jump to 9ac090	test mauiscroll
+1086e40	dup	CMauiScrollbar.SetScrollable startup jump to 9ac2e0	test mauiscroll
+1086e50	inline	CMauiScrollbar.SetNewTextures startup jump to 9ac4c0	test mauiscroll
+1086e60	dup	CMauiScrollbar.DoScrollLines startup jump to 9acb00	test mauiscroll
+1086e70	dup	CMauiScrollbar.DoScrollPages startup jump to 9accc0	test mauiscroll
+1086e80	dup	CMauiScrollbar.GetVisibleLines startup jump to 9ace80	test mauiscroll
+1086e90	inline	Initialize CMauiScrollbar Lua metatable index	test mauiscroll
 1086eb0	inline	Register CMauiText reflection	test mauitext
 1086ed0	inline	Register moho.text_methods class	test mauitext
 1086ef0	inline	Register moho.text_methods base	test mauitext
@@ -46572,9 +47018,69 @@ eee0e0	ported	luaB_ipairs	test koreiter
 10871e0	inline	SetColor startup	test mauiwheelbits
 10871f0	inline	SetTextureSheet startup	test mauiwheelbits
 1087200	inline	Initialize the CMauiWheelBits Lua factory index	test mauiwheelbits
+1087260	inline	CMauiWheelSelector descriptor startup	test mauiselector
+1087280	ported	Register moho.wheelselector_methods	test mauiselector
+10872a0	ported	Register CMauiBitmap base for moho.wheelselector_methods	test mauiselector
+10872c0	inline	InternalCreateWheelSelector startup	test mauiselector
+10872d0	inline	SelectAnalogControl startup	test mauiselector
+10872e0	inline	SetRadius startup	test mauiselector
+10872f0	inline	SetNumberOfSelections startup	test mauiselector
+1087300	inline	GetNumberOfSelections startup	test mauiselector
+1087310	inline	GetCurrentSelectionIndex startup	test mauiselector
+1087320	inline	GetSelectionAngle startup	test mauiselector
+1087330	inline	GetDefaultOffsetAngle startup	test mauiselector
+1087340	inline	SetDefaultOffsetAngle startup	test mauiselector
+1087350	inline	RethinkSelection startup	test mauiselector
+1087360	inline	GetIconPosition startup	test mauiselector
+1087370	inline	SetUnderlayTexture startup	test mauiselector
+1087380	inline	Initialize the CMauiWheelSelector Lua factory index	test mauiselector
+10873a0	inline	Register con_disableMouseEvents	test mauivars
+10873e0	inline	Register ui_AutoAppendMode	test mauivars
+1087430	runtime	Maui capture vector cleanup registration	test mauicapture
+1087440	inline	Register AnyInputCapture	test mauiinputlua
+1087450	inline	Register GetInputCapture	test mauiinputlua
+1087460	inline	Register AddInputCapture	test mauiinputlua
+1087470	inline	Register RemoveInputCapture	test mauiinputlua
+1087480	inline	Register LogicalXOR	test mauiinputlua
+1087490	inline	Register IsBuildQueueInAppendMode	test mauiinputlua
+10874a0	inline	Register EnableMouse	test mauiinputlua
+10874b0	inline	Register DisableMouse	test mauiinputlua
+10874c0	inline	Register HashString	test mauiinputlua
+10874d0	inline	Register GetBuildVersion	test mauiinputlua
 1087a20	inline	Moho::draw::CameraCommands register cam_FPSFOV	test camera
+1087e20	ported	cam_MinNearClipNIS console registration	test camera
 1087e60	inline	CameraImpl type startup	test camref
 1087e80	inline	GetCamera binding startup	test camref
+1087ea0	inline	Camera:SnapTo startup	test cammethod
+1087eb0	inline	Camera:MoveTo startup	test cammethod
+1087f00	inline	Camera:HoldRotation startup	test cammethod
+1087f10	inline	Camera:RevertRotation startup	test cammethod
+1087f20	inline	Camera:SetZoom startup	test cammethod
+1087f30	inline	Camera:SetTargetZoom startup	test cammethod
+1087f40	inline	Camera:CameraZoom startup	test cammethod
+1087f50	inline	Camera:SetAccMode startup	test cammethod
+1087f60	inline	Camera:GetZoom startup	test cammethod
+1087f70	inline	Camera:GetFocusPosition startup	test cammethod
+1087f80	inline	Camera:SaveSettings startup	test cammethod
+1087f90	inline	Camera:RestoreSettings startup	test cammethod
+1087fa0	inline	Camera:GetTargetZoom startup	test cammethod
+1087fb0	inline	Camera:GetMaxZoom startup	test cammethod
+1087fc0	inline	Camera:GetMinZoom startup	test cammethod
+1087fd0	inline	Camera:Spin startup	test cammethod
+1087fe0	inline	Camera:CameraSpin startup	test cammethod
+1087ff0	inline	Camera:UseGameClock startup	test cammethod
+1088000	inline	Camera:UseSystemClock startup	test cammethod
+1088010	inline	Camera:EnableEaseInOut startup	test cammethod
+1088020	inline	Camera:DisableEaseInOut startup	test cammethod
+1088030	inline	Camera:JoyStickDead startup	test cammethod
+1088050	inline	Camera:UseAbsoluteCoords startup	test cammethod
+1088060	inline	Camera:UseAbsoluteFOV startup	test cammethod
+1088070	inline	Camera:SetAbsoluteFOV startup	test cammethod
+1088080	inline	GetCameraPositionAndZoom startup	test cammethod
+1088090	inline	GetCameraRotationAngle startup	test cammethod
+10881a0	inline	EnableReticleDrift startup	test cammethod
+10881b0	inline	CameraSetMinNearClipNIS startup	test cammethod
+10881c0	inline	CameraImpl script factory index	test cammethod
 1089db0	ported	ren_SelectionMeshes console registration	test indicatorvars
 1089df0	ported	ren_CullVolume console registration	test indicatorvars
 1089e30	ported	ren_InterpolatedSphere console registration	test indicatorvars
@@ -48421,11 +48927,19 @@ eee0e0	ported	luaB_ipairs	test koreiter
 10b9930	runtime	Joystick singleton teardown	test joystick
 10b9980	runtime	EMauiKeyCode descriptor teardown	test mauikey
 10b9990	runtime	CMauiMesh startup cleanup	test mauimesh
+10b99f0	runtime	Empty movie static cleanup	test mauimovie
+10b9a10	runtime	CMauiMovie descriptor cleanup	test mauimovie
+10b9a70	runtime	CMauiScrollbar descriptor cleanup	test mauiscroll
 10b9ad0	runtime	CMauiText reflected type teardown	test mauitext
 10b9b30	runtime	tree wheel type teardown	test mauitreewheel
 10b9b90	runtime	CMauiWheelBackdrop descriptor teardown	test mauibackdrop
 10b9bf0	runtime	CMauiWheelBits descriptor teardown	test mauiwheelbits
+10b9c80	runtime	CMauiWheelSelector descriptor teardown	test mauiselector
+10b9ce0	runtime	con_disableMouseEvents cleanup	test mauivars
+10b9d10	runtime	ui_AutoAppendMode cleanup	test mauivars
+10b9d70	runtime	Maui capture vector process cleanup	test mauicapture
 10ba170	inline	Moho::draw::CameraCommands unregister cam_FPSFOV	test camera
+10ba470	runtime	cam_MinNearClipNIS command lifetime	test camera
 10ba4b0	runtime	CameraImpl type teardown	test camref
 10bbb30	ported	ren_SelectionMeshes console deregistration	test indicatorvars
 10bbb60	ported	ren_CullVolume console deregistration	test indicatorvars
