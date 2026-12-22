@@ -1677,7 +1677,7 @@ campaignstate 1024
 campaignmenu 512
 campaigninput 512
 campaigndisplay 512
-scenemovie 512
+scenemovie 4096
 campaignoperation 512
 campaignprogress 512
 campaignflow 512
@@ -1922,3 +1922,5 @@ lightfxsteps 4096
 scenebar 1024
 radiodraw 1024
 sceneslice 4096
+scenegroup 4096
+scenecustom 1024

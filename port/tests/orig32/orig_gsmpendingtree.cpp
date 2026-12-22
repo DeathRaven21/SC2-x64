@@ -1,3 +1,4 @@
+#include "session_storage.h"
 #include "gsm_trees.h"
 #include "../gsmpendingtree_fixture.h"
 
@@ -72,6 +73,9 @@ struct OriginalPending {
 
 int main(int argc,char** argv) {
     if (!LoadOriginal(OriginalPath(argc,argv))) return 2;
+    storage32::Blocks(0xaf6120,12,1,{0xaf2ec5,0xaf4375});
+    storage32::Blocks(0xaf62e0,40,1,{0xaf45d5,0xaf5595});
+    storage32::Blocks(0xaf6350,24,1,{0xaf4ae5,0xaf5645});
     gsmadapter32::Prepare();
     return gsmtrees::Run<gsmtrees::OriginalPending>(argc,argv);
 }

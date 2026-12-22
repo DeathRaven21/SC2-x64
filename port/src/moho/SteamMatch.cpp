@@ -8,6 +8,7 @@ void SteamConnObject::LobbyState::Notify(const Services& s,const FrontendPlayer&
                                          GameSessionManager* manager,unsigned event) const {
     if (!s.match) return;
     MatchNotice note;
+    note.kind=kind;
     const auto [low,high]=Bounds();
     note.minimum=static_cast<unsigned short>(low);
     note.maximum=static_cast<unsigned short>(high);

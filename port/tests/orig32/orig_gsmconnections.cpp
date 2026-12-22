@@ -1,3 +1,4 @@
+#include "session_storage.h"
 #include "gsm_trees.h"
 #include "../gsmconnections_fixture.h"
 
@@ -63,6 +64,10 @@ struct OriginalConnections {
 } // namespace gsmtrees
 int main(int argc,char** argv) {
     if (!LoadOriginal(OriginalPath(argc,argv))) return 2;
+    storage32::Release(0xaf4cb0,0xaf4d1f,0xaf4d22,0xa39490);
+    storage32::Release(0xaf4d40,0xaf4dcf,0xaf4dd6,0xa39340);
+    storage32::Release(0xaf54c0,0xaf5543,0xaf5547,0xbbc8a0);
+    storage32::Blocks(0xaf6420,32,1,{0xaf5485,0xaf54e8});
     gsmadapter32::Prepare();
     return gsmtrees::Run<gsmtrees::OriginalConnections>(argc,argv);
 }

@@ -193,6 +193,15 @@ struct ScenePainter::Graphics {
         return true;
     }
     bool Paint(PrimBatcher& batch,const Element& e,const State& state) {
+        // The default UIControl draw slot can be used by layout-only
+        // groups. It flushes the queue even when the group has no area.
+        if (e.kind==Kind::Group || e.kind==Kind::Menu || e.kind==Kind::RadioGroup) {
+            if (auto draw=e.style.widget.GetDraw()) {                          // 0xb11be0
+                batch.Flush();
+                draw(e,batch);
+            }
+            return true;
+        }
         if (auto n=SceneSlice::Count(e.kind)) {
             if (auto* slice=e.style.widget.GetSlice()) images+=slice->Draw(batch,e);
             else {

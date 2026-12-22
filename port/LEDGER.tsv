@@ -44011,6 +44011,7 @@ af12b0	inline	Moho::GSMCallbacks::DisconnectDismissed action thunk	test gsmcallb
 af12c0	ported	Moho::GSMCallbacks::DisconnectQuit	test gsmcallbacks
 af1330	inline	Moho::GSMCallbacks::DisconnectQuit action thunk	test gsmcallbacks
 af13b0	runtime	Moho::GSMConnection::Peers copy constructor	test gsmpeertree
+af141f	runtime	Moho::GSMConnection::Peers copy cleanup and rethrow	test gsmpeertree
 af1440	runtime	Moho::GSMConnection::Peers destructor	test gsmpeertree
 af1490	inline	Moho::GSMConnection::Peers size	test gsmpeertree
 af14a0	inline	Moho::GSMConnection::Peers empty	test gsmpeertree
@@ -44076,6 +44077,7 @@ af3ba0	ported	Moho::GSMDeferredPeers::push_back	test gsmdeferred
 af3c20	runtime	Moho::GSMDeferredPeers::clear	test gsmdeferred
 af3cc0	runtime	erase unsigned peer iterator range	test gsmpeertree
 af3d80	runtime	clone unsigned peer map subtree	test gsmpeertree
+af3e0f	runtime	Moho::GSMConnection::Peers partial subtree cleanup and rethrow	test gsmpeertree
 af3e60	runtime	construct unsigned peer map sentinel	test gsmpeertree
 af3ea0	runtime	construct unsigned peer map node	test gsmpeertree
 af3f80	runtime	insert a reported connection row without a hint	test gsmconnections
@@ -44093,13 +44095,16 @@ af4ae0	runtime	construct pending ID node	test gsmpendingtree
 af4bc0	runtime	advance pending timer iterator	test gsmpendingtree
 af4c60	runtime	advance the ordered lobby connection iterator	test gsmlaunch
 af4cb0	runtime	copy a reported connection set	test gsmconnections
+af4d1f	runtime	reported connection set copy cleanup and rethrow	test gsmconnections
 af4d40	runtime	clone a reported connection set subtree	test gsmconnections
+af4dcf	runtime	reported connection set partial subtree cleanup and rethrow	test gsmconnections
 af4e60	ported	Moho::GSMDeferredPeers::Grow	test gsmdeferred
 af50a0	runtime	erase a reported connection row	test gsmconnections
 af53d0	runtime	reported connection table left rotation	test gsmconnections
 af5430	runtime	reported connection table right rotation	test gsmconnections
 af5480	runtime	construct reported connection table sentinel	test gsmconnections
 af54c0	runtime	construct reported connection row	test gsmconnections
+af5543	runtime	reported connection table row cleanup and rethrow	test gsmconnections
 af5590	runtime	construct pending timer map sentinel	test gsmpendingtree
 af5600	runtime	pending ID rightmost node	test gsmpendingtree
 af5620	runtime	pending ID leftmost node	test gsmpendingtree
@@ -44118,6 +44123,13 @@ af5c80	runtime	advance pending ID iterator	test gsmpendingtree
 af5df0	ported	Moho::Advertise write 64-bit platform ID	test gsmjoin
 af5e20	ported	Moho::GSMConnectionAdapter::Advertised read 64-bit platform ID	test gsmjoined
 af5e80	ported	Moho::Advertise write 16-bit port	test gsmjoin
+af60b0	runtime	Moho::GSMDeferredPeers four-pointer x86 block storage	test gsmdeferred
+af6120	runtime	pending peer list 12-byte x86 node storage	test gsmpendingtree
+af6240	runtime	Moho::GSMConnection::Peers 24-byte x86 node storage	test gsmpeertree
+af62e0	runtime	pending timer map 40-byte x86 node storage	test gsmpendingtree
+af6350	runtime	pending peer ID map 24-byte x86 node storage	test gsmpendingtree
+af63c0	runtime	Moho::GSMDeferredPeers block map storage	test gsmdeferred
+af6420	runtime	reported connection table 32-byte x86 node storage	test gsmconnections
 af6730	ported	Moho::LanConnObject::LanConnObject	test lanprovider
 af67d0	runtime	Moho::LanConnObject::Games destruction	test lanowners
 af6800	ported	Moho::LanConnObject::~LanConnObject	test lanprovider
@@ -44152,6 +44164,7 @@ af81e0	runtime	Moho::LanConnObject::Games lower bound	test lanreply
 af8230	runtime	Moho::LanConnObject::Games rotate left	test lanreply
 af8290	runtime	Moho::LanConnObject::Games rotate right	test lanreply
 af82f0	runtime	Moho::LanConnObject::Games construct node	test lanreply
+af8384	runtime	Moho::LanConnObject::Games node cleanup and rethrow	test lanreply
 af8420	runtime	Moho::LanConnObject::Games erase and rebalance	test lanowners
 af87a0	runtime	Moho::LanConnObject::Games initialize sentinel links	test lanreply
 af8830	runtime	Moho::LanConnObject::Games predecessor	test lanreply
@@ -44161,9 +44174,11 @@ af89a0	runtime	Moho::LanConnObject::Games least endpoint	test lanowners
 af8a10	runtime	Moho::LanConnObject::Games successor	test lanreply
 af8a90	runtime	Moho::LanConnObject::Transport construct owned worker callback	test lanprovider
 af8b00	runtime	Moho::LanConnObject::Games copy endpoint and game	test lanreply
+af8b60	runtime	Moho::LanConnObject::Games 480-byte x86 node storage	test lanreply
 af8c50	runtime	Moho::LanConnObject::Transport capture shared worker state	test lanprovider
 af8c80	runtime	Moho::LanConnObject::Transport invoke bound worker	test lanprovider
 af8ce0	runtime	Moho::LanConnObject::Transport bind worker member and owner	test lanprovider
+af8d50	runtime	Moho::LanConnObject worker binding cleanup and rethrow	test lanprovider
 af8dd0	runtime	Moho::LanConnObject::Transport release worker state and wait handle	test lanprovider
 af8ea0	ported	Moho::IsValidSteamId	test gamefinder
 af8f20	runtime	Moho::InviteAccepter deleting destructor	test inviteaccepter
@@ -44253,7 +44268,9 @@ afce90	runtime	Moho::GameFinder filter range release	test gamefinder
 afcf80	runtime	Moho::GameFinder filter tree rotate left	test gamefinder
 afcfd0	runtime	Moho::GameFinder filter tree rotate right	test gamefinder
 afd020	runtime	Moho::GameFinder filter node construction	test gamefinder
+afd09b	runtime	Moho::GameFinder filter copy cleanup and rethrow	test gamefinder
 afd130	runtime	Moho::GameFinder listing node construction	test gamefinder
+afd1ab	runtime	Moho::GameFinder listing copy cleanup and rethrow	test gamefinder
 afd1d0	runtime	Moho::GameFinder listing append	test gamefinder
 afd2f0	runtime	Moho::GameFinder known lobby ID range release	test gamefinder
 afd3e0	runtime	Moho::GameFinder known lobby ID lower bound	test gamefinder
@@ -44262,15 +44279,21 @@ afd470	runtime	Moho::GameFinder known lobby ID tree rotate right	test gamefinder
 afd4c0	runtime	Moho::GameFinder known lobby ID node construction	test gamefinder
 afd570	runtime	Moho::GameFinder filter iterator increment	test gamefinder
 afd910	runtime	Moho::GameFinder filter sentinel	test gamefinder
+afd9a0	runtime	Moho::gsm::CopyGame placement copy with callee stack cleanup	test gsmgame
 afdcc0	runtime	Moho::GameFinder known lobby ID tree sentinel	test gamefinder
 afdd40	runtime	Moho::GameFinder filter predecessor	test gamefinder
 afddb0	runtime	Moho::GameFinder known lobby ID predecessor	test gamefinder
 afde70	runtime	Moho::GameFinder filter pair copy for tree	test gamefinder
 afe040	runtime	Moho::GameFinder independent filter pair copy	test gamefinder
+afe100	runtime	Moho::GameFinder listing 448-byte x86 node storage	test gamefinder
+afe1a0	runtime	Moho::GameFinder filter 36-byte x86 node storage	test gamefinder
+afe200	runtime	Moho::gsm::CopyGame placement copy for a game listing	test gsmgame
+afe260	runtime	Moho::GameFinder known lobby ID 24-byte x86 node storage	test gamefinder
 afe380	ported	Moho::SteamCallbackQueue::Dispatch	test steamqueue
 afe470	ported	Moho::SteamCallbackQueue::Post	test steamqueue
 afe500	adapted	Moho::SteamLobbyEvents lobby entered dispatch	test steamqueue
 afe530	adapted	Moho::SteamLobbyEvents lobby created dispatch	test steamqueue
+afe570	runtime	Moho::SteamCallbackQueue base work destructor	test steamqueue
 afe5a0	adapted	Moho::SteamLobbyEvents invite accepted dispatch	test steamqueue
 afe5d0	adapted	Moho::SteamLobbyEvents launch from invite dispatch	test steamqueue
 afe630	runtime	Moho::SteamCallbackQueue pending work front	test steamqueue
@@ -44597,6 +44620,13 @@ b0f710	ported	AnimationTrack::Previous	test sceneanim
 b0f760	ported	AnimationTrack::Next	test sceneanim
 b0f7b0	runtime	Zero four-float record	test sceneanim
 b0f7d0	inline	ui::Element default movie suspension no-op	test sceneruntime
+b0f7e0	inline	ui::SceneEditInput default focus gained	test scenecustom
+b0f7f0	inline	ui::SceneEditInput default focus lost	test scenecustom
+b0f800	ported	ui::Element::Scrollable	test scenecustom
+b0f810	inline	ui::SceneScroll::GetRange default four zero values	test scenecustom
+b0f830	inline	ui::SceneScroll::Move default no line handler	test scenecustom
+b0f840	inline	ui::SceneScrollBar default no page handler	test scenecustom
+b0f850	inline	ui::SceneScrollBar default no position handler	test scenecustom
 b0f860	inline	ui::Element::rect	test scenebutton
 b0f870	inline	ui::Element::style.opacity assignment	test scenebutton
 b0f880	inline	ui::Element::style.opacity	test scenebutton
@@ -44641,6 +44671,7 @@ b11480	inline	ui::SceneTicks::RightBlocked	test sceneticks
 b11490	inline	ui::SceneSlider empty deferred-refresh slot	test sceneslider
 b114b0	inline	ui::Element common default construction	test frontlayer
 b11570	runtime	ui::Element base deleting destructor	test scenestack
+b11590	runtime	ui::Element event binding tree unwind	test scenecustom
 b115c0	inline	ui::Scene::Load common element initialization	test scenestack
 b11690	runtime	ui::Element common destruction	test scenestack
 b11770	ported	Moho::ui::Scene::Load common control initialization, child and action links	test uiscene
@@ -44648,6 +44679,8 @@ b11ae0	inline	ui::Action empty string pair	test sceneactions
 b11b00	runtime	Release action and argument	test sceneactions
 b11b50	runtime	Release event key and action list	test sceneactions
 b11b90	dup	Alternate event key and action list cleanup	test sceneactions
+b11bd0	inline	ui::SceneStack default control tick	test scenecustom
+b11be0	ported	ui::ScenePainter::Graphics::Paint default draw callback	test scenecustom
 b11c10	ported	ui::SceneTicks::Dispatch	test sceneticks
 b11cf0	ported	ui::Element::Dispatch registered actions	test listboxevents
 b11d70	ported	ui::Element::AddActions snapshot, insert or append in order	test sceneactions
@@ -44756,9 +44789,31 @@ b17380	ported	SceneEdit::SelectLeft	test scenecaret
 b17400	ported	SceneEdit::SelectRight	test scenecaret
 b17480	ported	SceneEdit::Drag	test scenecaret
 b175b0	ported	SceneEdit::Drop	test scenecaret
+b176a0	inline	Control pointer range end iterator	test scenegroup
+b176b0	inline	Control pointer range begin iterator	test scenegroup
+b176c0	inline	Decrement a four-byte PC control pointer iterator	test scenegroup
+b176d0	inline	Copy the previous control pointer position	test scenegroup
+b176e0	inline	Reverse iterator selects the preceding control slot	test scenegroup
+b176f0	inline	Alternate control pointer begin iterator	test scenegroup
+b17700	inline	Alternate control pointer end iterator	test scenegroup
+b17710	inline	Initialize reverse iterator at pointer range end	test scenegroup
+b17720	inline	Four-byte iterator decrement alternate entry	test scenegroup
+b17730	inline	Four-byte iterator decrement alternate entry	test scenegroup
+b17740	inline	Four-byte iterator decrement alternate entry	test scenegroup
+b17750	inline	Initialize reverse iterator at pointer range begin	test scenegroup
+b17760	inline	Four-byte iterator decrement alternate entry	test scenegroup
+b17770	inline	Four-byte iterator decrement alternate entry	test scenegroup
+b17780	inline	Control pointer iterator inequality	test scenegroup
+b17790	inline	Control pointer iterator equality	test scenegroup
+b177a0	inline	Alternate control pointer iterator equality	test scenegroup
+b177b0	inline	Copy control pointer iterator	test scenegroup
+b177c0	inline	Element::skipHit setter	test scenegroup
 b177d0	inline	ui::Scene::Load group initialization	test scenestack
 b177f0	runtime	ui::Element group deleting destructor	test scenestack
+b17810	inline	Element group destruction delegates to the common control	test scenegroup
 b17820	inline	ui::SceneStack::Load group skipHit after common setup	test scenestack
+b17830	inline	SceneStack::Update group tick leaves state unchanged	test scenegroup
+b17840	inline	Element group virtual slot +48 leaves state unchanged	test scenegroup
 b17850	inline	ui::Element::Style image opacity store	test sceneimage
 b17860	inline	ui::Element::Style image opacity load	test sceneimage
 b17870	inline	ui::SceneImage::Tile UV store	test sceneimage
@@ -44883,6 +44938,18 @@ b1dd70	runtime	ui::SceneMenu copy pointers with checked destination	test sceneme
 b1dda0	runtime	ui::SceneMenu snapshot copy pointers wrapper	test scenemenu
 b1dde0	runtime	ui::SceneMenu snapshot uninitialized pointer copy	test scenemenu
 b1de10	runtime	ui::SceneMenu snapshot construct pointer	test scenemenu
+b1de20	inline	Trivial menu snapshot element operation leaves pointer unchanged	test scenegroup
+b1de30	inline	Copy a menu snapshot control pointer into a valid destination	test scenegroup
+b1de40	inline	Trivial menu snapshot element operation leaves pointer unchanged	test scenegroup
+b1de50	inline	Movie rectangle left coordinate	test scenemovie
+b1de60	inline	Movie rectangle top coordinate	test scenemovie
+b1de70	inline	Movie rectangle right coordinate	test scenemovie
+b1de80	inline	Movie rectangle bottom coordinate	test scenemovie
+b1de90	inline	SceneMovie subtitle track selector	test scenemovie
+b1dea0	inline	SceneMovie audio track selector	test scenemovie
+b1deb0	inline	Copy seven packed bound words including rotation and two intermediate fields	test scenemovie
+b1ded0	inline	SceneMovie definition member address	test scenemovie
+b1dee0	inline	SceneMovie opacity read	test scenemovie
 b1def0	ported	ui::SceneMovie and packed kind 9	test scenemovie
 b1dfb0	inline	ui::SceneMovie deleting destructor	test scenemovie
 b1dfd0	ported	ui::SceneMovie destructor	test scenemovie

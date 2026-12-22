@@ -294,7 +294,7 @@ struct Player final : draw::SceneGeometry {
         if (speed) opponent+=(speed>0?"  +":"  ")+std::to_string(speed);
         char line[260];
         std::snprintf(line,sizeof(line),"Supreme Commander 2  |  x64 test  |  %s  |  %s  |  tick %d"
-                      "  |  %zu selected  |  %s  |  Home  Center    Q  Pause    Esc  Cancel / Menu",
+                      "  |  %zu selected  |  %s  |  Home  Center    Pause  Pause/Resume    Esc  Cancel / Menu",
                       opponent.c_str(),s.sim.mStopped?"Finished":controls.paused?"Paused":"Running",
                       s.sim.mTick,s.view.selected.size(),label);
         SetWindowTextA(host.window,line);
@@ -1201,7 +1201,11 @@ struct MenuSessionCheck {
                 for (int i=0;i<10;++i) player.Beat();
                 player.Update(0);
                 std::printf("Menu restarted tick %d\n",session.sim.mTick);
-                change={SessionChange::Kind::Load,saved};
+                player.PanelClick("menu");
+                player.PanelClick("b_quit");
+                Require(player.panels.hud.ConfirmingExit(),"Menu end confirmation");
+                player.PanelClick("b_1_2");
+                Require(change.kind==SessionChange::Kind::Lobby && !player.host.quit,"Return to title");
             } else {
                 Require(phase==2 && slot.Loaded() && data.mRandomSeed==1234 && session.sim.mTick==30 &&
                         commander->mSelectionSets.count("menu"),"Menu restore state");
@@ -1266,11 +1270,21 @@ int main(int argc,char** argv) {
         Window host(!exercise);
         window=&host;
         std::unique_ptr<MenuLaunchState> menu;
-        if (frontend) {
+        std::string loadFile;
+        host.returnToMenu=frontend;
+        auto showMenu=[&]() {
+            menu.reset();
+            host.events.clear();
             menu=std::make_unique<MenuLaunchState>(argv[1],argv[2]);
-            FrontendWindow screens(host,*menu,output);
-            if (!screens.Run(launch,ai,testFrontend)) return testFrontend?1:0;
-        }
+            {
+                FrontendWindow screens(host,*menu,output);
+                if (!screens.Run(launch,ai,testFrontend,menuCheck.saved)) return false;
+                loadFile=std::move(screens.load.file);
+            }
+            if (!loadFile.empty()) menu.reset();
+            return true;
+        };
+        if (frontend && !showMenu()) return testFrontend?1:0;
         if (setup && !Setup(host,launch,ai,argv[1],argv[2],output,testLobby,mode)) return 0;
         UI_RegisterActionType();
         UserUnit::RegisterReflection();
@@ -1284,7 +1298,6 @@ int main(int argc,char** argv) {
             launch.enemyStart=6;
             ai=true;
         }
-        std::string loadFile;
         if (checkTeam) {
             int rc=team.Create(argv[1]);
             if (rc) return rc;
@@ -1314,6 +1327,8 @@ int main(int argc,char** argv) {
                 } else if (nextSession.kind==SessionChange::Kind::Load) menu.reset();
             }
             loadFile=nextSession.kind==SessionChange::Kind::Load?nextSession.file:std::string{};
+            if (nextSession.kind==SessionChange::Kind::Lobby && !host.quit && !showMenu())
+                return testFrontend?1:0;
         } while (nextSession && !host.quit);
         if (checkTeam) Require(team.index==team.times.size(),"Incomplete team save checks");
         if (checkFiles) Require(checkPhase==3,"Missing save transitions");

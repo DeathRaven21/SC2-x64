@@ -49,6 +49,7 @@ public:
     int Width() const override { return mWidth; }
     int Height() const override { return mHeight; }
     int GetNumFrames() const override { return mFrameCount; }
+    unsigned FrameIndex() const { return mFrames.FrameIndex(); }
     float GetFrameRate() const override { return mRate; }
     void SetSubtitleTrack(int);
     const std::string& Subtitle() const override;

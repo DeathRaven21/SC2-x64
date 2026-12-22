@@ -12,6 +12,7 @@ struct Window {
     struct Input { UINT type; WPARAM key; LPARAM point; };
     std::vector<Input> events;
     bool quit=false,minimized=false,watching=false,overflow=false,nativeCursor=false;
+    bool returnToMenu=false;
     HWND window;
     Display display;
     gal::DeviceD3D9& renderer;

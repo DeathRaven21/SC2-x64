@@ -25,6 +25,8 @@ public:
         unsigned short rating=0;
         std::string otherPlayer;
         unsigned short otherRating=0;
+        // The x86 provider selected one of two menu callbacks at search start.
+        unsigned kind=0;
     };
     struct Services {
         // Platform delivery and reporting are borrowed for this lifetime.

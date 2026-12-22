@@ -1,3 +1,4 @@
+#include "session_storage.h"
 #include "gsm_trees.h"
 
 namespace gsmtrees {
@@ -75,6 +76,9 @@ struct OriginalPeers {
 } // namespace gsmtrees
 int main(int argc,char** argv) {
     if (!LoadOriginal(OriginalPath(argc,argv))) return 2;
+    storage32::Release(0xaf13b0,0xaf141f,0xaf1422,0xaf2be0);
+    storage32::Release(0xaf3d80,0xaf3e0f,0xaf3e16,0xaf28b0);
+    storage32::Blocks(0xaf6240,24,1,{0xaf3e65,0xaf3ea5});
     gsmadapter32::Prepare();
     return gsmtrees::Run<gsmtrees::OriginalPeers>(argc,argv);
 }

@@ -16,6 +16,7 @@ struct Original : MovieHost {
     unsigned char& Byte(unsigned i) { return reinterpret_cast<unsigned char*>(control)[i]; }
     explicit Original(U n):MovieHost(n) {
         rect[0]=data.Left();rect[1]=data.Right();rect[2]=data.Top();rect[3]=data.Bottom();
+        rect[4]=n*0x73e91u;rect[5]=~rect[4];
         rect[6]=Bits(data.Rotation());
         definition[4]=P(rect);definition[5]=P("op_movie");definition[6]=P("");
         definition[7]=definition[8]=1;
@@ -23,9 +24,17 @@ struct Original : MovieHost {
         stats32::Init(Caption(),"");
         Check(Call(0xb1def0,{0,P(definition)},{p,P(scene)})==p && control[0]==0x13a532c);
         Call(0xb1e060,{0,p});
+        Check(Call(0xb1ded0,{p})==p+0x7c && control[31]==P(definition));
+        U before[7]{};
+        std::memcpy(before,control+2,sizeof(before));
+        Check(!std::memcmp(before,rect,sizeof(before)));
+        std::memset(control+2,0,sizeof(before));
+        Call(0xb1deb0,{p,0,P(before)});
+        Check(!std::memcmp(before,control+2,sizeof(before)));
         if (data.Label()) control[0xac/4]=P(label);
         *reinterpret_cast<int*>(0x18f2500)=data.Subtitle();
         *reinterpret_cast<int*>(0x18f2504)=data.Audio();
+        Check(int(Call(0xb1de90))==data.Subtitle() && int(Call(0xb1dea0))==data.Audio());
     }
     ~Original() {
         if (data.n&1) Check(Call(0xb1dfb0,{0,p},{0})==p);
@@ -50,9 +59,12 @@ struct Original : MovieHost {
         const auto* path=reinterpret_cast<const stats32::Text*>(p+0x88);
         float rotation,opacity;
         std::memcpy(&rotation,control+8,4);
-        std::memcpy(&opacity,control+0xa8/4,4);
+        auto value=CallSSE(0xb1dee0,{p});
+        std::memcpy(&opacity,&value,4);
+        Check(value==control[0xa8/4]);
         scenemovie::Inspect(control[0x84/4],Byte(0xa4),Byte(0x80),Byte(0xa5),path->c_str(),
-                            int(control[2]),int(control[3]),int(control[4]),int(control[5]),
+                            int(Call(0xb1de50,{p+8})),int(Call(0xb1de70,{p+8})),
+                            int(Call(0xb1de60,{p+8})),int(Call(0xb1de80,{p+8})),
                             opacity,rotation,Caption().c_str());
     }
 };

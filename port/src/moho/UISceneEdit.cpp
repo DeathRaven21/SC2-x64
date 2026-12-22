@@ -6,15 +6,36 @@
 
 namespace Moho::ui {
 struct SceneEditStorage::Data {
-    std::variant<SceneEditData,SceneScrollBar,SceneSlider,SceneSlice> value;
-    template<class T> explicit Data(std::in_place_type_t<T> tag) : value(tag) {}
+    std::variant<std::monostate,SceneEditData,SceneScrollBar,SceneSlider,SceneSlice> value;
+    Draw draw=nullptr;
+    std::shared_ptr<SceneEditFocus> focus; // keyboard owner for controls without a caret
 };
+
+SceneEditStorage::Data& SceneEditStorage::Ensure() {
+    if (!data) data=std::make_unique<Data>();
+    return *data;
+}
+
+void SceneEditStorage::SetDraw(Draw value) {
+    if (value || data) Ensure().draw=value;
+}
+
+SceneEditStorage::Draw SceneEditStorage::GetDraw() const {
+    return data?data->draw:nullptr;
+}
+
+std::weak_ptr<SceneEditFocus> SceneEditStorage::Focus(Element& e) {
+    auto& slot=e.kind==Kind::Edit?Edit().focus:Ensure().focus;
+    if (!slot) slot=std::make_shared<SceneEditFocus>(SceneEditFocus{&e});
+    return slot;
+}
 
 SceneEditStorage::SceneEditStorage()=default;
 SceneEditStorage::~SceneEditStorage()=default;                                    // 0xb14d00,0xb14d20
 SceneEditStorage::SceneEditStorage(const SceneEditStorage& src) {
     if (!src.data) return;
     data=std::make_unique<Data>(*src.data);
+    data->focus.reset();
     if (auto* edit=std::get_if<SceneEditData>(&data->value)) edit->focus.reset();
     else if (auto* bar=std::get_if<SceneScrollBar>(&data->value)) {
         bar->target=nullptr;
@@ -25,6 +46,7 @@ SceneEditStorage::SceneEditStorage(const SceneEditStorage& src) {
 SceneEditStorage::SceneEditStorage(SceneEditStorage&& src) noexcept : data(std::move(src.data)) {
     // The previous control address is no longer a valid input target.
     if (!data) return;
+    data->focus.reset();
     if (auto* edit=std::get_if<SceneEditData>(&data->value)) {
         if (edit->focus) {
             edit->focus.reset();
@@ -38,14 +60,14 @@ SceneEditStorage& SceneEditStorage::operator=(SceneEditStorage src) {
     return *this;
 }
 SceneEditData& SceneEditStorage::Edit() {                                       // 0xb14c50
-    if (!GetEdit()) data=std::make_unique<Data>(std::in_place_type<SceneEditData>);
+    if (!GetEdit()) Ensure().value.emplace<SceneEditData>();
     return std::get<SceneEditData>(data->value);
 }
 const SceneEditData* SceneEditStorage::GetEdit() const {
     return data?std::get_if<SceneEditData>(&data->value):nullptr;
 }
 SceneScrollBar& SceneEditStorage::Scroll() {                                    // 0xb227d0
-    if (!GetScroll()) data=std::make_unique<Data>(std::in_place_type<SceneScrollBar>);
+    if (!GetScroll()) Ensure().value.emplace<SceneScrollBar>();
     return std::get<SceneScrollBar>(data->value);
 }
 const SceneScrollBar* SceneEditStorage::GetScroll() const {
@@ -53,7 +75,7 @@ const SceneScrollBar* SceneEditStorage::GetScroll() const {
 }
 
 SceneSlider& SceneEditStorage::Slider() {                                      // 0xb24100
-    if (!GetSlider()) data=std::make_unique<Data>(std::in_place_type<SceneSlider>);
+    if (!GetSlider()) Ensure().value.emplace<SceneSlider>();
     return std::get<SceneSlider>(data->value);
 }
 const SceneSlider* SceneEditStorage::GetSlider() const {
@@ -61,7 +83,7 @@ const SceneSlider* SceneEditStorage::GetSlider() const {
 }
 
 SceneSlice& SceneEditStorage::Slice() {
-    if (!GetSlice()) data=std::make_unique<Data>(std::in_place_type<SceneSlice>);
+    if (!GetSlice()) Ensure().value.emplace<SceneSlice>();
     return std::get<SceneSlice>(data->value);
 }
 const SceneSlice* SceneEditStorage::GetSlice() const {

@@ -1,3 +1,4 @@
+#include "session_storage.h"
 #include "gsm_adapter.h"
 #include "../gsmdeferred_fixture.h"
 
@@ -38,6 +39,9 @@ struct OriginalDeferred {
 } // namespace gsmtrees
 int main(int argc,char** argv) {
     if (!LoadOriginal(OriginalPath(argc,argv))) return 2;
+    storage32::Blocks(0xaf60b0,4,4,{0xaf3be5});
+    storage32::Blocks(0xaf63c0,4,0,{0xaf4ebd});
+    vector32::Expect(vector32::Read(0xaf4e68)==0x0fffffff);
     gsmadapter32::Prepare();
     return gsmtrees::Run<gsmtrees::OriginalDeferred>(argc,argv);
 }

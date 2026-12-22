@@ -1,6 +1,7 @@
 #pragma once
 #include "stock_frontend_native.h"
 #include "stock_play_movie.h"
+#include "stock_play_load.h"
 #include <filesystem>
 #include "stock_play_lobby.h"
 #include "stock_replay_session.h"
@@ -56,6 +57,7 @@ struct FrontendWindow {
     UIDialog dialog{prompts};
     FrontendSkirmish frontend;
     MenuBackground background;
+    MenuLoad load;
     MainMenu& menu=frontend.main;
     SkirmishMenu& setup=frontend.setup;
     ui::Element* hover=nullptr;
@@ -72,6 +74,47 @@ struct FrontendWindow {
         frontend.host.reverb=[](const char*) {};
         frontend.host.play=[](const char*,SoundHandle&) {};
         BindDialog();
+        BindMenus();
+    }
+    bool Ready() const { return ctx.launches.Pending() || !load.file.empty(); }
+
+    void Unavailable(const char* text) {
+        if (!menu.active) menu.Activate(true);
+        auto ok=frontend.mainHost.localize(nullptr,"dialog_ok");
+        DialogRequest request;
+        request.text=text;
+        request.labels[0]=ok.empty()?"OK":ok.c_str();
+        dialog.Show(request);
+    }
+    void BindMenus() {
+        auto& main=frontend.mainHost;
+        // This player has a local provider. Return to the menu for services
+        // which have no active host instead of leaving a hidden main scene.
+        main.external=[this](MainMenuAction,const auto&,auto*,const auto&) {
+            Unavailable("Online services are unavailable in this local preview.");
+            return true;
+        };
+        main.resume=main.tutorial=[this] { Unavailable("Campaign play is unavailable in this preview."); };
+        main.campaign=[this](bool active) {
+            if (active) Unavailable("Campaign play is unavailable in this preview.");
+        };
+        main.options=[this](bool active) {
+            if (active) Unavailable("Options are unavailable in this preview.");
+        };
+        main.replays=[this](int,bool active) {
+            if (active) Unavailable("The replay browser is unavailable in this preview.");
+        };
+        main.savedGames=[this](int,bool campaign,bool show) {
+            if (!show) return;
+            if (campaign) Unavailable("Campaign saves are unavailable in this preview.");
+            else if (!load.Open(painter,ctx.L)) Unavailable(load.panel.LastError().c_str());
+        };
+        main.showCredits=[this](bool show) {
+            if (show && !background.credits) {
+                menu.EndCredits();
+                Unavailable("Could not open the credits movie.");
+            }
+        };
     }
     void BindDialog() {
         auto& main=frontend.mainHost;
@@ -112,7 +155,7 @@ struct FrontendWindow {
         }
         if (!painter.Initialize(ctx.L)) throw std::runtime_error(painter.Error());
         Require(frontend.Initialize(),"Opening the stock frontend");
-        if (!background.Open(frontend,session.textures.device,ctx.command)) {
+        if (!background.Open(frontend,session.textures.device,ctx.command,test)) {
             if (test) throw std::runtime_error("Title movie unavailable");
             std::fprintf(stderr,"Could not play FMV_FRONTEND.win.usm\n");
         }
@@ -172,6 +215,15 @@ struct FrontendWindow {
         }
     }
     void Input(Window::Input e) {
+        if (background.credits) {
+            if (e.type==WM_KEYDOWN && (e.key==VK_ESCAPE || e.key==VK_SPACE || e.key==VK_RETURN) &&
+                !(e.point&(1<<30))) background.EndCredits();
+            return;
+        }
+        if (load.panel.Visible()) {
+            load.Input(e);
+            return;
+        }
         auto location=[&] { x=short(LOWORD(e.point));y=short(HIWORD(e.point));Motion(); };
         switch (e.type) {
         case WM_MOUSEMOVE:location();break;
@@ -228,7 +280,7 @@ struct FrontendWindow {
     void Poll() {
         host.Poll();
         for (auto event:host.events) {
-            if (host.quit || ctx.launches.Pending()) break;
+            if (host.quit || Ready()) break;
             Input(event);
         }
         host.events.clear();
@@ -248,6 +300,7 @@ struct FrontendWindow {
         state.list=[this](const ui::Element& e) { return frontend.List(e); };
         state.surface=[this](const ui::Element& e) { return background.Draw(overlay.Primitives(),e); };
         bool ok=painter.Draw(overlay.Primitives(),ctx.display,0,state);
+        if (ok && load.panel.Visible()) ok=load.Draw(overlay.Primitives(),painter);
         r.EndScene();
         r.GetPipelineState()->ClearTextures();
         if (!ok) throw std::runtime_error(painter.Error());
@@ -276,7 +329,7 @@ struct FrontendWindow {
     void Click(ui::Scene* scene,const char* name) {
         Require(scene && scene->visible && scene->active,"Menu is not active");
         auto* e=scene->Find(name);
-        Require(e && e->visible && e->enabled,"Menu item is unavailable");
+        if (!e || !e->visible || !e->enabled) throw std::runtime_error(std::string("Unavailable menu item ")+name);
         ClickAt(*e,(e->rect.x0+e->rect.x1)/2,(e->rect.y0+e->rect.y1)/2);
     }
     void Pick(ui::ListBox& list,int row) {
@@ -327,11 +380,71 @@ struct FrontendWindow {
         Require(!list.first,"Menu page up");
         std::printf("Menu wheel, drag and page passed %u of %u visible\n",visible,count);
     }
+    void ClickLoad(const char* name) {
+        auto* item=load.panel.Find(name);
+        Require(item && item->visible && item->enabled,"File manager button");
+        auto& r=item->rect;
+        auto point=MAKELPARAM((r.x0+r.x1)/2,(r.y0+r.y1)/2);
+        Require(load.panel.Pick(short(LOWORD(point)),short(HIWORD(point)))==item,"File manager hit");
+        host.Post(WM_MOUSEMOVE,0,point);
+        host.Post(WM_LBUTTONDOWN,MK_LBUTTON,point);
+        host.Post(WM_LBUTTONUP,0,point);
+        host.Post(WM_CAPTURECHANGED);
+        Poll();
+        Tick(1.f/60);
+    }
+    void ExerciseLoad(const std::string& expected) {
+        Require(menu.active && !setup.active && !host.quit,"Return to title");
+        Tick(1.f/60);
+        Draw(".return.png");
+        Click(menu.menu,"rb_skirmish");
+        Click(menu.menu,"rb_loadsavedgame");
+        Require(load.panel.Visible() && !dialog.IsOpen(),"Title Load Game");
+        ClickLoad("save_row_0");
+        Draw(".load.png");
+        ClickLoad("b_01");
+        Require(!load.panel.Visible() && load.file==expected && !IsWindowVisible(host.window),
+                "Local skirmish selected in title menu");
+        std::printf("Title selected %s\n",load.file.c_str());
+    }
+    void CheckExtras() {
+        background.TestFrames(15);
+        Draw(".motion.png");
+        Click(menu.menu,"rb_campaign");
+        Click(menu.menu,"rb_selectcampaign");
+        Require(menu.active && dialog.IsOpen(),"Campaign fallback");
+        Click(dialog.Current(),"b_1_1");
+        Click(menu.menu,"rb_multiplayer");
+        auto* quick=menu.menu->Find("rb_quickmatch");
+        Click(menu.menu,quick && quick->visible && quick->enabled?"rb_quickmatch":"rb_joingame");
+        Require(menu.active && dialog.IsOpen(),"Offline callback");
+        Click(dialog.Current(),"b_1_1");
+        Click(menu.menu,"rb_options");
+        Require(menu.active && dialog.IsOpen(),"Options fallback");
+        Click(dialog.Current(),"b_1_1");
+        Click(menu.menu,"rb_extras");
+        Click(menu.menu,"rb_credits");
+        Require(background.credits && !menu.active,"Credits playback");
+        background.TestFrames(150);
+        Draw(".credits.png");
+        host.Post(WM_KEYDOWN,VK_ESCAPE);
+        Poll();
+        Require(!background.credits && menu.active && !dialog.IsOpen(),"Leave credits");
+        background.TestFrames(2);
+        Click(menu.menu,"rb_skirmish");
+        Click(menu.menu,"rb_loadsavedgame");
+        Require(load.panel.Visible(),"File manager at title");
+        host.Post(WM_KEYDOWN,VK_ESCAPE);
+        Poll();
+        Require(menu.active && !load.panel.Visible() && !Ready(),"Cancel title load");
+        std::printf("Menu movie frames, credits, return and load cancel passed\n");
+    }
     void Exercise() {
         Require(menu.active && !setup.active,"Main menu at startup");
         Tick(1.f/60);
         Draw(".main.png");
         Require(background.draws==1,"Title movie draw");
+        CheckExtras();
         host.Post(WM_KEYDOWN,VK_ESCAPE);
         Poll();
         Require(dialog.IsOpen(),"Exit confirmation");
@@ -380,7 +493,7 @@ struct FrontendWindow {
         host.nativeCursor=true;
         ShowWindow(host.window,SW_SHOWNORMAL);
         auto last=Clock::now();
-        while (!host.quit && !ctx.launches.Pending()) {
+        while (!host.quit && !Ready()) {
             Poll();
             if (host.quit) break;
             if (host.minimized) {
@@ -391,7 +504,7 @@ struct FrontendWindow {
             auto now=Clock::now();
             Tick(std::min(.25f,std::chrono::duration<float>(now-last).count()));
             last=now;
-            if (ctx.launches.Pending()) break;
+            if (Ready()) break;
             Draw();
             MsgWaitForMultipleObjects(0,nullptr,FALSE,16,QS_ALLINPUT);
         }
@@ -401,14 +514,15 @@ struct FrontendWindow {
             ShowWindow(host.window,SW_HIDE);
         }
     }
-    bool Run(Launch& launch,bool& ai,bool test) {
+    bool Run(Launch& launch,bool& ai,bool test,const std::string& expected={}) {
         Open(test);
-        if (test) Exercise();
+        if (test && !expected.empty()) ExerciseLoad(expected);
+        else if (test) Exercise();
         else Interactive();
         background.Close(frontend);
         frontend.Shutdown();
         if (host.quit) return false;
-        session.Prepare(launch,ai);
+        if (load.file.empty()) session.Prepare(launch,ai);
         launch.inspect=test;
         return true;
     }

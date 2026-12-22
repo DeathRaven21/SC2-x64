@@ -32,6 +32,7 @@ workspace/
         bin/SupremeCommander2.exe
         gamedata/
         movies/FMV_FRONTEND.win.usm
+        movies/FMV_CREDITS.win.usm
 ```
 
 The tested executable has SHA-256
@@ -67,6 +68,9 @@ choose **AI Normal**, then select **Launch**. This preview connects the local
 skirmish path. Campaign and network play are still under development. Use
 `--lobby` to open the earlier compact lobby directly, or `--ai` to start a
 match with the default settings.
+In the main menu path, **End Game** goes back to the title. Use **Skirmish**
+and **Load Game** to reopen a local save. **Extras** and **Credits** play the
+credits movie. Escape returns to the menu. Movie playback currently covers video.
 
 ## Test against the original
 

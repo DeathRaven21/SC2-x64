@@ -14,6 +14,9 @@ def check(root):
     for expected in (
         "Title movie 1280x720 1600 frames 30.000 fps",
         "main 66 skirmish 480",
+        "Credits movie /movies/FMV_CREDITS 1280x720 7200 frames",
+        "Menu movie frames, credits, return and load cancel passed",
+        "Menu click rb_loadsavedgame",
         "Menu click b_2_2",
         "Menu wheel, drag and page passed 6 of 26 visible",
         "Menu launch /maps/SC2_MP_105/SC2_MP_105.scmap armies 2 sources 1 teams 2 seed 1234",
@@ -31,9 +34,13 @@ def check(root):
     saved = re.search(r"Menu saved (Menu_\d+\.sav) tick 30", report)
     if not saved or list(root.glob("*.sav")) != [root / saved[1]] or list(root.glob("*.sav.writing")):
         raise SystemExit("Menu save was not finalized")
+    if f"Title selected {saved[1]}" not in report or report.count("Title movie ") != 2:
+        raise SystemExit("Did not return to the title and select the original save")
+    if Path(f"{image}.main.png").read_bytes() != Path(f"{image}.return.png").read_bytes():
+        raise SystemExit("Title did not return to the same first movie frame")
     captures = set()
-    for name in ("main", "exit", "create", "last", "map", "players", "ready", "countdown",
-                 "match", "cost", "research", "resumed"):
+    for name in ("main", "motion", "credits", "exit", "create", "setup", "last", "map",
+                 "players", "ready", "countdown", "match", "cost", "research", "load", "resumed"):
         source = image if name == "match" else Path(f"{image}.{name}.png")
         data = source.read_bytes()
         if (data[:8] != b"\x89PNG\r\n\x1a\n"
@@ -42,7 +49,7 @@ def check(root):
         captures.add(data)
         (BUILD / f"stockmenu-{name}.png").write_bytes(data)
     (BUILD / "stockmenu.txt").write_text(report, encoding="utf-8")
-    print("Main menu, skirmish choices, restart and save restoration passed")
+    print("Menu movies, skirmish setup, restart, end, return to title and load passed")
 
 
 if __name__ == "__main__":

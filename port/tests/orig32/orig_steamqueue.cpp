@@ -77,6 +77,12 @@ struct Original {
 };
 void Prepare() {
     asyncnetwork32::Prepare();
+    // Stack ownership exercises the non-deleting base destructor after
+    // installing the same base table as the concrete callback bodies.
+    U base=0;
+    Call(0xafe560,{P(&base)});
+    Check(base==0x13a2868 && Word(base)==0xafe570);
+    Check(Call(Word(base),{0,P(&base)},{0})==P(&base) && base==0x13a2868);
     HookJump(0xb7d2b0,reinterpret_cast<void*>(gamefinder32::Log));
     HookJump(0xb02290,reinterpret_cast<void*>(Accepted));
     HookJump(0xaffe60,reinterpret_cast<void*>(Entered));

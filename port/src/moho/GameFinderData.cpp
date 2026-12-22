@@ -1,4 +1,5 @@
 #include "GameFinder.h"
+#include "GSMDataCopy.h"
 #include "LobbyMetadata.h"
 #include "gpg/Log.h"
 #include <cstdlib>
@@ -38,7 +39,7 @@ void GameFinder::AddLobby(Id lobby) {
     game.mUnknown1AC=float(number("MaxRanking"));
     game.mUnknown1B0=float(number("AverageRanking"));
     game.mUnknown1B7=number("DLC1Enabled")==1;
-    mGames.push_back(game);
+    mGames.push_back(gsm::CopyGame(game));
     ++mListed;
     if (mFound) mFound(game);
 }

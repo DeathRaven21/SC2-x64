@@ -38,6 +38,9 @@ struct Element : Control {
     int radioSelection=-1,buttonState=0;
     bool buttonPressed=false;
     std::uint32_t mUnknown18=0,mUnknown1C=0; // two packed words between bounds and rotation
+    bool Scrollable(int axis) const {                                         // 0xb0f800
+        return !axis && (kind==Kind::Label || kind==Kind::List);
+    }
     unsigned ToggleTexture(unsigned state) const {                               // 0xb1f590
         return enabled?(checked?3u:0u)+state:7u-unsigned(checked);
     }

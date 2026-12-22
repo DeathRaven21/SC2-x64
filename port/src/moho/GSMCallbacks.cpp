@@ -1,4 +1,5 @@
 #include "GSMCallbacks.h"
+#include "GSMHookSet.h"
 #include "GSMConnectionAdapter.h"
 #include "GSMUpdate.h"
 #include "GSMScoreServices.h"
@@ -12,39 +13,7 @@
 #include <utility>
 
 namespace Moho {
-// Each original registration replaces a single slot. The PC removal routines
-// only remove a matching callback. Preserve that rule for the host slots and
-// restore any prior hook when an installation ends.
-struct GSMCallbacks::Wiring {
-    struct Token {};
-    std::shared_ptr<Token> active=std::make_shared<Token>();
-    std::vector<std::function<void()>> cleanup;
-
-    template<class... A> struct Slot {
-        std::weak_ptr<Token> token;
-        std::function<void(A...)> handler,previous;
-        void operator()(A... args) const {
-            // A handler may unbind itself during the call.
-            auto fn=token.expired()?previous:handler;
-            if (fn) fn(std::forward<A>(args)...);
-        }
-    };
-    template<class... A,class F> void Set(std::function<void(A...)>& dst,F fn) {
-        using Entry=Slot<A...>;
-        cleanup.emplace_back([&dst] {
-            while (auto* p=dst.template target<Entry>()) {
-                if (!p->token.expired()) break;
-                auto previous=std::move(p->previous);
-                dst=std::move(previous);
-            }
-        });
-        dst=Entry{active,std::move(fn),std::move(dst)};
-    }
-    ~Wiring() {
-        active.reset();
-        for (auto i=cleanup.rbegin();i!=cleanup.rend();++i) (*i)();
-    }
-};
+struct GSMCallbacks::Wiring : GSMHookSet {};
 
 GSMCallbacks::GSMCallbacks(std::shared_ptr<GSMConnection> link):mLink(std::move(link)) {
     if (!mLink) throw std::invalid_argument("missing lobby connection");

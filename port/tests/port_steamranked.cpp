@@ -1,4 +1,5 @@
 #include "GSMPlayerScore.h"
+#include "steammenus_native.h"
 #include "RankedMenu.h"
 #include "SteamPlayerStats.h"
 #include "steamowner_native.h"
@@ -19,7 +20,7 @@ struct Native : Runtime {
         s.rankedScore=[](const GSMPlayerScore& score,U index) { Case::Recover(index,score.user); };
         s.requestExit=Case::Exit;
         s.match=[this](GameSessionManager* manager,U event,const SteamConnObject::MatchNotice& note) {
-            Check(!manager);
+            Check(!manager && note.kind==(c.ranked()?2u:1u));
             Case::Match(c.ranked(),event,note.minimum,note.maximum,note.player.c_str(),note.rating);
         };
         return s;
@@ -69,5 +70,6 @@ int main(int argc,char** argv) {
     steamranked::ready=&ready;
     steamranked::waiting=&waiting;
     enabled=true;
+    steammenus::CheckRoutes(ready);
     return steamranked::Run<steamranked::Native>(argc,argv);
 }

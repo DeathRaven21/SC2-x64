@@ -1,4 +1,5 @@
 #include "FriendFinder.h"
+#include "GSMDataCopy.h"
 #include "LobbyMetadata.h"
 #include <utility>
 
@@ -81,7 +82,7 @@ void FriendFinder::AddLobby(std::string name,Id lobby) {
     game.mUnknown84=std::move(name);
     ReadLobbyOptions(game,text);
     game.mUnknown1B7=std::atoi(text("DLC1Enabled").c_str())==1;
-    mGames.push_back(game);
+    mGames.push_back(gsm::CopyGame(game));
     ++mListed;
     if (mFound) mFound(game);
 }

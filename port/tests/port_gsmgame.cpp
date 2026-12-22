@@ -1,5 +1,6 @@
 #include <process.h>
 #include "gsmgame_native.h"
+#include "../src/moho/GSMDataCopy.h"
 #include "../src/moho/GameSessionManager.h"
 #include "../src/moho/SavedGameFile.h"
 #include "../src/moho/ScriptState.h"
@@ -140,6 +141,13 @@ struct Native {
         auto& player=a.mPlayers.begin()->second;
         set(player.mUnknown0C,0x7f812345);
         set(player.mUnknown38,0xff812345);
+        auto copy=Moho::gsm::CopyGame(a);
+        Check(word(copy.mUnknown1A8)==0x7fc12345 && word(copy.mUnknown1AC)==0xffc12345 &&
+              word(copy.mUnknown1B0)==0x80000000);
+        const auto& copied=copy.mPlayers.begin()->second;
+        Check(&copied!=&player && word(copied.mUnknown0C)==0x7fc12345 &&
+              word(copied.mUnknown38)==0xffc12345);
+        Check(word(player.mUnknown0C)==0x7f812345 && word(player.mUnknown38)==0xff812345);
         GameSessionManager game(a,0);
         Check(game.ReadGame(b));
         Check(word(b.mUnknown1A8)==0x7fc12345 && word(b.mUnknown1AC)==0xffc12345 && word(b.mUnknown1B0)==0x80000000);
@@ -155,6 +163,9 @@ struct Native {
             Fill(v,i);
             Runtime(v,false);
             Manager(v,i);
+            auto placed=Moho::gsm::CopyGame(v);
+            Runtime(placed,true);
+            Verify(placed,i);
             auto copy=v;
             Runtime(copy,true);
             Verify(copy,i);

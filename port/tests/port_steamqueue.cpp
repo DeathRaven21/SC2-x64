@@ -39,6 +39,15 @@ struct Native : gpg::LogTarget {
 
 void Lifetime() {
     SteamCallbackQueue q;
+    std::weak_ptr<int> lifetime;
+    {
+        auto owner=std::make_shared<int>(3);
+        lifetime=owner;
+        q.Post([owner] { Check(*owner==3); });
+    }
+    Check(!lifetime.expired());
+    q.Dispatch();
+    Check(lifetime.expired());
     bool called=false;
     {
         SteamLobbyEvents events(q);

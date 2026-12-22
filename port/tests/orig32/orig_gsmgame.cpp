@@ -180,6 +180,16 @@ struct Original {
         U data=Word(Word(x+0x1c))+16;
         Word(data+12)=0x7f812345;
         Word(data+0x38)=0xff812345;
+        alignas(8) U storage[0x1b8/4]{};
+        const U placed=P(storage);
+        Call(0xafe200,{0,0,0,0,0,x},{placed});
+        Check(Word(placed+0x1a8)==0x7fc12345 && Word(placed+0x1ac)==0xffc12345 &&
+              Word(placed+0x1b0)==0x80000000);
+        Check(Word(placed+0x1c)!=Word(x+0x1c) && Word(placed+0xc8)!=Word(x+0xc8));
+        U player=Word(Word(placed+0x1c))+16;
+        Check(Word(player+12)==0x7fc12345 && Word(player+0x38)==0xffc12345);
+        Check(Word(data+12)==0x7f812345 && Word(data+0x38)==0xff812345);
+        Call(0xa77ab0,{},{placed});
         Check(Call(0xad4790,{},{y,x})==y);
         Check(Word(y+0x1a8)==0x7fc12345 && Word(y+0x1ac)==0xffc12345 && Word(y+0x1b0)==0x80000000);
         data=Word(Word(y+0x1c))+16;
@@ -198,6 +208,12 @@ struct Original {
             Fill(P(&v),i);
             Runtime(P(&v),false);
             Manager(P(&v),i);
+            alignas(8) U storage[0x1b8/4]{};
+            // Equivalent helpers with callee and caller stack cleanup.
+            Call(i%2?0xafd9a0:0xafe200,{0,0,0,0,0,P(&v)},{P(storage)});
+            Runtime(P(storage),true);
+            Verify(P(storage),i);
+            Call(0xa77ab0,{},{P(storage)});
             Record copy(v);
             U p=P(&copy);
             Runtime(p,true);

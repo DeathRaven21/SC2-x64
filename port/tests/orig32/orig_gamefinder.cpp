@@ -1,3 +1,4 @@
+#include "session_storage.h"
 #include "game_finder.h"
 namespace gamefinder32 {
 struct Probes : Original {
@@ -63,6 +64,11 @@ struct Probes : Original {
 
 int main(int argc,char** argv) {
     if (!LoadOriginal(OriginalPath(argc,argv))) return 2;
+    storage32::Release(0xafd020,0xafd09b,0xafd09f,0xbbc8a0);
+    storage32::Release(0xafd130,0xafd1ab,0xafd1af,0xbbc8a0);
+    storage32::Blocks(0xafe100,448,1,{0xafc955,0xafd156});
+    storage32::Blocks(0xafe1a0,36,1,{0xafd046,0xafd915});
+    storage32::Blocks(0xafe260,24,1,{0xafd4c5,0xafdcc5});
     ClassicLocale32 locale;
     gamefinder32::Prepare();
     return gamefinder::Run<gamefinder32::Probes>(argc,argv);

@@ -21,6 +21,7 @@ struct Native {
         p.Link(pos+16,r);
         Put(p.raw,r,U(data.Left()));Put(p.raw,r+4,U(data.Right()));
         Put(p.raw,r+8,U(data.Top()));Put(p.raw,r+12,U(data.Bottom()));
+        Put(p.raw,r+16,n*0x73e91u);Put(p.raw,r+20,~(n*0x73e91u));
         Put(p.raw,r+24,Bits(data.Rotation()));
         p.String(pos+20,"op_movie");
         p.String(pos+24,"");
@@ -44,6 +45,8 @@ struct Native {
         Check(!f.Load("fixture",start,bytes) && scene.Load(f));
         auto* node=scene.Find("op_movie");
         Check(node && node->kind==ui::Kind::Movie);
+        Check(node->mUnknown18==n*0x73e91u && node->mUnknown1C==~(n*0x73e91u));
+        Check(Bits(node->rotation)==Bits(data.Rotation()) && Bits(node->style.opacity)==Bits(data.Opacity()));
         movie=std::make_unique<ui::SceneMovie>(*node,&host);
         movie->label=data.Label()?&label:nullptr;
         movie->audio=data.Audio();

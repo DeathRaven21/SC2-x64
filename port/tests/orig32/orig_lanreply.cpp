@@ -1,3 +1,4 @@
+#include "session_storage.h"
 #include "lan_provider.h"
 #include "../lanreply_fixture.h"
 
@@ -43,6 +44,8 @@ struct Receiver : Original {
 } // namespace lanreply
 int main(int argc,char** argv) {
     if (!LoadOriginal(OriginalPath(argc,argv))) return 2;
+    storage32::Release(0xaf82f0,0xaf8384,0xaf8388,0xbbc8a0);
+    storage32::Blocks(0xaf8b60,480,1,{0xaf8318,0xaf87a5});
     lanprovider::Prepare();
     return lanreply::Run<lanreply::Receiver>(argc,argv);
 }

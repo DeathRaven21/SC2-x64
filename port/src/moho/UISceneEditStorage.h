@@ -1,7 +1,10 @@
 #pragma once
 #include <memory>
 
+namespace Moho { class PrimBatcher; }
 namespace Moho::ui {
+struct Element;
+struct SceneEditFocus;
 struct SceneEditData;
 struct SceneScrollBar;
 struct SceneSlider;
@@ -12,12 +15,17 @@ struct SceneSlice;
 class SceneEditStorage {
     struct Data;
     std::unique_ptr<Data> data;
+    Data& Ensure();
 public:
     SceneEditStorage();
     ~SceneEditStorage();
     SceneEditStorage(const SceneEditStorage&);
     SceneEditStorage(SceneEditStorage&&) noexcept;
     SceneEditStorage& operator=(SceneEditStorage);
+    using Draw=void(*)(const Element&,PrimBatcher&);
+    void SetDraw(Draw);                                                       // +0x74
+    Draw GetDraw() const;
+    std::weak_ptr<SceneEditFocus> Focus(Element&);
     SceneEditData& Edit();
     const SceneEditData* GetEdit() const;
     SceneScrollBar& Scroll();

@@ -158,6 +158,7 @@ struct PlayerUI {
         }
         else if (name=="DialogButton1Press" && hud.ConfirmingExit()) {
             if (files.restarting) files.change={SessionChange::Kind::Restart,{}};
+            else if (controls.host.returnToMenu) files.change={SessionChange::Kind::Lobby,{}};
             else controls.host.quit=true;
         }
         else if (name=="DialogButton2Press") hud.ConfirmExit(false);
