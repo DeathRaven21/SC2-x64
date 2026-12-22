@@ -789,7 +789,13 @@ static int str_format (lua_State *L) {
         }
         case 'e':  case 'E': case 'f':
         case 'g': case 'G': {
+#if defined(SC2_GAME_NUMBERS)
+          /* SC2: retain the original decimal rounding and three-digit exponent. */
+          if (!sc2_lua_float_item(buff, sizeof(buff), form, luaL_checknumber(L, arg)))
+            return luaL_error(L, "invalid floating-point format");
+#else
           sprintf(buff, form, (double)luaL_checknumber(L, arg));
+#endif
           break;
         }
         case 'q': {

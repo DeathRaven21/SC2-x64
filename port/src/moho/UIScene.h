@@ -57,4 +57,9 @@ public:
         if (visible) for (Element* e:layers) if (e->visible) draw(*e);
     }
 };
+
+// Scenes are ordered back to front. The returned element is borrowed until
+// the owning scene is reloaded or destroyed.
+Element* PickSceneControl(const std::vector<Scene*>& scenes,int x,int y,
+                          bool includeSecondary);                               // 0xb277b0
 } // namespace Moho::ui

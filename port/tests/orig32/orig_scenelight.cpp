@@ -19,7 +19,7 @@ struct Original {
     Original() {
         calendar32::fileTime=116444736000000000ULL+uint64_t(seconds)*10000000;
         Call(0x10630c0);
-        Call(0x9d3d90);
+        Call(0x1088460);
         Word(0x15a04f8)=Bits(1.f);
         Word(0x18ca63c)=P(player);
         player[0x408/4]=P(&armyAddress);
@@ -35,9 +35,21 @@ struct Original {
         pose[0x80/4]=1;
         pose[0x34/4]=P(bone);
     }
-    ~Original() { Call(0x9d3e00); Call(0x1098fb0); }
+    ~Original() { Call(0x10ba790); Call(0x1098fb0); }
     U Allocate() { return Call(0x9d3f40,{0,controller}); }
     void Clear() { Call(0x9d3ea0); }
+    U Create(Vector3 p,Vector3 d,float radius,int index,int tick,bool alternate) {
+        player[0x474/4]=tick;
+        if (alternate) return Call(0x9d41c0,{U(index),P(&d),0,0,0,controller},{P(&p),Bits(radius)});
+        return Call(0x9d41e0,{0,0,0,0,0,controller},{P(&p),P(&d),Bits(radius),U(index)});
+    }
+    void Edit(U id,Vector3 p,Vector3 d,float radius,int index,U owner,int bone) {
+        Call(0x9d4480,{0,0,0,0,0,P(&p)},{controller,id});
+        Call(0x9d4590,{0,0,0,0,0,id},{controller,P(&d)});
+        Call(0x9d4610,{0,0,0,0,0,controller},{id,Bits(radius)});
+        Call(0x9d4720,{0,0,0,0,0,id},{controller,U(index)});
+        Call(0x9d4230,{0,0,0,0,0,id},{controller,owner,U(bone)});
+    }
     void Set(const Light& v,int tick) {
         player[0x474/4]=tick;
         Call(0x9d4290,{0,0,0,0,0,P(&v.position)},

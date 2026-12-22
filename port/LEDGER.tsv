@@ -37724,6 +37724,8 @@
 9a57c0	ported	MauiKeyInput::IsForeground matches frame or view handle across active windows	test mauikey
 9a5820	ported	MauiKeyInput::IsKeyDown honors keyboard focus and sign of the mapped key state	test mauikey
 9a58d0	ported	MAUI_SetKeyboardFocus and prior-control notification	test mauicontrol
+9a5980	inline	MAUI_KeyboardFocus getter	test framekey
+9a59b0	inline	MAUI_SceneKeyboardFocus getter	test framekey
 9a59c0	ported	MAUI_RegisterKeyCode installs the EMauiKeyCode descriptor	test mauikey
 9a5a20	ported	SerializedEnumInfo::Init sets key size and completes the enumeration	test mauikey
 9a5a40	inline	EMauiKeyCode descriptor name	test mauikey
@@ -38105,11 +38107,19 @@
 9b6890	inline	Register the CMauiBitmap base class	test mauiselector
 9b68f0	inline	Require a live CMauiWheelSelector script object	test mauiselector
 9b6b60	runtime	Maui joystick receiver base deleting destructor	test mauiframe
+9b6b90	inline	MauiFrameInput::joystickFocus getter	test framemouse
+9b6ba0	inline	MauiMouseHost::releaseTarget getter	test framemouse
+9b6bb0	inline	MauiFrameInput::disabled	test framekey
+9b6bc0	inline	MauiMouseHost::sceneRoot getter	test framemouse
+9b6bd0	inline	MauiSceneTarget::mode getter	test framemouse
+9b6be0	inline	MauiFrameInput::Frame	test framemouse
+9b6bf0	adapted	MauiMouseMessage typed order in place of the wx event table	test mousepick
 9b6c00	ported	MauiCaptureStack::Add	test mauicapture
 9b6c90	ported	MauiCaptureStack::Remove	test mauicapture
 9b6d40	ported	MauiCaptureStack::Current	test mauicapture
 9b6d80	inline	MauiCaptureStack::Any	test mauicapture
 9b6da0	inline	MauiCaptureStack::Clear	test mauicapture
+9b6dc0	ported	MauiFrameInput::RefreshHover from live cursor position	test framemouse
 9b6e50	adapted	MauiCaptureStack::Prune with ascending historical indices and a bounded fallback	test mauicapture
 9b6fb0	ported	Moho::MauiFrameInput constructor	test framejoy
 9b6fe0	runtime	Maui frame input deleting destructor	test mauiframe
@@ -38117,6 +38127,11 @@
 9b7010	ported	Moho::MauiFrameInput::~MauiFrameInput	test mauiframe
 9b7070	adapted	MauiFrameInput pointer capture through host callback	test mauiframe
 9b70c0	inline	MauiFrameInput::HoveredControl	test mauiframe
+9b70e0	ported	MauiFrameInput::HandleMouse control and scene dispatch	test framemouse
+9b7717	runtime	OnMouseButtonPress protected Lua error continuation	test framemouse
+9b77d0	ported	MauiFrameInput::HandleKey key down	test framekey
+9b78e0	ported	MauiFrameInput::HandleKey key up	test framekey
+9b79f0	ported	MauiFrameInput::HandleKey character	test framekey
 9b7b00	adapted	Maui frame joystick event translation and focused dispatch	test framejoy
 9b7eb0	ported	AnyInputCapture Lua entry	test mauiinputlua
 9b7ef0	inline	AnyInputCapture binder	test mauiinputlua
@@ -38264,6 +38279,7 @@
 9ba9e0	inline	CameraImpl::Rotated	test camerainput
 9ba9f0	ported	CameraImpl::Reset	test camerainput
 9baa20	ported	CameraImpl::SetAccMode	test cameracoords
+9baab0	ported	CameraImpl::IsNISMode	test camnis
 9bb0f0	inline	Moho::CameraShakeState::Enable	test camerashake
 9bb100	ported	Moho::CameraShakeState::Start with strength override	test camerashake
 9bb1a0	adapted	Moho::FollowProjectile binding the displayed launcher to a visible projectile	test cameraevents
@@ -38472,27 +38488,71 @@
 9cef50	ported	DecodeTerrainAxis signed 10-bit tangent frame vector	test terrainupload
 9cefd0	ported	Pack projected decal coordinates and tangent coefficients to four half floats	test groundmesh
 9cf0a0	ported	Order terrain decal batches by sort order and the two texture hashes	test groundpass
+9cf0d0	runtime	Construct the empty ground material map	test groundmaterials
+9cf110	runtime	Destroy the detached ground material map	test groundmaterials
+9cf150	ported	GroundDecalPass destructor clears retained items and groups	test groundmaterials
+9cf1c0	ported	GroundDecalPass::Clear removes bounds leaves and destroys items before releasing materials	test groundpass
 9cf3f0	ported	Project player decals, register bounds, load material maps and dirty the affected groups	test groundpass
 9cfc00	inline	CopyBox	test userbounds
+9cfc60	inline	Initialize a detached GroundDecalMaterial	test groundmaterials
+9cfcb0	runtime	Release material item slots, tree, buffers and texture references	test groundmaterials
+9cfe10	inline	Copy detached material handles, counts, tree pointer and item list	test groundmaterials
+9cfef0	runtime	Destroy the material in a temporary key and value	test groundmaterials
+9cff00	dup	Destroy the temporary material as at 9cfef0	test groundmaterials
 9cff10	ported	Mark the first decal with a requested identity for removal at tick one	test groundpass
 9cffd0	ported	Remove decals with expired signed end ticks and refresh changed batches	test groundpass
 9d00f0	ported	Cull material groups by intersection with the world frustum	test groundpass
 9d0150	ported	Collect projected terrain triangles and encode decal coordinates and tangent basis	test groundmesh
 9d1060	ported	Upload compact decal meshes with a material stride and aggregate index width	test groundpass
+9d14b0	runtime	Copy the ground material pointer list	test groundmaterials
+9d1559	runtime	Release copied material pointers on constructor failure	test groundmaterials
+9d1730	ported	InsertGroundMaterial returns existing entries for duplicate keys	test groundmaterials
+9d1830	runtime	Clear the ground material map and restore the empty sentinel	test groundmaterials
+9d1870	inline	Look up a ground group by sort order and both texture hashes	test groundmaterials
 9d1960	runtime	Destroy the vector of projected decal vertices	test groundvertices
 9d1990	ported	ReserveDecalVertices retains the 76-byte staging layout	test groundvertices
 9d1a76	runtime	Reserve cleanup and rethrow for projected decal vertices	test groundvertices
 9d1ad0	ported	AppendDecalVertex	test groundvertices
+9d1d40	runtime	Release detached item pointer storage	test groundmaterials
+9d1d70	inline	Fill inserted decal pointer slots	test groundmaterials
+9d1e70	runtime	Release material nodes and resource handles	test groundmaterials
+9d1eb0	ported	Check ground material limit and insert at the selected node	test groundmaterials
 9d2220	ported	InsertDecalVertex returns a relocated iterator	test groundvertices
 9d2310	inline	Initialize a spare projected vertex slot	test groundvertices
 9d2340	ported	Check projected vertex count against the x86 record limit	test groundvertices
+9d2460	ported	GroundDecalMaterial::Insert protects aliases and grows pointer slots by half	test groundmaterials
+9d2620	ported	Check four-byte item count and report a vector length error	test groundmaterials
+9d2710	runtime	Erase a range of ground material nodes	test groundmaterials
+9d27c0	dup	Construct the empty ground material map as at 9cf0d0	test groundmaterials
+9d27f0	inline	Lower bound on a ground material key	test groundmaterials
+9d2840	runtime	Ground material tree left rotation	test groundmaterials
+9d2890	runtime	Ground material tree right rotation	test groundmaterials
+9d28e0	runtime	Allocate a material node and construct its key and value	test groundmaterials
+9d296e	runtime	Release node storage and rethrow on material copy failure	test groundmaterials
+9d2a00	inline	Increment a ground material iterator	test groundmaterials
 9d2a80	ported	Insert a projected vertex preserving the source during growth and suffix shifts	test groundvertices
 9d2c05	runtime	Projected vertex insertion cleanup and rethrow	test groundvertices
+9d2d70	runtime	Erase one material node and restore tree ordering	test groundmaterials
+9d3030	runtime	Leftmost material below a node	test groundmaterials
+9d3050	runtime	Create the ground material sentinel	test groundmaterials
+9d30a0	inline	Ground material value count limit	test groundmaterials
+9d30b0	runtime	Allocate one ground material node	test groundmaterials
+9d30d0	inline	Decrement a ground material iterator	test groundmaterials
+9d31c0	runtime	Rightmost material below a node	test groundmaterials
+9d3240	inline	Compare the two unsigned material texture hashes	test groundmaterials
+9d3260	runtime	Construct a temporary material pair from a key and by-value material	test groundmaterials
+9d3320	inline	Copy two unsigned material texture hashes	test groundmaterials
 9d3420	runtime	Allocate projected decal vertices	test groundvertices
+9d3470	inline	Copy decal pointers into spare slots	test groundmaterials
+9d34a0	inline	Fill an item pointer insertion gap	test groundmaterials
+9d34c0	inline	Shift the decal pointer suffix backward	test groundmaterials
+9d34f0	runtime	Allocate decal pointer slots	test groundmaterials
 9d3560	inline	Copy a suffix into uninitialized projected vertex slots	test groundvertices
 9d3590	inline	Fill the projected vertex insertion gap	test groundvertices
 9d35c0	inline	Shift the projected vertex suffix backward	test groundvertices
+9d3600	runtime	Allocate ground material tree nodes	test groundmaterials
 9d37a0	inline	Construct projected decal vertices by copying nineteen words	test groundvertices
+9d3940	inline	Copy ground item pointers into a new list	test groundmaterials
 9d3b90	inline	Copy projected vertices into reserved storage	test groundvertices
 9d3c10	inline	Copy projected vertices into newly grown slots	test groundvertices
 9d3d90	ported	Initialize the player dynamic light table and spatial tree	test scenelight
@@ -38500,7 +38560,14 @@
 9d3ea0	ported	Clear all light entries including pending allocations in creation order	test scenelight
 9d3f40	ported	Moho::DynamicLightPool::Allocate	test lightpool
 9d3fd0	ported	Create a light using a physical ID, attachment, timing and normalized direction	test scenelight
+9d41c0	inline	Forward position, direction, radius and ramp to player light creation	test scenelight
+9d41e0	ported	SceneLights::Create allocates a light with unlimited duration	test scenelight
+9d4230	ported	SceneLights::SetAttachment updates the entity and bone	test scenelight
 9d4290	ported	Apply a frame light creation or change its parameters in place	test scenelight
+9d4480	ported	SceneLights::SetPosition refits the spatial node	test scenelight
+9d4590	ported	SceneLights::SetDirection normalizes the new direction	test scenelight
+9d4610	ported	SceneLights::SetRadius applies the existing fade and refits the node	test scenelight
+9d4720	ported	SceneLights::SetIndex updates the ramp coordinate	test scenelight
 9d47a0	ported	Flag active lights for removal and release IDs with no entry	test scenelight
 9d4860	ported	Advance dynamic light attachments and lifetimes, refit bounds, test sight and cull	test scenelight
 9d4d20	ported	TerrainLights query visible bounds and filter active radii	test terrainupload
@@ -39935,6 +40002,8 @@ b11eb0	ported	Moho::ui::Control::Arrange	test uicontrol
 b12080	ported	Moho::ui::Control::SetRect	test uicontrol
 b12110	ported	Moho::ui::Control::SetRotation	test uicontrol
 b12120	ported	Moho::ui::Control::Hit	test uicontrol
+b12160	ported	MauiSceneTarget::AcquireKeyboardFocus	test framemouse
+b12190	ported	MauiSceneTarget::AbandonKeyboardFocus	test framemouse
 b121c0	ported	Moho::ui::Control::SetVisible	test uicontrol
 b121f0	ported	Moho::ui::Control::SetParent	test uicontrol
 b12220	ported	Moho::ui::Control::AddChild	test uicontrol
@@ -39958,6 +40027,7 @@ b25900	ported	LanguageSettings::SetLanguageId by value	test uilanguage
 b25960	ported	LanguageSettings::GetLanguageId copy	test uilanguage
 b26d50	ported	UISceneInterface::Find first exact name including null buffers	test scenerequest
 b26dc0	ported	UISceneInterface registration append	test scenerequest
+b277b0	ported	Moho::ui::PickSceneControl active scene stack in reverse	test mousepick
 b28b80	inline	UISetMovieSubtitleChannel Lua entry	test uilanguage
 b28b90	ported	UISetMovieSubtitleChannel core registration	test uilanguage
 b28bf0	ported	UISetMovieSubtitleChannel Lua callback	test uilanguage
@@ -43886,6 +43956,12 @@ caa130	adapted	ui::PostGameView PC summary sides, scores and bars, no Xbox branc
 cab250	inline	ui::PostGameView::Select PC units	test postgame
 cab2d0	inline	ui::PostGameView::Select PC resources	test postgame
 cab350	inline	ui::PostGameView::Select PC research	test postgame
+cc6030	ported	MauiMouseEvent::ButtonDClick	test mousepick
+cc60c0	ported	MauiMouseEvent::ButtonDown	test mousepick
+cc6150	ported	MauiMouseEvent::ButtonUp	test mousepick
+cc61e0	ported	MauiMouseEvent::Button	test mousepick
+cc62b0	ported	MauiMouseEvent::IsButtonDown	test mousepick
+cc6310	ported	MauiMouseEvent::GetButton	test mousepick
 cd1510	ported	Moho::WD3DViewport::Refresh inherited wxWindow dispatch	test cd3dwindow
 cd3d60	ported	KeycodeMSWToMaui handles special keys and punctuation	test mauikey
 cd4170	ported	KeycodeMauiToMSW reports mapped keys and passes other values through	test mauikey
@@ -47036,6 +47112,7 @@ eee0e0	ported	luaB_ipairs	test koreiter
 1087380	inline	Initialize the CMauiWheelSelector Lua factory index	test mauiselector
 10873a0	inline	Register con_disableMouseEvents	test mauivars
 10873e0	inline	Register ui_AutoAppendMode	test mauivars
+1087420	runtime	Maui hovered control cleanup registration	test framemouse
 1087430	runtime	Maui capture vector cleanup registration	test mauicapture
 1087440	inline	Register AnyInputCapture	test mauiinputlua
 1087450	inline	Register GetInputCapture	test mauiinputlua
@@ -47081,6 +47158,8 @@ eee0e0	ported	luaB_ipairs	test koreiter
 10881a0	inline	EnableReticleDrift startup	test cammethod
 10881b0	inline	CameraSetMinNearClipNIS startup	test cammethod
 10881c0	inline	CameraImpl script factory index	test cammethod
+1088420	runtime	Initialize ground material map at startup	test groundmaterials
+1088460	runtime	Initialize player lights at process startup	test scenelight
 1089db0	ported	ren_SelectionMeshes console registration	test indicatorvars
 1089df0	ported	ren_CullVolume console registration	test indicatorvars
 1089e30	ported	ren_InterpolatedSphere console registration	test indicatorvars
@@ -48937,10 +49016,13 @@ eee0e0	ported	luaB_ipairs	test koreiter
 10b9c80	runtime	CMauiWheelSelector descriptor teardown	test mauiselector
 10b9ce0	runtime	con_disableMouseEvents cleanup	test mauivars
 10b9d10	runtime	ui_AutoAppendMode cleanup	test mauivars
+10b9d40	runtime	Maui hovered control weak unlink at shutdown	test framemouse
 10b9d70	runtime	Maui capture vector process cleanup	test mauicapture
 10ba170	inline	Moho::draw::CameraCommands unregister cam_FPSFOV	test camera
 10ba470	runtime	cam_MinNearClipNIS command lifetime	test camera
 10ba4b0	runtime	CameraImpl type teardown	test camref
+10ba780	dup	Ground material shutdown jump to 9cf150	test groundmaterials
+10ba790	dup	Player light shutdown jump to 9d3e00	test scenelight
 10bbb30	ported	ren_SelectionMeshes console deregistration	test indicatorvars
 10bbb60	ported	ren_CullVolume console deregistration	test indicatorvars
 10bbb90	ported	ren_InterpolatedSphere console deregistration	test indicatorvars

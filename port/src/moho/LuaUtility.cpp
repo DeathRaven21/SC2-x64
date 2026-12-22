@@ -1,4 +1,6 @@
 #include "LuaUtility.h"
+#include "LuaCallObserver.h"
+#include "LuaTable.h"
 #include "Disk.h"
 #include "gpg/Str.h"
 extern "C" {
@@ -8,12 +10,16 @@ extern "C" {
 
 namespace Moho {
 
+namespace {
+struct RestoreTop {
+    lua_State* L;
+    int top=lua_gettop(L);
+    ~RestoreTop() { lua_settop(L,top); }
+};
+} // namespace
+
 LuaReference LuaImport(lua_State* L,const char* name) {
-    struct Restore {
-        lua_State* state;
-        int top;
-        ~Restore() { lua_settop(state,top); }
-    } restore{L,lua_gettop(L)};
+    RestoreTop stack{L};
     lua_getglobal(L,"import");
     lua_pushstring(L,name);
     if (lua_pcall(L,1,1,0)) {
@@ -22,6 +28,24 @@ LuaReference LuaImport(lua_State* L,const char* name) {
         lua_pushnil(L);
     }
     return LuaReference(L,-1);
+}
+
+LuaObject LuaImportedField(lua_State* L,const char* path,const char* name) {
+    RestoreTop stack{L};
+    auto module=LuaImport(L,path);
+    if (!module.Push() || !lua_istable(L,-1)) throw LuaRuntimeError(path);
+    return LuaRawField(LuaObject(L,-1),name);
+}
+
+bool LuaImportedPredicate(lua_State* L,const char* path,const char* name) {
+    RestoreTop stack{L};
+    auto gate=LuaImportedField(L,path,name);
+    if (!gate.Push()) throw LuaRuntimeError(std::string("missing ")+name);
+    if (LuaCallback(L,0,1,name)) {
+        auto* reason=lua_tostring(L,-1);
+        throw LuaRuntimeError(reason ? reason:std::string(name)+" failed");
+    }
+    return lua_toboolean(L,-1)!=0;
 }
 
 bool LuaResourceExists(const char* name) {

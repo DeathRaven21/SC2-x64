@@ -23,7 +23,7 @@ void CameraUpdate::Advance(CameraImpl& camera,const STIMap& map,float fraction,f
     };
     if (gameTime && (source || camera.clocks[1])) seconds=readGameTime()-lastTime;
     camera.Advance(map,fraction,seconds);
-    camera.RefreshView(cinematic,random);
+    camera.RefreshView(camera.Table().State() ? std::nullopt : std::optional{cinematic},random);
     if (scene) RefreshVisibility(camera,seconds,*scene);
     lastTime=readGameTime();
 }

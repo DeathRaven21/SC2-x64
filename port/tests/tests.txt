@@ -1432,3 +1432,9 @@ mauiinputlua 512
 cammethod 4096
 groundvertices 1024
 cameracreate 2048
+framekey 2048
+groundmaterials 512
+camnis 4096
+mousepick 2048
+luafmtfloat 32768
+framemouse 2048

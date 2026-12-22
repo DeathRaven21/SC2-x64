@@ -137,7 +137,8 @@ bool MauiKeyInput::IsForeground() const {
 }
 
 bool MauiKeyInput::IsKeyDown(int key) const {
-    if (!IsForeground() || ((MAUI_KeyboardFocus() || textEntry) && MAUI_BlocksKeyDown())) return false;
+    if (!IsForeground()) return false;
+    if ((MAUI_KeyboardFocus() || MAUI_SceneKeyboardFocus() || textEntry) && MAUI_BlocksKeyDown()) return false;
     bool translated;
     return keyState && keyState(KeycodeMauiToMSW(key,translated))<0;
 }

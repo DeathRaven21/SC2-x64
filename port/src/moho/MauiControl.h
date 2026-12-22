@@ -10,13 +10,17 @@ namespace Moho {
 class PrimitiveBatch;
 class MauiControlLua;
 class CMauiControl;
+struct MauiSceneTarget;
 
 enum EMauiScrollAxis : int { MSA_Vert=0, MSA_Horz=1 };
 using MauiScrollValues=std::array<float,4>;
 
 void MAUI_SetKeyboardFocus(CMauiControl*,bool blocksKeyDown);                   // 0x9a58d0
 void MAUI_SetJoystickFocus(CMauiControl*);                                    // 0x9a4d80
-CMauiControl* MAUI_KeyboardFocus();
+CMauiControl* MAUI_KeyboardFocus();                                           // 0x9a5980
+// The scene host clears its borrowed focus before releasing the target.
+void MAUI_SetSceneKeyboardFocus(MauiSceneTarget*,bool blocksKeyDown);          // 0x9a5990
+MauiSceneTarget* MAUI_SceneKeyboardFocus();                                   // 0x9a59b0
 CMauiControl* MAUI_JoystickFocus();
 bool MAUI_BlocksKeyDown();
 

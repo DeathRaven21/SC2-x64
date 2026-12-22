@@ -22,6 +22,13 @@ public:
     SceneLights(const SceneLights&)=delete;
     SceneLights& operator=(const SceneLights&)=delete;
     void Apply(const SimFrame&);
+    unsigned Create(gpg::Vector3 position,gpg::Vector3 direction,float radius,
+                    int index,int tick);                                      // 0x9d41c0, 0x9d41e0
+    void SetAttachment(unsigned id,EntId,int bone);                           // 0x9d4230
+    void SetPosition(unsigned id,gpg::Vector3);                               // 0x9d4480
+    void SetDirection(unsigned id,gpg::Vector3);                              // 0x9d4590
+    void SetRadius(unsigned id,float);                                        // 0x9d4610
+    void SetIndex(unsigned id,int);                                           // 0x9d4720
     void Clear();                                                            // 0x9d3ea0
     void Prepare(UserFrameReceiver&,const Camera&,float fraction);
     using Locate=std::function<bool(EntId,int,VTransform&)>;
@@ -59,6 +66,7 @@ private:
     std::map<unsigned,Attachment> attachments;
     std::array<gpg::Vector4,32> directions{};
     unsigned count=0;
+    Entry* ActiveEntry(unsigned id);
     void Set(const DynamicLight&,int);                                        // 0x9d3fd0, 0x9d4290
     void Remove(unsigned id);                                                // 0x9d47a0
 };

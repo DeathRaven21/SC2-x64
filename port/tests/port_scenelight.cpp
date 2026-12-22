@@ -11,6 +11,16 @@ struct Native {
     SceneLights scene{pool,&random};
     U Allocate() { return pool.Allocate(); }
     void Clear() { scene.Clear(); }
+    U Create(Vector3 p,Vector3 d,float radius,int index,int tick,bool) {
+        return scene.Create(p,d,radius,index,tick);
+    }
+    void Edit(U id,Vector3 p,Vector3 d,float radius,int index,U entity,int bone) {
+        scene.SetPosition(id,p);
+        scene.SetDirection(id,d);
+        scene.SetRadius(id,radius);
+        scene.SetIndex(id,index);
+        scene.SetAttachment(id,{entity},bone);
+    }
     void Set(const Light& v,int tick) {
         SimFrame f;
         f.mTick=tick;

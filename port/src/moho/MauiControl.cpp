@@ -1,5 +1,6 @@
 #include "MauiControl.h"
 #include "MauiControlLua.h"
+#include "MauiFrameInput.h"
 #include "SerializedEnum.h"
 #include "gpg/Log.h"
 #include <algorithm>
@@ -11,6 +12,7 @@ extern "C" {
 namespace Moho {
 namespace {
 ScopedWeakPtr<CScriptObject> keyboard,joystick;
+MauiSceneTarget* sceneKeyboard=nullptr;
 bool blocksKeyDown=true;
 
 struct CMauiControlTypeInfo final : gpg::RType {
@@ -86,6 +88,13 @@ void MAUI_SetKeyboardFocus(CMauiControl* target,bool block) {
     blocksKeyDown=block;
     if (auto* old=static_cast<CMauiControl*>(previous.Get())) old->OnKeyboardFocusChange();
 }
+void MAUI_SetSceneKeyboardFocus(MauiSceneTarget* target,bool block) {
+    auto* previous=sceneKeyboard;
+    sceneKeyboard=target;
+    blocksKeyDown=block;
+    if (previous && previous->onKeyboardFocusChange) previous->onKeyboardFocusChange();
+}
+MauiSceneTarget* MAUI_SceneKeyboardFocus() { return sceneKeyboard; }
 void MAUI_SetJoystickFocus(CMauiControl* target) { joystick.Set(target); }
 CMauiControl* MAUI_KeyboardFocus() { return static_cast<CMauiControl*>(keyboard.Get()); }
 CMauiControl* MAUI_JoystickFocus() { return static_cast<CMauiControl*>(joystick.Get()); }

@@ -196,4 +196,13 @@ Element* Scene::Pick(int x,int y,bool includeSecondary) const {
     }
     return nullptr;
 }
+
+Element* PickSceneControl(const std::vector<Scene*>& scenes,int x,int y,bool includeSecondary) {
+    for (auto i=scenes.rbegin();i!=scenes.rend();++i) {
+        auto* scene=*i;
+        if (scene && scene->visible && scene->active)
+            if (auto* e=scene->Pick(x,y,includeSecondary)) return e;
+    }
+    return nullptr;
+}
 } // namespace Moho::ui

@@ -1,5 +1,6 @@
 #include "CameraImpl.h"
 #include "CameraLua.h"
+#include "LuaUtility.h"
 #include "Orientation.h"
 #include "STIMap.h"
 #include "../gpg/FloatExp.h"
@@ -117,9 +118,15 @@ void CameraImpl::Advance(const STIMap& map,float fraction,float elapsed) {
     AlignFocus(map);
 }
 
-void CameraImpl::RefreshView(bool cinematic,SharedRandom* random) {
+bool CameraImpl::IsNISMode() const {
+    auto* state=Table().State();
+    return state && LuaImportedPredicate(state,"/lua/ui/game/gamemain.lua","IsNISMode");
+}
+
+void CameraImpl::RefreshView(std::optional<bool> cinematic,SharedRandom* random) {
     eyeRange=float(distance/std::tan(double(fov)*.5)*.5);
-    const float front=-std::max(eyeRange*.01f,cinematic?CameraMinNearClipNIS:.5f);
+    const bool nis=cinematic ? *cinematic : IsNISMode();
+    const float front=-std::max(eyeRange*.01f,nis?CameraMinNearClipNIS:.5f);
     const float back=-(eyeRange+12000.f);
     const auto q=draw::Multiply(draw::Orientation(yaw,pitch),{0,0,1,0});
     const gpg::Vector3 axis{(q.x*q.z+q.y*q.w)*2,(q.y*q.z-q.x*q.w)*2,

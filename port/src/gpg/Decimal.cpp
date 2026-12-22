@@ -98,6 +98,13 @@ void Multiply(Extended& a,const Extended& b) { // 0xf18711
     for (unsigned i=0;i<5;++i) a.words[i]=high[i+1];
 }
 
+void Scale(Extended& result,int scale) {
+    const auto* powers=scale<0 ? negative : positive;
+    unsigned k=unsigned(scale<0 ? -scale : scale);
+    for (unsigned base=0;k;k>>=3,base+=7)
+        if (k&7) Multiply(result,powers[base+(k&7)-1]);
+}
+
 Extended Convert(const unsigned char* digits,unsigned count,int scale) { // 0xf3997c, 0xf18606
     Extended result{};
     for (unsigned i=0;i<count;++i) {
@@ -115,10 +122,7 @@ Extended Convert(const unsigned char* digits,unsigned count,int scale) { // 0xf3
     }
     if (scale) {
         result.words[0]=0;
-        const auto* powers=scale<0 ? negative : positive;
-        unsigned k=unsigned(scale<0 ? -scale : scale);
-        for (unsigned base=0;k;k>>=3,base+=7)
-            if (k&7) Multiply(result,powers[base+(k&7)-1]);
+        Scale(result,scale);
     }
     return result;
 }
@@ -210,6 +214,56 @@ double Parse(const char* text,char** end,bool checkRange) {
 }
 
 } // namespace
+
+int STR_FloatDigits(float value,char (&digits)[18]) {
+    std::uint32_t bits;
+    std::memcpy(&bits,&value,sizeof bits);
+    unsigned mantissa=bits&0x7fffffu;
+    int exponent=int(bits>>23)&255;
+    if (!exponent && !mantissa) {
+        std::memset(digits,'0',sizeof digits);
+        return 0;
+    }
+    if (exponent) mantissa|=0x800000;
+    else {
+        exponent=1;
+        while (mantissa<0x800000u) { mantissa<<=1;--exponent; }
+    }
+    Extended x{};
+    x.words[4]=std::uint16_t(mantissa>>8);
+    x.words[3]=std::uint16_t(mantissa<<8);
+    x.exponent=exponent-127;
+
+    // The decimal estimate uses the biased exponent and the top eight
+    // significand bits. The extra scale step multiplies by a truncated
+    // tenth, different from the rounded entry in the powers table.
+    const int biased=x.exponent+0x3fff;
+    const int correction=(biased>>8)+2*int(mantissa>>16);
+    int point=(biased*0x4d10+correction*0x4d-0x134312f4)>>16;
+    Scale(x,-point);
+    if (x.exponent>=0) {
+        constexpr Extended tenth{{0xcccc,0xcccc,0xcccc,0xcccc,0xcccc},-4};
+        Multiply(x,tenth);
+        ++point;
+    }
+
+    // Put the binary point eight bits from the top of a 96-bit fraction.
+    // Extract one digit per step by multiplying the remainder by ten.
+    std::uint16_t fraction[6]{};
+    std::memcpy(fraction,x.words,sizeof x.words);
+    for (int shift=9+x.exponent;shift>0;--shift) ShiftLeft(fraction);
+    for (char& digit:digits) {
+        unsigned carry=0;
+        for (auto& part:fraction) {
+            unsigned product=part*10u+carry;
+            part=std::uint16_t(product);
+            carry=product>>16;
+        }
+        digit=char('0'+(fraction[5]>>8));
+        fraction[5]&=255;
+    }
+    return point-1;
+}
 
 double STR_Strtod(const char* text,char** end) { return Parse(text,end,true); } // 0xf0dac6
 double STR_Atof(const char* text) { return Parse(text,nullptr,false); } // 0xeff46c

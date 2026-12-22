@@ -2,6 +2,7 @@
 #include "Camera.h"
 #include "CameraClock.h"
 #include <memory>
+#include <optional>
 #include "CameraShake.h"
 #include "ScriptEvent.h"
 #include "UserWorldInput.h"
@@ -134,7 +135,8 @@ public:
     void AdvanceTarget(float fraction,float elapsed);                         // 0x9be3c0
     void AdvanceTransition(float fraction);                                   // 0x9bf350
     void AdvanceMouse(const STIMap&,float elapsed);                            // 0x9bec00, normal mouse
-    void RefreshView(bool cinematic=false,SharedRandom* random=nullptr);       // 0x9bfb70, perspective
+    bool IsNISMode() const;                                                    // 0x9baab0
+    void RefreshView(std::optional<bool> cinematic={},SharedRandom* random=nullptr); // 0x9bfb70
     const gpg::Vector3& Focus() const { return focus; }                       // 0x9ba550
     void SetFov(float value) { fov=value; }
     void SetAngles(float heading,float tilt) { yaw=heading; pitch=tilt; }

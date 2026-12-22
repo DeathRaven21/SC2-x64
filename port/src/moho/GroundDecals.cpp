@@ -10,6 +10,19 @@
 namespace Moho::draw {
 using namespace gpg::gal;
 
+void GroundDecalPass::Clear() {
+    for (auto& entry:groups) {
+        auto& group=entry.second;
+        for (auto& item:group.items) {
+            group.tree.Remove(*item->leaf);
+            item.reset();
+        }
+        group.items.clear();
+    }
+    groups.clear();
+    counts={};
+}
+
 bool GroundDecalPass::Group::Ready() const {
     return (!sheets[0] || sheets[0]->IsReady()) && (!sheets[1] || sheets[1]->IsReady());
 }
@@ -86,7 +99,7 @@ bool GroundDecalPass::Update(const std::vector<SDecalInfo>& added,
         item->id=info.mId;
         item->expires=info.mExpires;
         if (!item->mesh.Project(info,terrain,chunks)) continue;
-        auto [where,fresh]=groups.try_emplace(item->mesh.key);
+        auto [where,fresh]=InsertGroundMaterial(groups,item->mesh.key);
         auto& group=where->second;
         if (fresh) {
             ++counts.groups;
@@ -99,7 +112,7 @@ bool GroundDecalPass::Update(const std::vector<SDecalInfo>& added,
             }
         }
         item->leaf=&group.tree.Add(item.get(),Enclose(item->mesh.box));
-        group.items.push_back(std::move(item));
+        group.Insert(group.items.size(),std::move(item));
         ++counts.retained;
         group.dirty=true;
     }

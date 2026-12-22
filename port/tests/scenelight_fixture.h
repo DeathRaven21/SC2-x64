@@ -80,6 +80,22 @@ template<class Test> int Run(U n) {
         auto pending=host.Allocate();
         host.Clear();
         host.Visit(pending);
+
+        // Direct edits can also arrive while a slot has no data yet.
+        auto pendingEdit=host.Allocate();
+        auto direct=host.Create(vec(),{.25f,0,.5f},1.25f,int(i%8),base,i&1);
+        auto position=vec(),direction=i%13?vec():Vector3{};
+        for (auto id:{0x120000u,pendingEdit,direct}) {
+            host.Edit(id,position,direction,2+float(i%13)*.125f,-int(i%9),owner,i%2?0:-1);
+            host.Visit(id);
+        }
+        Pose root{{1,0,0,0},vec()},child{{.8f,0,.6f,0},vec()};
+        host.Update(base+1000,.25f,100,true,i%4!=0,root,child);
+        host.Visit(direct);
+        host.Edit(direct,{0,0,1},{0,0,0},4,7,detached,-1);
+        host.Update(base+1001,.75f,100,true,true,root,child);
+        host.Visit(direct);
+        host.Clear();
         std::puts("");
     }
     return 0;

@@ -4,6 +4,7 @@
 #include <vector>
 
 namespace Moho {
+namespace draw { class SceneLights; }
 
 // ID table at 0x18ed40c. The renderer owns any light data associated with
 // an allocated slot. Slot zero links the oldest and newest live slots.
@@ -19,6 +20,7 @@ public:
     std::vector<unsigned> ActiveIds() const;                                 // oldest to newest
     void Clear();
 private:
+    friend class draw::SceneLights;
     struct Slot { bool active=false; unsigned prev=0,next=0; };
     std::vector<Slot> mSlots;
     std::deque<unsigned> mFree;

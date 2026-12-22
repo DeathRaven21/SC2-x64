@@ -20,24 +20,6 @@ struct RestoreTop {
     ~RestoreTop() { lua_settop(L,top); }
 };
 
-LuaObject Imported(lua_State* L,const char* path,const char* name) {
-    RestoreTop stack{L};
-    auto module=LuaImport(L,path);
-    if (!module.Push() || !lua_istable(L,-1)) throw LuaRuntimeError(path);
-    return LuaRawField(LuaObject(L,-1),name);
-}
-
-bool Ended(lua_State* L) {                                                     // 0x881520
-    RestoreTop stack{L};
-    auto gate=Imported(L,"/lua/sim/cinematics.lua","IsOpEnded");
-    if (!gate.Push()) throw LuaRuntimeError("missing IsOpEnded");
-    if (LuaCallback(L,0,1,"IsOpEnded")) {
-        auto* reason=lua_tostring(L,-1);
-        throw LuaRuntimeError(reason ? reason:"IsOpEnded failed");
-    }
-    return lua_toboolean(L,-1)!=0;
-}
-
 void Restored(Sim& s) {
     // The grid constructor restores dimensions, leaving the transient
     // counts empty. Reapply the nine slots once all armies are available.
@@ -48,7 +30,7 @@ void Restored(Sim& s) {
     }
     auto* L=s.mLua;
     RestoreTop stack{L};
-    auto sync=Imported(L,"/lua/SimSync.lua","SyncPlayableRect");
+    auto sync=LuaImportedField(L,"/lua/SimSync.lua","SyncPlayableRect");
     try {
         if (!sync.Push()) return;
         SCR_RectObject(L,s.mMap->PlayableArea()).PushArgument(L);
@@ -77,7 +59,7 @@ struct Pause {
 
 bool SIM_SaveGameRecord(gpg::WriteArchive& a,Sim& sim) {
     if (!sim.mLua) throw std::logic_error("save requires a simulation VM");
-    if (Ended(sim.mLua)) return false;
+    if (LuaImportedPredicate(sim.mLua,"/lua/sim/cinematics.lua","IsOpEnded")) return false;
     archive_fields::Field(a,sim);
     a.Reset(false);
     return true;

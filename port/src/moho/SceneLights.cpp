@@ -6,8 +6,15 @@
 
 namespace Moho::draw {
 using Wide=long double;
+namespace {
+gpg::Vector3 LoadVector(gpg::Vector3 v) {
+    return {gpg::LoadX87(v.x),gpg::LoadX87(v.y),gpg::LoadX87(v.z)};
+}
+float Ramp(int index) { return float((Wide(unsigned(index))+.5L)*.125L); }
+} // namespace
 
 void SceneLights::Clear() {
+    std::lock_guard lock(ids.mMutex);
     // The player owns the whole ID table. Shutdown also retires allocated
     // IDs still waiting for their first frame or for a removal message.
     for (auto& [id,entry]:entries) entry.Detach(lights);
@@ -50,16 +57,70 @@ void SceneLights::Entry::Detach(TerrainLights& tree) {
     node=nullptr;
 }
 
+unsigned SceneLights::Create(gpg::Vector3 position,gpg::Vector3 direction,float radius,
+                             int index,int tick) {
+    DynamicLight light;
+    light.id=ids.Allocate();
+    light.position=position;
+    light.direction=direction;
+    light.radius=gpg::LoadX87(radius);
+    light.index=index;
+    light.duration=-1;
+    Set(light,tick);
+    return light.id;
+}
+
+SceneLights::Entry* SceneLights::ActiveEntry(unsigned id) {
+    if (!ids.Active(id)) return nullptr;
+    auto it=entries.find(id);
+    return it==entries.end()?nullptr:&it->second;
+}
+
+void SceneLights::SetAttachment(unsigned id,EntId entity,int bone) {
+    std::lock_guard lock(ids.mMutex);
+    if (auto* item=ActiveEntry(id)) {
+        item->entity=entity;
+        item->bone=bone;
+    }
+}
+void SceneLights::SetPosition(unsigned id,gpg::Vector3 p) {
+    std::lock_guard lock(ids.mMutex);
+    if (auto* item=ActiveEntry(id)) {
+        item->light.position=LoadVector(p);
+        if (item->node) item->Refit(lights);
+    }
+}
+void SceneLights::SetDirection(unsigned id,gpg::Vector3 direction) {
+    std::lock_guard lock(ids.mMutex);
+    if (auto* item=ActiveEntry(id)) {
+        item->light.direction=LoadVector(direction);
+        Normalize(item->light.direction);
+    }
+}
+void SceneLights::SetRadius(unsigned id,float radius) {
+    std::lock_guard lock(ids.mMutex);
+    if (auto* item=ActiveEntry(id)) {
+        item->radius=radius;
+        item->light.radius=item->Radius();
+        if (item->node) item->Refit(lights);
+    }
+}
+void SceneLights::SetIndex(unsigned id,int index) {
+    std::lock_guard lock(ids.mMutex);
+    if (auto* item=ActiveEntry(id)) item->light.ramp=Ramp(index);
+}
+
 void SceneLights::Set(const DynamicLight& input,int tick) {
+    std::lock_guard lock(ids.mMutex);
     if (!ids.Active(input.id)) return;
     auto [it,fresh]=entries.try_emplace(input.id);
     auto& item=it->second;
     if (fresh) item.created=tick;
     auto& light=item.light;
-    light.position=input.position;
-    light.direction=input.direction;
+    light.position=LoadVector(input.position);
+    light.direction=LoadVector(input.direction);
     Normalize(light.direction);
-    light.ramp=float((Wide(unsigned(input.index))+.5L)*.125L);
+    light.ramp=Ramp(input.index);
     item.entity=input.entity;
     item.bone=input.bone;
     item.fadeIn=input.fadeInTime;
@@ -71,6 +132,7 @@ void SceneLights::Set(const DynamicLight& input,int tick) {
 }
 
 void SceneLights::Remove(unsigned id) {
+    std::lock_guard lock(ids.mMutex);
     if (!ids.Active(id)) return;
     auto it=entries.find(id);
     if (it!=entries.end()) it->second.removed=true;
@@ -79,6 +141,7 @@ void SceneLights::Remove(unsigned id) {
 
 void SceneLights::Prepare(int tick,float fraction,const Frustum& frustum,
                           const Locate& locate,const Visible& visible) {
+    std::lock_guard lock(ids.mMutex);
     count=0;
     if (entries.empty()) return;
     auto order=ids.ActiveIds();

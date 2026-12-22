@@ -1,5 +1,5 @@
 #pragma once
-#include "GroundDecalMesh.h"
+#include "GroundDecalMaterials.h"
 #include "GroundDecalAtlas.h"
 #include "TerrainDraw.h"
 #include "gpg/FrameCommands.h"
@@ -26,14 +26,7 @@ class GroundDecalPass {
         unsigned id,expires;
         BoundsTree::Node* leaf=nullptr;
     };
-    struct Group {
-        std::shared_ptr<ID3DTextureSheet> sheets[2];
-        std::shared_ptr<gpg::gal::IndexBuffer> ib;
-        std::shared_ptr<gpg::gal::VertexBuffer> vb;
-        unsigned indices=0,vertices=0;
-        BoundsTree tree;
-        std::vector<std::unique_ptr<Item>> items;
-        bool dirty=false,visible=false;
+    struct Group : GroundDecalMaterial<std::unique_ptr<Item>,BoundsTree> {
         bool Ready() const;
         bool Upload(gpg::gal::Device&);
     };
@@ -56,6 +49,11 @@ class GroundDecalPass {
     bool Cull(const Frustum&);
     void Remove(unsigned id);
 public:
+    GroundDecalPass()=default;
+    GroundDecalPass(GroundDecalPass&&)=default;
+    GroundDecalPass& operator=(GroundDecalPass&&)=default;
+    ~GroundDecalPass() { Clear(); }                                             // 0x9cf150
+    void Clear();                                                             // 0x9cf1c0
     bool Good() const { return good; }
     bool Ready() const;
     void ReleaseTargets() {                                                     // 0xa1a580
