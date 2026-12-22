@@ -72,14 +72,6 @@ LuaObject UserCommandEvent(UserOrderContext& context,const UserOrderContext::Uni
     return LuaObject(L,result);
 }
 
-bool GetUserOption(lua_State* L,const char* key) {
-    if (!L) return false;
-    Stack stack{L};
-    if (!PushMethod(L,"/lua/user/prefs.lua","GetOption")) return false;
-    lua_pushstring(L,key);
-    return !lua_pcall(L,1,1,0) && lua_toboolean(L,-1)!=0;
-}
-
 UserCommandMode GetUserCommandMode(lua_State* L) {
     UserCommandMode result;
     if (!L) return result;

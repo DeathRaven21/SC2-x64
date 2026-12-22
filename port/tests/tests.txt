@@ -1714,3 +1714,16 @@ labellines 1024
 frontargs 512
 mainmenu 2048
 maininput 4096
+useroptions 1024
+scenarioinfo 1024
+scenetextures 1024
+wldstages 1024
+localsession 2048
+matchrows 512
+matchinbox 512
+uidialog 512
+dialoglua 512
+livemenu 2048
+skirmishmenu 2048
+skirmishflow 4096
+sessionexit 2048

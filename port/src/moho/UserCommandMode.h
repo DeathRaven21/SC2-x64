@@ -1,5 +1,6 @@
 #pragma once
 #include "UserOrder.h"
+#include "UserOptions.h"
 #include <string>
 
 namespace Moho {
@@ -8,7 +9,6 @@ struct UserCommandMode {
     LuaObject data;
 };
 
-bool GetUserOption(lua_State*,const char* key);                                // 0xac7200
 UserCommandMode GetUserCommandMode(lua_State*);                                 // 0xa3c5a0
 void StartUserCommandMode(lua_State*,const UserCommandMode&);                   // 0xa3c820
 

@@ -89,6 +89,7 @@ struct Original {
         auto* p=Ptr(layers[i]);
         Node a;
         a.id=Id(layers[i]); a.order=int(p[19]); a.name=Text(p+22);
+        a.selectionIndex=int(Ptr(p[18])[23]);
         a.l=int(p[2]); a.r=int(p[3]); a.t=int(p[4]); a.b=int(p[5]);
         a.rotation=p[8];
         a.visible=p[30]&255; a.skip=(p[30]>>8)&255; a.secondary=(p[30]>>16)&255;

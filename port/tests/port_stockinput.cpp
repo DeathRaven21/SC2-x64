@@ -197,9 +197,7 @@ void Play(Sim& sim,freshproduction::LocalClient& client) {
     CommandFeedback feedback(ResourceManager::Get());
     feedback.rules=sim.mRules;
     CommandFeedbackLuaBindings feedbackBindings(groups,feedback);
-    groups.core.Apply(L);
-    Require(lua_gettop(L)==1 && lua_isnil(L,-1),"category initialization");
-    lua_pop(L,1);
+    stockskirmish::BindCategories(L,[&] { groups.core.Apply(L); });
     groups.user.Apply(L);
     lua_newtable(L);
     lua_setglobal(L,"__blueprints");

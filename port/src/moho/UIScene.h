@@ -22,6 +22,7 @@ struct Element : Control {
     Kind kind{};
     unsigned id=0;
     int order=0;
+    int selectionIndex=0; // signed controller row from the packed widget definition
     bool skipHit=false,secondary=false,enabled=true,checked=false;
     std::string tooltip;
     std::map<int,std::vector<Action>> events;

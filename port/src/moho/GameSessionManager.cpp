@@ -1,27 +1,8 @@
 #include "GameSessionManager.h"
 #include "SavedGameFile.h"
-#include "../gpg/FloatMath.h"
+#include "GSMDataCopy.h"
 #include "AniLuaInternal.h"
 #include <utility>
-
-namespace {
-void RoundPlayer(GSMPlayerData& value) {
-    value.mUnknown0C=gpg::LoadX87(value.mUnknown0C);
-    value.mUnknown38=gpg::LoadX87(value.mUnknown38);
-}
-
-void AssignGame(GSMGameData& target,const GSMGameData& source) {               // 0xad4790
-    // The tree assignment avoids recopying its nodes on self-assignment.
-    // The last three floats always pass through FLD/FSTP.
-    if (&target!=&source) {
-        target=source;
-        for (auto& player:target.mPlayers) RoundPlayer(player.second);
-    }
-    target.mUnknown1A8=gpg::LoadX87(target.mUnknown1A8);
-    target.mUnknown1AC=gpg::LoadX87(target.mUnknown1AC);
-    target.mUnknown1B0=gpg::LoadX87(target.mUnknown1B0);
-}
-} // namespace
 
 std::shared_ptr<GameSessionManager> GameSessionManager::Create() {
     return std::make_shared<GameSessionManager>();
@@ -33,17 +14,17 @@ std::shared_ptr<GameSessionManager> GameSessionManager::Create(const GSMGameData
 
 GameSessionManager::GameSessionManager(const GSMGameData& game,unsigned index)
     : mLocalIndex(index),mActive(true) {
-    AssignGame(mGame,game);
+    Moho::gsm::AssignGame(mGame,game);
 }
 
 void GameSessionManager::Host(const GSMGameData& game,GSMPlayerData& player) {
     std::lock_guard lock(mMutex);
-    AssignGame(mGame,game);
+    Moho::gsm::AssignGame(mGame,game);
     player.mUnknown2D=true;
-    AssignGame(mGame,game);
+    Moho::gsm::AssignGame(mGame,game);
     mGame.mPlayers.clear();
     auto it=mGame.mPlayers.emplace(player.mUnknown28,player);
-    RoundPlayer(it->second);
+    Moho::gsm::RoundPlayer(it->second);
     mGame.mUnknown25=1;
     mLocalIndex=player.mUnknown10;
     mActive=true;
@@ -51,7 +32,7 @@ void GameSessionManager::Host(const GSMGameData& game,GSMPlayerData& player) {
 
 bool GameSessionManager::ReadGame(GSMGameData& out) const {
     std::lock_guard lock(mMutex);
-    AssignGame(out,mGame);
+    Moho::gsm::AssignGame(out,mGame);
     return true;
 }
 
@@ -91,7 +72,7 @@ const GSMPlayerData& GameSessionManager::LocalPlayer() const {
 
 std::shared_ptr<GSMGameData> GameSessionManager::CopyGame() const {
     std::shared_ptr<GSMGameData> copy(new GSMGameData);
-    AssignGame(*copy,mGame);
+    Moho::gsm::AssignGame(*copy,mGame);
     return copy;
 }
 

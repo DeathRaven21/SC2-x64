@@ -1,7 +1,7 @@
 #pragma once
 #include "float_fixture.h"
 #include "mauieditdraw_fixture.h"
-#include "gpg/Geometry.h"
+#include "../include/gpg/Geometry.h"
 
 namespace econpass {
 using mauitest::Check;

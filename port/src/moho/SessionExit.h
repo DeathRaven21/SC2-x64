@@ -1,0 +1,38 @@
+#pragma once
+#include "SessionPhase.h"
+#include <atomic>
+#include <cstdint>
+#include <functional>
+#include <mutex>
+
+namespace Moho {
+
+// The shell keeps one outstanding request. Later requests replace the reason
+// and advance a 16-bit sequence, even before the previous one is processed.
+class SessionExit {
+public:
+    using Handler=void(*)(int);
+    explicit SessionExit(SessionPhase& phase) : mPhase(phase) {}
+
+    std::uint16_t Request(int reason=7,bool immediate=false);                  // 0xaf0070, 0xaf0080
+    bool Pending() const { return mPending.load(); }                          // 0xaef1dc
+    void Apply();                                                             // 0xaf0120
+    std::uint16_t Done() const { return mDone.load(); }                        // 0xaf0250
+    void Subscribe(Handler);                                                  // 0xaf03d0
+    void Unsubscribe(Handler);                                                // 0xaf0410
+
+    // Borrowed from the platform session. Disconnect is present only while
+    // the manager is attached. Reset releases the platform state.
+    std::function<void()> disconnect;                                          // 0xad6d80
+    std::function<void(bool)> close;                                          // 0xaea910
+    std::function<void()> reset;                                              // 0xaea9c0
+private:
+    SessionPhase& mPhase;
+    std::recursive_mutex mRequests,mDispatch;
+    Handler mHandler=nullptr;
+    int mReason=0;
+    std::atomic<bool> mPending{false};
+    std::atomic<std::uint16_t> mDone{0};
+    std::uint16_t mSequence=0;
+};
+} // namespace Moho

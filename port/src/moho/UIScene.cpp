@@ -133,6 +133,7 @@ struct Section {
         auto edge=[&](int pos) {return Layout::Edge{int(Read(p+pos)),int(Read(p+pos+4))};};
         e.layout={edge(36),edge(44),edge(52),edge(60),edge(68),edge(76),
                   int(Read(p+84)),int(Read(p+88))};
+        e.selectionIndex=int(Read(p+92));
         e.skipHit=Read(p+96)==1;
         e.secondary=Read(p+100)==1;
         e.order=int(Read(p+104));

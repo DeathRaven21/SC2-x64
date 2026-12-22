@@ -41838,9 +41838,17 @@ a80e70	ported	CWldUiInterface queued LOC Engine0002 and ConsolePrint	test wldcli
 a80f00	ported	CWldUiInterface queued NoteGameSpeedChanged if a session exists	test wldclient
 a80f10	runtime	Disconnect callback nickname cleanup	test wldclient
 a80f70	ported	Moho::SessionLaunch::SetupLocal	test wldrestart
+a81100	ported	Moho::ReadScenarioInfo isolated dataInit and scenario scripts	test scenarioinfo
 a81350	ported	Moho::SessionPhase::RequestExit	test wldrestart
 a81390	ported	Moho::SessionPhase::RequestRestart	test wldrestart
+a81a40	adapted	Moho::WldSessionUI::LoadMaui prefetch, readiness, interface creation	test wldstages
+a81b10	ported	Moho::WldSessionUI::LoadScenes starts scene texture requests before post-initialization	test wldstages
+a81c50	adapted	Moho::WldSessionUI::Prepare takes launch, attaches listeners and marks clients ready	test wldstages
+a81d30	ported	Moho::WldSessionUI::Ready starts simulation or opens wait dialog	test wldstages
+a81e30	adapted	Moho::WldSessionUI::UpdateTimeouts	test wldstages
+a81e80	ported	Moho::WldSessionUI::Waiting handles deferred exit, readiness and timeouts	test wldstages
 a82160	ported	Moho::SessionRestartData::Begin	test wldrestart
+a823f0	adapted	Moho::CreateLocalSessionLaunch	test localsession
 a82a20	ported	SessionLaunchQueue::Begin replace pending launch and enter phase one	test replaysession
 a82a90	ported	UserFrameTiming::Rate applies bounded skew correction to effective simulation speed	test userframespeed
 a82b90	adapted	Moho::ui::ReplayControls::Apply increase speed	test replayhud
@@ -41848,6 +41856,7 @@ a82bf0	adapted	Moho::ui::ReplayControls::Apply normal speed	test replayhud
 a82c50	adapted	Moho::ui::ReplayControls::Apply decrease speed	test replayhud
 a82cb0	ported	Moho::ui::ReplayControls::Limit explicit playback speed	test replayhud
 a83d60	ported	DoSimCommand console to session forwarding	test simalias
+a84000	dup	Moho::SessionExit::Request default deferred reason 7	test sessionexit
 a842b0	runtime	Bind copied client nickname for disconnect	test wldclient
 a84370	runtime	Disconnect notification thread callback construction	test wldclient
 a84520	runtime	Disconnect notification function copy	test wldclient
@@ -43207,9 +43216,25 @@ ac6a10	inline	skirmish::Sort move a map up the heap	test mapsort
 ac6b10	inline	skirmish::Sort pop the largest map using the saved tail	test mapsort
 ac6b80	inline	skirmish::Sort shift a map range to insert a new minimum	test mapsort
 ac6bf0	inline	skirmish::Sort remove largest map from the heap	test mapsort
+ac6ca0	ported	GetUserOptionInteger reads a user option via the preferences module	test useroptions
+ac6e32	runtime	GetUserOptionInteger returns zero after a script failure	test useroptions
+ac6e50	ported	GetUserOptionNumber returns the Lua numeric conversion at single precision	test useroptions
+ac6fea	runtime	GetUserOptionNumber returns floating zero after a script failure	test useroptions
+ac7010	ported	GetUserOptionString copies the Lua string before releasing the result	test useroptions
+ac71d4	runtime	GetUserOptionString constructs an empty string after a script failure	test useroptions
 ac7200	ported	Moho::GetUserOption	test worldcontext
 ac7392	runtime	Moho::GetUserOption (Lua exception continuation)	test worldcontext
+ac73b0	ported	ApplyUserOptions calls optionslogic.Apply with true	test useroptions
+ac7531	runtime	ApplyUserOptions discards a failed callback	test useroptions
+ac7540	ported	SetCustomOptionData passes a key and two objects in the first object's VM	test useroptions
+ac772d	runtime	SetCustomOptionData restores object references after a script failure	test useroptions
+ac7740	ported	EnsureUserProfile creates a profile only if ProfilesExist returned false	test useroptions
+ac7a28	runtime	EnsureUserProfile restores the player stack after a script failure	test useroptions
+ac7a30	ported	GetUserProfileName reads Name on a non-nil current profile	test useroptions
+ac7c4b	runtime	GetUserProfileName returns its existing empty string on failure	test useroptions
 ac7c70	ported	Moho::GetUserOption (one string argument and one result)	test worldcontext
+ac7d30	inline	UserOptions Invoke with one Boolean argument and one result	test useroptions
+ac7e00	inline	UserOptions Invoke with one string and two Lua objects	test useroptions
 ac9b90	inline	Moho::SavedGamePreamble product identifier initialization	test savefile
 acb810	ported	UserDirectories::Game	test userdirectories
 acb980	ported	UserDirectories::Current	test userdirectories
@@ -43384,6 +43409,10 @@ adc6c0	inline	GSMPlayerData write fields wrapper	test gsmplayer
 adc6d0	inline	GSMPlayerData serializer registration	test gsmplayer
 adc700	runtime	GSMPlayerData serializer unlink	test gsmplayer
 adc730	runtime	GSMPlayerData serializer destructor	test gsmplayer
+add080	inline	MatchmakingResult::Players constructor	test matchinbox
+add090	inline	MatchmakingResult::Players copy constructor	test matchinbox
+add14e	runtime	GSM player vector copy-constructor storage unwind	test matchinbox
+add170	inline	MatchmakingResult::Players destructor	test matchinbox
 add230	inline	GSMGameData string set type name	test gsmgame
 add2d0	inline	GSMGameData string set type init	test gsmgame
 add2f0	inline	GSMGameData string set lexical	test gsmgame
@@ -43392,10 +43421,14 @@ add3b0	inline	GSMGameData serializer install	test gsmgame
 add400	inline	GSMPlayerData serializer base registration	test gsmplayer
 add430	inline	GSMPlayerData serializer install	test gsmplayer
 add560	runtime	GSMGameData player insertion search	test gsmgame
+ade170	inline	MatchmakingResult::AssignPlayers reserve using x86 count	test matchinbox
+ade1b0	runtime	GSM player vector clear and storage release	test matchinbox
 ade290	ported	GSMGameData string set read	test gsmgame
 ade370	ported	GSMGameData string set write	test gsmgame
 ade3e0	inline	GSMPlayerData type lookup	test gsmplayer
 ade400	runtime	GSMGameData player insertion and rebalance	test gsmgame
+adfaa0	runtime	GSM player vector tail destruction	test matchinbox
+adfe10	inline	SimVectorCount<0xa4> throw length_error	test matchinbox
 adfed0	ported	GSMGameData new	test gsmgame
 adff50	runtime	GSMGameData delete	test gsmgame
 adff70	ported	GSMGameData placement construct	test gsmgame
@@ -43404,6 +43437,7 @@ adffe0	ported	GSMPlayerData new	test gsmplayer
 ae0060	runtime	GSMPlayerData delete	test gsmplayer
 ae0080	ported	GSMPlayerData placement construct	test gsmplayer
 ae00e0	runtime	GSMPlayerData placement destroy	test gsmplayer
+ae1680	runtime	GSM player vector checked record allocation	test matchinbox
 ae16d0	inline	GSMGameData reflected placement result	test gsmgame
 ae1700	inline	GSMPlayerData reflected placement result	test gsmplayer
 ae1920	ported	GSMGameData string set type registration	test gsmgame
@@ -43420,6 +43454,8 @@ ae2ac0	ported	GSMGameData read fields	test gsmgame
 ae2f20	ported	GSMGameData write fields	test gsmgame
 ae3310	ported	GSMPlayerData read fields	test gsmplayer
 ae3460	ported	GSMPlayerData write fields	test gsmplayer
+ae35c0	inline	MatchmakingResult::Players copy construction	test matchinbox
+ae3623	runtime	GSM player vector copy-construction unwind	test matchinbox
 ae3d90	inline	GSMPlayerData read forwarding	test gsmplayer
 ae3dd0	inline	GSMGameData string set read forwarding	test gsmgame
 ae3e10	inline	GSMPlayerData write forwarding	test gsmplayer
@@ -43429,8 +43465,16 @@ ae3f50	inline	GSMPlayerData write field	test gsmplayer
 ae3f90	inline	GSMGameData string set read field	test gsmgame
 ae3fc0	inline	GSMGameData string set write field	test gsmgame
 ae4000	inline	GSMGameData string set type lookup	test gsmgame
+ae4350	inline	MatchmakingResult::Players uninitialized range copy	test matchinbox
+ae43af	runtime	GSM player vector uninitialized range unwind	test matchinbox
 ae56c0	ported	WriteGSMPlayerData serializes the player session packet	test gsmmsg
 ae5b50	ported	ReadGSMPlayerData builds a player record from a session stream	test gsmmsg
+af0070	inline	Moho::SessionExit::Request default deferred reason 7	test sessionexit
+af0080	ported	Moho::SessionExit::Request replace deferred reason and advance sequence	test sessionexit
+af0120	adapted	Moho::SessionExit::Apply request exit then detach platform state and notify	test sessionexit
+af0250	inline	Moho::SessionExit::Done	test sessionexit
+af03d0	ported	Moho::SessionExit::Subscribe	test sessionexit
+af0410	ported	Moho::SessionExit::Unsubscribe	test sessionexit
 b10ed0	adapted	StrategicView::Highlight updates widget state and sends hosted event 21 or 23	test worldclump
 b11770	ported	Moho::ui::Scene::Load common control initialization, child and action links	test uiscene
 b11ae0	inline	ui::Action empty string pair	test sceneactions
@@ -43583,6 +43627,14 @@ b27490	ported	Moho::ui::SceneDisplay::UnregisterUpdate	test scenebatch
 b27670	ported	Moho::ui::SceneDisplay::RegisterResize cancel pending removals and queue absent callback	test sceneresize
 b27710	ported	Moho::ui::SceneDisplay::UnregisterResize cancel pending additions and queue active callback	test sceneresize
 b277b0	ported	Moho::ui::PickSceneControl active scene stack in reverse	test mousepick
+b27d50	ported	Moho::ui::SceneTextures::Queue name and borrowed widget	test scenetextures
+b27d80	ported	Moho::ui::SceneTextures::Queue name	test scenetextures
+b27da0	ported	Moho::ui::SceneTextures::Finalize	test scenetextures
+b28020	ported	Moho::ui::SceneTextures::Preload	test scenetextures
+b28180	ported	Moho::ui::SceneTextures::Ready	test scenetextures
+b281c0	inline	Moho::ui::SceneTextures::Release	test scenetextures
+b28200	inline	Moho::ui::SceneTextures::ClearPending	test scenetextures
+b28260	ported	Moho::ui::SceneTextures::Load	test scenetextures
 b28b80	inline	UISetMovieSubtitleChannel Lua entry	test uilanguage
 b28b90	ported	UISetMovieSubtitleChannel core registration	test uilanguage
 b28bf0	ported	UISetMovieSubtitleChannel Lua callback	test uilanguage
@@ -43598,10 +43650,16 @@ b28e30	ported	UISetLanguageId Lua callback	test uilanguage
 b29670	runtime	set<SceneDisplay::Callback> insert and report duplicate	test sceneresize
 b29730	runtime	set<SceneDisplay::Callback> erase key	test sceneresize
 b29790	runtime	set<SceneDisplay::Callback> lookup	test sceneresize
+b29e90	runtime	SceneTextures widget set unique insertion	test scenetextures
+b29fe0	runtime	SceneTextures texture owner set unique insertion	test scenetextures
 b2a970	runtime	vector<UISceneInterface*> uninitialized fill	test scenerequest
 b2ae60	runtime	set<SceneDisplay::Callback> range erase and clear	test sceneresize
 b2af60	runtime	set<SceneDisplay::Callback> bounded insertion and rebalance	test sceneresize
 b2b200	runtime	list<SceneDisplay::Callback> sentinel	test sceneresize
+b2ba10	runtime	SceneTextures widget tree destruction	test scenetextures
+b2ba50	runtime	SceneTextures widget insertion count guard and balancing	test scenetextures
+b2bd00	runtime	SceneTextures retained texture release	test scenetextures
+b2bd70	runtime	SceneTextures texture owner insertion count guard and balancing	test scenetextures
 b2c460	runtime	vector<UISceneInterface*> insert pointer	test scenerequest
 b2c620	runtime	vector<UISceneInterface*> length error	test scenerequest
 b2c960	runtime	set<SceneDisplay::Callback> erase iterator and rebalance	test sceneresize
@@ -43611,12 +43669,20 @@ b2cd90	runtime	set<SceneDisplay::Callback> right rotation	test sceneresize
 b2cde0	runtime	set<SceneDisplay::Callback> allocate and initialize node	test sceneresize
 b2ceb0	runtime	list<SceneDisplay::Callback> initialize queued callback node	test sceneresize
 b2cef0	ported	Moho::ui::SceneDisplay::CheckPending list length guard	test sceneresize
+b2dae0	runtime	SceneTextures widget tree left rotation	test scenetextures
+b2db30	runtime	SceneTextures widget tree right rotation	test scenetextures
+b2db80	runtime	SceneTextures widget tree construction of element	test scenetextures
+b2dd40	runtime	SceneTextures texture owner tree left rotation	test scenetextures
+b2dd90	runtime	SceneTextures texture owner tree right rotation	test scenetextures
+b2dde0	runtime	SceneTextures texture owner tree shared copy	test scenetextures
 b2df80	runtime	set<SceneDisplay::Callback> successor	test sceneresize
 b2e220	runtime	set<SceneDisplay::Callback> free subtree	test sceneresize
 b2e260	runtime	set<SceneDisplay::Callback> rightmost node	test sceneresize
 b2e280	runtime	set<SceneDisplay::Callback> leftmost node	test sceneresize
 b2e2a0	runtime	set<SceneDisplay::Callback> allocate sentinel	test sceneresize
 b2ef60	runtime	set<SceneDisplay::Callback> predecessor	test sceneresize
+b2f0c0	runtime	SceneTextures widget tree predecessor on insertion	test scenetextures
+b2f140	runtime	SceneTextures texture owner predecessor on insertion	test scenetextures
 b2fb30	runtime	vector<UISceneInterface*> copy tail	test scenerequest
 b2fb60	runtime	vector<UISceneInterface*> fill assignment	test scenerequest
 b2fb80	runtime	vector<UISceneInterface*> copy backward	test scenerequest
@@ -47704,6 +47770,21 @@ c02e30	adapted	ResearchTooltip creates a registry table in place of the process-
 c02ed0	adapted	ResearchTooltip registry table preserves first-insertion semantics	test researchtooltip
 c02fd0	adapted	ResearchTooltip registry lookup by exact buff name	test researchtooltip
 c06f30	ported	WorldViewPanel::Show	test viewgestures
+c07990	inline	MatchmakingRows faction background destructor	test matchrows
+c0b100	inline	MatchmakingRows faction background constructor	test matchrows
+c0b160	dup	MatchmakingRows faction background destructor alias	test matchrows
+c0c210	inline	MatchmakingRows faction background range erase	test matchrows
+c0c2d0	dup	MatchmakingRows faction background constructor alias	test matchrows
+c0cda0	inline	MatchmakingRows faction background erase	test matchrows
+c0d0d0	runtime	std::map faction background sentinel allocation	test matchrows
+c0d157	runtime	std::map faction background sentinel allocation unwind	test matchrows
+c0d9e0	runtime	std::map faction background subtree release	test matchrows
+c0da80	runtime	std::map faction background left rotation	test matchrows
+c0dad0	runtime	std::map faction background last	test matchrows
+c0daf0	runtime	std::map faction background first	test matchrows
+c0db10	runtime	std::map faction background right rotation	test matchrows
+c0dd60	runtime	std::map faction background next	test matchrows
+c0e1f0	runtime	std::map faction background string pair release	test matchrows
 c0f350	ported	Intersection of current and drag selections	test worlddrag
 c0f3e0	ported	SelectionDragger2D start pixel and world origin	test worlddrag
 c0f470	adapted	SelectionDragger2D::End including shift toggle, visual box and priority, hosted control chain	test worlddrag
@@ -48340,8 +48421,88 @@ c44d30	runtime	Transfer option pointers during assignment	test customaicategory
 c44d60	runtime	Construct single category copy	test customaicategory
 c44ee0	runtime	Construct category range	test customaicategory
 c44f54	runtime	Release partial category range	test customaicategory
+c45150	inline	MatchmakingResult constructor	test matchinbox
+c451a0	inline	MatchmakingResult destructor	test matchinbox
+c451f0	inline	MatchmakingRows names destructor	test matchrows
+c45250	inline	MatchmakingRows selection destructor	test matchrows
+c46780	ported	MatchmakingInbox::Dismiss	test matchinbox
+c46800	ported	MatchmakingInbox::Publish	test matchinbox
+c47360	ported	MatchmakingResult::AssignPlayers	test matchinbox
+c474d0	inline	MatchmakingRows names constructor	test matchrows
+c47530	inline	MatchmakingRows::Name	test matchrows
+c475a0	dup	MatchmakingRows names destructor alias	test matchrows
+c475d0	inline	MatchmakingRows selection constructor	test matchrows
+c47630	inline	MatchmakingRows::Selection	test matchrows
+c476a0	dup	MatchmakingRows selection destructor alias	test matchrows
+c476d0	inline	MatchmakingRows::Background	test matchrows
+c47860	dup	MatchmakingRows names constructor alias	test matchrows
+c478a0	inline	MatchmakingRows names hinted insertion	test matchrows
+c47a00	dup	MatchmakingRows names destructor alias	test matchrows
+c47a60	dup	MatchmakingRows selection constructor alias	test matchrows
+c47aa0	inline	MatchmakingRows selection hinted insertion	test matchrows
+c47c00	dup	MatchmakingRows selection destructor alias	test matchrows
+c47c60	inline	MatchmakingRows faction background hinted insertion	test matchrows
+c47e50	inline	MatchmakingRows faction background pair construction	test matchrows
+c47eb0	inline	MatchmakingResult::Players erase range	test matchinbox
+c47f90	inline	MatchmakingRows names insertion	test matchrows
+c48050	inline	MatchmakingRows names range erase	test matchrows
+c48110	dup	MatchmakingRows names constructor alias	test matchrows
+c48140	inline	MatchmakingRows names checked insertion	test matchrows
+c48310	runtime	std::map names rightmost link accessor	test matchrows
+c483e0	inline	MatchmakingRows selection insertion	test matchrows
+c484a0	inline	MatchmakingRows selection range erase	test matchrows
+c48560	dup	MatchmakingRows selection constructor alias	test matchrows
+c48590	inline	MatchmakingRows selection checked insertion	test matchrows
+c487e0	inline	MatchmakingRows faction background insertion	test matchrows
+c488a0	inline	MatchmakingRows faction background checked insertion	test matchrows
+c48b10	runtime	std::map selection iterator predecrement	test matchrows
+c48b90	inline	MatchmakingRows names erase	test matchrows
+c48e90	runtime	std::map names left rotation	test matchrows
+c48ef0	runtime	std::map names right rotation	test matchrows
+c48f40	runtime	std::map names sentinel allocation	test matchrows
+c48fc7	runtime	std::map names sentinel allocation unwind	test matchrows
+c48fe0	runtime	std::map names node allocation	test matchrows
+c49058	runtime	std::map names node allocation unwind	test matchrows
+c490b0	inline	MatchmakingRows selection erase	test matchrows
+c493b0	runtime	std::map selection left rotation	test matchrows
+c49410	runtime	std::map selection right rotation	test matchrows
+c49460	runtime	std::map selection sentinel allocation	test matchrows
+c494e7	runtime	std::map selection sentinel allocation unwind	test matchrows
+c49500	runtime	std::map selection node allocation	test matchrows
+c49578	runtime	std::map selection node allocation unwind	test matchrows
+c495b0	runtime	std::map faction background node allocation	test matchrows
+c49626	runtime	std::map faction background node allocation unwind	test matchrows
+c49680	runtime	std::map names previous	test matchrows
+c496e0	runtime	std::map names next	test matchrows
+c49770	runtime	std::map selection previous	test matchrows
+c497d0	runtime	std::map selection next	test matchrows
+c49830	runtime	std::map faction background previous	test matchrows
+c498c0	runtime	std::map names subtree release	test matchrows
+c49900	runtime	std::map names last	test matchrows
+c49920	runtime	std::map names first	test matchrows
+c49990	runtime	std::map selection subtree release	test matchrows
+c499d0	runtime	std::map selection last	test matchrows
+c499f0	runtime	std::map selection first	test matchrows
+c49a70	inline	MatchmakingRows names pair construction	test matchrows
+c49aa0	inline	MatchmakingRows selection pair construction	test matchrows
+c49ad0	inline	MatchmakingRows faction background pair construction	test matchrows
+c49b30	inline	MatchmakingRows faction background pair string copy	test matchrows
+c49bd0	inline	MatchmakingResult::Players assign prefix	test matchinbox
+c49c00	inline	MatchmakingResult::Players construct tail	test matchinbox
+c49d50	inline	MatchmakingResult::Players forward copy assignment	test matchinbox
 c49da0	inline	FrontendSessionArgs empty record and option flags	test frontargs
 c4b3f0	runtime	Release all three frontend session argument strings	test frontargs
+c583a0	ported	LiveMenu::Initialize	test livemenu
+c58540	ported	LiveMenu::Shutdown	test livemenu
+c585b0	ported	LiveMenu::Activate	test livemenu
+c58670	ported	UpdateLiveToolTip	test livemenu
+c58740	inline	RequestParty unhandled in PC build	test livemenu
+c587a0	dup	RequestPrivate unhandled in PC build	test livemenu
+c58800	dup	RequestStandardMatch unhandled in PC build	test livemenu
+c58860	dup	RequestRankedMatch unhandled in PC build	test livemenu
+c588c0	dup	RequestLeaderboards unhandled in PC build	test livemenu
+c58920	inline	RequestMarketPlace consumes input	test livemenu
+c58980	ported	LiveJoystickButtonHandler and frame flag reset at c58af0	test livemenu
 c58bf0	ported	MainMenu::Initialize	test mainmenu
 c59010	ported	MainMenu::Shutdown	test mainmenu
 c59130	ported	MainMenu::Activate	test mainmenu
@@ -48365,6 +48526,22 @@ c5af80	ported	MainMenu::EndCredits	test maininput
 c5afc0	ported	MainMenuButtonHandler	test maininput
 c5b180	dup	Confirm controller exit	test maininput
 c5b190	ported	ToggleDLCEnabled	test maininput
+c6d720	inline	SkirmishMenu::Option initial fields and owned strings	test skirmishmenu
+c6d810	ported	SkirmishMenu::CopyLevels	test skirmishmenu
+c6d8b0	inline	Copy the skirmish slot level map	test skirmishmenu
+c6d930	ported	SkirmishMenu construction	test skirmishmenu
+c6daa0	runtime	Destroy per-faction name groups	test skirmishmenu
+c6db00	runtime	Destroy skirmish slot states	test skirmishmenu
+c6db60	runtime	SkirmishMenu destruction	test skirmishmenu
+c6dc70	ported	SkirmishMenu::PreloadMovies	test skirmishmenu
+c6dcc0	ported	SkirmishMenu::Initialize	test skirmishmenu
+c6dd80	ported	SkirmishMenu::LoadOptions	test skirmishmenu
+c6efd0	runtime	Skirmish option strings and choices cleanup	test skirmishmenu
+c6f130	runtime	Skirmish choice strings cleanup	test skirmishmenu
+c6f1e0	ported	SkirmishMenu::Shutdown	test skirmishmenu
+c6f230	ported	SkirmishMenu::Close	test skirmishflow
+c6f290	ported	SkirmishMenu::Open	test skirmishflow
+c6f300	ported	SkirmishMenu::Activate, mode controls, map selection and saved options	test skirmishflow
 c758d0	ported	UICustomAI::ReadSlot looks up player metadata by embedded slot byte	test customaiload
 c78720	ported	UICustomAI::NextPlayerIndex first free player index from 100	test customaiplayer
 c78f10	ported	UICustomAI::NextColor unoccupied color excluding inactive records	test customaiplayer
@@ -48408,6 +48585,22 @@ c84ae0	inline	PlayerNames rightmost node	test customainames
 c84b00	inline	PlayerNames leftmost node	test customainames
 c84c10	inline	PlayerNames construct map node links and value	test customainames
 c84ca0	inline	PlayerNames copy key and nested map pair	test customainames
+c87b50	ported	UIDialog::Initialize	test uidialog
+c87d80	ported	UIDialog::Shutdown	test uidialog
+c87df0	ported	UIDialog::Update	test uidialog
+c87f20	ported	UIDialog::SetVisible	test uidialog
+c88060	inline	UIDialog::Show text only	test uidialog
+c88080	ported	UIDialog::Show	test uidialog
+c886c0	ported	UIDialog::SetWaiting	test uidialog
+c887e0	ported	UIDialog::Press first response	test uidialog
+c88800	ported	UIDialog::Press second response	test uidialog
+c88820	ported	UIDialog::Press third response	test uidialog
+c88840	ported	UIDialogLua::Response	test dialoglua
+c88980	ported	UIDialog::Dispatch desktop button handlers	test uidialog
+c88b30	ported	UIDialog::Dispatch controller handler	test uidialog
+c88c60	inline	UIShowDialog Lua state thunk	test dialoglua
+c88c70	ported	UIDialogBindings::UIDialogBindings	test dialoglua
+c88cd0	ported	UIShowDialog	test dialoglua
 c8c6b0	adapted	Moho::ui::SaveLoadPanel::Open and Close PC file manager controls	test savepanel
 c90850	adapted	Moho::ui::saveui::Manager::Accept save or load confirm event	test savepanel
 c909f0	adapted	Moho::ui::saveui::Manager::Cancel close event	test savepanel
@@ -52469,6 +52662,7 @@ fdf5c0	runtime	WorldViewTracking listener construction exception cleanup	test vi
 1092e40	runtime	Unused negative zero initialization	test customaistate
 1092e60	runtime	Unused infinity initialization	test customaistate
 1092e80	runtime	Unused NaN initialization	test customaistate
+1093c70	dup	UIDialogBindings startup registration alias	test dialoglua
 1097ec0	inline	Moho::draw zero vector initialization	test geometree
 1098040	inline	Moho::draw::Pi	test luavectormath
 1098070	inline	Moho::draw::TwoPi	test luavectormath

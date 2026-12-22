@@ -193,10 +193,11 @@ struct Session {
         };
         const bool restored=client.PublishRestored();
         if (!restored) while (sim.mTick<10) client.Advance();
-        Require(state.Get()==L && groups.core.Initialized() && groups.user.Initialized(),
-                "user script initialization");
-        Require(lua_gettop(L)==1 && lua_isnil(L,-1),"category initialization");
-        lua_pop(L,1);
+        stockskirmish::BindCategories(L,[&] {
+            Require(state.Get()==L && groups.core.Initialized() && groups.user.Initialized(),
+                    "user script initialization");
+        });
+        Script(L,"assert(type(GetActiveBuildTemplate)=='function')");
         Script(L,ui);
         Script(L,setup);
         Attach(widget,"world");

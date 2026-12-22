@@ -13,6 +13,7 @@ struct View { int x,y,w,h; };
 struct Node {
     unsigned id=0;
     int order=0;
+    int selectionIndex=0;
     std::string name;
     int l=0,r=0,t=0,b=0;
     U rotation=0;
@@ -116,6 +117,7 @@ static Bytes Generate(unsigned trial) {
         }
         Put(p.raw,pos+84,pick(8)==0);
         Put(p.raw,pos+88,pick(8)==0);
+        Put(p.raw,pos+92,i%7==1?~0u:i%7==2?0x80000000u:(i+trial)%9);
         Put(p.raw,pos+96,pick(5)==0);
         Put(p.raw,pos+100,pick(3)==1);
         Put(p.raw,pos+104,(n-i+trial)%n);
@@ -129,6 +131,7 @@ template<class Scene> void Report(Scene& s,int pass) {
         auto e=s.Describe(j);
         std::printf("%u %d %s %d %d %d %d %08x %d%d%d %d",e.id,e.order,e.name.c_str(),
                     e.l,e.r,e.t,e.b,e.rotation,e.visible,e.skip,e.secondary,e.parent);
+        std::printf(" index %d",e.selectionIndex);
         for (auto i:e.children) std::printf(" +%u",i);
         for (auto& [event,actions]:e.events) {
             std::printf(" #%d",event);

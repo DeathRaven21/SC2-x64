@@ -1,5 +1,5 @@
 #include "CampaignMenu.h"
-#include "LuaCallObserver.h"
+#include "UserOptions.h"
 #include "LuaTable.h"
 #include "LuaUtility.h"
 #include "gpg/Str.h"
@@ -9,18 +9,6 @@ extern "C" {
 
 namespace Moho {
 namespace {
-LuaObject UserProfile(lua_State* L) {
-    auto get=LuaImportedField(L,"/lua/user/prefs.lua","GetCurrentProfile");
-    if (!get.Push()) return {};
-    if (LuaCallback(L,0,1,"GetCurrentProfile")) {
-        lua_pop(L,1);
-        return {};
-    }
-    LuaObject profile(L,-1);
-    lua_pop(L,1);
-    return profile;
-}
-
 bool Passed(const LuaObject& campaign,const char* faction,const char* id) {
     auto mission=LuaRawField(LuaRawField(campaign,faction),id);
     auto primary=LuaRawField(mission,"allPrimary");
@@ -38,7 +26,7 @@ void CampaignMenu::Enable(ui::Element* e,bool enabled) {
 }
 
 void CampaignMenu::RefreshFactions() {
-    auto campaign=LuaRawField(UserProfile(host.lua),"campaign");
+    auto campaign=LuaRawField(CurrentUserProfile(host.lua),"campaign");
     if (!selection) return;
     auto* illuminate=selection->Find("b_illuminate");
     auto* cybran=selection->Find("b_cybran");
@@ -49,7 +37,7 @@ void CampaignMenu::RefreshFactions() {
 void CampaignMenu::RefreshProgress() {
     SetProgress(false);
     completed={"SC2_CA_TUT_01","SC2_CA_TUT_02","SC2_CA_U01"};
-    auto profile=UserProfile(host.lua);
+    auto profile=CurrentUserProfile(host.lua);
     auto campaign=LuaRawField(profile,"campaign");
     const auto last=Text(LuaRawField(profile,"LastCampaign"));
     if (menu) {
