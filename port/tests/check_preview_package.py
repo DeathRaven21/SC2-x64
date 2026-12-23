@@ -47,6 +47,8 @@ def verify(root, version):
     files = [f"Play SC2 x64 - Preview {version}.exe",
              f"Play x64 Campaign and Skirmish - Preview {version}.bat",
              f"{folder}/port64_stockplay_{version}.exe", f"{folder}/zlib1.dll"]
+    if version >= 21:
+        files.append(f"{folder}/THIRD-PARTY-NOTICES.txt")
     readme = f"README-SC2-x64-{version}.txt"
     check_access([archive, root / folder, *(root / name for name in files)])
     with zipfile.ZipFile(archive) as z:

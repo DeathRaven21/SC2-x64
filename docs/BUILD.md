@@ -47,7 +47,7 @@ effect was embedded in the downloadable player.
 
 ## Compile the player
 
-From the repository root in PowerShell, point these variables at local files.
+Download the source ZIP from the same [release](https://github.com/DeathRaven21/SC2-x64/releases) as your preview or clone the repository. From its root in PowerShell, point these variables at local files.
 
 ```powershell
 $env:SC2_TC = "C:\path\to\llvm-mingw\bin"
@@ -111,5 +111,6 @@ The menu movie uses a modified MIT-licensed pl_mpeg decoder. The upstream
 revision and changes are in [third_party/pl_mpeg/SOURCE.txt](../third_party/pl_mpeg/SOURCE.txt).
 The bundled Lua runtime includes project changes. Its license and attribution
 are in [third_party/lua51/COPYRIGHT](../third_party/lua51/COPYRIGHT).
+The packaged [third-party notices](../port/tools/third_party_notices.txt) cover Lua, PL_MPEG and the preview’s zlib DLL.
 This is an independent project. The original game and its assets are external
 inputs. No redistribution license for the game is implied.

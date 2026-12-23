@@ -108,6 +108,11 @@ int WINAPI wWinMain(HINSTANCE,HINSTANCE,PWSTR,int) {
     if (WaitForSingleObject(child.hProcess,INFINITE)!=WAIT_OBJECT_0 ||
         !GetExitCodeProcess(child.hProcess,&code)) code=GetLastError();
     CloseHandle(child.hProcess);
+    if (code==0xc0000135u || code==0xc000007bu)
+        return Fail(L"Windows could not load a required 64-bit library.\n\n"
+                    L"Extract the entire preview ZIP, including zlib1.dll, and check "
+                    L"the DirectX components supplied with the game "
+                    L"(D3DX9_42.dll and XInput1_3.dll).");
     if (code) return Fail(L"The player stopped with exit code "+std::to_wstring(code)+
                          L".\n\nDetails are in\n"+path);
     return 0;

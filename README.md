@@ -2,9 +2,9 @@
 
 An unofficial Windows x64 preview for offline skirmishes. You’ll need your own installed PC copy of **Supreme Commander 2**.
 
-**Download status** · The Windows package is being checked. [Build from source](docs/BUILD.md) or visit [Releases](https://github.com/DeathRaven21/SC2-x64/releases) for published builds.
+**[Download Preview 21 for Windows x64](https://github.com/DeathRaven21/SC2-x64/releases/download/preview-21/SC2-x64-preview-21.zip)** · [Release notes](https://github.com/DeathRaven21/SC2-x64/releases/tag/preview-21)
 
-## Play a skirmish with the preview ZIP
+## Play a skirmish
 
 1. Open the game folder containing `toc.win.bdf` and `gamedata`.
 2. Extract the **entire ZIP** there. Keep the included `engine` folder beside the launcher. Leave the original files in place.
@@ -13,9 +13,12 @@ An unofficial Windows x64 preview for offline skirmishes. You’ll need your own
 
 The preview uses a separate launcher and keeps its own saves and settings.
 
-## Before you play
+## Sound
 
-- Audio needs [separate sound banks](docs/PLAYING.md#optional-audio). Without them, the preview runs silently.
+**The preview runs silently by default.** The game doesn’t include the nine decrypted sound banks this preview needs. If you have all nine PCM16 FSB4 files, put them in `sound\fsb` beside the launcher or set `SC2_PCM_BANKS` to their folder. [Check the filenames](docs/PLAYING.md#optional-audio).
+
+## Known limits
+
 - Keep several save slots. Movement can change after a reload.
 - Multiplayer is unavailable. Campaign support is experimental.
 

@@ -55,7 +55,9 @@ def package(destination, compiler, player, revision):
         files = {name: read_x64(launcher),
                  batch: windows_text(template.replace("@VERSION@", str(version))),
                  f"{folder}/port64_stockplay_{version}.exe": executable,
-                 f"{folder}/zlib1.dll": zlib}
+                 f"{folder}/zlib1.dll": zlib,
+                 f"{folder}/THIRD-PARTY-NOTICES.txt": windows_text(
+                     (TOOLS / "third_party_notices.txt").read_text(encoding="ascii"))}
 
     check_payload(files, verify_game())
     message = f"""Supreme Commander 2 x64 | Preview {version}
@@ -75,8 +77,9 @@ This preview needs your own matching PC game and its DirectX components,
 including D3DX9_42.dll and XInput1_3.dll. No game files are included.
 Keep several save slots. Movement can change after reloading.
 Campaign support is experimental. Multiplayer is unavailable.
-Without a separate compatible set of PCM banks, the preview is silent.
-If you have them, use sound\\fsb or the folder set by SC2_PCM_BANKS.
+A normal installation runs without sound. The launcher does not create
+or download sound banks. If you have compatible PCM16 FSB4 banks, use
+sound\\fsb or the folder set by SC2_PCM_BANKS.
 
 SAVES AND SETTINGS
 Open %LOCALAPPDATA%\\SC2-x64\\Preview-{version} for saves and last-launch.log.

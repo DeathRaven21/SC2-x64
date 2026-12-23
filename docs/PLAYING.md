@@ -14,6 +14,7 @@ Supreme Commander 2/
     engine/port/build/play-preview-21/
         port64_stockplay_21.exe
         zlib1.dll
+        THIRD-PARTY-NOTICES.txt
     toc.win.bdf
     gamedata/
     bin/
@@ -86,7 +87,31 @@ Open **Options** to change bindings, tooltips and sound levels. For an XInput co
 
 ## Optional audio
 
-The preview reads project metadata from your game’s `sounds\win\fmod` folder. Playback also needs a complete set of compatible plain PCM16 FSB4 banks. If you already have them, place them in `sound\fsb` beside the launcher or set `SC2_PCM_BANKS` to their absolute folder path. These files are separate from the download. Without them the player runs silently.
+The game includes the original recordings and event descriptions in `sounds\win\fmod`. Leave those files in place. This preview can read the event descriptions, but sound playback also requires nine already-decrypted PCM16 FSB4 banks. A normal installation doesn’t include that set. Neither the launcher nor the game creates it.
+
+If you already have a compatible set, use either of these options.
+
+- Put all nine files under `sound\fsb` next to the preview launcher. The first file below would be at `sound\fsb\Extra.fsb`.
+- Set `SC2_PCM_BANKS` to the full path of the folder containing the nine files, then restart the launcher. This setting takes priority over the nearby folder.
+
+<details>
+<summary>Expected filenames</summary>
+
+```text
+Extra.fsb
+SC2_AMB.fsb
+SC2_AMB_Important.fsb
+SC2_DLC1.fsb
+SC2_Final_Sounds.fsb
+SC2_Final_Sounds_loops.fsb
+SC2_MUSIC.fsb
+SC2_VO.fsb
+WEAPONS.fsb
+```
+
+</details>
+
+The original banks use the same names. Renaming or copying them won’t change the format. The preview works without audio. Please leave recordings and game files out of issue reports.
 
 ## Optional launch switches
 
