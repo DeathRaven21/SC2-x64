@@ -346,8 +346,8 @@ IN_AddKeyMapTable({['Ctrl-F9']=map.F10,F10=map.Pause})
 static void CheckTabKeys(stockworld::Session& s,stockreplay::Controller& watch) {
     auto& keys=UIKeyMap::Get();
     auto press=[&](int code,bool shift,bool ctrl,bool reserved,bool paused,int speed,unsigned flags=0) {
-        const bool blocked=stockreplay::IsResearchKey(code,shift,ctrl,false);
-        Require(blocked==reserved,"observer research key");
+        const bool blocked=stockreplay::BlocksObserverAction(code,shift,ctrl,false);
+        Require(blocked==reserved,"blocked observer action");
         if (!blocked) {
             MauiKeyEvent event{MET_Char,KeycodeMSWToMaui(code),code,shift,ctrl,false};
             keys.HandleKey(event,flags);
@@ -359,6 +359,7 @@ static void CheckTabKeys(stockworld::Session& s,stockreplay::Controller& watch) 
                 s.db.mSource==255 && !lua_gettop(s.L),"remapped observer key state");
     };
     press(VK_TAB,false,false,true,false,0);
+    press('K',false,true,true,false,0);
     Script(s.L,R"lua(
 local mapper=import('/lua/keymap/keymapper.lua')
 local map=mapper.GetCurrentKeyMap()

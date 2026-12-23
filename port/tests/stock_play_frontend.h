@@ -4,7 +4,7 @@
 #include "stock_play_profile.h"
 #include "stock_option_scripts.h"
 #include "../src/moho/CameraList.h"
-#include "stock_play_load.h"
+#include "stock_play_startup.h"
 #include "stock_play_skirmish_results.h"
 #include <filesystem>
 #include "stock_play_lobby.h"
@@ -25,6 +25,7 @@ struct MenuLaunchState {
     // The title VM holds closures pointing at this menu until it closes.
     FrontendOptions options{Console::Get()};
     stockfrontend::Context context;
+    PCStartup startup{context};
     LoadingDialog dialog{context};
     OptionScripts settings{context.ui};
     SkirmishResultsLaunch results;
@@ -54,11 +55,28 @@ struct MenuLaunchState {
         Require(pending && pending->mInfo && pending->mInfo->AsNew() && pending->mClients &&
                 pending->mLocalIndex==0,"Menu did not supply a local game");
         auto& info=*pending->mInfo->AsNew();
+        campaign.clear();
+        if (!pending->mManager) {
+            // The PC Lua startup protocol queues a local launch directly.
+            // Its scenario and team bytes are consumed unchanged by SimBoot.
+            campaign=stocksave::detail::ScriptOperation(LuaDecode(info.mScenarioInfo,context.L));
+            if (campaign.empty()) {
+                auto seats=stockreplay::detail::Describe(info,ai);
+                if (!context.maps.FindMap(seats.id)) context.maps.Load();
+                launch.Recover(std::move(seats),context.maps);
+            } else {
+                launch.match.id=campaign;
+                ai=true;
+            }
+            launch.menuSpeed=false;
+            restart.Capture(*pending);
+            std::printf("PC launch %s armies %zu seed %u record %d\n",
+                        pending->mName.c_str(),info.mTeamInfo.size(),info.mRandomSeed,int(pending->mFlag24));
+            return;
+        }
         // A named campaign has no skirmish catalog entry or lobby seats.
-        Require(bool(pending->mManager),"Missing game manager");
         GSMGameData game;
         pending->mManager->ReadGame(game);
-        campaign.clear();
         if (game.mUnknownDD && game.mUnknown84=="Campaign") {
             campaign=game.mUnknown48;
             Require(!campaign.empty() && pending->mName=="/maps/"+campaign+"/"+campaign+".scmap",
@@ -839,6 +857,7 @@ struct FrontendWindow {
     bool Run(Launch& launch,bool& ai,bool test,const std::string& expected={},int faction=1,int campaignMode=0,
              bool replayTest=false) {
         Open(test);
+        if (!session.startup.message.empty()) Unavailable(session.startup.message.c_str());
         if (replayTest && campaignMode>=0) ExerciseReplay();
         else if (test && !expected.empty()) ExerciseLoad(expected,campaignMode!=0,campaignMode==3);
         else if (campaignMode<0) {

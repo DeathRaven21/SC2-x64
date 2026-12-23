@@ -34,6 +34,7 @@ def check(executable, adjustable=False):
             b"Period selected two idle engineers, wrapped, then handled one and zero",
             b"selection groups pair selected and excluded",
             b"pause save load restart end and tutorial restriction",
+            b"Shift-M retained two moves and left order mode on the next beat",
             b"camera keyboard edge drag modal release cinematic and recovery",
             b"camera controller pan zoom and keyboard handoff",
             b"camera reticle center focus foreground and PC handoff",

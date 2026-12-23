@@ -73,6 +73,31 @@ In the main menu path, **End Game** goes back to the title. Use **Skirmish**
 and **Load Game** to reopen a local save. **Extras** and **Credits** play the
 credits movie. Escape returns to the menu.
 
+You can pass the original PC startup switches after `--frontend`. These
+use the game's own local launch script and skip the opening movies when
+the request succeeds.
+
+```powershell
+python -B port/tests/play_skirmish.py --frontend /map SC2_MP_001 /faction 1 /playerlimit 2 /seed 73531
+python -B port/tests/play_skirmish.py --frontend /map SC2_MP_001 /useteams /factionall 3 /playerlimit 3
+python -B port/tests/play_skirmish.py --frontend /scenario SC2_CA_U01 /diff 2 /nonis /nofmv
+```
+
+Use `/loadskirmish Match`, `/loadcampaign First` or
+`/replay Battle.SC2Replay` with a trusted file in
+`port/build/play-preview`. Save names may include the `.sav` extension.
+The player looks for plain names inside that folder. It does not
+search an installed game profile. A direct map launch uses the
+script's free-for-all default and allows speed changes on the local
+client. Use the title's skirmish menu for automatic replay recording.
+
+The PC player accepts `/window`, `/windowed` or `/size` with two
+dimensions anywhere in the frontend arguments. For example, use
+`--frontend /position 96 64 /window 1280 768 /map SC2_MP_001 /playerlimit 2`
+to place a window and launch a two-army skirmish. The shipped Lua
+leaves the opponent on Normal with a lone `/aidiff Easy` argument.
+Choose the difficulty in the lobby to select Easy.
+
 The first title launch plays the game's opening movies. Use Escape, Enter,
 Space, either main mouse button or the release of A or Start to jump to
 the legal screen. Repeat to enter the title. A return from gameplay goes
@@ -93,6 +118,12 @@ In the fourth UEF mission, `check_stocktitans.py --full` captures both
 platforms and defeats Coleman. The separate `--brutal` route leaves both
 platforms alone and earns **Brutal Conqueror**. Each uses an in-memory
 profile and checks that the fifth mission unlocks.
+
+`check_stockfamily.py` covers the evacuation in **Factions or Family
+Plan**. Use `--full` to take out both silos first, or `--lynch-first` to
+defeat Lynch before the silos. Both wins unlock **End of an Alliance**.
+The `--experimenter` route builds four AC-1000s. The `--defeat` route
+checks the restart request after the commander goes down.
 
 ## Local sessions
 
@@ -147,9 +178,9 @@ cancels a command first, then clears the selection. **Period** cycles idle
   **Continue**. The first UEF operation has been exercised from the title
   through a save, a second launch and **Restart**. Scripted opening and
   checkpoint tests cover all 18 missions. The rendered test has completed
-  Prime Target and entered Off Base. CPU tests have completed Off Base
-  and Strike While Cold through the next unlocks. Later missions need
-  full playthroughs. Movement and combat can change after loading.
+  Prime Target and entered Off Base. CPU tests have completed the first
+  five UEF operations through the unlock for End of an Alliance. Later
+  missions need full playthroughs. Movement and combat can change after loading.
   In the 18 opening saves, all 3,527 units matched the fields checked at
   load. Seven seconds later, 16 missions differed from uninterrupted play.
   A second load reproduced the first loaded result in all 16. In the
@@ -219,6 +250,10 @@ python -B port/tests/check_stockoffbase.py --full
 python -B port/tests/check_stockstrike.py --full
 python -B port/tests/check_stocktitans.py --full
 python -B port/tests/check_stocktitans.py --brutal
+python -B port/tests/check_stockfamily.py --full
+python -B port/tests/check_stockfamily.py --lynch-first
+python -B port/tests/check_stockfamily.py --experimenter
+python -B port/tests/check_stockfamily.py --defeat
 python -B port/tests/check_stockmissions.py --intro --all
 python -B port/tests/check_stockmissions.py --all
 python -B port/tests/check_stockplaycontroller.py
@@ -230,6 +265,8 @@ python -B port/tests/check_stockreplay.py
 python -B port/tests/check_stockreplaycontinuity.py
 python -B port/tests/check_stockreplayparty.py
 python -B port/tests/check_stockplayreplay.py
+python -B port/tests/check_stockplaystartup.py
+python -B port/tests/check_stockreplaypings.py
 python -B port/tests/check_stockloadedresults.py
 .\port\tests\run_diff.bat
 ```

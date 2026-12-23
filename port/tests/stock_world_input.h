@@ -17,6 +17,8 @@
 #include "../src/moho/SessionLaunch.h"
 #include "../src/moho/LuaTransfer.h"
 #include "../src/moho/UserFrameServices.h"
+#include "../src/moho/UIConsole.h"
+#include "../src/moho/UIState.h"
 #include <utility>
 #include "../src/moho/LuaGameLibraries.h"
 #include "../src/moho/UserOrderLua.h"
@@ -124,7 +126,6 @@ local modules={
     ['/lua/ui/uimain.lua']={StopCursorText=function() end},
     ['/lua/user/stats/achievements.lua']={},
     ['/lua/ui/game/gamemain.lua']={
-        AddBeatFunction=function(f) OnBeat=f end,
         IsNISMode=function() return false end,
         OnPause=function(value) playerSync.paused=value end,
         OnResume=function() playerSync.paused=false end,
@@ -200,6 +201,16 @@ function import(name)
         end
     end
     return modules[name]
+end
+-- Command mode and campaign rally points register separate callbacks.
+-- Share the game's list without replacing the session's panel services.
+do
+    local game=setmetatable({},{__index=_G})
+    doscript('/lua/ui/game/gamemain.lua',game)
+    local main=modules['/lua/ui/game/gamemain.lua']
+    main.AddBeatFunction=game.AddBeatFunction
+    main.RemoveBeatFunction=game.RemoveBeatFunction
+    main.OnBeat=game.OnBeat
 end
 function IsKeyDown(k) return k=='Shift' and shift end
 function IsJoystickTriggerDown() return false end
@@ -391,6 +402,12 @@ actions.ShowEscapeDialog=source.ShowEscapeDialog
             if (beforeUI) beforeUI(L);
             Script(L,ui);
         }
+        // The standalone player has no shell UI owner. Notify the active
+        // VM after selection refresh and before the scene update.
+        if (!frameServices.controllerBeat && !frameServices.ui)
+            frameServices.controllerBeat=[game=UIState(UIConsole::Get(),Console::Get(),L)] {
+                game.OnBeat();
+            };
         BindSpeedKeys();
         BindPauseSound(L,orders);
         Script(L,"assert(type(GetActiveBuildTemplate)=='function')");

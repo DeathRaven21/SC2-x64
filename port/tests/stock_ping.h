@@ -1,9 +1,13 @@
 #pragma once
 #include "stock_unit_text.h"
+#include "../src/moho/MauiEdit.h"
+#include "../src/moho/MauiEditLua.h"
 #include "../src/moho/LuaVectorMath.h"
 #include "../src/moho/MauiBitmap.h"
 #include "../src/moho/MauiDraggerLua.h"
 #include "../src/moho/MauiFrameInput.h"
+#include "../src/moho/MauiInputCapture.h"
+#include "../src/moho/MauiInputLua.h"
 #include "../src/moho/UISessionLua.h"
 
 namespace stockplay {
@@ -17,6 +21,15 @@ struct PlayerPings {
     static constexpr unsigned pass=8;
     explicit PlayerPings(stockworld::Session& session):s(session) {}
 
+    // Same projection as the PC UnProject binding (0xc2a3f0). The MAUI
+    // parent here is a group, so the player supplies its world camera.
+    static int UnProject(lua_State* L) {
+        auto* camera=CameraList::Get().Find("WorldCamera");
+        if (!camera) { lua_pushnil(L);return 1; }
+        const auto p=SCR_ReadVector2(LuaObject(L,2));
+        SCR_VectorObject(L,camera->ScreenToWorld(p,true)).PushArgument(L);
+        return 1;
+    }
     void Bind(PlayerUnitText& labels) {
         if (!labels.frame) return;
         frame=labels.frame;
@@ -33,6 +46,15 @@ struct PlayerPings {
             draggers=std::make_unique<MauiDraggerLua>(L);
             stockskirmish::Script(L,"ConvertCClassToLuaClass(moho.dragger_methods)");
         }
+        if (!s.launch.replay && !installed("AddInputCapture")) MAUI_RegisterInputMethods(L);
+        if (!s.launch.replay && !installed("InternalCreateEdit")) {
+            MAUI_RegisterEditMethods(L);
+            stockskirmish::Script(L,"ConvertCClassToLuaClass(moho.edit_methods)");
+        }
+        lua_getglobal(L,"playerUnitText");
+        lua_pushcfunction(L,ani_lua::Invoke<UnProject>);
+        lua_setfield(L,-2,"UnProject");
+        lua_pop(L,1);
         stockskirmish::Script(L,R"lua(
             local original=import
             local ping=original('/lua/ui/game/ping.lua')
@@ -49,13 +71,18 @@ struct PlayerPings {
             view._pingAnimationThreads={}
             view.Markers={}
             local views={GetWorldViews=function() return {view} end}
-            local util={UIRP_PostGlow=view:GetRenderPass()}
+            local util={UIRP_PostGlow=view:GetRenderPass(),bodyFont=stockTextSkin.bodyFont,
+                        CreateText=playerUnitText.CreateControlText}
             function util.UIFile(path) return stockTextSkin.texturesPath..path end
 
-            local layout,dragger,button
+            local layout,dragger,button,edit
             local function resolve(path)
                 local key=string.lower(path)
                 if key=='/lua/ui/uiutil.lua' then return util end
+                if key=='control.lua' then return __modules['/lua/maui/control.lua'] end
+                if key=='/lua/maui/edit.lua' and edit then return edit end
+                if key=='/lua/maui/text.lua' then return {Text=stockText} end
+                if key=='/lua/ui/game/borders.lua' then return {GetMapGroup=function() return view end} end
                 if key=='/lua/maui/layouthelpers.lua' then return layout end
                 if key=='/lua/maui/bitmap.lua' or key=='bitmap.lua' then return campaignBitmap end
                 if key=='/lua/maui/dragger.lua' or key=='dragger.lua' then return dragger end
@@ -73,16 +100,80 @@ struct PlayerPings {
             layout=loadPanel('/lua/maui/layouthelpers.lua')
             dragger=loadPanel('/lua/maui/dragger.lua')
             button=loadPanel('/lua/maui/button.lua')
-            local methods=loadPanel('/lua/ui/controls/worldview.lua').WorldView
+            if not SessionIsReplay() then edit=loadPanel('/lua/maui/edit.lua') end
+            -- Initialize the skin helpers lazily. Their layout setter must
+            -- leave this player's selection and preferences untouched.
+            local quick
+            local function dialogUI()
+                if quick then return end
+                local profile={}
+                local prefs={GetFromCurrentProfile=function(k) return profile[k] end,
+                             SetToCurrentProfile=function(k,v) profile[k]=v end}
+                local api=setmetatable({},{__index=_G})
+                function api.import(path)
+                    local key=string.lower(path)
+                    if key=='/lua/user/prefs.lua' then return prefs end
+                    if key=='/lua/maui/text.lua' or key=='/lua/ui/skins/skins.lua' then return __modules[key] end
+                    if key=='/lua/ui/skins/layouts.lua' then return loadPanel(key) end
+                    if key=='/lua/maui/multilinetext.lua' or key=='/lua/maui/scrollbar.lua'
+                        or key=='/lua/maui/border.lua' or key=='/lua/maui/cursor.lua' then return {} end
+                    return resolve(path)
+                end
+                api.GetFrame=ping.GetFrame
+                function api.GetNumRootFrames() return 1 end
+                function api.IsXbox() return false end
+                function api.SelectUnits(list) assert(not list) end
+                doscript('/lua/ui/uiutil.lua',api)
+                api.SetCurrentSkin('uef')
+                for _,key in {'SkinnableFile','CreateDialogBrackets','CreateButtonStd','SetupEditStd',
+                              'buttonFont','bodyFont','fontColor','GetCursor'} do
+                    util[key]=api[key]
+                end
+                quick=api.QuickDialog
+            end
+            -- Keep the warning in the same pass as NamePing. A restored
+            -- player may already be at the limit before the first edit.
+            function util.QuickDialog(_,...)
+                dialogUI()
+                return quick(view,...)
+            end
+            util.GetCursor=original('/lua/ui/uiutil.lua').GetCursor
+            local methods=loadPanel('/lua/ui/controls/worldview.lua',{UnProject=playerUnitText.UnProject}).WorldView
             view.DisplayPing=methods.DisplayPing
             view.UpdatePing=methods.UpdatePing
+            view.ShowPings=methods.ShowPings
             view.CreateCameraIndicator=methods.CreateCameraIndicator
+            function ping.GetFrame(i) if i==0 then return campaignFrame end end
             loadPanel('/lua/ui/game/ping.lua',ping)
+            local open=ping.NamePing
+            function ping.NamePing(...)
+                dialogUI()
+                return open(...)
+            end
             ping.MaxMarkers=max or ping.MaxMarkers
+            -- DoPing already checks SessionIsReplay. A named marker
+            -- can also send an edit directly from its drag callback.
+            local update=ping.UpdateMarker
+            function ping.UpdateMarker(data)
+                if not SessionIsReplay() then return update(data) end
+            end
+            local function protectMarkers()
+                if not SessionIsReplay() then return end
+                for _,owned in view.Markers do
+                    for _,group in owned do group.Marker:DisableHitTest() end
+                end
+            end
+            local prior=world.ShowPings
+            function world:ShowPings(show)
+                prior(self,show)
+                view:ShowPings(show)
+                protectMarkers()
+            end
             local show=ping.DisplayPing
             function ping.DisplayPing(data)
                 record(data)
-                return show(data)
+                show(data)
+                protectMarkers()
             end
             playerPings=view
         )lua");
@@ -96,7 +187,37 @@ struct PlayerPings {
     ScopedWeakPtr<CScriptObject> origin;
     bool Captured() const { return drag.Get() && drag.Get()==MAUI_GetDragger(); }
     bool Owns(CMauiControl* control) const {
-        return view && control && control->mParent==view;
+        while (control && control->mParent!=view) control=control->mParent;
+        return view && control;
+    }
+    bool Warning() const { return Active() && Owns(MAUI_InputCaptures().Current()); }
+    bool Key(Window::Input event,const std::array<bool,256>& keys) {
+        if (event.type!=WM_CHAR && event.type!=WM_KEYDOWN) return false;
+        const int key=int(event.key);
+        // UIUtil.MakeInputModal listens for KeyDown on the captured group.
+        // Keep releases with the world to clear held modifiers.
+        if (Warning()) {
+            if (event.type==WM_KEYDOWN) {
+                MauiKeyEvent sample{MET_KeyDown,KeycodeMSWToMaui(key),key,
+                                    keys[VK_SHIFT],keys[VK_CONTROL],keys[VK_MENU]};
+                frame->Input().HandleKey(sample);
+            }
+            return true;
+        }
+        auto* edit=dynamic_cast<CMauiEdit*>(MAUI_KeyboardFocus());
+        if (!edit || !Owns(edit)) return false;
+        int code=key;
+        if (event.type==WM_KEYDOWN) {
+            if (key==VK_SHIFT || key==VK_MENU || key==VK_CONTROL) return false;
+            // Windows sends text, Return, Backspace and Escape via WM_CHAR.
+            // Forward navigation keys here and swallow world shortcuts.
+            if (key!=VK_LEFT && key!=VK_RIGHT && key!=VK_END && key!=VK_HOME &&
+                key!=VK_DELETE && key!=VK_INSERT) return true;
+            code=KeycodeMSWToMaui(key);
+        }
+        MauiKeyEvent sample{MET_Char,code,key,keys[VK_SHIFT],keys[VK_CONTROL],keys[VK_MENU]};
+        frame->Input().HandleKey(sample);
+        return true;
     }
     bool Arrow(CMauiControl* control) const {
         return Owns(control) && !control->IsHitTestDisabled() && !control->IsHidden();
@@ -142,14 +263,18 @@ struct PlayerPings {
         default:return false;
         }
         int x=short(LOWORD(m.point)),y=short(HIWORD(m.point));
-        const bool over=enabled && Hit(x,y);
+        const bool over=enabled && (Warning() || Hit(x,y));
         const bool held=Captured();
         if (!over && !held) {
             if (Owns(MauiFrameInput::HoveredControl())) Cancel();
             return false;
         }
         const auto state=LOWORD(m.key);
-        MauiMouseEvent event{type,over?x:-1,over?y:-1,bool(state&MK_LBUTTON),
+        // Moving a named marker temporarily disables its hit test. The
+        // dragger still receives actual screen positions through release.
+        auto* from=static_cast<CMauiControl*>(origin.Get());
+        const bool dragPoint=held && from && (from->IsHitTestDisabled() || dynamic_cast<CMauiEdit*>(from));
+        MauiMouseEvent event{type,over||dragPoint?x:-1,over||dragPoint?y:-1,bool(state&MK_LBUTTON),
             bool(state&MK_MBUTTON),bool(state&MK_RBUTTON),bool(state&MK_CONTROL),bool(state&MK_SHIFT)};
         if (held && (event.ButtonDown() || event.ButtonDClick())) return true;
         frame->Input().HandleMouse(event,{});
@@ -170,7 +295,7 @@ struct PlayerPings {
         else labels.Advance(elapsed);
         if (Captured()) {
             auto* control=static_cast<CMauiControl*>(origin.Get());
-            if (s.frameServices.uiHidden || !Arrow(control)) Cancel();
+            if (s.frameServices.uiHidden || !Owns(control) || control->IsHidden()) Cancel();
         }
     }
     void DrawControls(PrimitiveBatch& batch) {

@@ -96,6 +96,57 @@ struct KeyView {
     }
 };
 
+// Publish real input through the local client. The command callback runs on
+// the following simulation beat, even if the renderer has not drawn again.
+void ShiftMove(stockworld::Session& s) {
+    KeyHost host;
+    KeyView view{*s.sim.mMap};
+    stockplay::PlayerControls<KeyHost,KeyView> controls{host,s,view};
+    controls.BindKeys();
+    auto previous=s.orders.Selected();
+    auto* unit=s.receiver.FindUnit({2});
+    Require(unit && unit->mQueue && !unit->mQueue->Count(),"idle Shift-M engineer");
+    UserSelection selected;
+    selected.try_emplace(unit,unit);
+    s.orders.Select(selected,true);
+    Script(s.L,R"lua(
+        shiftBeats=0
+        function countShiftBeat() shiftBeats=shiftBeats+1 end
+        import('/lua/ui/game/gamemain.lua').AddBeatFunction(countShiftBeat)
+    )lua");
+    controls.Handle({WM_KEYDOWN,VK_SHIFT,0});
+    controls.Handle({WM_KEYDOWN,'M',0});
+    controls.Handle({WM_KEYUP,'M',0});
+    Script(s.L,R"lua(
+        local name, data = mode.GetCommandMode()
+        assert(IsKeyDown('Shift') and name=='order' and data.name=='RULEUCC_Move')
+    )lua");
+    for (float dx:{12.f,16.f}) {
+        auto p=unit->mPosition;
+        p.x+=dx;
+        p.z+=4;
+        auto cursor=s.Aim(p);
+        Require(cursor.valid && !cursor.target.Get(),"Shift-M ground target");
+        auto action=s.world.PrimaryEvent(cursor,1);
+        Require(action.kind==WorldOrderEvent::Command && action.action==RULEUCC_Move,"Shift-M click");
+        s.world.Dispatch(action,s.services);
+    }
+    s.client.Advance();
+    Script(s.L,"assert(shiftBeats==1 and mode.GetCommandMode()=='order' and not issued.Clear)");
+    controls.Handle({WM_KEYUP,VK_SHIFT,0});
+    Script(s.L,"assert(not IsKeyDown('Shift') and mode.GetCommandMode()=='order')");
+    s.client.Advance();
+    Script(s.L,R"lua(
+        assert(shiftBeats==2 and not mode.GetCommandMode())
+        import('/lua/ui/game/gamemain.lua').RemoveBeatFunction(countShiftBeat)
+    )lua");
+    s.client.Advance();
+    Script(s.L,"assert(shiftBeats==2) shiftBeats,countShiftBeat=nil,nil");
+    Require(unit->mQueue->Count()==2 && !host.quit,"Shift-M orders retained");
+    s.orders.Select(previous,true);
+    std::puts("Shift-M retained two moves and left order mode on the next beat");
+}
+
 // Use the player's WM_KEYDOWN path and the private profile. Inspect the
 // actual commands received by the decoder on the next local beat.
 void TimeKeys(stockworld::Session& s,ui::GameHud& hud,bool adjustable) {
@@ -774,6 +825,7 @@ void Play(Sim& sim,freshproduction::LocalClient& client,bool adjustable) {
     pause.campaign=false;
     std::puts("pause save load restart end and tutorial restriction");
 
+    ShiftMove(s);
     while (sim.mTick<45) { client.Advance();update(); }
     load();
     Require(control("b_save")->enabled,"reloaded save button");

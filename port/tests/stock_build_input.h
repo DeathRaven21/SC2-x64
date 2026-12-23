@@ -9,6 +9,13 @@ using stockskirmish::Script;
 
 constexpr const char* setup=R"lua(
 engineer={}
+-- Preserve both PC notifications. After placing the order the dragger
+-- clears its builders and reports an empty command (0xa22b47..0xa22ba0).
+local notify,events=UIIssuedCommand
+function UIIssuedCommand(command)
+    if events then table.insert(events,command) end
+    return notify(command)
+end
 function choosePower(builder)
     local selected=GetSelectedUnits()
     assert(selected[1]==builder and not selected[2] and not mode.GetCommandMode())
@@ -18,11 +25,15 @@ function choosePower(builder)
         if id=='uub0702' then offered=true end
     end
     assert(offered,'power generator missing from selected builder')
-    issued=nil
+    events={}
     mode.StartCommandMode('build',{name='uub0702'})
     assert(mode.GetCommandMode()=='build')
 end
 function checkBuild(builder,x,z)
+    assert(#events==2 and events[2]==issued)
+    assert(issued.CommandType=='None' and issued.Blueprint=='' and issued.Clear)
+    local issued=events[1]
+    events=nil
     assert(issued.CommandType=='BuildMobile' and issued.Blueprint=='uub0702')
     assert(issued.Units[1]==builder and not issued.Units[2] and issued.Clear)
     assert(issued.Target.Type=='Position')

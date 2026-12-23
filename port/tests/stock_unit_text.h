@@ -63,15 +63,19 @@ struct PlayerUnitText {
             local screen={GetWorldViews=function() return views end}
             local skin=stockTextSkin
             local util={titleFont=skin.titleFont,bodyFont=skin.bodyFont}
-            -- Same text factory as UIUtil.CreateText, using the native
-            -- player frame as parent for the world projection.
-            function util.CreateText(_,label,size,font)
+            -- UIUtil.CreateText parents a map marker label to its marker
+            -- group. Projected unit text instead lives on the player frame.
+            function panel.CreateControlText(parent,label,size,font)
                 label=LOC(label) or LOC('<LOC uiutil_0000>[no text]')
-                local text=stockText(frame,'Text: '..label)
-                text:SetRenderPass(panel.pass)
+                local text=stockText(parent,'Text: '..label)
                 text:SetFont(font or skin.buttonFont,size)
                 text:SetColor(skin.fontColor)
                 text:SetText(label)
+                return text
+            end
+            function util.CreateText(_,label,size,font)
+                local text=panel.CreateControlText(frame,label,size,font)
+                text:SetRenderPass(panel.pass)
                 return text
             end
             function panel.import(path)

@@ -34,13 +34,18 @@ bool GameStartup::Replay(const std::string& path) const {
             lua_rawset(L,-3);
         }
         lua_pop(L,1);
-        if (replays && replays->Launch(L,path.c_str())) return true;
+        if (openReplay ? openReplay(path) : replays && replays->Launch(L,path.c_str())) return true;
     }
     Failure("Unable to load game replay from %s",path);
     return false;
 }
 
 bool GameStartup::Load(std::string path,bool campaign) const {
+    if (openSave && game.user) {
+        if (openSave(path,campaign)) return true;
+        Failure("Unable to load saved game from %s",path);
+        return false;
+    }
     bool absolute=PATH_IsAbsolute(path.c_str());
     if (!absolute && paths && game.user) {
         auto extension=paths->SaveExtension(campaign);

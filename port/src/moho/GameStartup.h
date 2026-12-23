@@ -20,6 +20,10 @@ struct GameStartup {
     SavedGameSession* saves=nullptr;
     SessionLaunchQueue* launches=nullptr;
     const SpecialDirectories* paths=nullptr;
+    // A player with a private file browser may retain its own validated
+    // replay stream or saved slot instead of queuing a second reader.
+    std::function<bool(const std::string&)> openReplay;
+    std::function<bool(const std::string&,bool campaign)> openSave;
 
     void Run(const CommandLine&) const;                                        // 0xc9a520
 private:

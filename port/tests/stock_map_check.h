@@ -9,7 +9,7 @@ namespace stockplay {
 // Drive the same HWND, including the selected faction's construction and
 // research scenes. Keep the longer 001 build sequence as a separate test.
 template<class Player>
-void CheckMap(Player& p,const Launch& launch,const char* output) {
+void CheckMap(Player& p,const Launch& launch,const char* output,bool localSession=false) {
     using stockskirmish::Require;
     const auto& map=launch.map;
     auto& s=p.s;
@@ -44,8 +44,8 @@ void CheckMap(Player& p,const Launch& launch,const char* output) {
             Require(state.mUnknown16C==std::max(0,delay-s.sim.mTick),"Army rush timer");
             Require(state.mPersonality==(seat.personality.empty()?"Human":seat.personality),"Army AI level");
             for (unsigned j=0;j<match.sides.size();++j)
-                Require(state.mSets[ALLIANCE_Ally].Contains(j)==(seat.team==match.sides[j].team),
-                        "Army alliances");
+                Require(state.mSets[ALLIANCE_Ally].Contains(j)==
+                        (index==j || (seat.team>0 && seat.team==match.sides[j].team)),"Army alliances");
             std::printf("Seat %u %s team %d color %u %s\n",index+1,seat.army.c_str(),seat.team,
                         seat.color+1,state.mPersonality.c_str());
         }
@@ -55,7 +55,11 @@ void CheckMap(Player& p,const Launch& launch,const char* output) {
     std::printf("Opening speed %d expected %d\n",clients.GameSpeed(),speed);
     Require(clients.GameSpeed()==speed,"Lobby speed");
     p.Key(VK_ADD);
-    Require(clients.GameSpeed()==(match.Option("GameSpeed")=="adjustable"?speed+1:speed),"Adjustable speed");
+    // SetupLocal (0xa80f70) requests (1,0,true) even for a scenario
+    // whose Lua options say normal. Lobby connections use their own flags.
+    const bool adjustable=localSession || match.Option("GameSpeed")=="adjustable";
+    Require(clients.GameSpeed()==(adjustable?speed+1:speed),"Adjustable speed");
+    if (localSession) std::printf("PC speed %d to %d\n",speed,clients.GameSpeed());
     p.Key(VK_SUBTRACT);
     Require(clients.GameSpeed()==speed,"Restore lobby speed");
     p.Render(true);

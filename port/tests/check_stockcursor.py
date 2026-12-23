@@ -15,6 +15,7 @@ def check(root):
         r"Build hotspot 2 2 changed [1-9]\d* pixels at \d+ \d+",
         r"Patrol hotspot 15 15 changed [1-9]\d* pixels at \d+ \d+",
         r"Attack hotspot 15 15 changed [1-9]\d* pixels at \d+ \d+",
+        r"HUD crossing restored waypoint and attack cursors",
         r"Programs \d+ additional permutations 0",
         r"finished 280 callback_errors 0 fatal 0",
     ):

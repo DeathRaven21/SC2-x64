@@ -1,0 +1,147 @@
+"""Launch local games, saves and a replay through the PC startup dispatcher."""
+import argparse
+import ctypes
+from pathlib import Path
+import re
+import tempfile
+
+from check_stockframe import BUILD, launch
+from check_stockmenu import capture, loading
+from check_stockplayreplay import seed
+
+
+CASES = ("launcher", "ffa", "teams", "campaign", "menu", "campaign-menu", "replay")
+
+
+def run(root, image, args):
+    log = launch(root, "stockplay", [args[0], image, *args[1:]], timeout=3600).replace("\r", "")
+    if re.search(r"(?m)^callback |callback_errors [1-9]|fatal [1-9]|Sim stack tick ", log):
+        raise RuntimeError("PC launch script error")
+    if args[0] == "--test-startup" and ("Startup request " in log or "Title movie " in log):
+        raise RuntimeError("Direct startup fell back to the title")
+    return log
+
+
+def require(log, *events):
+    start = 0
+    for event in events:
+        pos = log.find(event, start)
+        if pos < 0:
+            raise RuntimeError(f"Missing or out of order {event}")
+        start = pos + len(event)
+
+
+def restore(saved, case, operation, tick, managed):
+    # Only the file crosses into the second process. In particular the
+    # previous title, Lua profile, roster and restart data are gone.
+    data = saved.read_bytes()
+    if len(data) < 100000:
+        raise RuntimeError("Incomplete PC save")
+    campaign = operation.startswith("SC2_CA_")
+    flag = "/loadcampaign" if campaign else "/loadskirmish"
+    with tempfile.TemporaryDirectory(prefix="pc-load-", dir=BUILD) as temp:
+        root = Path(temp)
+        copy = root / "Restored.sav"
+        copy.write_bytes(data)
+        image = root / "loaded.png"
+        report = run(root, image, ["--test-startup", flag, copy.name if managed else copy.stem])
+        require(report, "Loading complete ", f"PC restore {operation} tick {tick} manager {int(managed)}",
+                "Loading complete ", f"PC restart {operation} tick 10 manager {int(managed)}")
+        if campaign and not managed:
+            require(report, f"PC operation {operation} difficulty 2 skip 1 nofmv 1 tick {tick}\n",
+                    f"PC restore {operation} ", f"PC operation {operation} difficulty 2 skip 1 nofmv 1 tick 0\n",
+                    f"PC restart {operation} ")
+        if list(root.glob("*.sav*")) != [copy] or copy.read_bytes() != data:
+            raise RuntimeError("Loading or restarting changed the input save")
+        frames = set()
+        capture(image, f"pc-{case}-load", frames)
+        capture(Path(f"{image}.restart.png"), f"pc-{case}-restart", frames)
+        return report
+
+
+def check(root, case="ffa"):
+    image = root / "pc.png"
+    args = ["--test-startup"]
+    frames = set()
+    later = ""
+    if case == "replay":
+        with tempfile.TemporaryDirectory(prefix="pc-record-", dir=BUILD) as temp:
+            data = seed(Path(temp))
+        file = root / "Battle.SC2Replay"
+        file.write_bytes(data)
+        log = run(root, image, [*args, "/replay", file.name])
+        require(log, "Loading complete ", "Replay local army followed 0, 1 and 0",
+                "Replay player tick 485 speed 10 focus 0 observer 255",
+                "replay finished 485 beats 485 commands 10")
+        if file.read_bytes() != data or list(root.glob("*.SC2Replay*")) != [file] or list(root.glob("*.sav*")):
+            raise RuntimeError("The startup observer changed the match files")
+        for suffix in ("observer", "held", "fast", "followed", "finished"):
+            capture(Path(f"{image}.{suffix}.png"), f"pc-{case}-{suffix}", frames)
+    elif case == "launcher":
+        # Local map flags used by the supplied PC test launcher. Window
+        # size and position come first so the map flags follow them.
+        log = run(root, image, [*args, "/position", "96", "64", "/window", "1280", "768",
+                                "/nofmv", "/map", "SC2_MP_001", "/faction", "1", "/playerlimit", "2",
+                                "/aidiff", "Easy"])
+        require(log, "Player window 1280x768", "Player position 96 64",
+                "PC launch /maps/SC2_MP_001/SC2_MP_001.scmap armies 2 seed ",
+                "Seat 1 ARMY_1 team 0 color 2 Human", "Seat 2 ARMY_2 team 0 color 3 Normal",
+                "PC speed 0 to 1", "Map player sc2_mp_001 ", "AI active 1 ",
+                "PC saved sc2_mp_001 tick 30")
+        capture(image, "pc-launcher", frames, (1280, 768))
+        later = restore(root / "Command.sav", case, "sc2_mp_001", 30, False)
+    elif case in ("menu", "campaign-menu"):
+        campaign = case == "campaign-menu"
+        mode = "--test-campaign-files" if campaign else "--test-frontend-files"
+        log = run(root, image, [mode])
+        file, = root.glob("Later_*.sav" if campaign else "Menu_*.sav")
+        later = restore(file, case, "SC2_CA_U01" if campaign else "sc2_mp_105",
+                        240 if campaign else 30, True)
+    else:
+        campaign = case == "campaign"
+        if campaign:
+            args.extend(["/scenario", "SC2_CA_U01", "/diff", "2", "/nonis", "/nofmv"])
+        else:
+            args.extend(["/map", "SC2_MP_001", "/seed", "73531", "/factionall", "3" if case == "teams" else "1"])
+            if case == "teams":
+                args.extend(["/playerlimit", "3", "/useteams", "/nofog"])
+        log = run(root, image, args)
+        # gamemain_pc.LoadDialog reads profile.LoadingFaction, whereas
+        # SinglePlayerLaunch sets the current subprofile. The PC fallback
+        # on a fresh direct launch is the Cybran clip for all factions.
+        loading(log, "cybran", 1)
+        operation = "SC2_CA_U01" if campaign else "sc2_mp_001"
+        if campaign:
+            require(log, "PC launch /maps/SC2_CA_U01/SC2_CA_U01.scmap armies 4 seed ",
+                    "PC operation SC2_CA_U01 difficulty 2 skip 1 nofmv 1 tick 0\n",
+                    "Campaign ready tick 1", "Campaign player SC2_CA_U01", "Campaign move ")
+            capture(Path(f"{image}.objective.png"), "pc-campaign-objective", frames)
+        else:
+            teams = [2, 1, 2] if case == "teams" else [0] * 8
+            require(log, f"PC launch /maps/SC2_MP_001/SC2_MP_001.scmap armies {len(teams)} seed 73531 record 0",
+                    "PC speed 0 to 1", "Map player sc2_mp_001 ", "AI active 1 ")
+            seats = [f"Seat {i} ARMY_{i} team {team} color {i+1} " + ("Normal" if i > 1 else "Human")
+                     for i, team in enumerate(teams, 1)]
+            if re.findall(r"^Seat .*", log, re.M) != seats:
+                raise RuntimeError("Wrong PC seat assignment")
+            producers = re.findall(r"^Computer (\d+) orders 1 completed [1-9]\d* tick 600$", log, re.M)
+            if list(map(int, producers)) != list(range(2, len(teams) + 1)):
+                raise RuntimeError("Missing computer player production")
+            capture(Path(f"{image}.team.png"), f"pc-{case}-teams", frames)
+        capture(image, f"pc-{case}", frames)
+        saved = re.search(rf"^PC saved {operation} tick (\d+)$", log, re.M)
+        if not saved or list(root.glob("*.SC2Replay*")):
+            raise RuntimeError("Direct launch save or replay setting failed")
+        later = restore(root / "Command.sav", case, operation, int(saved[1]), False)
+    (BUILD / f"stockplaystartup-{case}.txt").write_text(log + later, encoding="utf-8")
+    print(f"PC startup {case} passed")
+
+
+if __name__ == "__main__":
+    ctypes.windll.kernel32.SetErrorMode(0x8003)
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--case", choices=CASES)
+    selected = parser.parse_args().case
+    for name in [selected] if selected else CASES:
+        with tempfile.TemporaryDirectory(prefix="pc-start-", dir=BUILD) as folder:
+            check(Path(folder), name)

@@ -31,6 +31,8 @@ def play(args):
         value = getattr(args, key)
         if value is not None:
             command.extend(["--" + key.replace("_", "-"), str(value)])
+    if args.frontend:
+        command.extend(args.switches)
     if args.windowed:
         command.extend(["/windowed", *map(str, args.windowed)])
     env = os.environ.copy()
@@ -54,7 +56,11 @@ if __name__ == "__main__":
     parser.add_argument("--banks", type=Path, help="directory of plain PCM16 FSB4 banks for local audio")
     parser.add_argument("--windowed", nargs=2, type=int, metavar=("WIDTH", "HEIGHT"),
                         help="use the PC windowed size option (minimum 1024 by 720)")
+    parser.add_argument("switches", nargs="*", metavar="SWITCH",
+                        help="PC switches after --frontend, e.g. /map SC2_MP_001 /playerlimit 2")
     args = parser.parse_args()
+    if args.switches and (not args.frontend or not args.switches[0].startswith("/")):
+        parser.error("Pass PC launch switches after --frontend")
     if args.banks and not args.banks.is_dir():
         parser.error("The PCM bank directory does not exist")
     if args.windowed and any(not 1 <= n <= 16384 for n in args.windowed):

@@ -60,6 +60,17 @@ inline void Register() {
     SESSION_RegisterSavedGame();
     gpg::SER_RunHelpers();
 }
+inline SavedGameLaunch ReadSlot(const std::string& path,lua_State* user) {
+    Require(ValidSaveSlot(path) && fs::is_regular_file(fs::symlink_status(path)),
+            "missing local save");
+    Register();
+    SavedGameReader reader(path);
+    Require(reader.Open(),"saved game header");
+    auto saved=PrepareSavedGameLaunch(reader,user);
+    Require(saved.mInfo && saved.mInfo->mOriginal && saved.Session() && saved.mClients,
+            "missing saved launch");
+    return saved;
+}
 inline std::string Field(const LuaObject& table,const char* field) {
     auto* L=table.State();
     Require(L && table.Push() && lua_istable(L,-1),"missing saved settings");
@@ -67,6 +78,15 @@ inline std::string Field(const LuaObject& table,const char* field) {
     std::string text=lua_isstring(L,-1)?lua_tostring(L,-1):"";
     lua_pop(L,2);
     return text;
+}
+
+inline std::string ScriptOperation(const LuaObject& scenario) {
+    if (Field(scenario,"type")!="campaign") return {};
+    auto id=Field(scenario,"name");
+    Require(id.size()>7 && id.size()<=64 && id.compare(0,7,"SC2_CA_")==0 &&
+            id.find_first_not_of("ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_")==std::string::npos &&
+            Field(scenario,"map")=="/maps/"+id+"/"+id+".scmap","invalid local campaign scenario");
+    return id;
 }
 } // namespace detail
 
@@ -78,13 +98,17 @@ class Session {
     SavedGameManager manager;
     std::shared_ptr<GameSessionManager> skirmish;
     std::string scenario,name="Skirmish",error;
+    // SinglePlayerLaunch.lua can start an operation without creating
+    // a campaign manager. Its scenario still needs the campaign services.
+    std::string scriptOperation;
     bool applied=false;
     static bool IsMission(const SavedGameManager& game) {
         return game.mPresent && game.mGame.mUnknownDD && game.mGame.mUnknown84=="Campaign";
     }
     friend int Run(bool,Observer,const char*,const char*,CD3DDeviceResources*,
                    const char*,const stockskirmish::Match*,
-                   const std::function<void(LaunchInfoNew&)>&,SessionLaunch*,const stockskirmish::Loading&);
+                   const std::function<void(LaunchInfoNew&)>&,SessionLaunch*,const stockskirmish::Loading&,
+                   std::unique_ptr<SavedGameLaunch>);
 
     void Capture(LaunchInfoNew& launch) {
         detail::Register();
@@ -97,15 +121,8 @@ class Session {
     // Read the archive preamble once. Its original launch selects the
     // catalog before the simulation deserializes blueprint references.
     std::string Prepare(const std::string& path,SavedGameLaunch& launch) {
-        detail::Register();
-        Require(ValidSaveSlot(path) && fs::is_regular_file(fs::symlink_status(path)),
-                "missing local save");
         ScriptState user;
-        {
-            SavedGameReader reader(path);
-            Require(reader.Open(),"saved game header");
-            launch=PrepareSavedGameLaunch(reader,user.Get());
-        }
+        if (!launch.mInfo) launch=detail::ReadSlot(path,user.Get());
         auto& info=*launch.mInfo;
         data=launch.Session();
         if (launch.mManager) {
@@ -119,13 +136,17 @@ class Session {
         scenario=info.mScenarioInfo;
         name=launch.mName;
         Require(original && data && launch.mClients,"missing saved launch");
-        const auto map=detail::Field(LuaDecode(scenario,user.Get()),"map");
+        const auto savedScenario=LuaDecode(scenario,user.Get());
+        const auto map=detail::Field(savedScenario,"map");
         Require(!map.empty(),"missing saved map");
         if (IsMission(manager)) {
             const auto& id=manager.mGame.mUnknown48;
             Require(id.size()>7 && id.compare(0,7,"SC2_CA_")==0 &&
                     id.find_first_not_of("ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_")==std::string::npos &&
                     map=="/maps/"+id+"/"+id+".scmap","campaign manager and map disagree");
+        } else if (!manager.mPresent && name.compare(0,7,"SC2_CA_")==0) {
+            scriptOperation=detail::ScriptOperation(savedScenario);
+            Require(scriptOperation==name,"saved operation and map disagree");
         }
         return map;
     }
@@ -199,7 +220,11 @@ class Session {
 
 public:
     bool Loaded() const { return bool(data); }
-    bool Campaign() const { return IsMission(manager); }
+    bool ScriptCampaign() const { return !scriptOperation.empty(); }
+    bool Campaign() const { return ScriptCampaign() || IsMission(manager); }
+    const std::string& Operation() const {
+        return ScriptCampaign()?scriptOperation:manager.mGame.mUnknown48;
+    }
     const SavedGameManager& Manager() const { return manager; }
     const std::shared_ptr<GameSessionManager>& SkirmishManager() const { return skirmish; }
     const LaunchInfoNew& Original() const {
@@ -275,7 +300,7 @@ inline int Run(bool ai,Observer observe,const char* gameData,const char* shaders
                CD3DDeviceResources* devices,const char* loadFile=nullptr,
                const stockskirmish::Match* choice=nullptr,
                const std::function<void(LaunchInfoNew&)>& recorded={},SessionLaunch* pending=nullptr,
-               const stockskirmish::Loading& loading={}) {
+               const stockskirmish::Loading& loading={},std::unique_ptr<SavedGameLaunch> prepared={}) {
     Session session;
     auto play=[&](Sim& sim,freshproduction::LocalClient& client) { observe(sim,client,session); };
     auto capture=[&](LaunchInfoNew& launch) {
@@ -284,11 +309,20 @@ inline int Run(bool ai,Observer observe,const char* gameData,const char* shaders
     };
     std::function<int(RRuleGameRulesImpl&,CDiskWatchHost&)> resume;
     SavedGameLaunch saved;
+    if (prepared) {
+        Require(loadFile && prepared->mInfo,"startup save request");
+        saved=std::move(*prepared);
+    }
     std::string map;
     auto selectMods=[&]() -> std::string {
         if (loadFile) {
             map=session.Prepare(loadFile,saved);
             if (session.Campaign()) return saved.mInfo->mScenarioMods;
+        } else if (pending && !pending->mManager && pending->mInfo) {
+            ScriptState user;
+            session.scriptOperation=detail::ScriptOperation(LuaDecode(pending->mInfo->mScenarioInfo,user.Get()));
+            if (session.ScriptCampaign()) session.name=session.scriptOperation;
+            return pending->mInfo->mScenarioMods;
         } else if (pending && pending->mManager && pending->mManager->IsCampaign())
             return pending->mInfo->mScenarioMods;
         return {};

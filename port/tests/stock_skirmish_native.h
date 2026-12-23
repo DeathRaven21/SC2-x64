@@ -117,7 +117,7 @@ struct PublishedScores {
 struct Match {
     struct Side {
         std::string army;
-        int faction,team;          // One-based. The controller also records an unassigned team as -1.
+        int faction,team;          // Positive team, 0 for FFA, -1 for an unassigned lobby slot.
         unsigned color;            // Zero-based index into the game's palette.
         std::string personality;   // Empty for a local/idle human.
     };
@@ -130,15 +130,15 @@ struct Match {
         auto found=settings.find(key);
         return found==settings.end()?std::string{}:found->second;
     }
-    // Seat placement is shared by the PC menu and replay reader.
-    // The command-line launcher alone is limited to two local humans.
-    void ValidateSeats(bool allowUnassigned=false) const {
+    // SinglePlayerLaunch.lua leaves FFA at Team=1. The lobby can also
+    // send Team=0. Only values above 1 form teams in simInit.lua.
+    void ValidateSeats(bool serialized=false) const {
         Require(!sides.empty() && sides.size()<=8,"invalid army count");
         for (unsigned i=0;i<sides.size();++i) {
             const auto& side=sides[i];
             Require(side.faction>=1 && side.faction<=3,"invalid player faction");
-            const bool team=(side.team>0 && side.team<=8) || (allowUnassigned && side.team==-1);
-            Require(team && side.color<10,"invalid team or color");
+            Require(side.team>=(serialized?-1:1) && side.team<=8 && side.color<10,
+                    "invalid team or color");
             Require(!side.army.empty(),"missing army start");
             for (unsigned j=0;j<i;++j) {
                 Require(sides[j].army!=side.army,"duplicate starting position");

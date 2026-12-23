@@ -71,7 +71,12 @@ world.OnUpdateCursor=controls.WorldView.OnUpdateCursor
 local util=loadmodule('/lua/ui/uiutil.lua')
 util.SetCurrentSkin('uef')
 live.GetCursor,live.CreateCursor=util.GetCursor,util.CreateCursor
-return function(dt)
+return function(dt,worldHover)
+    -- Panel input bypasses the world control. Let WorldView own its
+    -- cursor, animation and decal when the pointer changes controls.
+    if worldHover~=nil and world.bMouseIn~=worldHover and not world.EventRedirect then
+        world:HandleEvent({Type=worldHover and 'MouseEnter' or 'MouseExit',Control=world})
+    end
     if active then
         active.wait=active.wait-dt
         while active and active.wait<=0 do pump() end

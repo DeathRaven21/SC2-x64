@@ -55,7 +55,7 @@ bool exercise=false,ai=false,escapeMovie=false,checkCombat=false,checkWave=false
 bool completeTutorial=false;
 const char* output=nullptr;
 SessionChange nextSession;
-bool checkFiles=false,checkTeam=false,checkCampaignFiles=false,checkController=false;
+bool checkFiles=false,checkTeam=false,checkCampaignFiles=false,checkController=false,checkStartup=false;
 std::array<std::string,2> campaignFiles;
 TeamSaveCheck team;
 unsigned checkPhase=0;
@@ -156,7 +156,8 @@ struct Player final : draw::SceneGeometry {
         if (mission) mission->controls=&controls;
         else soundClock.emplace(s.groups,s.orders);
         if (playback) replay=std::make_unique<ReplayPlayer>(s,*playback,panels);
-        if (retained && slot && !mission && (slot->Loaded()?bool(slot->SkirmishManager()):bool(retained->pending)))
+        if (retained && slot && !mission && (slot->Loaded()?bool(slot->SkirmishManager()):
+                                            retained->pending && retained->pending->mManager))
             results=std::make_unique<PlayerResults>(panels,*retained,*slot,recording);
         s.Prepare("",[this](const SimFrame& f) {
             if (replay) replay->watch.Observe(f);
@@ -1064,7 +1065,7 @@ struct Player final : draw::SceneGeometry {
         std::printf("Campaign move %.2f remaining %.2f tick %d\n",distance,remaining,s.sim.mTick);
         Require(distance>6 && remaining<2,"Mission commander movement");
         CapturePanel(".moved.png");
-        if (checkCampaignFiles) return;
+        if (checkCampaignFiles || checkStartup) return;
         if (checkCombat) CheckCourtyard();
         if (checkWave) { CheckReinforcements();return; }
         PanelClick("menu");
@@ -2917,20 +2918,41 @@ void Observe(Sim& sim,freshproduction::LocalClient& client,stocksave::Session& s
     if (slot.Loaded()) {
         if (campaign) {
             Require(bool(loading),"Campaign loading scene");
-            const auto& game=slot.Manager().mGame;
-            campaign->campaign=game.mUnknown48;
+            campaign->campaign=slot.Operation();
             launch.match.id=campaign->campaign;
             launch.menuSpeed=false;
             ai=true;
-            std::printf("Campaign restore %s tick %d difficulty %d skip %d\n",campaign->campaign.c_str(),
-                        sim.mTick,int(game.mUnknown158),int(game.mUnknown15C));
-        } else launch.Recover(stockreplay::detail::Describe(slot.Original(),ai));
+            if (!slot.ScriptCampaign()) {
+                const auto& game=slot.Manager().mGame;
+                std::printf("Campaign restore %s tick %d difficulty %d skip %d\n",campaign->campaign.c_str(),
+                            sim.mTick,int(game.mUnknown158),int(game.mUnknown15C));
+            }
+        } else {
+            auto seats=stockreplay::detail::Describe(slot.Original(),ai);
+            if (retained) {
+                auto& catalog=retained->context.maps;
+                if (!catalog.FindMap(seats.id)) catalog.Load();
+                launch.Recover(std::move(seats),catalog);
+            } else launch.Recover(std::move(seats));
+        }
+    }
+    if (slot.ScriptCampaign()) {
+        // These switches come from SinglePlayerLaunch's scenario options.
+        auto* L=sim.mLua;
+        lua_getglobal(L,"ScenarioInfo");
+        lua_getfield(L,-1,"Options");
+        lua_getfield(L,-1,"Difficulty");
+        lua_getfield(L,-2,"NoNIS");
+        lua_getfield(L,-3,"NoFMV");
+        std::printf("PC operation %s difficulty %d skip %d nofmv %d tick %d\n",slot.Operation().c_str(),
+                    int(lua_tointeger(L,-3)),lua_toboolean(L,-2),lua_toboolean(L,-1),sim.mTick);
+        lua_pop(L,5);
     }
     VisionDB vision(float(sim.mMap->Width()),float(sim.mMap->Height()));
     stockworld::Session s(sim,client,retained?&retained->context.prefs:nullptr);
     // SessionIsCampaign reads the active session manager. A campaign
     // restore owns its saved manager record and has no pending launch.
-    if (campaign) {
+    if (campaign && !slot.ScriptCampaign()) {
         if (slot.Loaded()) {
             const auto& saved=slot.Manager();
             s.launch.manager=GameSessionManager::Create(saved.mGame,saved.mIndex);
@@ -2954,9 +2976,35 @@ void Observe(Sim& sim,freshproduction::LocalClient& client,stocksave::Session& s
         loading.reset();
     }
     if (window->quit) return;
-    if (checkCampaignFiles) p.CheckCampaignFiles(slot);
+    if (checkStartup && checkPhase) {
+        Require(!slot.Loaded() && !IsWindowVisible(window->window) && sim.mTick==10 &&
+                sim.mTick==s.receiver.tick && !sim.mStopped,"Restarted PC session");
+        p.Render(true,(std::string(output)+".restart.png").c_str());
+        std::printf("PC restart %s tick %d manager %d\n",launch.match.id.c_str(),sim.mTick,
+                    int(bool(s.launch.manager)));
+    }
+    else if (checkStartup && slot.Loaded()) {
+        Require(!IsWindowVisible(window->window) && sim.mTick==s.receiver.tick,
+                "Private PC restore and first player frame");
+        p.Render(true,output);
+        std::printf("PC restore %s tick %d manager %d\n",launch.match.id.c_str(),sim.mTick,
+                    int(bool(s.launch.manager)));
+        p.PanelClick("menu");
+        p.PanelClick("b_restart");
+        Require(p.panels.hud.ConfirmingExit(),"PC saved restart confirmation");
+        p.PanelClick("b_1_2");
+        Require(p.panels.files.change.kind==SessionChange::Kind::Restart,"Restart loaded PC game");
+        ++checkPhase;
+    }
+    else if (checkCampaignFiles) p.CheckCampaignFiles(slot);
     else if (mission && checkTutorial && mission->menu.campaign!="SC2_CA_U01") CheckTutorial(p,completeTutorial);
-    else if (mission && exercise) p.CheckCampaign();
+    else if (mission && exercise) {
+        if (checkStartup) {
+            Require(slot.ScriptCampaign() && !s.launch.manager,"PC operation uses the scripted launch");
+            stockskirmish::Script(s.L,"assert(not SessionIsCampaign() and not SessionIsReplay())");
+        }
+        p.CheckCampaign();
+    }
     else if (mission) p.Play();
     else if (checkOutcome) p.CheckOutcome(checkOutcome>0);
     else if (menuCheck.enabled) {
@@ -2968,15 +3016,32 @@ void Observe(Sim& sim,freshproduction::LocalClient& client,stocksave::Session& s
     else if (checkController) CheckController(p);
     else if (checkTeam) team.Verify(p);
     else if (checkFiles) p.CheckFiles(slot);
-    else if (launch.inspect) CheckMap(p,launch,output);
+    else if (launch.inspect) CheckMap(p,launch,output,checkStartup);
     else if (exercise) p.Exercise();
     else p.Play();
+    if (checkStartup && !checkPhase) {
+        if (!slot.Save("Command.sav",s)) throw std::runtime_error(slot.LastError());
+        std::printf("PC saved %s tick %d\n",launch.match.id.c_str(),sim.mTick);
+    }
     nextSession=std::move(p.panels.files.change);
-    // A restore has no pending lobby launch. Rebuild the operation from its
-    // own manager so Restart cannot pick up the last game played at the title.
-    if (slot.Loaded() && campaign && nextSession.kind==SessionChange::Kind::Restart) {
-        const auto& game=slot.Manager().mGame;
-        nextSession={SessionChange::Kind::Campaign,game.mUnknown48,int(game.mUnknown158),bool(game.mUnknown15C)};
+    if (slot.Loaded() && retained && nextSession.kind==SessionChange::Kind::Restart) {
+        // A restore has no pending lobby launch. Only a menu campaign owns
+        // the difficulty and movie settings needed to build an operation.
+        if (campaign && !slot.ScriptCampaign()) {
+            const auto& game=slot.Manager().mGame;
+            nextSession={SessionChange::Kind::Campaign,game.mUnknown48,int(game.mUnknown158),bool(game.mUnknown15C)};
+        } else {
+            // As in SessionRestartData::Capture, retain the loaded command
+            // source separately. LaunchInfoLoad::Restart returns mOriginal.
+            Require(client.launch && client.launch->mCommandSources.size()==1,"Saved local command source");
+            auto& restart=retained->restart;
+            restart={};
+            restart.name=stocksave::detail::Field(LuaDecode(client.launch->mScenarioInfo,s.L),"map");
+            restart.info=client.launch->Restart();
+            restart.sources=client.launch->mCommandSources;
+            restart.localIndex=0;
+            restart.manager=slot.SkirmishManager();
+        }
     }
     if (checkTeam && team.index<team.times.size())
         nextSession={SessionChange::Kind::Load,team.File(team.index)};
@@ -2997,6 +3062,7 @@ int main(int argc,char** argv) {
     completeTutorial=mode=="--test-tutorial-full";
     escapeMovie=mode=="--test-campaign-escape" || completeTutorial;
     const bool testSplash=mode=="--test-splash";
+    checkStartup=mode=="--test-startup";
     const bool testProfile=mode=="--test-profile";
     const bool profileWave=mode=="--test-profile-wave";
     checkWave=mode=="--test-campaign-wave" || profileWave;
@@ -3010,7 +3076,7 @@ int main(int argc,char** argv) {
     const int campaignMode=checkTutorial?4:mode=="--test-campaign" || checkCampaignFiles || checkCombat?1:
                            mode=="--test-campaign-intro" || escapeMovie?2:0;
     const bool testReplay=mode=="--test-replay-menu";
-    const bool testFrontend=testSplash || testProfile || testReplay || campaignMode || checkOutcome || menuCheck.enabled ||
+    const bool testFrontend=checkStartup || testSplash || testProfile || testReplay || campaignMode || checkOutcome || menuCheck.enabled ||
                             mode=="--test-frontend" || testFaction!=1;
     const bool frontend=testFrontend || mode=="--frontend";
     const bool setup=testLobby || mode=="--lobby";
@@ -3024,8 +3090,8 @@ int main(int argc,char** argv) {
         std::fprintf(stderr,"Invalid display request %s\n",e.what());
         return 2;
     }
-    if ((exercise && argc>5) || ((mode=="--lobby" || mode=="--frontend") && argc!=4)) return 2;
-    if (argc==5 && exercise) output=argv[4];
+    if ((exercise && (checkStartup?argc<6:argc>5)) || (mode=="--lobby" && argc!=4)) return 2;
+    if (argc>=5 && exercise) output=argv[4];
     std::setvbuf(stdout,nullptr,_IONBF,0);
     // The system clock starts with the application, before loading, movies
     // or a camera's first switch back from simulation time.
@@ -3060,7 +3126,7 @@ int main(int argc,char** argv) {
             ExerciseSplash(screens);
             return 0;
         }
-        bool opening=mode=="--frontend";
+        bool opening=mode=="--frontend" || checkStartup;
         std::unique_ptr<MenuLaunchState> menu;
         std::string loadFile;
         std::unique_ptr<LocalReplay> replay;
@@ -3071,15 +3137,23 @@ int main(int argc,char** argv) {
             menu=std::make_unique<MenuLaunchState>(argv[1],argv[2],profile);
             {
                 FrontendWindow screens(host,*menu,output);
+                bool direct=false;
                 if (opening) {
                     opening=false;
-                    if (!SplashWindow(screens).Run()) {
+                    int first=checkStartup?4:3;
+                    direct=menu->startup.Begin(argc-first,argv+first,screens.load);
+                    if (checkStartup && !direct) throw std::runtime_error(menu->startup.message.empty()?
+                            "No direct PC launch":menu->startup.message);
+                    if (!direct && !SplashWindow(screens).Run()) {
                         profile.Flush();
                         return false;
                     }
                 }
                 int operation=(testReplay || campaignMode) && nextSession.kind==SessionChange::Kind::Lobby?-1:campaignMode;
-                if (nextSession.kind==SessionChange::Kind::Campaign) {
+                if (direct) {
+                    if (menu->context.launches.Pending()) menu->Prepare(launch,ai);
+                    launch.inspect=checkStartup;
+                } else if (nextSession.kind==SessionChange::Kind::Campaign) {
                     screens.ContinueCampaign(launch,ai,nextSession.file,nextSession.difficulty,nextSession.skipNIS,
                                               testFrontend);
                 } else if (checkCampaignFiles && nextSession.kind==SessionChange::Kind::Lobby) {
@@ -3176,7 +3250,8 @@ int main(int argc,char** argv) {
             } else {
                 rc=stocksave::Run(ai,play,argv[1],argv[2],device,
                                   loadFile.empty()?nullptr:loadFile.c_str(),choice,{},
-                                  menu?menu->pending.get():nullptr,progress);
+                                  menu?menu->pending.get():nullptr,progress,
+                                  menu?std::move(menu->startup.saved):nullptr);
             }
             services.reset();
             profile.Flush();
@@ -3202,7 +3277,7 @@ int main(int argc,char** argv) {
                     }
                 }
             }
-            if (menu && menu->pending) {
+            if (menu) {
                 menu->pending.reset();
                 if (nextSession.kind==SessionChange::Kind::Restart && !host.quit) {
                     Require(menu->restart.Begin(menu->context.launches),"Restart menu session");
@@ -3213,6 +3288,7 @@ int main(int argc,char** argv) {
             if (nextSession.kind==SessionChange::Kind::Campaign && !host.quit) {
                 if (!showMenu()) return testFrontend?1:0;
             } else if (nextSession.kind==SessionChange::Kind::Lobby && !host.quit) {
+                if (checkStartup) return 0;
                 if (!showMenu()) return testFrontend?1:0;
                 if (profileWave) {
                     menu.reset();

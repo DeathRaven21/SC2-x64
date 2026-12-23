@@ -110,7 +110,7 @@ struct PlayerUI {
                 });
         production.Bind(mission,[this] { info.TooltipScene().visible=false; });
         unitText.Bind(*production.frame,mission!=nullptr);
-        if (!s.launch.replay) pings.Bind(unitText);
+        pings.Bind(unitText);
         ranges.Bind();
         if (!s.launch.replay) strategic.Bind(controls.v.device,hud.Painter(),
             [this] { return controls.v.controller.Distance(); },
@@ -144,7 +144,7 @@ struct PlayerUI {
             };
             Require(scores.Bind(pause,std::move(services)),"PC skirmish scoreboard");
         }
-        if (slot && slot->Campaign()) pause.scenarioName=slot->Manager().mGame.mUnknown48;
+        if (slot && slot->Campaign()) pause.scenarioName=slot->Operation();
         pauseClock.Bind(hud,[this] {
             optionsWheel=0;
             controls.CancelDrag();
@@ -470,6 +470,7 @@ struct PlayerUI {
         if (options.Visible()) return OptionsInput(m);
         if (files.panel.Visible()) return FileInput(m);
         if (scores.ChatActive()) return ChatInput(m);
+        if (!Modal() && pings.Key(m,controls.keys)) return true;
         if (m.type==WM_CHAR) return true;
         if (m.type==WM_KEYDOWN || m.type==WM_KEYUP) {
             if (m.type==WM_KEYDOWN && hud.MenuVisible() && !hud.ConfirmingExit() &&
@@ -506,6 +507,11 @@ struct PlayerUI {
         if (m.type==WM_MOUSELEAVE) {
             strategic.Pointer(m,false);
             return pings.Pointer(m,false);
+        }
+        if (!worldButtons && !panelButtons && !Modal() && pings.Warning() &&
+            (m.type==WM_MOUSEWHEEL || pings.Pointer(m,true))) {
+            controls.PanelPointer(m);
+            return true;
         }
         POINT p{short(LOWORD(m.point)),short(HIWORD(m.point))};
         if (m.type==WM_MOUSEWHEEL) ScreenToClient(controls.host.window,&p);

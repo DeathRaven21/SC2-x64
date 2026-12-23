@@ -173,10 +173,14 @@ public:
     static std::unique_ptr<SkirmishResults> Restore(stockworld::Session& session,
              stockfrontend::Context& context,const stocksave::Session& slot) {
         auto owner=slot.SkirmishManager();
-        if (!slot.Loaded() || slot.Campaign() || !owner || session.launch.replay) return {};
-        auto* info=dynamic_cast<const LaunchInfoLoad*>(session.client.launch);
-        if (!info || info->mOriginal.get()!=&slot.Original())
-            throw std::runtime_error("Skirmish manager belongs to another save");
+        if (slot.Campaign() || !owner || session.launch.replay) return {};
+        if (slot.Loaded()) {
+            auto* info=dynamic_cast<const LaunchInfoLoad*>(session.client.launch);
+            if (!info || info->mOriginal.get()!=&slot.Original())
+                throw std::runtime_error("Skirmish manager belongs to another save");
+        } else if (owner!=session.launch.manager || dynamic_cast<SCGameSessionManager*>(owner.get())) {
+            throw std::runtime_error("Expected the stored roster on restart");
+        }
         // FrontendSaveBinding also selects StartPrepared for a stored
         // noncampaign manager. The local provider has no platform services.
         UIFrontEnd front;

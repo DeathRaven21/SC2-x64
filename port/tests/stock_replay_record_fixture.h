@@ -174,7 +174,12 @@ inline int Record(const char* data,const char* output,bool collision,
         bool rejected=false;
         try { match.Validate(ai); } catch (const std::runtime_error&) { rejected=true; }
         Require(rejected,"direct launch still requires numbered teams");
-        for (int invalid:{-2,0,9}) {
+        match.sides[0].team=0;
+        match.ValidateSeats(true);
+        rejected=false;
+        try { match.Validate(ai); } catch (const std::runtime_error&) { rejected=true; }
+        Require(rejected,"manual team selection still requires a numbered team");
+        for (int invalid:{-2,9}) {
             match.sides[0].team=invalid;
             rejected=false;
             try { match.ValidateSeats(true); } catch (const std::runtime_error&) { rejected=true; }

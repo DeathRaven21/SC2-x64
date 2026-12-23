@@ -38,8 +38,8 @@ struct CursorScene final : draw::SceneGeometry {
         view.scene.Blended(c,targets);
         Require(pointer.Draw(c,{float(s.event.x),float(s.event.y)}),"Cursor draw");
     }
-    void Step(float dt=0) {
-        if (!pointer.Advance(dt)) throw std::runtime_error(pointer.Error());
+    void Step(float dt=0,bool worldHover=true) {
+        if (!pointer.Advance(dt,worldHover)) throw std::runtime_error(pointer.Error());
     }
 };
 
@@ -88,8 +88,19 @@ void Render(stockworld::Session& s) {
     Require(v.Capture(&scene)==before,"Hidden cursor");
     stockskirmish::Script(s.L,"UI_ShowCursor()");
     Require(v.Capture(&scene)==normal,"Restored cursor");
+    auto overHud=[&] {
+        scene.Step(.2f,false);
+        Require(s.input.mouse.inside,"HUD retains the window pointer");
+        texture("selectable",2);
+        stockskirmish::Script(s.L,"assert(not world.bMouseIn and not world.LastCursor "
+            "and not world.TargetDecal and not GetCursor()._animThread)");
+        Require(v.Capture(&scene)==normal,"Default pointer over HUD");
+    };
     s.cursorState.current.hoveredCommand=42;
     scene.Step();
+    texture("waypoint-hover",7);
+    overHud();
+    scene.Step(); // A panel can close without moving the mouse.
     texture("waypoint-hover",7);
     s.input.canConvert=true;
     scene.Step();
@@ -124,7 +135,15 @@ void Render(stockworld::Session& s) {
     scene.Step();
     texture("attack-01",15);
     auto attack=report("Attack",nullptr);
-    stockskirmish::Script(s.L,"assert(world.TargetDecal and world.DecalScale)");
+    s.input.Handle(e,cursor); // Cache the same order on a world mouse motion.
+    stockskirmish::Script(s.L,"assert(world.LastCursor and world.TargetDecal and world.DecalScale)");
+    overHud();
+    s.input.Handle(e,cursor);
+    scene.Step();
+    texture("attack-01",15);
+    stockskirmish::Script(s.L,"assert(world.bMouseIn and world.TargetDecal and GetCursor()._animThread)");
+    Require(v.Capture(&scene)==attack,"Attack cursor on world reentry");
+    std::puts("HUD crossing restored waypoint and attack cursors");
     scene.Step(.751f);
     texture("attack-10",15);
     Require(attack!=normal && attack!=patrol,"Distinct attack cursor");

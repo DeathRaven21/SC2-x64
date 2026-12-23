@@ -1,4 +1,5 @@
 #include "worldview_native.h"
+#include "../src/moho/BuildTemplate.h"
 #include "../src/moho/UICommandGraph.h"
 #include "../src/moho/UserWorldInput.h"
 #include "../src/moho/UserWorldCursor.h"
@@ -25,7 +26,11 @@ struct HoverDriver : Native {
             gpg::RType* GetClass() const override { return gpg::RTYPE_Of<CScriptObject>(); }
             gpg::RRef GetDerivedObjectRef() override { return {this,GetClass()}; }
         } widget;
+        // Match the original driver's placement vector.
+        BuildTemplate placement;
+        if (p.buildTemplate) placement.Add({{},0,"factory"});
         WorldOrderServices services;
+        services.buildTemplate=&placement;
         HeightMap heights(side,side);
         std::fill_n(heights.Data(),(side+1)*(side+1),std::uint16_t(256));
         STIMap map(heights);
@@ -66,7 +71,6 @@ struct HoverDriver : Native {
         S::extractSnapTolerance=p.Tolerance();
         S::minExtractSnapPixels=p.MinPixels();
         S::maxExtractSnapPixels=p.MaxPixels();
-        state.templateActive=p.buildTemplate;
         state.current.position=view.cursor;
         state.current.valid=true;
         state.terrain=[&](draw::Point2) { return gpg::Vector3{p.point[0],p.point[1],p.point[2]}; };

@@ -21,7 +21,8 @@ struct PlayerResults {
     }
     PlayerResults(PlayerUI& ui,MenuLaunchState& state,stocksave::Session& slot,MatchRecording* recording)
         :panels(ui),controls(ui.controls),menu(state),painter(menu.textures.device),
-         owner(slot.Loaded()?SkirmishResults::Restore(controls.s,menu.context,slot):
+         owner((slot.Loaded() || !dynamic_cast<SCGameSessionManager*>(slot.SkirmishManager().get()))?
+                 SkirmishResults::Restore(controls.s,menu.context,slot):
                  std::make_unique<SkirmishResults>(controls.s,menu.context,*menu.pending,menu.results,recording)),
          view(RequireOwner(owner)) {
         if (!painter.Initialize(menu.context.L)) throw std::runtime_error(painter.Error());

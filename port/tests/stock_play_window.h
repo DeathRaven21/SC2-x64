@@ -2,6 +2,7 @@
 #include "terrain_frame_native.h"
 #include "../src/moho/CommandLine.h"
 #include "../src/moho/DisplayOptions.h"
+#include "../src/moho/GameDisplaySetup.h"
 #include <algorithm>
 #include <cstdlib>
 #include <array>
@@ -24,20 +25,39 @@ struct Window {
     Window(const Window&)=delete;
     Window& operator=(const Window&)=delete;
 
-    // The application accepts the PC windowed aliases and clamps a
-    // requested window to 1024 by 720 in GameDisplaySetup. Keep this
-    // optional suffix separate from the match-specific command line.
+    // The original frontend can mix display options with the map,
+    // replay and file arguments. Keep them visible to the Lua scripts.
+    // Other preview modes still accept a three-argument display suffix.
     inline static bool explicitSize=false;
+    inline static int left=CW_USEDEFAULT,top=CW_USEDEFAULT;
     static void ReadSize(int& argc,char** argv) {
         if (argc<7) return;
-        CommandLine command(4,argv+argc-4);
+        int first=std::strcmp(argv[3],"--frontend")==0?3:
+                  std::strcmp(argv[3],"--test-startup")==0?4:0;
+        int start=first?first:argc-4;
+        CommandLine command(argc-start,argv+start);
+        if (first && command.Find("/position",2)) {
+            GameWindowsHost service;
+            GameDisplaySetup setup(service);
+            setup.nearestMonitor=[](WindowPoint p) {
+                auto monitor=MonitorFromPoint({p.x,p.y},MONITOR_DEFAULTTONEAREST);
+                MONITORINFO info{};
+                info.cbSize=sizeof(info);
+                if (!GetMonitorInfoW(monitor,&info)) return gpg::Rect2i{p.x,p.y,p.x,p.y};
+                const auto& r=info.rcMonitor;
+                return gpg::Rect2i{int(r.left),int(r.top),int(r.right),int(r.bottom)};
+            };
+            auto point=setup.Position(command);
+            left=point.x;
+            top=point.y;
+        }
         DisplayOptions::Values values;
         if (!DisplayOptions(command).Windowed(values)) return;
         width=unsigned(std::max(1024,std::atoi(values[0].c_str())));
         height=unsigned(std::max(720,std::atoi(values[1].c_str())));
         Require(width<=16384 && height<=16384,"Window exceeds renderer limits");
         explicitSize=true;
-        argc-=3;
+        if (!first) argc-=3;
     }
 
     static HWND Create(Window* self,bool visible) {
@@ -62,10 +82,11 @@ struct Window {
         RECT box{0,0,LONG(width),LONG(height)};
         Require(AdjustWindowRectEx(&box,style,FALSE,extra)!=0,"Window dimensions");
         auto hwnd=CreateWindowExW(extra,cls.lpszClassName,L"Supreme Commander 2  |  x64 skirmish test",
-                         style,CW_USEDEFAULT,CW_USEDEFAULT,box.right-box.left,box.bottom-box.top,
+                         style,left,top,box.right-box.left,box.bottom-box.top,
                          nullptr,nullptr,cls.hInstance,self);
         Require(hwnd!=nullptr,"Create skirmish window");
         std::printf("Player window %ux%u\n",width,height);
+        if (left!=CW_USEDEFAULT) std::printf("Player position %d %d\n",left,top);
         return hwnd;
     }
     static LRESULT CALLBACK Procedure(HWND hwnd,UINT msg,WPARAM w,LPARAM l) {

@@ -18,12 +18,12 @@ struct GameDisplaySetup {
     std::function<void(bool windowed)> registerOptions;
     std::function<void()> initializeMovies;
     GameDisplaySettings settings;
+    WindowPoint Position(const CommandLine&) const;
     bool Initialize(const CommandLine&);                                       // 0xc9ce40
 private:
     int Integer(const char*) const;
     std::string Text(const char*) const;
     int Preference(const char*,int) const;
     void Restore(Context&) const;
-    WindowPoint Position(const CommandLine&) const;
 };
 } // namespace Moho

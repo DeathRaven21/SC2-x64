@@ -1,5 +1,6 @@
 #include "UserWorldCursor.h"
 #include "BoundsReflect.h"
+#include "BuildTemplate.h"
 #include "CameraImpl.h"
 #include "WorldCursorStats.h"
 #include "WorldViewSettings.h"
@@ -115,8 +116,14 @@ void UserWorldInput::UpdateCursor(WorldCursorState& state,draw::Point2 screen) {
             if (state.padTarget) state.padTarget(nullptr);
         }
         // The original resolves the active command against the prior sample.
-        if (!controller && !state.templateActive)
-            SnapResource(hit,mView.PrimaryEvent(state.current,0),mServices,*view);
+        if (!controller) {
+            // The PC samples the current build template (0xa8cdf0) before
+            // snapping a single extractor. Hosts without a template service
+            // can provide the viewport flag directly.
+            const auto* placement=mServices.buildTemplate;
+            const bool templated=placement ? !placement->mTemplate.empty() : state.templateActive;
+            if (!templated) SnapResource(hit,mView.PrimaryEvent(state.current,0),mServices,*view);
+        }
     }
     state.current=hit;
     mOrders.SetWorldCursor(hit.position,hit.target.Get(),hit.feedback);

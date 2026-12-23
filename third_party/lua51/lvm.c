@@ -112,6 +112,9 @@ static void callTM (lua_State *L, const TValue *f, const TValue *p1,
 
 void luaV_gettable (lua_State *L, const TValue *t, TValue *key, StkId val) {
   int loop;
+#if defined(SC2_GAME_NUMBERS)
+  const TValue *receiver = t;
+#endif
   for (loop = 0; loop < MAXTAGLOOP; loop++) {
     const TValue *tm;
     if (ttistable(t)) {  /* `t' is a table? */
@@ -131,8 +134,15 @@ void luaV_gettable (lua_State *L, const TValue *t, TValue *key, StkId val) {
       setnilvalue(val);
       return;
     }
+#if defined(SC2_GAME_NUMBERS)
+    /* LuaPlus delegates only through tables. A callback at any depth
+       receives the original object and may itself use __call. */
+    if (!ttistable(tm)) {
+      callTMres(L, val, tm, receiver, key);
+#else
     if (ttisfunction(tm)) {
       callTMres(L, val, tm, t, key);
+#endif
       return;
     }
     t = tm;  /* else repeat with `tm' */ 
@@ -141,16 +151,29 @@ void luaV_gettable (lua_State *L, const TValue *t, TValue *key, StkId val) {
 }
 
 
-void luaV_settable (lua_State *L, const TValue *t, TValue *key, StkId val) {
+static void settable (lua_State *L, const TValue *t, TValue *key, StkId val,
+                      int script) {
   int loop;
   TValue temp;
+#if defined(SC2_GAME_NUMBERS)
+  const TValue *receiver = t;
+#else
+  UNUSED(script);
+#endif
   for (loop = 0; loop < MAXTAGLOOP; loop++) {
     const TValue *tm;
     if (ttistable(t)) {  /* `t' is a table? */
       Table *h = hvalue(t);
+#if defined(SC2_GAME_NUMBERS)
+      /* Do not create a key (or reject nil) before __newindex runs. */
+      if ((tm = fasttm(L, h->metatable, TM_NEWINDEX)) == NULL ||
+          !ttisnil(luaH_get(h, key))) {
+        TValue *oldval = luaH_set(L, h, key);
+#else
       TValue *oldval = luaH_set(L, h, key); /* do a primitive set */
       if (!ttisnil(oldval) ||  /* result is no nil? */
           (tm = fasttm(L, h->metatable, TM_NEWINDEX)) == NULL) { /* or no TM? */
+#endif
         setobj2t(L, oldval, val);
         h->flags = 0;
         luaC_barriert(L, h, val);
@@ -158,10 +181,29 @@ void luaV_settable (lua_State *L, const TValue *t, TValue *key, StkId val) {
       }
       /* else will try the tag method */
     }
-    else if (ttisnil(tm = luaT_gettmbyobj(L, t, TM_NEWINDEX)))
+    else if (ttisnil(tm = luaT_gettmbyobj(L, t, TM_NEWINDEX))) {
+#if defined(SC2_GAME_NUMBERS)
+      /* SETTABLE at 0xee0810 falls back to the object's metatable
+         (0xecb5f0). A plain read still follows __index. Leave native
+         calls on their separate path (0xecb420). */
+      if (script) {
+        Table *mt = ttisuserdata(t) ? uvalue(t)->metatable : G(L)->mt[ttype(t)];
+        if (mt != NULL) {
+          sethvalue(L, &temp, mt);
+          t = &temp;
+          continue;
+        }
+      }
+#endif
       luaG_typeerror(L, t, "index");
+    }
+#if defined(SC2_GAME_NUMBERS)
+    if (!ttistable(tm)) {
+      callTM(L, tm, receiver, key, val);
+#else
     if (ttisfunction(tm)) {
       callTM(L, tm, t, key, val);
+#endif
       return;
     }
     /* else repeat with `tm' */
@@ -169,6 +211,11 @@ void luaV_settable (lua_State *L, const TValue *t, TValue *key, StkId val) {
     t = &temp;
   }
   luaG_runerror(L, "loop in settable");
+}
+
+
+void luaV_settable (lua_State *L, const TValue *t, TValue *key, StkId val) {
+  settable(L, t, key, val, 0);
 }
 
 
@@ -475,7 +522,7 @@ void luaV_execute (lua_State *L, int nexeccalls) {
         continue;
       }
       case OP_SETTABLE: {
-        Protect(luaV_settable(L, ra, RKB(i), RKC(i)));
+        Protect(settable(L, ra, RKB(i), RKC(i), 1));
         continue;
       }
       case OP_NEWTABLE: {

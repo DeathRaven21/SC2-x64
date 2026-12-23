@@ -109,9 +109,8 @@ struct CampaignOrders {
             if (!tech.Click(*hit)) throw std::runtime_error(tech.Error());
         };
         if (!tech.Toggle(true)) throw std::runtime_error(tech.Error());
-        const bool isAir=id[1]=='A';
-        const char* tab=isAir?"AIR":"NAVAL";
-        if (tech.Group()!=tab) click(isAir?"rb_air":"rb_naval");
+        const char* tab=id[1]=='A'?"AIR":id[1]=='L'?"LAND":"NAVAL";
+        if (tech.Group()!=tab) click(id[1]=='A'?"rb_air":id[1]=='L'?"rb_land":"rb_naval");
         Require(tech.Open() && tech.Group()==tab && tech.Available()>=cost,"campaign research funds");
         click(id);
         Require(tech.LastPurchase(),"campaign research purchase");

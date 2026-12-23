@@ -13,7 +13,10 @@ void PLAT_QueryPerformanceFrequency(std::int64_t* p) { *p=1024; }
 
 namespace localsession {
 using namespace Moho;
-struct Native {
+struct Native : IClientEvents {
+    void OnGameSpeed(IClient& client,int speed) override {
+        std::printf("s%u=%d ",unsigned(client.mIndex),speed);
+    }
     ScriptState vm;
     Native() {
         auto* L=vm.Get();
@@ -43,6 +46,12 @@ struct Native {
             Check(army.mCommandSources.Count()==1 && army.mCommandSources.GetNext(~0u)==0);
         auto& mgr=*launch->mClients;
         Check(mgr.ClientCount()==1 && mgr.LocalClient());
+        mgr.SetEvents(this);
+        std::printf("%d ",mgr.GameSpeed());
+        for (int speed:{1,-2,0}) {
+            mgr.RequestGameSpeed(speed);
+            std::printf("%d ",mgr.GameSpeed());
+        }
         Show(info.mRandomSeed,U(info.mArmies.size()),launch->mFlag24,launch->mName,mgr.LocalClient()->mNickname);
         Bytes(info.mScenarioInfo);
         Bytes(info.mScenarioMods);

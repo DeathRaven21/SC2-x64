@@ -47,9 +47,11 @@ struct ReplayPlayer {
         if (event.type==WM_KEYUP) return false;
         if (event.type==WM_KEYDOWN) {
             const auto& key=controls.keys;
-            return stockreplay::IsResearchKey(event.key,key[VK_SHIFT],key[VK_CONTROL],key[VK_MENU]);
+            return stockreplay::BlocksObserverAction(event.key,key[VK_SHIFT],key[VK_CONTROL],key[VK_MENU]);
         }
-        if (panels.worldButtons || panels.panelButtons || controls.middle) return false;
+        // A world arrow retains its capture through release over the replay bar.
+        if (panels.worldButtons || panels.panelButtons || controls.middle || panels.pings.Captured())
+            return false;
         POINT p{short(LOWORD(event.point)),short(HIWORD(event.point))};
         if (event.type==WM_MOUSEWHEEL) ScreenToClient(controls.host.window,&p);
         const bool held=watch.Pressed()!=nullptr;

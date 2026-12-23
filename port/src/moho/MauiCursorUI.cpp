@@ -76,7 +76,12 @@ bool MauiCursorUI::Advance(float seconds,bool worldHover) {
     mHost.controller=mWorld->services.controller;
     if (mStep.Push()) {
         lua_pushnumber(L,seconds);
-        if (lua_pcall(L,1,0,0)) return Error(L);
+        // Only a free PC pointer can cross between the map and a HUD
+        // control while remaining inside the same application window.
+        const auto& mouse=mWorld->input.mouse;
+        const bool pcPointer=!mHost.controller && mouse.inside && !mouse.captured;
+        if (pcPointer) lua_pushboolean(L,worldHover);
+        if (lua_pcall(L,pcPointer?2:1,0,0)) return Error(L);
     }
     if (!worldHover) {
         if (auto* cursor=Current()) cursor->ResetToDefault();

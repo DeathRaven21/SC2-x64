@@ -72,14 +72,16 @@ static void f_luaopen (lua_State *L, void *ud) {
   UNUSED(ud);
   stack_init(L, L);  /* init stack */
 #if defined(SC2_GAME_NUMBERS)
-  /* LuaPlus gives every new table the same per-state metatable. Its
-     parent is itself the root metatable. Explicit nil clears the link. */
+  /* LuaPlus starts each type with a distinct, shared metatable.
+     Keep the self-parented root installed until every default has it
+     as its parent. The string library later installs its own table. */
   {
+    int tag;
     Table *root = luaH_new(L, 0, 0);
     root->metatable = root;
     g->mt[LUA_TTABLE] = root;
-    /* Userdata and tables have distinct defaults with the same parent. */
-    g->mt[LUA_TUSERDATA] = luaH_new(L, 0, 0);
+    for (tag = 0; tag < NUM_TAGS; ++tag)
+      if (tag != LUA_TTABLE) g->mt[tag] = luaH_new(L, 0, 0);
     g->mt[LUA_TTABLE] = luaH_new(L, 0, 0);
   }
 #endif

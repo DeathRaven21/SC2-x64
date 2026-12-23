@@ -79,8 +79,8 @@ inline stockskirmish::Match Describe(const LaunchInfoNew& launch,bool& ai) {
         auto& seat=choice.sides.emplace_back();
         seat.army=Field(team,"ArmyName");
         seat.faction=Number(team,"Faction");
-        // The controller's unassigned team (-1 at 0xc87330) is serialized
-        // as zero in SC team data. Retain it without assigning a new side.
+        // Keep Team=0 from an unassigned lobby seat and Team=1 from
+        // SinglePlayerLaunch.lua distinct. Neither establishes an alliance.
         int recordedTeam=Number(team,"Team");
         Require(recordedTeam>=0,"invalid recorded team");
         seat.team=recordedTeam-1;
@@ -93,6 +93,8 @@ inline stockskirmish::Match Describe(const LaunchInfoNew& launch,bool& ai) {
         lua_pop(L,1);
         if (!player) {
             seat.personality=Field(team,"AIPersonality");
+            // The seven-argument /aidiff path fills aitype and aiarchetype.
+            if (seat.personality.empty()) seat.personality=Field(team,"aitype");
             Require(!seat.personality.empty(),"missing replay AI personality");
         }
         if (i==1) ai=!player;
