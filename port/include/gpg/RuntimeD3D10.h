@@ -37,6 +37,8 @@ class BuiltinEffects10 {
     ID3D10Effect* layouts_ = nullptr;
     Blit10 blit_{};
 public:
+    // Set once during player startup, before creating a graphics device.
+    static void SetGameDirectory(const wchar_t* path);
     BuiltinEffects10() = default;
     BuiltinEffects10(const BuiltinEffects10&) = delete;
     BuiltinEffects10& operator=(const BuiltinEffects10&) = delete;

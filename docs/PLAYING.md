@@ -23,6 +23,13 @@ Run **Play SC2 x64**. Press **Esc** to advance past the movies and legal screen.
 
 You can also extract the ZIP into a separate writable folder. In that layout, put a complete copy of the game in a subfolder called `SC2 Game Copy`, beside the launcher and `engine`.
 
+## Update or remove the preview
+
+Extract a newer ZIP next to the old launcher. Choose the new numbered EXE.
+Each preview keeps a separate profile. Keep the older folder if you still need its saves.
+
+To remove Preview 21, close the game and back up your [preview saves](#saves-and-replays). Remove the two Preview 21 launchers, `README-SC2-x64-21.txt` and only the numbered `engine\port\build\play-preview-21` folder. Leave the rest of the game and any other previews in place.
+
 ## Troubleshooting
 
 | What you see | What to check |

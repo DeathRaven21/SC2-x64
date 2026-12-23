@@ -1,8 +1,6 @@
 """Build the Windows x64 skirmish preview from the local source checkout."""
 import argparse
 import concurrent.futures
-import hashlib
-import json
 import os
 from pathlib import Path
 import subprocess
@@ -12,36 +10,11 @@ ROOT = Path(__file__).resolve().parent
 PORT = ROOT / "port"
 BUILD = PORT / "build"
 LUA = ROOT / "third_party" / "lua51"
-GAME = ROOT.parent / "SC2 Game Copy"
-EXE = GAME / "bin" / "SupremeCommander2.exe"
-# Offsets into the verified Windows game executable. No executable code is run here.
-IMAGE = "e80136ba3851ab6f37a8fb0b7fbcafd9d9276b2f1290911b554973d6a7477581"
-SOURCES = (
-    ("layoutsHlsl", 0x111c938, 7789, "b5d9d028b9bb6f2fc01b547823e530c9cce2050d54acd723e3d1868ad1cfb637"),
-    ("blitHlsl", 0x111e7a8, 1041, "71d985fc76693293b1dfc31f55943ffe4417834b9250b013d31448decc122d17"),
-)
+sys.path.insert(0, str(PORT / "tools"))
+from preview_inputs import check_payload, verify_game
 
 
-def prepare():
-    image = EXE.read_bytes()
-    if hashlib.sha256(image).hexdigest() != IMAGE:
-        raise ValueError("This build needs the documented SC2 executable revision")
-    lines = ["// Local build input reconstructed from your own game copy."]
-    for name, offset, size, digest in SOURCES:
-        source = image[offset:offset+size]
-        if hashlib.sha256(source).hexdigest() != digest or source[-1:] != b"\0":
-            raise ValueError("Unexpected shader data for " + name)
-        text = source[:-1].decode("ascii")
-        lines.append(f"static constexpr char {name}[] =")
-        lines.extend("    " + json.dumps(text[i:i+96]) for i in range(0, len(text), 96))
-        lines[-1] += ";"
-        lines.append(f"static_assert(sizeof {name}=={size});")
-    output = PORT / "include" / "BuiltinShaders10.inc"
-    output.write_text("\n".join(lines)+"\n", encoding="ascii")
-    print("Verified game revision and prepared two local shader sources.", flush=True)
-
-
-def build(args):
+def build(args, shaders):
     if not args.compiler or not args.zlib:
         raise ValueError("Pass --compiler and --zlib, or set SC2_TC and SC2_ZLIB")
     tc = Path(args.compiler).resolve()
@@ -72,7 +45,7 @@ def build(args):
 
     def compile_one(unit):
         obj = out / (unit.parent.name+"_"+unit.stem+".o")
-        run([cxx, *flags, "-fms-extensions", "-c", unit, "-o", obj])
+        run([cxx, *flags, "-fms-extensions", "-c", unit.relative_to(PORT), "-o", obj])
         return obj
 
     manifest = out / "objects.rsp"
@@ -86,9 +59,10 @@ def build(args):
     archive.unlink(missing_ok=True)
     run([ar, "rcs", archive, "@"+str(manifest)])
     target = BUILD / "port64_stockplay.exe"
-    run([cxx, *flags, "-o", target, "tests/port_stockplay.cpp", archive,
+    run([cxx, *flags, "-Wl,--no-insert-timestamp", "-o", target, "tests/port_stockplay.cpp", archive,
          BUILD / "liblua51.a", archive, BUILD / "libz.dll.a", "-lxinput1_3", "-lgdi32",
          "-luser32", "-ld3d9", "-ld3dx9_42"])
+    check_payload({target.name: target.read_bytes()}, shaders)
     print("Built", target)
 
 
@@ -98,14 +72,15 @@ if __name__ == "__main__":
     parser.add_argument("--zlib", default=os.environ.get("SC2_ZLIB"), help="x64 zlib1.dll path")
     parser.add_argument("-j", "--jobs", type=int, default=2, help="parallel preview compiler jobs")
     mode = parser.add_mutually_exclusive_group()
-    mode.add_argument("--prepare", action="store_true", help="only prepare local shader inputs")
+    mode.add_argument("--prepare", action="store_true", help="only verify the local game revision")
     mode.add_argument("--tests", action="store_true", help="also build all comparison and integration runners")
     args = parser.parse_args()
     if args.jobs < 1:
         parser.error("--jobs must be positive")
     try:
-        prepare()
+        shaders = verify_game()
+        print("Verified the local game revision. No game data was generated.", flush=True)
         if not args.prepare:
-            build(args)
+            build(args, shaders)
     except (OSError, ValueError, RuntimeError, subprocess.CalledProcessError) as exc:
         sys.exit(str(exc))

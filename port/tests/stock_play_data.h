@@ -1,5 +1,6 @@
 #pragma once
 #include "../src/moho/StockGameData.h"
+#include "gpg/RuntimeD3D10.h"
 #include <cstdio>
 #include <cstring>
 #include <filesystem>
@@ -25,6 +26,7 @@ struct PCGameFiles {
             if (path==path.root_path()) break;
         }
         files=std::make_unique<Moho::StockGameData>(root.string());
+        gpg::gal::BuiltinEffects10::SetGameDirectory(root.c_str());
         data=(root/"gamedata").string();
         effects=(root/"gamedata"/"effects.scd").string();
         command={argv[0],data.data(),effects.data()};

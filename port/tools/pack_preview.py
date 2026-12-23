@@ -15,6 +15,7 @@ TOOLS = Path(__file__).resolve().parent
 BUILD = TOOLS.parent / "build"
 sys.path.insert(0, str(TOOLS.parent / "tests"))
 from check_preview_package import verify
+from preview_inputs import check_payload, verify_game
 
 
 def read_x64(source):
@@ -56,6 +57,7 @@ def package(destination, compiler, player, revision):
                  f"{folder}/port64_stockplay_{version}.exe": executable,
                  f"{folder}/zlib1.dll": zlib}
 
+    check_payload(files, verify_game())
     message = f"""Supreme Commander 2 x64 | Preview {version}
 Offline skirmish{f' from source {revision}' if revision else ''}
 

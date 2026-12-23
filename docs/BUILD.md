@@ -25,9 +25,9 @@ workspace/
         toc.win.bdf
         gamedata/
         sounds/win/fmod/    (optional audio project files)
-        movies/FMV_FRONTEND.win.usm
-        movies/FMV_CREDITS.win.usm
-        movies/    (keep the complete movie collection for campaign play)
+        movies/
+            FMV_FRONTEND.win.usm
+            FMV_CREDITS.win.usm
 ```
 
 The tested executable has SHA-256
@@ -39,7 +39,11 @@ player chooses those files first. It checks the supported revision and the
 index entries of the selected packages. It skips loose mods, extra packages
 and personal game directories.
 
-The project contains the modified Lua runtime and movie decoder. The preparation step verifies your executable and reads two built-in shader strings into an ignored local include. Keep your game and the generated include outside version control.
+The repository includes the modified Lua runtime and movie decoder.
+Run `python -B build.py --prepare` to verify your copy before compiling.
+It reads the local executable as data. The Direct3D 10 code reads its two
+effects from that file when needed. The packager checks that neither
+effect was embedded in the downloadable player.
 
 ## Compile the player
 
@@ -78,7 +82,7 @@ python -B port/tools/pack_preview.py ../SC2-preview
 python -B port/tests/check_preview_package.py ../SC2-preview 21
 ```
 
-The packager builds the native launcher, reads the existing player and
+The packager builds the Windows launcher, reads the existing player and
 zlib DLL, and creates an offline folder and matching ZIP. It checks the
 file list, hashes and Windows permissions. A normal player account should
 also test a complete extraction. The package excludes game data, local
