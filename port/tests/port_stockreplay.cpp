@@ -706,6 +706,14 @@ int main(int argc,char** argv) {
                                   [&](LaunchInfoNew& info){ Require(record.Capture(info),"capture"); });
         } else if (mode=="menu" || mode=="menufail" || mode=="noteam") {
             result=stockrecord::Record(argv[1],*argv[3]?argv[3]:nullptr,mode=="menufail",Inspect,mode=="noteam");
+        } else if (mode=="rules") {
+            result=stockrecord::Record(argv[1],argv[3],false,Inspect,false,true);
+        } else if (mode=="playrules") {
+            result=stockreplay::Run(argv[3],[](Sim& sim,freshproduction::LocalClient& client,
+                                               stockreplay::Playback& control) {
+                stockrecord::CheckRuleSelection(sim);
+                Replay(sim,client,control);
+            },argv[1]);
         } else if (mode=="continuity") {
             result=stockcontinuity::Run(argv[1],Inspect);
         } else if (mode=="browse") {

@@ -9,9 +9,9 @@ from check_stockframe import BUILD, launch
 from check_stockmenu import capture
 
 
-def check(work, outcome):
+def check(work, outcome, game=False):
     path = work / "outcome.png"
-    report = launch(work, "stockplay", [f"--test-skirmish-{outcome}", path], timeout=2100)
+    report = launch(work, "stockplay", [f"--test-skirmish-{outcome}", path], timeout=2100, game=game)
     report = report.replace("\r", "")
     cue = "Win" if outcome == "victory" else "Lose"
     match = re.search(r"Skirmish notices (\d+) end (\d+) cue SC2/MUSIC/MP/(\w+)", report)
@@ -35,7 +35,8 @@ if __name__ == "__main__":
     ctypes.windll.kernel32.SetErrorMode(0x8003)
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--outcome", choices=("victory", "defeat"))
+    parser.add_argument("--game", action="store_true", help="read the PC packages directly without staging")
     args = parser.parse_args()
     for item in ([args.outcome] if args.outcome else ["victory", "defeat"]):
         with tempfile.TemporaryDirectory(prefix="skirmish-end-", dir=BUILD) as folder:
-            check(Path(folder), item)
+            check(Path(folder), item, game=args.game)

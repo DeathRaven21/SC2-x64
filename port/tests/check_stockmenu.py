@@ -79,6 +79,7 @@ def check(root, window=None, game=False):
         "Title options 51 values 113 key bindings and all tabs passed",
         "Menu movie frames, credits, return and load cancel passed",
         "Menu click rb_loadsavedgame",
+        "Bad save kept title save list",
         "Menu click b_2_2",
         "Menu wheel, drag and page passed 6 of 26 visible",
         "Menu launch /maps/SC2_MP_105/SC2_MP_105.scmap armies 2 sources 1 teams 2 seed 1234",
@@ -91,6 +92,8 @@ def check(root, window=None, game=False):
         "Menu restarted tick 20",
         "Scoreboard restart tick 20 Assassination",
         "Scoreboard loaded tick 120 Assassination",
+        "Advanced accepted shadows 2048 water 3 texture skip 2 filter ",
+        "Advanced retained shadows 2048 water 3 texture skip 2 filter ",
         "Paused options accepted tick 20 wheel 40 to 45",
         "Paused options cancelled tick 120 wheel 45 to 45",
         "Menu resumed tick 30 to 120 move",
@@ -103,7 +106,8 @@ def check(root, window=None, game=False):
                              for pair in (rows[:2], rows[2:])):
         raise SystemExit(f"Unexpected local scoreboard rows {rows}")
     saved = re.search(r"Menu saved (Menu_\d+\.sav) tick 30", report)
-    if not saved or list(root.glob("*.sav")) != [root / saved[1]] or list(root.glob("*.sav.writing")):
+    if (not saved or set(root.glob("*.sav")) != {root / saved[1], root / "MissingLaunch.sav"}
+            or list(root.glob("*.sav.writing"))):
         raise SystemExit("Menu save was not finalized")
     if f"Title selected {saved[1]}" not in report or report.count("Title movie ") != 2:
         raise SystemExit("Did not return to the title and select the original save")

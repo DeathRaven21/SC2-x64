@@ -1,8 +1,17 @@
 #include "HudMap.h"
 #include "MauiControl.h"
 #include "UIScene.h"
+#include "UserPrefs.h"
 
 namespace Moho::ui {
+bool HudMap::ApplyProfile(const CUserPrefs& prefs) {
+    // The PC lookup uses a literal profiles[n] component in this dotted path.
+    int profile=prefs.ReadInt("profile.current",0);
+    bool show=prefs.ReadBool("profile.profiles["+std::to_string(profile)+"].stratview",false);
+    SetMaximized(show);
+    return show;
+}
+
 void HudMap::SetMaximized(bool show) {
     if (scene) {
         if (auto* e=scene->Find("bg_maximized")) e->SetVisible(show);

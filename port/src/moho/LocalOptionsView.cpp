@@ -90,6 +90,7 @@ struct LocalOptionsView::Data {
         panel.display.context=services.context;
         panel.windows.primary.prefs=services.preferences;
         panel.setup.allowAdapterOptions=false;
+        if (local) panel.setup.settings.maxAnisotropy=[this] { return services.maxAnisotropy; };
         panel.prepareList=[this](ListBox& list) {
             if (auto* painter=services.painter; painter && !painter->PrepareList(list))
                 throw std::runtime_error(painter->Error());

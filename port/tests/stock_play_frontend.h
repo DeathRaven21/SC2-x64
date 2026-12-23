@@ -118,6 +118,7 @@ struct FrontendWindow {
     MenuLaunchState& session;
     stockfrontend::Context& ctx;
     Library library;
+    D3DCommandScope graphics{library,session.textures.device};
     draw::UnitOverlay overlay{library};
     ui::ScenePainter painter;
     DialogHost prompts;
@@ -154,6 +155,7 @@ struct FrontendWindow {
         options.display.context=[&device=w.renderer]() -> const GameDisplayHost::Context& {
             return device.GetContext();
         };
+        options.setup.settings.maxAnisotropy=[&w] { return w.MaxAnisotropy(); };
         options.setup.allowAdapterOptions=false;
         frontend.BindOptions(options);
     }
@@ -546,13 +548,27 @@ struct FrontendWindow {
         Require(load.panel.Visible() && !dialog.IsOpen(),"Title Load Game");
         auto* items=load.Control("lb_manager");
         auto* rows=items?frontend.List(*items):nullptr;
-        Require(rows && rows->Count()==(mission?2:1),"Title save list");
-        int row=mission?1:0;
+        Require(rows && rows->Count()==2,"Title save list");
+        int row=1;
+        if (!mission) {
+            int bad=rows->items[0]=="MissingLaunch"?0:1;
+            Require(rows->items[bad]=="MissingLaunch","Missing launch row");
+            Pick(*rows,bad);
+            Click(load.panel.Current(),"b_01");
+            Require(dialog.IsOpen() && load.panel.Visible() && rows->Selected()==bad && !Ready() &&
+                    !load.prepared && load.panel.LastError().find("MissingLaunch")!=std::string::npos,
+                    "Reject invalid title save in place");
+            Click(dialog.Current(),"b_1_1");
+            Require(!dialog.IsOpen() && load.panel.Visible() && rows->Selected()==bad,"Return to title save list");
+            std::puts("Bad save kept title save list");
+            row=1-bad;
+        }
         Require(rows->items[row]+".sav"==expected,"Save list order");
         Pick(*rows,row);
         Draw(".load.png");
         Click(load.panel.Current(),"b_01");
-        Require(!load.panel.Visible() && load.file==expected && !IsWindowVisible(host.window),
+        Require(!load.panel.Visible() && load.file==expected && (mission || load.prepared) &&
+                !IsWindowVisible(host.window),
                 "Local save selected in title menu");
         std::printf("Title selected %s\n",load.file.c_str());
     }

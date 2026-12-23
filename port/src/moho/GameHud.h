@@ -12,6 +12,7 @@
 
 namespace Moho {
 class UIDialog;
+class CUserPrefs;
 struct WorldCamera;
 class UserFrameReceiver;
 class UserOrderContext;
@@ -28,7 +29,7 @@ class GameHud {
     ConstructionBar production;
     SelectionBar groups;
     HudStatus status;
-    bool mapOpen=true,fireOptions=false;
+    bool mapOpen=false,fireOptions=false;
     int width=0,height=0;
     unsigned focus=~0u;
     float untilRefresh=0;
@@ -54,6 +55,7 @@ public:
     void SetOrderInstaller(std::function<void()> fn) { commandHost.installOrderHandler=std::move(fn); }
     bool Load(lua_State*,int width,int height);
     bool Load(lua_State*,int width,int height,bool localFiles);
+    bool Load(lua_State*,int width,int height,bool localFiles,const CUserPrefs*);
     bool Update(UserOrderContext&,UserFrameReceiver&,bool paused,float fraction,float elapsed,
                 WorldOrderServices* services=nullptr);
     void ToggleMap();

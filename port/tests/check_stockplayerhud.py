@@ -42,6 +42,7 @@ def check(executable, adjustable=False):
             b"controller deadlines polls double click hold trigger context and camera",
             b"controller HD SD selection trigger assignments preview and release",
             b"commander and nuclear warnings queued once with independent cooldowns",
+            b"PC minimap default, visibility, profile reload and transient toggle passed",
             b"stockplayerhud passed",
             b"finished 80 callback_errors 0 fatal 0",
         ):

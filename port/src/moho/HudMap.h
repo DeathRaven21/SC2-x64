@@ -2,6 +2,7 @@
 
 namespace Moho {
 class CMauiControl;
+class CUserPrefs;
 namespace ui {
 class Scene;
 
@@ -9,6 +10,7 @@ class Scene;
 struct HudMap {
     Scene* scene=nullptr;                                                      // 0x18f3d98
     CMauiControl* mini=nullptr;                                                // 0x18f3dac
+    bool ApplyProfile(const CUserPrefs&);                                      // 0xbe3880
     void SetMaximized(bool);                                                   // 0xbe4b00
     bool Maximized() const;                                                    // 0xbe4b70
     void SetRotateMode(bool);                                                  // 0xbe4b90

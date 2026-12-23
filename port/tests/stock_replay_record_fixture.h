@@ -89,15 +89,32 @@ inline std::unique_ptr<SessionLaunch> Queue(Title& title,const char* aiSeat="p2_
     return queued;
 }
 
+// A virtual location with no assets distinguishes the replay's encoded list
+// from an empty default, without installing any additional content.
+inline void CheckRuleSelection(Sim& sim) {
+    Script(sim.mLua,"assert(__active_mods[1].location=='/mods/replay_empty_test')");
+}
+
 // Keep the title VM alive through the last decoder call, as in the player.
 inline int Record(const char* data,const char* output,bool collision,
-                  const std::function<void(Sim&,const SimFrame&)>& inspect,bool unassigned=false) {
+                  const std::function<void(Sim&,const SimFrame&)>& inspect,bool unassigned=false,
+                  bool testRules=false) {
     std::unique_ptr<Title> title;
     std::unique_ptr<SessionLaunch> setup;
     {
         stockfiles::Mount files(data);
         title=std::make_unique<Title>();
         setup=Queue(*title,"p2_empty_bg",unassigned);
+        if (testRules) {
+            auto* L=title->L;
+            lua_newtable(L);
+            lua_newtable(L);
+            lua_pushliteral(L,"/mods/replay_empty_test");
+            lua_setfield(L,-2,"location");
+            lua_rawseti(L,-2,1);
+            setup->mInfo->mScenarioMods=LuaEncode(LuaObject(L,-1));
+            lua_pop(L,1);
+        }
     }
     using Recorder=stockplay::MatchRecording;
     auto* client=setup->mClients->LocalClient();
@@ -115,6 +132,7 @@ inline int Record(const char* data,const char* output,bool collision,
     auto play=[&](Sim& sim,freshproduction::LocalClient& local,stocksave::Session& slot) {
         stockworld::Session world(sim,local);
         Require(!slot.Loaded() && !sim.mTick && !local.beat,"fresh menu simulation");
+        if (testRules) CheckRuleSelection(sim);
         bool attached=recording.Attach(world);
         if (!attached && !collision) throw std::runtime_error(recording.LastError());
         Require(attached!=collision && recording.Recording()==attached &&
@@ -156,7 +174,8 @@ inline int Record(const char* data,const char* output,bool collision,
     }
     if (!recording.Finish()) throw std::runtime_error(recording.LastError());
     Require(recording.Finish() && !recording.Recording(),"recording finalization");
-    const char* saved=unassigned?"NoTeamCopy.SC2Replay":output?"MenuCopy.SC2Replay":"Manual.SC2Replay";
+    const char* saved=testRules?"RulesCopy.SC2Replay":unassigned?"NoTeamCopy.SC2Replay":
+                      output?"MenuCopy.SC2Replay":"Manual.SC2Replay";
     Require(recording.SaveCopy(saved) && !recording.SaveCopy(saved) &&
             !recording.SaveCopy("Taken.SC2Replay") && !recording.SaveCopy("../outside.SC2Replay"),
             "private Save Replay copy");

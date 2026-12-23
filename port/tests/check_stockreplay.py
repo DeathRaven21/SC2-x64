@@ -93,6 +93,16 @@ def fixture(path, value):
         stream.write(value)
 
 
+def check_rule_selection(root):
+    name = "Rules.SC2Replay"
+    fresh = launch(root, "rules", name)
+    data = (root / name).read_bytes()
+    if len(fresh) != 100 or (root / "RulesCopy.SC2Replay").read_bytes() != data:
+        raise SystemExit("Incomplete rule selection recording")
+    compare(fresh, launch(root, "playrules", name))
+    print("Recorded rule selection reached both simulations and all 100 ticks matched")
+
+
 def check_menu(root):
     marker = root / "Taken.SC2Replay"
     before = set(root.iterdir())
@@ -174,6 +184,7 @@ def check(root, multi):
         fixture(root / "BadFrame.SC2Replay", data[:-7] + b"\x00\x02\x00")
         launch(root, "reject", name)
         check_menu(root)
+        check_rule_selection(root)
     print(f"{name} matched all {len(baseline)} ticks")
 
 

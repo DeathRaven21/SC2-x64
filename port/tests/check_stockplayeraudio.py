@@ -50,13 +50,13 @@ def verify(report, campaign):
     print("Offline player audio passed", " / ".join(scenes), previous, "starts")
 
 
-def check(work, campaign):
+def check(work, campaign, game=False):
     profile = work / "private"
     profile.mkdir()
     env = {key: str(profile) for key in ("USERPROFILE", "APPDATA", "LOCALAPPDATA", "HOME", "TEMP", "TMP")}
     mode = "--test-campaign" if campaign else "--test-frontend-files"
     with patch.dict(os.environ, env):
-        report = launch(work, "stockplay", [mode, work / "player.png"], timeout=2700)
+        report = launch(work, "stockplay", [mode, work / "player.png"], timeout=2700, game=game)
     verify(report, campaign)
 
 
@@ -65,10 +65,11 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--banks", type=Path, required=True)
     parser.add_argument("--route", choices=("menu", "campaign", "both"), default="both")
+    parser.add_argument("--game", action="store_true", help="read the PC packages directly without staging")
     args = parser.parse_args()
     with patch.dict(os.environ, {"SC2_PCM_BANKS": str(args.banks.resolve(strict=True))}):
         for campaign in (True, False):
             if args.route == ("menu" if campaign else "campaign"):
                 continue
             with tempfile.TemporaryDirectory(prefix="playeraudio-", dir=BUILD) as folder:
-                check(Path(folder), campaign)
+                check(Path(folder), campaign, game=args.game)

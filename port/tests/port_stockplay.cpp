@@ -100,6 +100,7 @@ struct Player final : draw::SceneGeometry {
     draw::CommandMarkers markers;
     draw::ScenePostProcess post;
     stockframe::View v;
+    D3DCommandScope graphics{v.library,v.device};
     std::shared_ptr<gpg::gal::Texture> screenshot;
     UIConsole::Session consoleSession{UIConsole::Get(),s.sim,s.view,
         [this](const UserEntity& entity) { return v.scene.LookupMesh(entity); }};
@@ -141,8 +142,6 @@ struct Player final : draw::SceneGeometry {
         v.frame.width=width;
         v.frame.height=height;
         sky.SetBounds(*v.world.map);
-        Require(shadows.Initialize(v.directory,2),"Shadow settings");
-        Require(water.Initialize(v.directory,3),"Water settings");
         Require(placement.LoadLighting(v.directory),"Building preview lighting");
         Require(orders.LoadLighting(v.directory),"Queued building lighting");
         BasicBDFLoadInterface io;
@@ -386,7 +385,23 @@ struct Player final : draw::SceneGeometry {
         bool worldInput=controller.Advance(panels.Over() || (replay && replay->Over()),locked,elapsed);
         if (!pointer.Advance(elapsed,worldInput)) throw std::runtime_error(pointer.Error());
     }
+    // The PC updates quality before starting a scene. The menu applies its
+    // profile after the initial map load and can change it again while paused.
+    int activeShadowQuality=-1;
+    void ApplyQuality() {
+        using D=CD3DDevice;
+        D::graphicsFidelity=std::clamp(D::graphicsFidelity,0,std::max(0,D::graphicsFidelitySupported));
+        D::waterFidelity=std::clamp(D::waterFidelity,0,std::max(0,D::waterFidelitySupported));
+        auto requested=std::clamp(D::shadowFidelity,0,std::max(0,D::shadowFidelitySupported));
+        if (requested!=activeShadowQuality) {
+            Require(shadows.Initialize(v.directory,requested),"Shadow settings");
+            activeShadowQuality=requested;
+        }
+        if (water.Quality()!=D::waterFidelity)
+            Require(water.Initialize(v.directory,D::waterFidelity),"Water settings");
+    }
     void Render(bool check=false,const char* file=nullptr,terrainframe::Snapshot* capture=nullptr) {
+        ApplyQuality();
         UserMeshSight sight{s.receiver.Player(),s.receiver.FocusArmy(),s.receiver.localArmy,
                             s.receiver.fogOfWar};
         CUserSoundManagerImpl::Get().Update(sight,fraction);
@@ -1189,7 +1204,7 @@ struct Player final : draw::SceneGeometry {
                     owner->mId.value,s.sim.mTick);
         construction.Queue(*owner,ai);
     }
-    LPARAM ControlPoint(const char* name) {
+    LPARAM ControlPoint(const char* name,int fileRow=0) {
         auto* e=panels.Find(name);
         if (!e) throw std::runtime_error(std::string("Unknown panel button ")+name);
         int x=(e->rect.x0+e->rect.x1)/2,y=(e->rect.y0+e->rect.y1)/2;
@@ -1197,8 +1212,8 @@ struct Player final : draw::SceneGeometry {
             auto* list=panels.files.panel.Rows();
             Require(list && list->font && list->Count(),"File list row");
             x=e->rect.x0+6;
-            y=e->rect.y0+(list->font->height+list->Leading())/2;
-            Require(list->Row(float(y))==0,"First save position");
+            y=e->rect.y0+(2*fileRow+1)*(list->font->height+list->Leading())/2;
+            Require(list->Row(float(y))==fileRow,"Save row position");
         }
         auto* hit=panels.At(x,y);
         if (panels.files.panel.Visible() || panels.options.Visible())
@@ -1210,8 +1225,8 @@ struct Player final : draw::SceneGeometry {
         }
         return MAKELPARAM(x,y);
     }
-    void PanelClick(const char* name,bool right=false,unsigned mods=0) {
-        auto pos=ControlPoint(name);
+    void PanelClick(const char* name,bool right=false,unsigned mods=0,int fileRow=0) {
+        auto pos=ControlPoint(name,fileRow);
         host.Post(WM_MOUSEMOVE,mods,pos);
         host.Post(right?WM_RBUTTONDOWN:WM_LBUTTONDOWN,mods|(right?MK_RBUTTON:MK_LBUTTON),pos);
         host.Post(right?WM_RBUTTONUP:WM_LBUTTONUP,mods,pos);
@@ -1222,7 +1237,7 @@ struct Player final : draw::SceneGeometry {
         auto path=output?std::string(output)+suffix:std::string{};
         Render(true,output?path.c_str():nullptr,capture);
     }
-    void CheckPauseOptions(bool accept,bool verifySliders=false) {
+    void CheckPauseOptions(bool accept,bool verifySliders=false,FrontendOptions* video=nullptr) {
         Require(exercise && !IsWindowVisible(host.window) && !controls.paused &&
                 !s.sim.mStopped && !panels.Modal(),"Pause options preconditions");
         auto& profile=s.profile.data;
@@ -1263,6 +1278,35 @@ struct Player final : draw::SceneGeometry {
             return e->style.text;
         };
         for (int i=1;i<=8;++i) label(("videoadv_"+std::to_string(i)+"_value").c_str());
+        // Exercise values different from the frame library's 4x/zero-skip
+        // defaults, including a second VM opened from the same profile.
+        const unsigned limit=host.MaxAnisotropy();
+        const unsigned filtering=limit>=8?8:limit>=2?2:1;
+        if (video) {
+            auto pick=[&](int item,int row) {
+                auto key="videoadv_"+std::to_string(item);
+                PanelClick((key+"_btn").c_str());
+                auto* target=video->menu.list;
+                auto* list=target?video->List(*target):nullptr;
+                Require(list && target->visible && list->font && row>=0 && row<list->Count(),"Advanced choices");
+                auto choice=list->items[row];
+                int x=target->rect.x0+6;
+                int y=int(target->rect.y0+(row-int(list->first)+.5f)*(list->font->height+list->Leading()));
+                Require(list->Row(float(y))==row && view.Pick(x,y)==target,"Advanced dropdown hit");
+                auto point=MAKELPARAM(x,y);
+                host.Post(WM_MOUSEMOVE,0,point);
+                host.Post(WM_LBUTTONDOWN,MK_LBUTTON,point);
+                host.Post(WM_LBUTTONUP,0,point);
+                host.Post(WM_CAPTURECHANGED);
+                controls.Poll();
+                Require(!video->menu.dropdownOwner && label((key+"_value").c_str())==choice,
+                        "Advanced dropdown selection");
+            };
+            pick(2,accept?0:2); // low texture detail, then cancel high
+            pick(3,accept?2:0); // medium shadows, then cancel off
+            pick(4,accept?2:0); // high water, then cancel low
+            if (filtering>1) pick(6,accept?(filtering==8?3:1):0);
+        }
         if (accept || mission) CapturePanel(".pause_advanced.png");
         Key(VK_ESCAPE);
         PanelClick("btn_sound");
@@ -1295,6 +1339,33 @@ struct Player final : draw::SceneGeometry {
         int after=profile.ReadInt(prefix+"wheel_sensitivity",40);
         Require(!view.Visible() && !panels.Modal() && !controls.paused && !panels.files.change &&
                 s.sim.mTick==tick && after==before+(accept?5:0) && zoom(after) && !lua_gettop(s.L),"Exit PC options");
+        if (video) {
+            Render(true);
+            unsigned samplers=0;
+            for (auto& pair:v.library.Presets().samplers) {
+                bool used=false;
+                for (auto& field:pair.second) {
+                    if ((field.state==D3DSAMP_MINFILTER || field.state==D3DSAMP_MAGFILTER) &&
+                        field.extra==D3DTEXF_ANISOTROPIC) {
+                        Require(field.value==(filtering>1?D3DTEXF_ANISOTROPIC:D3DTEXF_LINEAR),"Sampler filter");
+                        used=true;
+                    } else if (used && field.state==D3DSAMP_MAXANISOTROPY) {
+                        Require(field.value==filtering,"Sampler anisotropy");
+                        ++samplers;
+                        break;
+                    }
+                }
+            }
+            std::printf("Advanced %s shadows %u water %d texture skip %u filter %u samplers %u tick %d\n",
+                        accept?"accepted":"retained",shadows.Layout().color.width,water.Quality(),
+                        v.device.GetSkipLevels(),filtering,samplers,s.sim.mTick);
+            Require(profile.ReadInt(prefix+"texture_level",-1)==2 &&
+                    profile.ReadInt(prefix+"shadow_quality",-1)==2 &&
+                    profile.ReadInt(prefix+"water_fidelity",-1)==3 &&
+                    profile.ReadInt(prefix+"anisotropic_filtering",1)==int(filtering) &&
+                    v.device.GetSkipLevels()==2 && shadows.Layout().color.width==2048 && water.Quality()==3 &&
+                    (filtering==1 || samplers>0) && s.sim.mTick==tick,"Retained advanced graphics");
+        }
         if (verifySliders) {
             if (mixing) checkVolumes();
             for (auto* key:{"master_volume","fx_volume","music_volume","vo_volume"})
@@ -2554,6 +2625,20 @@ struct Player final : draw::SceneGeometry {
         ++checkPhase;
     }
 
+    // Hidden file checks only. The normal writer emits a valid preamble and
+    // session, but this game has no original launch with which to resume.
+    static void MissingLaunch() {
+        stocksave::detail::NewFile target("MissingLaunch.sav");
+        SavedGameWriter writer(target.Temporary(),"Skirmish");
+        SSavedGameHeader header;
+        header.mArmies.push_back({"Player"});
+        Require(writer.Begin(std::move(header)),"Missing launch fixture header");
+        auto groups=std::make_shared<SSessionSaveData>();
+        groups->mVersion2=true;
+        writer.WriteSession(groups,{});
+        writer.Complete({true,{}});
+        target.Publish();
+    }
     void CheckFiles(stocksave::Session& slot) {
         auto* commander=s.receiver.FindUnit({0});
         Require(commander && commander->mBlueprint->mBlueprintId=="ucl0001","Open Palms Cybran commander");
@@ -2604,11 +2689,27 @@ struct Player final : draw::SceneGeometry {
             for (int i=0;i<20;++i) Beat();
             Update(0);
             PanelClick("menu");
+            MissingLaunch();
             show("b_load");
-            PanelClick("lb_manager");
+            auto* rows=dialog.Rows();
+            Require(rows && rows->Count()==2,"Both saves shown");
+            int bad=rows->items[0]=="MissingLaunch"?0:1;
+            Require(rows->items[bad]=="MissingLaunch" && rows->items[1-bad]==stem,"Selected save rows");
+            PanelClick("lb_manager",false,0,bad);
+            PanelClick("b_01");
+            Require(dialog.Visible() && dialog.DialogOpen() && !files.change && !files.change.prepared &&
+                    rows->Selected()==bad && controls.paused && s.sim.mTick==65 &&
+                    dialog.LastError().find("MissingLaunch")!=std::string::npos,"Reject invalid save in place");
+            CapturePanel(".invalid.png");
+            PanelClick("b_1_1");
+            Require(dialog.Visible() && !dialog.DialogOpen() && controls.paused && rows->Selected()==bad,
+                    "Dismiss save error without resuming");
+            std::puts("Bad save kept pause menu at tick 65");
+            PanelClick("lb_manager",false,0,1-bad);
             CapturePanel(".load.png");
             PanelClick("b_01");
-            Require(files.change.kind==SessionChange::Kind::Load && files.change.file==stem+".sav" &&
+            Require(files.change.kind==SessionChange::Kind::Load && files.change.prepared &&
+                    files.change.file==stem+".sav" &&
                     s.sim.mTick==65 && !host.quit,"Load chosen from a later tick");
             std::printf("Load requested tick %d\n",s.sim.mTick);
         } else if (checkPhase==1) {
@@ -2668,6 +2769,24 @@ struct Player final : draw::SceneGeometry {
         Require(shadow.casters && shadow.draws,"Player shadow submission");
         std::printf("Player shadows %u casters %u draws %u texture\n",
                     shadow.casters,shadow.draws,shadows.Layout().color.width);
+        // Use the same console commands as the PC advanced video setters.
+        auto change=[&](int level,int waterLevel,unsigned size) {
+            auto command="ConExecute('shadow_Fidelity "+std::to_string(level)+
+                         "') ConExecute('water_Fidelity "+std::to_string(waterLevel)+"')";
+            stockskirmish::Script(s.L,command.c_str());
+            Render(true);
+            auto& map=shadows.Layout();
+            std::printf("Video shadows %d size %u draws %u water %d tick %d\n",
+                        level,map.color.width,shadows.Counts().draws,water.Quality(),s.sim.mTick);
+            Require(map.color.width==size && map.Enabled()==bool(level) &&
+                    bool(shadows.Counts().draws)==bool(level) && water.Quality()==waterLevel &&
+                    (waterLevel>1 || !water.Reflecting()),"PC video options applied to scene");
+        };
+        int savedShadows=CD3DDevice::shadowFidelity,savedWater=CD3DDevice::waterFidelity;
+        auto size=shadows.Layout().color.width;
+        change(0,1,4);
+        change(1,2,1024);
+        change(savedShadows,savedWater,size);
         auto count=decals.Counts();
         std::printf("Terrain decals %u groups %u draws %u indices %u\n",count.retained,count.groups,
                     count.draws,count.indices);
@@ -2680,6 +2799,10 @@ struct Player final : draw::SceneGeometry {
                     hud.bracketCount,hud.barCount);
         Require(s.view.selected.size()==1 && hud.bracketCount>0,"Commander indicator");
         CheckWorldIndicators();
+        Require(!panels.hud.MapVisible(),"New skirmish profile starts minimized");
+        PanelClick("b_minimap");
+        Render(true);
+        Require(panels.hud.MapVisible(),"Open the minimap on the first click");
         CheckRangeControls(commander);
         CheckPanels(commander);
         CheckGroups();
@@ -2842,7 +2965,7 @@ struct MenuSessionCheck {
         player.Key(VK_F10);
         Require(!hud.MenuVisible() && !player.controls.paused && !scores.Visible(),"F10 resume");
     }
-    void Run(Player& player,stocksave::Session& slot) {
+    void Run(Player& player,stocksave::Session& slot,FrontendOptions& options) {
         auto& session=player.s;
         auto& data=slot.Original();
         auto* commander=session.receiver.FindUnit({0});
@@ -2861,6 +2984,7 @@ struct MenuSessionCheck {
             saved="Menu_"+std::to_string(GetCurrentProcessId())+".sav";
             if (!slot.Save(saved.c_str(),session)) throw std::runtime_error("Menu save "+slot.LastError());
             std::printf("Menu saved %s tick %d\n",saved.c_str(),session.sim.mTick);
+            Player::MissingLaunch();
             player.PanelClick("menu");
             player.PanelClick("b_restart");
             Require(player.panels.hud.ConfirmingExit(),"Menu restart confirmation");
@@ -2877,7 +3001,7 @@ struct MenuSessionCheck {
                 player.Update(0);
                 std::printf("Menu restarted tick %d\n",session.sim.mTick);
                 CheckScores(player,false);
-                player.CheckPauseOptions(true,true);
+                player.CheckPauseOptions(true,true,&options);
                 player.PanelClick("menu");
                 player.PanelClick("b_quit");
                 Require(player.panels.hud.ConfirmingExit(),"Menu end confirmation");
@@ -2899,7 +3023,7 @@ struct MenuSessionCheck {
                         "Resumed commander movement");
                 player.CapturePanel(".resumed.png");
                 CheckScores(player,true);
-                player.CheckPauseOptions(false);
+                player.CheckPauseOptions(false,false,&options);
                 std::printf("Menu resumed tick 30 to %d move %.2f %.2f\n",session.sim.mTick,position.x,position.z);
                 player.PanelClick("menu");
                 player.PanelClick("b_quit");
@@ -3039,7 +3163,8 @@ void Observe(Sim& sim,freshproduction::LocalClient& client,stocksave::Session& s
         Require(recording.Recording()!=slot.Loaded(),"Menu recording ownership");
         stockskirmish::Script(s.L,slot.Loaded()?"assert(not SessionIsBeingRecorded())":
                                                    "assert(SessionIsBeingRecorded())");
-        menuCheck.Run(p,slot);
+        Require(retained,"Menu options owner");
+        menuCheck.Run(p,slot,retained->options);
     }
     else if (checkController) CheckController(p);
     else if (checkTeam) team.Verify(p);
@@ -3164,6 +3289,7 @@ int main(int argc,char** argv) {
         bool opening=mode=="--frontend" || checkStartup;
         std::unique_ptr<MenuLaunchState> menu;
         std::string loadFile;
+        std::unique_ptr<SavedGameLaunch> preparedLoad;
         std::unique_ptr<LocalReplay> replay;
         host.returnToMenu=frontend;
         auto showMenu=[&]() {
@@ -3199,6 +3325,7 @@ int main(int argc,char** argv) {
                     return false;
                 }
                 loadFile=std::move(screens.load.file);
+                preparedLoad=std::move(screens.load.prepared);
                 replay=std::move(screens.load.replay);
             }
             profile.Flush();
@@ -3286,7 +3413,7 @@ int main(int argc,char** argv) {
                 rc=stocksave::Run(ai,play,argv[1],argv[2],device,
                                   loadFile.empty()?nullptr:loadFile.c_str(),choice,{},
                                   menu?menu->pending.get():nullptr,progress,
-                                  menu?std::move(menu->startup.saved):nullptr);
+                                  std::move(preparedLoad));
             }
             services.reset();
             profile.Flush();
@@ -3320,6 +3447,7 @@ int main(int argc,char** argv) {
                 }
             }
             loadFile=nextSession.kind==SessionChange::Kind::Load?nextSession.file:std::string{};
+            preparedLoad=std::move(nextSession.prepared);
             if (nextSession.kind==SessionChange::Kind::Campaign && !host.quit) {
                 if (!showMenu()) return testFrontend?1:0;
             } else if (nextSession.kind==SessionChange::Kind::Lobby && !host.quit) {

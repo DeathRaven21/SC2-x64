@@ -1,5 +1,5 @@
 #include "D3DTextureConsole.h"
-#include "D3DDevice.h"
+#include "D3DDeviceConsole.h"
 #include "gpg/FileStream.h"
 #include <cstdlib>
 
@@ -8,7 +8,7 @@ namespace Moho {
 // The global console outlives individual resource pools. Resolve the current
 // pool on each execution, including after a device loss or reset.
 D3DTextureCommands::D3DTextureCommands(Console& c)
-    : D3DTextureCommands(c,[] { return CD3DDevice::Get().GetResources(); },nullptr) {}
+    : D3DTextureCommands(c,D3DCommandScope::Resources,nullptr) {}
 
 D3DTextureCommands::D3DTextureCommands(Console& c,ID3DDeviceResources& resources,Open open)
     : D3DTextureCommands(c,[&resources] { return &resources; },open) {}

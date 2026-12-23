@@ -24,6 +24,7 @@ struct LocalSaveMenus::Data final : UserDirectories, SpecialFileSearch {
     std::vector<std::string> replayNames;
     std::unique_ptr<LocalReplay> playback;
     Write write;
+    Read read;
     FrontendFileMenus files;
 
     // Project one virtual profile for SaveLoadRows. Neither the profile
@@ -160,6 +161,12 @@ struct LocalSaveMenus::Data final : UserDirectories, SpecialFileSearch {
         if (files.saves.Mode()!=1 || !files.saves.Active()) return;
         auto file=stem+".sav";
         if (LocalSaveSlots::Inspect(file)!=mode) return Fail("Save is no longer available.");
+        // SaveLoadManager::Load (0xc8d9d0) deactivates only on success.
+        if (mode==Kind::Skirmish && read && !read(file)) {
+            auto text=files.saveHost.localize("save_load_menu","InvalidFormat");
+            if (text.empty() || text=="InvalidFormat") text="\"%s\" is not a valid savegame";
+            return Fail(gpg::STR_Printf(text.c_str(),stem.c_str(),""));
+        }
         load=std::move(file);
         error.clear();
         Hide();
@@ -170,6 +177,7 @@ LocalSaveMenus::LocalSaveMenus(ui::SceneRuntime& ui,lua_State* state,SessionLaun
                                UIDialog* shared)
     : data(std::make_unique<Data>(ui,state,queue,shared)) {}
 LocalSaveMenus::~LocalSaveMenus()=default;
+void LocalSaveMenus::SetSkirmishReader(Read read) { data->read=std::move(read); }
 
 void LocalSaveMenus::Bind(FrontendSkirmish& frontend) {
     auto& main=frontend.mainHost;
@@ -235,7 +243,8 @@ const std::string& LocalSaveMenus::LastError() const { return data->error; }
 const std::string& LocalSaveMenus::LastSaved() const { return data->saved; }
 std::string LocalSaveMenus::TakeLoad() {
     auto result=std::exchange(data->load,{});
-    if (!result.empty() && LocalSaveSlots::Inspect(result)!=data->mode) {
+    bool prepared=data->mode==Data::Kind::Skirmish && data->read;
+    if (!result.empty() && !prepared && LocalSaveSlots::Inspect(result)!=data->mode) {
         data->Fail("Save is no longer available.");
         result.clear();
     }

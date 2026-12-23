@@ -179,7 +179,10 @@ inline int Run(LocalReplay& stream,Observer observe,const char* gameData=nullptr
         std::printf("replay finished %d beats %u commands %u\n",sim.mTick,stream.beats,stream.commands);
         return 0;
     };
-    return stockskirmish::Run(false,{},gameData,shaders,devices,false,nullptr,{},resume,{},loading);
+    // WldSession::Preload reads the original launch selection before boot.
+    // The replay filename and the current profile do not select its rules.
+    return stockskirmish::Run(false,{},gameData,shaders,devices,false,nullptr,{},resume,{},loading,
+                             [&] { return stream.header.mInfo->mScenarioMods; });
 }
 
 inline int Run(const char* name,Observer observe,const char* gameData=nullptr,

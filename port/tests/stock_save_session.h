@@ -90,6 +90,22 @@ inline std::string ScriptOperation(const LuaObject& scenario) {
 }
 } // namespace detail
 
+// Check the same header, session and client records used on launch before
+// closing either file menu. Decoding scenario mods sets __active_mods,
+// so use a private Lua state while the old match is still running.
+inline std::unique_ptr<SavedGameLaunch> ReadSkirmish(const std::string& path) {
+    try {
+        ScriptState scratch;
+        auto saved=detail::ReadSlot(path,scratch.Get());
+        auto scenario=LuaDecode(saved.mInfo->mScenarioInfo,scratch.Get());
+        if (detail::Field(scenario,"map").empty() || detail::Field(scenario,"type")=="campaign")
+            return {};
+        return std::make_unique<SavedGameLaunch>(std::move(saved));
+    } catch (const std::exception&) {
+        return {};
+    }
+}
+
 // One backend per match. It holds only launch metadata after boot. The
 // simulation, client, view and Lua objects remain owned by the caller.
 class Session {
@@ -315,17 +331,19 @@ inline int Run(bool ai,Observer observe,const char* gameData,const char* shaders
     }
     std::string map;
     auto selectMods=[&]() -> std::string {
+        // WldSession passes the launch's encoded selection to the rules
+        // loader for every session, including managed skirmishes and saves.
         if (loadFile) {
             map=session.Prepare(loadFile,saved);
-            if (session.Campaign()) return saved.mInfo->mScenarioMods;
-        } else if (pending && !pending->mManager && pending->mInfo) {
+            return saved.mInfo->mScenarioMods;
+        }
+        if (!pending || !pending->mInfo) return {};
+        if (!pending->mManager) {
             ScriptState user;
             session.scriptOperation=detail::ScriptOperation(LuaDecode(pending->mInfo->mScenarioInfo,user.Get()));
             if (session.ScriptCampaign()) session.name=session.scriptOperation;
-            return pending->mInfo->mScenarioMods;
-        } else if (pending && pending->mManager && pending->mManager->IsCampaign())
-            return pending->mInfo->mScenarioMods;
-        return {};
+        }
+        return pending->mInfo->mScenarioMods;
     };
     if (loadFile) resume=[&](RRuleGameRulesImpl& rules,CDiskWatchHost& watch) {
         return session.Load(saved,map,rules,watch,observe,loading);

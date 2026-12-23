@@ -4,6 +4,7 @@
 #include "../src/moho/LocalSaveSlots.h"
 #include "../src/moho/UIDialog.h"
 #include "stock_play_window.h"
+#include "stock_save_session.h"
 
 namespace stockplay {
 // Title selections leave the menu through the outer launch loop. The
@@ -12,9 +13,15 @@ struct MenuLoad {
     LocalSaveMenus panel;
     std::string file;
     std::unique_ptr<LocalReplay> replay;
+    std::unique_ptr<SavedGameLaunch> prepared;
 
     MenuLoad(ui::SceneRuntime& ui,lua_State* L,SessionLaunchQueue& queue,UIDialog& dialog)
-        :panel(ui,L,queue,&dialog) {}
+        :panel(ui,L,queue,&dialog) {
+        panel.SetSkirmishReader([this](const std::string& name) {
+            prepared=stocksave::ReadSkirmish(name);
+            return bool(prepared);
+        });
+    }
 
     void Collect() {
         if (replay || !file.empty()) return;

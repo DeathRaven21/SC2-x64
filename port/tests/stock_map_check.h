@@ -63,6 +63,10 @@ void CheckMap(Player& p,const Launch& launch,const char* output,bool localSessio
     p.Key(VK_SUBTRACT);
     Require(clients.GameSpeed()==speed,"Restore lobby speed");
     p.Render(true);
+    Require(!p.panels.hud.MapVisible() && !p.panels.map.IconCount(),"Fresh profile hides the minimap");
+    p.PanelClick("b_minimap");
+    p.Render(true);
+    Require(p.panels.hud.MapVisible() && p.panels.map.IconCount(),"Minimap reveals starting units");
     p.Click(position);
     Require(s.driver.mSelection.Contains(0),"Opening selection");
     p.Render(true,output);

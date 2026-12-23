@@ -1,4 +1,5 @@
 """Verify three in-game saves from an eight-army match in a hidden player."""
+import argparse
 import ctypes
 from pathlib import Path
 import re
@@ -7,9 +8,9 @@ import tempfile
 from check_stockframe import BUILD, launch
 
 
-def check(root):
+def check(root, game=False):
     image = BUILD / "stockplay-team-load.png"
-    report = launch(root, "stockplay", ["--check-team-load", image], timeout=1900)
+    report = launch(root, "stockplay", ["--check-team-load", image], timeout=1900, game=game)
     saves = set()
     captures = []
     for tick, commander in [(2250, 1), (4180, 0), (5900, 0)]:
@@ -35,5 +36,8 @@ def check(root):
 
 if __name__ == "__main__":
     ctypes.windll.kernel32.SetErrorMode(0x8003)
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--game", action="store_true", help="read the PC packages directly without staging")
+    args = parser.parse_args()
     with tempfile.TemporaryDirectory(prefix="stockteamload-", dir=BUILD) as folder:
-        check(Path(folder))
+        check(Path(folder), game=args.game)

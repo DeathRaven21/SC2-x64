@@ -8,6 +8,7 @@
 #include "../src/moho/HudCommandScene.h"
 #include "../src/moho/Joystick.h"
 #include "../src/moho/GamePauseMenu.h"
+#include <sstream>
 
 namespace stockplayerhud {
 using namespace Moho;
@@ -752,6 +753,59 @@ void ControllerInput(stockworld::Session& s,ui::GameHud& hud) {
     std::puts("controller HD SD selection trigger assignments preview and release");
 }
 
+void MinimapProfiles(lua_State* L,ui::GameHud& hud) {
+    auto check=[&](bool shown) {
+        auto* image=hud.Find("map_image");
+        auto r=image->rect;
+        auto* hit=hud.At((r.x0+r.x1)/2,(r.y0+r.y1)/2);
+        Require(hud.MapVisible()==shown && image->visible==shown &&
+                hud.Find("bg_maximized")->visible==shown && hud.Find("bg_minimized")->visible!=shown &&
+                hud.Find("b_minimap")->visible && hud.Find("minimap_minmax_arrow")->rotation==0 &&
+                hit==(shown?image:nullptr),"Minimap groups, arrow and world hit");
+    };
+    auto load=[&](const CUserPrefs* prefs,bool shown) {
+        if (!hud.Load(L,1366,768,true,prefs)) throw std::runtime_error(hud.Error());
+        check(shown);
+    };
+    auto read=[](CUserPrefs& prefs,const std::string& source) {
+        ScriptState vm;
+        Require(!vm.Run(source,"@minimap-profile"),"Read synthetic minimap profile");
+        lua_getglobal(vm.Get(),"profile");
+        prefs.WriteObject("profile",LuaObject(vm.Get(),-1));
+        lua_pop(vm.Get(),1);
+    };
+    auto text=[](const CUserPrefs& prefs) {
+        std::ostringstream out;
+        prefs.WriteText(out);
+        return out.str();
+    };
+    CUserPrefs prefs;
+    load(nullptr,true);
+    load(&prefs,false);
+    hud.ToggleMap();
+    check(true);
+    Require(!prefs.SavePending() && text(prefs).empty(),"Transient minimap toggle");
+    prefs.WriteBool("profile.profiles[0].stratview",true);
+    load(&prefs,true);
+    // The bracketed field read by HudTop is distinct from the numeric Lua index.
+    read(prefs,"profile={current=1,profiles={{stratview=true},{stratview=false}}}");
+    load(&prefs,false);
+    prefs.WriteInt("profile.current",2);
+    prefs.WriteBool("profile.profiles[2].stratview",true);
+    prefs.RequestSave();
+    auto saved=text(prefs);
+    load(&prefs,true);
+    hud.ToggleMap();
+    check(false);
+    Require(prefs.SavePending() && text(prefs)==saved,"Minimap preserves pending profile");
+    CUserPrefs restored;
+    read(restored,saved);
+    load(&restored,true);
+    restored.WriteInt("profile.current",1);
+    load(&restored,false);
+    std::puts("PC minimap default, visibility, profile reload and transient toggle passed");
+}
+
 void Play(Sim& sim,freshproduction::LocalClient& client,bool adjustable) {
     LuaInitGroups groups;
     ui::GamePauseBinding binding(groups);
@@ -762,8 +816,10 @@ void Play(Sim& sim,freshproduction::LocalClient& client,bool adjustable) {
     Camera camera;
     binding.menu=&hud.PauseMenu();
     groups.user.Apply(s.L);
+    MinimapProfiles(s.L,hud);
     auto load=[&] {
-        if (!hud.Load(s.L,1366,768,true)) throw std::runtime_error(hud.Error());
+        if (!hud.Load(s.L,1366,768,true,&s.profile.data)) throw std::runtime_error(hud.Error());
+        Require(!hud.MapVisible(),"Fresh match profile starts minimized");
     };
     auto update=[&] {
         if (!hud.Update(s.orders,s.receiver,false,0.f,.1f,&s.services))

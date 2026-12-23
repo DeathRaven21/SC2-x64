@@ -12,6 +12,7 @@ struct SessionChange {
     std::string file;
     int difficulty=2;
     bool skipNIS=false;
+    std::unique_ptr<SavedGameLaunch> prepared{};
     explicit operator bool() const { return kind!=Kind::None; }
 };
 
@@ -38,11 +39,18 @@ struct LocalFiles {
             std::printf("Saved %s tick %d\n",file.c_str(),s.sim.mTick);
             return true;
         };
-        if (!panel.Open(std::move(save),session->Campaign())) throw std::runtime_error(panel.LastError());
+        auto read=[this](const std::string& file) {
+            change.prepared=stocksave::ReadSkirmish(file);
+            return bool(change.prepared);
+        };
+        if (!panel.Open(std::move(save),session->Campaign(),read)) throw std::runtime_error(panel.LastError());
     }
     void Collect() {
         auto file=panel.TakeLoad();
-        if (!file.empty()) change={SessionChange::Kind::Load,std::move(file)};
+        if (!file.empty()) {
+            change.kind=SessionChange::Kind::Load;
+            change.file=std::move(file);
+        }
         lastSaved=panel.LastSaved();
     }
     void Key(unsigned code,bool down,bool repeat) {

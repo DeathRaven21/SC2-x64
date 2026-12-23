@@ -1,5 +1,6 @@
 #include "GameHud.h"
 #include "HudFire.h"
+#include "HudMap.h"
 #include "HudIdleBuilders.h"
 #include "HudSelection.h"
 #include "GamePauseMenu.h"
@@ -113,6 +114,10 @@ bool GameHud::LoadCommands(lua_State* L) {
 bool GameHud::Load(lua_State* L,int w,int h) { return Load(L,w,h,false); }
 
 bool GameHud::Load(lua_State* L,int w,int h,bool localFiles) {
+    return Load(L,w,h,localFiles,nullptr);
+}
+
+bool GameHud::Load(lua_State* L,int w,int h,bool localFiles,const CUserPrefs* prefs) {
     panels->DetachMenu();
     panels->units.Shutdown();
     panels->idle.Shutdown();
@@ -161,6 +166,8 @@ bool GameHud::Load(lua_State* L,int w,int h,bool localFiles) {
             for (auto* child:b->children) static_cast<Element*>(child)->style.color=0xff8b96a3;
         }
     }
+    // Without a preference owner the original leaves the scene as loaded.
+    mapOpen=prefs?HudMap{&top}.ApplyProfile(*prefs):top.Find("bg_maximized")->visible;
     top.Find("b_research")->enabled=false;
     for (auto* e:commands.Layers()) {
         e->visible=e->name=="orders_bg";
@@ -283,9 +290,7 @@ bool GameHud::TopVisible() const {
 }
 void GameHud::ToggleMap() {
     mapOpen=!mapOpen;
-    top.Find("bg_minimized")->SetVisible(!mapOpen);
-    top.Find("bg_maximized")->SetVisible(mapOpen);
-    top.Find("minimap_minmax_arrow")->SetRotation(mapOpen?0.f:3.14159265f);
+    HudMap{&top}.SetMaximized(mapOpen);
 }
 GamePauseHost& GameHud::PauseHost() { return panels->pause; }
 GamePauseMenu& GameHud::PauseMenu() { return panels->menu; }

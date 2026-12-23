@@ -1,5 +1,6 @@
 """Round trip through the x64 player's real pause, file and restart menus."""
 from pathlib import Path
+import argparse
 import ctypes
 import re
 import tempfile
@@ -7,25 +8,25 @@ import tempfile
 from check_stockframe import BUILD, launch
 
 
-def check(root):
+def check(root, game=False):
     keep = root / "Reserved.sav"
     keep.write_bytes(b"unrelated")
     image = BUILD / "stockplay-files.png"
-    report = launch(root, "stockplay", ["--check-load", image])
+    report = launch(root, "stockplay", ["--check-load", image], game=game)
     saved = re.search(r"Saved (Resume_\d+\.sav) tick 45", report)
     if not saved or not (root / saved[1]).is_file() or (root / saved[1]).stat().st_size < 100000:
         raise SystemExit("Missing player save")
-    if keep.read_bytes() != b"unrelated" or set(root.glob("*.sav")) != {keep, root / saved[1]}:
+    if keep.read_bytes() != b"unrelated" or set(root.glob("*.sav")) != {keep, root / saved[1], root / "MissingLaunch.sav"}:
         raise SystemExit("Unexpected save slots")
     if list(root.glob("*.sav.writing")):
         raise SystemExit("Incomplete save publication")
-    for event in ("Load requested tick 65", "Resumed tick 135 move", "Restarted sc2_mp_002 tick 30"):
+    for event in ("Bad save kept pause menu at tick 65", "Load requested tick 65", "Resumed tick 135 move", "Restarted sc2_mp_002 tick 30"):
         if event not in report:
             raise SystemExit(f"Missing {event}")
     if len(re.findall(r"finished \d+ callback_errors 0 fatal 0", report)) != 2:
         raise SystemExit("Unexpected script callbacks")
     captures = []
-    for suffix in ("save", "duplicate", "load", "loaded", "restart", "restarted"):
+    for suffix in ("save", "duplicate", "invalid", "load", "loaded", "restart", "restarted"):
         data = Path(f"{image}.{suffix}.png").read_bytes()
         if not data.startswith(b"\x89PNG\r\n\x1a\n") or data in captures:
             raise SystemExit(f"Missing or repeated frame {suffix}")
@@ -35,5 +36,8 @@ def check(root):
 
 if __name__ == "__main__":
     ctypes.windll.kernel32.SetErrorMode(0x8003)
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--game", action="store_true", help="read the PC packages directly without staging")
+    args = parser.parse_args()
     with tempfile.TemporaryDirectory(prefix="stockfiles-", dir=BUILD) as folder:
-        check(Path(folder))
+        check(Path(folder), game=args.game)

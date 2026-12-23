@@ -23,6 +23,10 @@ public:
     // The backend must publish the finished .sav without replacing a file.
     using Write=std::function<bool(const std::string& filename,std::string& error)>;
 
+    // Accept a skirmish only when its owner has retained the decoded launch.
+    // The owner can then leave the current world without reopening the slot.
+    using Read=std::function<bool(const std::string& filename)>;
+    void SetSkirmishReader(Read);
     LocalSaveMenus(ui::SceneRuntime&,lua_State*,SessionLaunchQueue&,UIDialog* shared=nullptr);
     ~LocalSaveMenus();
     LocalSaveMenus(const LocalSaveMenus&)=delete;

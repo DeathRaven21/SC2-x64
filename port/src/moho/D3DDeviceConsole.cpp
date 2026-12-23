@@ -3,6 +3,21 @@
 #include <cstdlib>
 
 namespace Moho {
+thread_local D3DCommandScope* D3DCommandScope::current=nullptr;
+
+D3DCommandScope::D3DCommandScope(D3DShaderLibrary& s,ID3DDeviceResources& r)
+    : previous(current),shaders(s),resources(r) { current=this; }
+
+D3DCommandScope::~D3DCommandScope() { current=previous; }
+
+D3DShaderLibrary* D3DCommandScope::Shaders() {
+    return current?&current->shaders:CD3DDevice::Get().GetShaders();
+}
+
+ID3DDeviceResources* D3DCommandScope::Resources() {
+    return current?&current->resources:CD3DDevice::Get().GetResources();
+}
+
 namespace {
 void SetSamples(const ConsoleArgs& args) {                                       // 0x42fdb0
     if (args.size() != 2) return;
@@ -11,7 +26,7 @@ void SetSamples(const ConsoleArgs& args) {                                      
 }
 void SetFiltering(const ConsoleArgs& args) {                                     // 0x42fe10
     if (args.size() != 2) return;
-    auto* shaders = CD3DDevice::Get().GetShaders();
+    auto* shaders = D3DCommandScope::Shaders();
     if (shaders) shaders->SetAnisotropicFiltering(unsigned(std::atoi(args[1].c_str())));
 }
 } // namespace

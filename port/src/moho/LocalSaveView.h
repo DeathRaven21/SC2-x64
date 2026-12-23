@@ -16,7 +16,7 @@ public:
     LocalSaveView& operator=(const LocalSaveView&)=delete;
 
     void Initialize(lua_State*,SessionLaunchQueue&,ID3DDeviceResources&,ScenePainter&,int w,int h);
-    bool Open(LocalSaveMenus::Write save={},bool campaign=false);
+    bool Open(LocalSaveMenus::Write save={},bool campaign=false,LocalSaveMenus::Read read={});
     bool Visible() const;
     bool DialogOpen() const;
     bool Captured() const;

@@ -86,6 +86,7 @@ struct PlayerUI {
             services.height=int(height);
             services.device=&controls.v.device;
             services.painter=&hud.Painter();
+            services.maxAnisotropy=controls.host.MaxAnisotropy();
             services.context=[this]() -> const GameDisplayHost::Context& {
                 return controls.host.renderer.GetContext();
             };
@@ -99,7 +100,7 @@ struct PlayerUI {
                 return worldFocus.AllowEndMode(s.L,request,false);
             };
         });
-        if (!hud.Load(s.L,width,height,slot!=nullptr)) throw std::runtime_error(hud.Error());
+        if (!hud.Load(s.L,width,height,slot!=nullptr,&s.profile.data)) throw std::runtime_error(hud.Error());
         if (auto* marker=hud.Find("tracking_bg"); marker && !s.launch.replay)
             tracking.Bind(controls.v.controller,s.L,*marker);
         if (!info.Load(width,height)) throw std::runtime_error(info.Error());

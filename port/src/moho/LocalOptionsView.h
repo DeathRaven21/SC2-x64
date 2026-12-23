@@ -24,6 +24,7 @@ public:
         ScenePainter* painter=nullptr;
         std::function<const GameDisplayHost::Context&()> context;
         const ListBox::Font* listFont=nullptr;
+        unsigned maxAnisotropy=1;
     };
     LocalOptionsView();
     ~LocalOptionsView();

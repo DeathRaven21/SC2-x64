@@ -3,6 +3,7 @@
 #include "../src/moho/CommandLine.h"
 #include "../src/moho/DisplayOptions.h"
 #include "../src/moho/GameDisplaySetup.h"
+#include "../src/moho/D3DDeviceConsole.h"
 #include <algorithm>
 #include <cstdlib>
 #include <optional>
@@ -23,6 +24,12 @@ struct Window {
     Display display;
     gal::DeviceD3D9& renderer;
     explicit Window(bool visible):window(nullptr),display(nullptr),renderer(Open(visible)) {}
+    unsigned MaxAnisotropy() const {
+        D3DCAPS9 caps{};
+        auto* device=renderer.Native();
+        if (!device || FAILED(device->GetDeviceCaps(&caps))) return 1;
+        return std::max(1u,unsigned(caps.MaxAnisotropy));
+    }
     Window(const Window&)=delete;
     Window& operator=(const Window&)=delete;
 

@@ -14,7 +14,6 @@ struct PCStartup {
     stockfrontend::Context& ctx;
     Moho::WldSessionLua world{ctx.phase,ctx.launches};
     std::string message;
-    std::unique_ptr<Moho::SavedGameLaunch> saved;
 
     explicit PCStartup(stockfrontend::Context& context) : ctx(context) {}
 
@@ -71,7 +70,10 @@ struct PCStartup {
             // Read the original launch before leaving the title. A bad
             // header must follow GameStartup's normal failure path.
             try {
-                saved=std::make_unique<SavedGameLaunch>(stocksave::detail::ReadSlot(name,ctx.L));
+                if (campaign)
+                    load.prepared=std::make_unique<SavedGameLaunch>(stocksave::detail::ReadSlot(name,ctx.L));
+                else load.prepared=stocksave::ReadSkirmish(name);
+                if (!load.prepared) return false;
             } catch (const std::exception&) {
                 return false;
             }

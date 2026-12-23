@@ -4,7 +4,6 @@
 #include "ObjectiveHud.h"
 #include "ResearchActions.h"
 #include "UISceneConsole.h"
-#include "UserPrefs.h"
 #include "WorldViewTracking.h"
 #include "UserFrame.h"
 #include "UserWorldInput.h"
@@ -106,11 +105,7 @@ void HudTop::Bind(Scene& scene,bool take) {
         image->style.widget.SetDraw(installedDraw=host.draw);
     }
     Resize();
-    if (host.preferences) {
-        int profile=host.preferences->ReadInt("profile.current",0);
-        map.SetMaximized(host.preferences->ReadBool(
-            "profile.profiles["+std::to_string(profile)+"].stratview",false));
-    }
+    if (host.preferences) map.ApplyProfile(*host.preferences);
     auto dot=host.mapPath.find('.');
     if (image && dot!=std::string::npos && host.exists) {
         auto name=host.mapPath.substr(0,dot)+".minimap.dds";
