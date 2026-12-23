@@ -109,7 +109,9 @@ struct LocalSaveMenus::Data final : UserDirectories, SpecialFileSearch {
         auto row=unsigned(files.replays.list.Selected());
         if (row>=replayNames.size()) return;
         auto stream=std::make_unique<LocalReplay>();
-        if (!stream->Open(replayNames[row]) || stream->beats<10) {
+        // A manual Save Replay may end on any complete advance. The world
+        // stops its initial frame loop at the end of the recorded stream.
+        if (!stream->Open(replayNames[row])) {
             auto& loc=files.replayHost.localize;
             auto message=loc?loc("replay_menu","replay_failed"):std::string{};
             return Fail(message.empty()?"Could not load this replay.":message);

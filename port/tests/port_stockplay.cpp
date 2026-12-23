@@ -2378,8 +2378,25 @@ struct Player final : draw::SceneGeometry {
                 Require(game.At((r.x0+r.x1)/2,(r.y0+r.y1)/2)!=item,"Hidden observer control");
             }
         };
+        auto finish=[&] {
+            CapturePanel(".finished.png");
+            click("b_end_lit");
+            Require(watch.ReturnToTitle() && panels.files.change.kind==SessionChange::Kind::Lobby &&
+                    !host.quit && !lua_gettop(s.L) && !lua_gettop(s.sim.mLua),"Replay exit to title");
+            std::printf("Replay player tick %d speed %d focus %u observer %u\n",s.sim.mTick,watch.Speed(),
+                        s.receiver.FocusArmy(),s.db.mSource);
+            v.library.Verify();
+        };
         Update(0);
         checkObserver();
+        if (s.client.replayBeats<=10) {
+            Update(.25);
+            Require(watch.Finished() && !watch.ReturnToTitle() && s.client.AtReplayEnd() &&
+                    s.sim.mTick==int(s.client.replayBeats) && bar.Find("b_end_lit")->visible &&
+                    !bar.Find("b_speed_plus")->enabled,"Hold early replay at its final beat");
+            finish();
+            return;
+        }
         Require(s.sim.mTick==10 && bar.Find("label_clock")->style.text=="00:00:01" &&
                 !watch.Paused() && !watch.Finished(),"Initial replay clock");
         CapturePanel(".observer.png");
@@ -2512,13 +2529,7 @@ struct Player final : draw::SceneGeometry {
         Require(watch.Finished() && !watch.ReturnToTitle() && s.sim.mTick==485 &&
                 bar.Find("b_end_lit")->visible && !lastClock.empty() && bar.Find("label_clock")->style.text==lastClock &&
                 !bar.Find("b_speed_plus")->enabled,"Replay last frame held");
-        CapturePanel(".finished.png");
-        click("b_end_lit");
-        Require(watch.ReturnToTitle() && panels.files.change.kind==SessionChange::Kind::Lobby &&
-                !host.quit && !lua_gettop(s.L) && !lua_gettop(s.sim.mLua),"Replay exit to title");
-        std::printf("Replay player tick %d speed %d focus %u observer %u\n",s.sim.mTick,watch.Speed(),
-                    s.receiver.FocusArmy(),s.db.mSource);
-        v.library.Verify();
+        finish();
     }
 
     void CheckCampaignFiles(stocksave::Session& slot) {

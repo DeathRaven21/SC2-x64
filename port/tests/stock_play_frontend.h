@@ -528,7 +528,7 @@ struct FrontendWindow {
         Pick(*rows,int(row-rows->items.begin()));
         Draw(".browser.png");
         Click(load.panel.Current(),"b_01");
-        Require(!load.panel.Visible() && load.replay && load.replay->beats==485 &&
+        Require(!load.panel.Visible() && load.replay && load.replay->beats>0 &&
                 load.file.empty() && !ctx.launches.Pending() && !IsWindowVisible(host.window),
                 "Title replay selection");
         std::printf("Title replay %u ticks\n",load.replay->beats);

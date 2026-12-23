@@ -23,6 +23,37 @@ def seed(folder):
     return data
 
 
+def early_recordings(folder):
+    record.stage(folder)
+    (folder / "profile").mkdir()
+    record.fixture(folder / "Taken.SC2Replay", b"unrelated")
+    if len(record.launch(folder, "menu", "")) != 100:
+        raise SystemExit("Missing menu replay source")
+    return {beats: (folder / filename).read_bytes()
+            for beats, filename in ((1, "First.SC2Replay"), (9, "Ninth.SC2Replay"))}
+
+
+def check_early(*, game=False):
+    with tempfile.TemporaryDirectory(prefix="early-record-", dir=BUILD) as src:
+        selections = early_recordings(Path(src))
+    for ticks, data in selections.items():
+        with tempfile.TemporaryDirectory(prefix="early-watch-", dir=BUILD) as work:
+            root = Path(work)
+            file = root / "Battle.SC2Replay"
+            record.fixture(file, data)
+            path = root / "replay.png"
+            log = launch(root, "stockplay", ["--test-replay-menu", path], timeout=1200, game=game)
+            for text in (f"Title replay {ticks} ticks", f"Replay player tick {ticks} ",
+                         f"replay finished {ticks} beats {ticks} ", "Replay returned to title"):
+                if text not in log:
+                    raise SystemExit("Missing early replay step " + text)
+            if (file.read_bytes() != data or list(root.glob("*.SC2Replay*")) != [file]
+                    or list(root.glob("*.sav*")) or re.search(r"(?m)^callback |callback_errors [1-9]|fatal [1-9]", log)):
+                raise SystemExit("Unexpected early replay output")
+            capture(Path(f"{path}.finished.png"), f"watch-end-{ticks}", set())
+            print(f"Early replay held tick {ticks} and returned to title")
+
+
 def check(root, *, game=False):
     with tempfile.TemporaryDirectory(prefix="record-", dir=BUILD) as src:
         match = seed(Path(src))
@@ -53,6 +84,7 @@ def check(root, *, game=False):
         capture(Path(f"{path}.{suffix}.png"), "watch-" + suffix, frames)
     (BUILD / "stockplayreplay.txt").write_text(log, encoding="utf-8")
     print("Replay browser, observer, pointer and keyboard controls and title return passed")
+    check_early(game=game)
 
 
 if __name__ == "__main__":
