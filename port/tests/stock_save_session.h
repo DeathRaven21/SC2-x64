@@ -94,14 +94,13 @@ class Session {
         scenario=launch.mScenarioInfo;
     }
 
-    int Load(const std::string& path,RRuleGameRulesImpl& rules,CDiskWatchHost& watch,
-             const Observer& observe,const stockskirmish::Loading& loading) {
+    // Read the archive preamble once. Its original launch selects the
+    // catalog before the simulation deserializes blueprint references.
+    std::string Prepare(const std::string& path,SavedGameLaunch& launch) {
         detail::Register();
-        if (loading.mountMission) loading.mountMission();
         Require(ValidSaveSlot(path) && fs::is_regular_file(fs::symlink_status(path)),
                 "missing local save");
         ScriptState user;
-        SavedGameLaunch launch;
         {
             SavedGameReader reader(path);
             Require(reader.Open(),"saved game header");
@@ -128,6 +127,13 @@ class Session {
                     id.find_first_not_of("ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_")==std::string::npos &&
                     map=="/maps/"+id+"/"+id+".scmap","campaign manager and map disagree");
         }
+        return map;
+    }
+
+    int Load(SavedGameLaunch& launch,const std::string& map,RRuleGameRulesImpl& rules,CDiskWatchHost& watch,
+             const Observer& observe,const stockskirmish::Loading& loading) {
+        if (loading.mountMission) loading.mountMission();
+        auto& info=*launch.mInfo;
         loading.Run("Preload Terrain",[&](CBackgroundTaskControl*) {
             info.mMap=STIMap::LoadTerrain(map.c_str());
         });
@@ -277,8 +283,18 @@ inline int Run(bool ai,Observer observe,const char* gameData,const char* shaders
         if (recorded) recorded(launch);
     };
     std::function<int(RRuleGameRulesImpl&,CDiskWatchHost&)> resume;
+    SavedGameLaunch saved;
+    std::string map;
+    auto selectMods=[&]() -> std::string {
+        if (loadFile) {
+            map=session.Prepare(loadFile,saved);
+            if (session.Campaign()) return saved.mInfo->mScenarioMods;
+        } else if (pending && pending->mManager && pending->mManager->IsCampaign())
+            return pending->mInfo->mScenarioMods;
+        return {};
+    };
     if (loadFile) resume=[&](RRuleGameRulesImpl& rules,CDiskWatchHost& watch) {
-        return session.Load(loadFile,rules,watch,observe,loading);
+        return session.Load(saved,map,rules,watch,observe,loading);
     };
     // The frontend built the team tables, command sources and client
     // manager together. Keep those exact objects for the first local beat.
@@ -326,6 +342,6 @@ inline int Run(bool ai,Observer observe,const char* gameData,const char* shaders
             return 0;
         };
     }
-    return stockskirmish::Run(ai,play,gameData,shaders,devices,false,choice,capture,resume,{},loading);
+    return stockskirmish::Run(ai,play,gameData,shaders,devices,false,choice,capture,resume,{},loading,selectMods);
 }
 } // namespace stocksave

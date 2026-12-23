@@ -2,8 +2,13 @@
 #include "SceneDepth.h"
 #include "TerrainFrame.h"
 #include "gpg/Renderer.h"
+#include <functional>
 
 namespace Moho::draw {
+
+// A player may replace the map visibility texture with its range mask
+// once the depth pass has consumed visibility. Other views keep their inputs.
+using RangeProjection=std::function<bool(TerrainTargets&)>;
 
 // Borrow the higher-level scene queues while submitting a view. A decal
 // projection can supply both diffuse and normal targets for the ground pass.
@@ -30,6 +35,8 @@ public:
     const auto& Color() const { return color; }
     const auto& DepthStencil() const { return z; }
     const auto& DepthMap() const { return linearDepth; }
+    // The refraction target is free after the final HUD pass.
+    void DumpFrame(Renderer&,std::shared_ptr<gpg::gal::Texture>& scratch) const;
 
     // Compose ground, water, and optional scene queues without presenting.
     bool Draw(Renderer&,ShaderPrograms&,ID3DDeviceResources&,TerrainRenderData&,
@@ -39,5 +46,9 @@ public:
     bool Draw(Renderer&,ShaderPrograms&,ID3DDeviceResources&,TerrainRenderData&,
               TerrainMesh&,const CWldTerrainRes&,const Camera&,TerrainFrame,
               unsigned background,TerrainTargets,SceneGeometry*,TerrainLights*,bool depthOfField);
+    bool Draw(Renderer&,ShaderPrograms&,ID3DDeviceResources&,TerrainRenderData&,
+              TerrainMesh&,const CWldTerrainRes&,const Camera&,TerrainFrame,
+              unsigned background,TerrainTargets,SceneGeometry*,TerrainLights*,bool depthOfField,
+              const RangeProjection&);
 };
 } // namespace Moho::draw

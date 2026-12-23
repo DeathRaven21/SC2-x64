@@ -1,4 +1,4 @@
-"""Check the options menu from the PC title, a skirmish and a campaign."""
+"""Check the options menu from the PC title, a skirmish, a campaign and a replay."""
 import os
 from pathlib import Path
 import shutil
@@ -38,6 +38,7 @@ def check(title, pause):
             "pauseoptions skirmish direct profile=Player wheel=45 transitions=16 viewport=1280x720",
             "pauseoptions skirmish retained profile=Local Pilot wheel=55 transitions=16 viewport=1280x720",
             "pauseoptions campaign retained profile=Local Pilot wheel=60 transitions=16 viewport=1600x900",
+            "pauseoptions replay retained profile=Local Pilot wheel=65 transitions=16 viewport=1280x720",
         ]
         if contexts != expected:
             raise RuntimeError(f"Incomplete local settings coverage {contexts}")

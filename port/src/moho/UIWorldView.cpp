@@ -156,8 +156,7 @@ CUIWorldView::CUIWorldView(const LuaObject& table,CMauiControl& parent,WorldView
         camera->capture=[this](bool enable) { session.pointer.Capture(this,enable); };
         camera->input.cursor=&cursor.current;
         camera->input.controller=&input.pad;
-        if (!LoadTable(L,"/lua/ui/controls/worldview.lua","WorldViewParams",&input.pad.cue) ||
-            !LoadTable(L,"/lua/system/CameraDefaults.lua","CurrentCameraDefaults",nullptr)) return;
+        if (!LoadInputSettings(L,input)) return;
         for (unsigned i=0;i<4;++i) if (host.newTimer)
             mTimers[i]=host.newTimer(*this,WorldViewPad::Timer(i));
         pad.restart=[this](WorldViewPad::Timer id,int ms) {
@@ -209,19 +208,28 @@ void CUIWorldView::Draw(PrimitiveBatch& batch,unsigned) {
     if (auto* glyphs=dynamic_cast<IGlyphRenderer*>(&batch)) gestures.Draw(*glyphs);
 }
 
-void CUIWorldView::RefreshInput() {
+bool CUIWorldView::LoadInputSettings(lua_State* L,UserWorldInput& target) {
+    return LoadTable(L,"/lua/ui/controls/worldview.lua","WorldViewParams",&target.pad.cue) &&
+           LoadTable(L,"/lua/system/CameraDefaults.lua","CurrentCameraDefaults",nullptr);
+}
+
+void CUIWorldView::ApplyInputSettings(UserWorldInput& target) {
     using S=WorldViewSettings;
+    target.stick.low=S::magnetismMinCutoff;
+    target.stick.high=S::magnetismMaxCutoff;
+    target.stick.proportional=S::useCameraMultiplier;
+    target.stick.allowRotate=S::standardRotateEnabled;
+    target.stick.invertX=S::invertXRotate;
+    target.mouse.absolute=S::disableCursorFixing;
+    target.mouse.resetOnExit=S::autoResetPivot;
+    target.mouse.maxDistance=StrategicSettings::zoomLowerBound;
+    target.mouse.allowFar=draw::defaultIndicators.freeCamera;
+    target.mouse.rotateAllowed=S::allowPivot;
+}
+
+void CUIWorldView::RefreshInput() {
     input.repeater=mUsingRepeater;
-    input.stick.low=S::magnetismMinCutoff;
-    input.stick.high=S::magnetismMaxCutoff;
-    input.stick.proportional=S::useCameraMultiplier;
-    input.stick.allowRotate=S::standardRotateEnabled;
-    input.stick.invertX=S::invertXRotate;
-    input.mouse.absolute=S::disableCursorFixing;
-    input.mouse.resetOnExit=S::autoResetPivot;
-    input.mouse.maxDistance=StrategicSettings::zoomLowerBound;
-    input.mouse.allowFar=draw::defaultIndicators.freeCamera;
-    input.mouse.rotateAllowed=S::allowPivot;
+    ApplyInputSettings(input);
     input.mouse.space=update.keys && update.keys->IsKeyDown(MKEY_SPACE);
     input.mouse.slow=update.keys && update.keys->IsKeyDown(MKEY_SHIFT);
     input.mouse.captured=session.pointer.active;

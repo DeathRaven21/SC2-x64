@@ -10,6 +10,7 @@ import tempfile
 import zipfile
 
 from check_dds_archives import BUILD, GAME
+from check_stockcampaign import check_rules
 from stock_scripts import stock
 
 LEVELS = tuple(f"SC2_CA_{side}0{n}" for side in "UIC" for n in range(1, 7))
@@ -109,6 +110,35 @@ def evidence(level, intro=False):
     return len(re.findall(r"ARMY_", roster[1])), title[1], commander[1], expected
 
 
+def check_samples(log, different):
+    """Each reload must reproduce every saved unit before any new orders or motion."""
+    phases = ["save", "continuous", "restore", "resumed"]
+    checks = ["restore", "continuation"]
+    if different:
+        phases.extend(["restore", "repeated"])
+        checks.extend(["restore", "repeat"])
+    samples = re.findall(r"^(save|continuous|restore|resumed|repeated) tick (\d+) units (\d+) ", log, re.M)
+    rows = re.findall(
+        r"^compare (\w+) tick (\d+) shared (\d+) missing (\d+) extra (\d+) "
+        r"blueprint (\d+) position (\d+) health (\d+) state (\d+) objectives ([01])$", log, re.M)
+    if [s[0] for s in samples] != phases or [r[0] for r in rows] != checks:
+        raise RuntimeError("Missing campaign snapshot or unit comparison")
+    saved, continuous, restored, resumed = samples[:4]
+    pairs = [(saved, restored), (continuous, resumed)]
+    if different:
+        pairs.extend([(saved, samples[4]), (resumed, samples[5])])
+    for (label, tick, common, *changes), (before, after) in zip(rows, pairs):
+        shared = int(common)
+        missing, extra, *fields = map(int, changes)
+        if (not shared or before[1] != tick or after[1] != tick
+                or shared + missing != int(before[2]) or shared + extra != int(after[2])
+                or max(fields) > shared):
+            raise RuntimeError(f"Inconsistent {label} unit counts at tick {tick}")
+        mismatch = missing or extra or any(fields)
+        if bool(mismatch) != (different and label == "continuation"):
+            raise RuntimeError(f"Unexpected {label} comparison at tick {tick}")
+
+
 def check(executable, level, strict=False, intro=False):
     executable = executable.resolve()
     armies, title, commander, expected = evidence(level, intro)
@@ -134,6 +164,10 @@ def check(executable, level, strict=False, intro=False):
         print(log, end="", flush=True)
         if run.returncode or re.search(r"callback_errors [1-9]|fatal [1-9]", log):
             raise RuntimeError(f"{level} failed with 0x{run.returncode & 0xffffffff:08x}")
+        # Require the selected and effective rules on every launch, including
+        # each retry that checks deterministic continuation of the same save.
+        starts = 1 if intro else 2 + int("continuation differs, repeated load matched" in log)
+        check_rules(log, [level] * starts)
         callbacks = re.findall(r"(?m)^callback .+$", log)
         # C06 orders the enemy Guardians to eject even with the intro skipped.
         # The last escape pod's raw ID is unavailable to the player's UI.
@@ -153,6 +187,7 @@ def check(executable, level, strict=False, intro=False):
         if f"new {level} tick 0 {settings}" not in log or f"loaded {level} tick " not in log:
             raise RuntimeError(f"Unexpected roster or settings for {level}")
         different = "continuation differs, repeated load matched" in log
+        check_samples(log, different)
         loads = 2 if different else 1
         if log.count(f"commander {commander} entity ") != 2 * (1 + loads):
             raise RuntimeError(f"Wrong player commander for {level}")
@@ -169,6 +204,13 @@ def check(executable, level, strict=False, intro=False):
             raise RuntimeError(f"Operation metadata changed for {level}")
         if different and f"repeated tick {ticks['resumed']} " not in log:
             raise RuntimeError(f"Missing repeated run for {level}")
+        if level == "SC2_CA_I02":
+            landing = re.findall(r"(?m)^landing (\w+) 45/45 tick (\d+)$", log)
+            phases = ["continuous", "resumed"] + (["repeated"] if different else [])
+            if ([phase for phase, _ in landing] != phases or
+                    any(not int(ticks["continuous"]) < int(tick) <= 2400 for _, tick in landing) or
+                    (different and landing[1][1] != landing[2][1])):
+                raise RuntimeError("Incomplete or inconsistent landing defense")
         slot = root / "mission.sav"
         if list(root.glob("*.sav*")) != [slot] or slot.stat().st_size <= 0x2028:
             raise RuntimeError(f"Checkpoint not published for {level}")
@@ -195,7 +237,7 @@ if __name__ == "__main__":
     mode.add_argument("--intro", action="store_true",
                       help="play and verify the full opening instead of testing a checkpoint")
     mode.add_argument("--strict-continuation", action="store_true",
-                      help="also fail on any difference from uninterrupted play")
+                      help="also fail if unit states or objectives differ from uninterrupted play")
     parser.add_argument("--executable", type=Path, default=BUILD / "port64_stockmissions.exe")
     args = parser.parse_args()
     levels = args.mission or [level for level in LEVELS if args.all or not level.endswith("01")]

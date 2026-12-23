@@ -120,6 +120,9 @@ void ConfigurePlayer(Host& host,stockworld::Session& view,CTaskStage& tasks,
     view.clock=view.receiver.Clock();
     view.receiver.Player().clients=&view.client.clients;
     stockskirmish::BindCategories(L,[&] { Require(view.state.Get()==L,"creating player Lua state"); });
+    // WldSessionBoot attaches the rules before the first session script.
+    // The player owns a separate Lua state from the campaign menu.
+    view.AttachMissionRules();
     CLuaTask::Register(L,tasks);
     RegisterPrefetchBindings(L,ResourceManager::Get());
     RegisterUserPlatform(L);
@@ -156,7 +159,9 @@ void ConfigurePlayer(Host& host,stockworld::Session& view,CTaskStage& tasks,
         local mission=import('/lua/ui/game/missiontext.lua')
         setmetatable(mission,{__index=_G})
         doscript('/lua/ui/game/missiontext.lua',mission)
-        mission.controls.movieBrackets={}
+        -- The legacy caption control receives OnGamePause. DisplayPIP
+        -- owns its separate native portrait, caption timer and voice.
+        mission.controls.movieBrackets={Pause=function(self,paused) self.paused=paused end}
         playerSync.dialogue=0
         function DisplayPIP(movie,bank,cue,duration)
             playerSync.dialogue=playerSync.dialogue+1

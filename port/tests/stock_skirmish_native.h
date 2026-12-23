@@ -117,7 +117,7 @@ struct PublishedScores {
 struct Match {
     struct Side {
         std::string army;
-        int faction,team;          // Both one-based here. Team 1 in the script means no team.
+        int faction,team;          // One-based. The controller also records an unassigned team as -1.
         unsigned color;            // Zero-based index into the game's palette.
         std::string personality;   // Empty for a local/idle human.
     };
@@ -130,19 +130,26 @@ struct Match {
         auto found=settings.find(key);
         return found==settings.end()?std::string{}:found->second;
     }
-    void Validate(bool ai) const {
+    // Seat placement is shared by the PC menu and replay reader.
+    // The command-line launcher alone is limited to two local humans.
+    void ValidateSeats(bool allowUnassigned=false) const {
         Require(!sides.empty() && sides.size()<=8,"invalid army count");
         for (unsigned i=0;i<sides.size();++i) {
             const auto& side=sides[i];
             Require(side.faction>=1 && side.faction<=3,"invalid player faction");
-            Require(side.team>0 && side.team<=8 && side.color<10,"invalid team or color");
+            const bool team=(side.team>0 && side.team<=8) || (allowUnassigned && side.team==-1);
+            Require(team && side.color<10,"invalid team or color");
             Require(!side.army.empty(),"missing army start");
-            if (i>=2 || (i==1 && ai)) Require(!side.personality.empty(),"missing AI personality");
             for (unsigned j=0;j<i;++j) {
                 Require(sides[j].army!=side.army,"duplicate starting position");
                 Require(sides[j].color!=side.color,"duplicate army color");
             }
         }
+    }
+    void Validate(bool ai) const {
+        ValidateSeats();
+        for (unsigned i=ai?1:2;i<sides.size();++i)
+            Require(!sides[i].personality.empty(),"missing AI personality");
     }
 };
 
@@ -240,7 +247,6 @@ inline void CheckMatch(Sim& sim,const Match& match) {
     Script(sim.mLua,R"lua(
         assert(Scenario and Scenario.Armies and Scenario.MasterChain._MASTERCHAIN_.Markers)
         for i,brain in ipairs(ArmyBrains) do
-            assert(brain:GetFactionIndex()==_G['player'..i].Faction)
             assert(brain:GetCurrentUnits(categories.COMMAND)==1)
         end
     )lua");
@@ -249,6 +255,7 @@ inline void CheckMatch(Sim& sim,const Match& match) {
         auto& seat=match.sides[side];
         auto faction=seat.faction;
         Require(sim.mArmies[side]->mConstant.mArmyName==seat.army,"wrong starting marker");
+        Require(sim.mArmies[side]->mVariable.mFaction+1==faction,"wrong starting faction index");
         for (unsigned slot=0;slot<3;++slot) {
             auto& unit=Actor(sim,(side<<20)+slot);
             Require(unit.mVariable.mScmResource && unit.BoneCount()>0,"missing starting skeleton");
@@ -358,7 +365,8 @@ inline int Run(bool ai,std::function<void(Sim&,freshproduction::LocalClient&)> c
                const std::function<void(LaunchInfoNew&)>& capture={},
                const std::function<int(RRuleGameRulesImpl&,CDiskWatchHost&)>& resume={},
                const std::function<std::unique_ptr<IClientManager>()>& connect={},
-               const Loading& loading={}) {
+               const Loading& loading={},
+               const std::function<std::string()>& scenarioMods={}) {
     SCM_RegisterReflection();
     SCA_RegisterReflection();
     CScmResourceFactory meshes(&ResourceManager::Get());
@@ -396,9 +404,12 @@ inline int Run(bool ai,std::function<void(Sim&,freshproduction::LocalClient&)> c
         if (shaders) fs->AddSearchPath(shaders,"/",false);
     });
     DISK_SetFileSystem(std::move(fs));
+    // The frontend may need the mounted campaign catalog and scenario
+    // scripts to construct the launch. Keep its Lua VM on this thread.
+    const auto mods=scenarioMods?scenarioMods():std::string{};
     std::unique_ptr<RRuleGameRulesImpl> rules;
     loading.Run("GameRules Loader",[&](CBackgroundTaskControl* task) {
-        rules=RRuleGameRulesImpl::Create({},task,{&watch});
+        rules=RRuleGameRulesImpl::Create(mods,task,{&watch});
     });
     Require(rules!=nullptr,"rules failed to load");
     Errors errors;

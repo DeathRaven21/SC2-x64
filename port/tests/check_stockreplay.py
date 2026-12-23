@@ -22,8 +22,12 @@ def launch(root, mode, name):
     print("\n".join(line for line in log.splitlines() if not line.startswith("frame ")))
     if process.returncode or "released" not in log or re.search(r"(?m)^callback |callback_errors [1-9]", log):
         raise SystemExit(f"{mode} failed with 0x{process.returncode & 0xffffffff:08x}")
-    if mode=="browse" and name and "observer pause speed focus commands and end passed" not in log:
-        raise SystemExit("Observer playback checks did not complete")
+    if mode == "browse" and name:
+        for marker in ("observer menu custom keys focus repeat and pause isolation passed",
+                       "observer Tab remaps pause and speed with focus and repeat guards passed",
+                       "observer pause speed focus commands and end passed"):
+            if marker not in log:
+                raise SystemExit(f"Observer playback missing {marker!r}")
     return [line for line in log.splitlines() if line.startswith("frame ")]
 
 
@@ -106,10 +110,30 @@ def check_menu(root):
     memory = launch(root, "menu", "")
     compare(fresh, memory)
     compare(memory, launch(root, "play", "Manual.SC2Replay"))
-    expected = before | {root / entry for entry in (name, "MenuCopy.SC2Replay", "Manual.SC2Replay")}
+    early_source = (root / "Manual.SC2Replay").read_bytes()
+    extras = {"First.SC2Replay": 1, "Ninth.SC2Replay": 9}
+    for copy, beats in extras.items():
+        prefix = (root / copy).read_bytes()
+        if not early_source.startswith(prefix) or not prefix.endswith(struct.pack("<BHI", 0, 7, 1) * beats):
+            raise SystemExit("Save Replay did not end on a complete beat")
+        compare(memory[:beats], launch(root, "play", copy))
+    # The wire format allows a single advance to cover several beats.
+    grouped = "Grouped.SC2Replay"
+    first = (root / "First.SC2Replay").read_bytes()
+    fixture(root / grouped, first[:-7] + struct.pack("<BHI", 0, 7, 9))
+    compare(memory[:9], launch(root, "play", grouped))
+    no_team = "NoTeam.SC2Replay"
+    unassigned = launch(root, "noteam", no_team)
+    if len(unassigned) != 100 or (root / no_team).read_bytes() != (root / "NoTeamCopy.SC2Replay").read_bytes():
+        raise SystemExit("Incomplete unassigned team recording")
+    compare(unassigned, launch(root, "play", no_team))
+    print("Controller unassigned team matched all 100 ticks")
+    expected = before | {root / entry for entry in (name, "MenuCopy.SC2Replay", "Manual.SC2Replay",
+                                                     *extras, grouped, no_team, "NoTeamCopy.SC2Replay")}
     if set(root.iterdir()) != expected:
         raise SystemExit("Unexpected replay or profile output")
     print("Menu skirmish, collision and memory-only recording matched all 100 ticks")
+    print("Early 1-beat and 9-beat recordings and grouped advance ended at their exact limits")
 
 
 def check(root, multi):

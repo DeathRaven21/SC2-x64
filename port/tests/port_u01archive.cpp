@@ -1,6 +1,7 @@
 // SC2_CA_U01, seed 73531. One moving unit and an already airborne shot.
 // Exercises the real Unit archive and steering path without a map, Lua or a device.
 #include "../src/moho/CollisionPrimitive.h"
+#include "u01_shot.h"
 #include "../src/moho/NavigationSteer.h"
 #include <cmath>
 #include <cstdio>
@@ -146,8 +147,8 @@ struct Checkpoint {
         Require(a.mSteering.mSpeed==(loaded ? 1.f:4.f),"agent speed after one beat");
         auto p=a.mPosition;
         std::printf("%s x %.9g z %.9g speed %.9g\n",loaded?"loaded":"direct",p.x,p.z,a.mSteering.mSpeed);
-        Require(std::fabs(p.x-(loaded?576.743774f:576.654846f))<.0001f &&
-                std::fabs(p.z-(loaded?452.174225f:451.887726f))<.0001f,"first position");
+        Require(std::fabs(p.x-(loaded?u01shot::loadedX:u01shot::movingX))<.0001f &&
+                std::fabs(p.z-(loaded?u01shot::loadedZ:u01shot::movingZ))<.0001f,"first position");
         return p;
     }
 };
@@ -155,21 +156,10 @@ struct Checkpoint {
 // Projectile 268435582 is already airborne at the checkpoint. Both runs
 // give exactly the same trajectory at tick 171. Only the target pose changes.
 bool Sweep(gpg::Vector3 p,float y) {
-    using Vec=gpg::Vector3;
-    draw::Box3f shape{};
-    shape.center={p.x,y+.725f,p.z};
-    shape.axis[0]={-.955062866f,0,.296403468f};
-    shape.axis[1]={0,1,0};
-    shape.axis[2]={-.296403468f,0,-.955062866f};
-    shape.extent={.4f,.725f,.4f};
-    DColPrimBox box(shape,{0,.725f,0});
-    const Vec from{575.888977f,110.75219f,452.078064f};
-    const Vec speed{25.9621449f,-.52310431f,-14.9633675f};
-    const Vec gravity{0,-4.9f,0};
-    const Vec to=from+(speed+gravity*.1f+speed)*.05f;
-    const Vec margin=(to-from)*.1f;
+    u01shot::Sweep<draw::Box3f> shot(p.x,y,p.z);
+    DColPrimBox box(shot.shape,shot.offset);
     CollisionHit contact{};
-    if (!box.IntersectSegment(from-margin,to+margin,contact)) return false;
+    if (!box.IntersectSegment(shot.start,shot.end,contact)) return false;
     Require(std::fabs(contact.position.x-576.233459f)<.0001f &&
             std::fabs(contact.position.y-110.741997f)<.0001f &&
             std::fabs(contact.position.z-451.879486f)<.0001f,"contact position");
@@ -191,10 +181,10 @@ int main() {
         unit=test.Load(file);
         auto restored=test.Step(*unit,true);
         test.Release(unit);
-        Require(Sweep(direct,110.015076f),"direct shot missed");
-        Require(!Sweep(restored,110.014755f),"restored shot unexpectedly hit");
+        Require(Sweep(direct,u01shot::movingY),"direct shot missed");
+        Require(!Sweep(restored,u01shot::loadedY),"restored shot unexpectedly hit");
         // Swap heights to isolate the horizontal movement difference.
-        Require(Sweep(direct,110.014755f) && !Sweep(restored,110.015076f),"height control");
+        Require(Sweep(direct,u01shot::loadedY) && !Sweep(restored,u01shot::movingY),"height control");
         std::puts("U01 archive and projectile sweep passed. Direct hit and restored miss reproduced.");
         return 0;
     } catch (const std::exception& e) {

@@ -25,7 +25,10 @@ UserWorldInput::~UserWorldInput() {
 
 void UserWorldInput::UpdatePatrol(const WorldCursor& cursor) {
     canConvert=false;
-    if (showPatrol && (cursor.hoveredCommand>>24)!=0xff) {
+    // The graph picked at view +0x7d4 is checked again at +0x7ac from
+    // the adjusted event receiver (0xc22534, 0xc2256d). Keep the explicit
+    // flag for callers that supply their own command cursor.
+    if ((mGraph || showPatrol) && (cursor.hoveredCommand>>24)!=0xff) {
         if (auto* cmd=mOrders.commands.Find(cursor.hoveredCommand)) {
             auto mode=GetUserCommandMode(mOrders.view.lua);
             auto selected=mOrders.Selected();

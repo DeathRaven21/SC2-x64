@@ -39,6 +39,16 @@ struct ResultNotice {
         if (manager.IsCampaign() || s.launch.replay)
             throw std::runtime_error("Expected a local skirmish manager");
         lastMusic.clear();
+        Install(s,title);
+    }
+    // A replay has no skirmish manager. UserSync still sends per-army
+    // results to the same script, including results for other armies.
+    static void BindReplay(stockworld::Session& s,stockfrontend::Context& title) {
+        if (!s.launch.replay) throw std::runtime_error("Expected a replay observer");
+        Install(s,title);
+    }
+private:
+    static void Install(stockworld::Session& s,stockfrontend::Context& title) {
         auto* L=s.L;
         lua_pushlightuserdata(L,title.L);
         lua_pushcclosure(L,&Translate,1);
@@ -112,6 +122,7 @@ struct ResultNotice {
             end
         )lua");
     }
+public:
     void Update(stockworld::Session& s) {
         auto* L=s.L;
         lua_getglobal(L,"playerSync");

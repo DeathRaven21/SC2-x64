@@ -5,6 +5,7 @@
 #include "../src/moho/CameraLua.h"
 #include "../src/moho/MauiFrameInput.h"
 #include "../src/moho/WorldViewFrame.h"
+#include "../src/moho/UIWorldView.h"
 #include <functional>
 
 namespace stockplay {
@@ -45,6 +46,10 @@ struct PlayerControls {
             BindCamera();
             Require(CameraList::Get().Defaults().Load(s.L,v.controller),"World camera defaults");
         }
+        // This view owns the world input directly. Use the same two script
+        // tables as the primary Maui viewport, including pivot and zoom.
+        Require(CUIWorldView::LoadInputSettings(s.L,s.input),"World view settings");
+        CUIWorldView::ApplyInputSettings(s.input);
         frame.keyboard=true;
         frame.keys=&input;
         pointer.read=[this] { return WorldPointer::Point{x,y}; };
@@ -93,6 +98,7 @@ struct PlayerControls {
         if (frame.controller && !s.services.controller) v.controller.SetStickStrength(1.f);
         frame.controller=s.services.controller;
         v.controller.controller=frame.controller;
+        CUIWorldView::ApplyInputSettings(s.input);
         frame.AdvanceControls(v.controller,dt,s.L);
     }
     void Shift(bool down) {
@@ -143,6 +149,9 @@ struct PlayerControls {
         auto selected=s.orders.Selected();
         s.orders.Issue(selected,SUnitCommand(UNITCOMMAND_Stop),true,false);
     }
+    bool UsesEscapeBinding() const {
+        return intercept && !s.launch.replay && !worldSuspended && !s.sim.mStopped;
+    }
     void Key(WPARAM key,bool down,unsigned flags) {
         if (key>=keys.size()) return;
         bool repeat=down && keys[key];
@@ -154,24 +163,19 @@ struct PlayerControls {
         if (!down) return;
         if (repeat) flags|=1u<<30;
         // The save dialog and other modal panels consume their own input
-        // before this point. Keep the preview's camera home and speed keys.
+        // before this point. Time keys follow the stock key map below.
         if (key==VK_HOME) { if (!repeat) Home();return; }
-        if (key==VK_OEM_PLUS || key==VK_ADD || key==VK_OEM_MINUS || key==VK_SUBTRACT ||
-            key==VK_MULTIPLY) {
-            if (repeat) return;
-            auto& client=s.client.clients;
-            int step=key==VK_OEM_PLUS || key==VK_ADD?1:-1;
-            client.RequestGameSpeed(key==VK_MULTIPLY?0:std::clamp(client.GameSpeed()+step,-10,10));
-            return;
-        }
-        if (key==VK_PAUSE) { if (!repeat) paused=!paused;return; }
         if (key==VK_ESCAPE) {
-            if (repeat) return;
-            if (s.input.SelectionDrag() || s.input.BuildDrag() || s.input.EditDrag() || middle)
-                CancelDrag();
-            else if (!GetUserCommandMode(s.L).name.empty()) EndUserCommandMode(s.L);
-            else host.quit=true;
-            return;
+            if (s.input.SelectionDrag() || s.input.BuildDrag() || s.input.EditDrag() || middle) {
+                if (!repeat) CancelDrag();
+                return;
+            }
+            if (!UsesEscapeBinding()) {
+                if (repeat) return;
+                if (!GetUserCommandMode(s.L).name.empty()) EndUserCommandMode(s.L);
+                else host.quit=true;
+                return;
+            }
         }
         if (s.sim.mStopped || key==VK_SHIFT || key==VK_CONTROL || key==VK_MENU) return;
         // Windows sends WM_CHAR for only a subset of these keys. Translate
@@ -185,11 +189,21 @@ struct PlayerControls {
         e.type=type;
         e.keyCode=key;
         e.x=float(x);e.y=float(y);
-        e.modifiers=((state&MK_SHIFT)?1u:0u)|((state&MK_CONTROL)?2u:0u)|
-                    ((state&MK_LBUTTON)?8u:0u)|((state&MK_MBUTTON)?16u:0u)|((state&MK_RBUTTON)?32u:0u);
+        // Mouse messages carry Shift and Ctrl. Alt comes from the key
+        // messages queued for this window before the button press.
+        MauiMouseEvent buttons{};
+        buttons.left=bool(state&MK_LBUTTON);
+        buttons.middle=bool(state&MK_MBUTTON);
+        buttons.right=bool(state&MK_RBUTTON);
+        buttons.control=bool(state&MK_CONTROL);
+        buttons.shift=bool(state&MK_SHIFT);
+        buttons.alt=keys[VK_MENU];
+        e.modifiers=buttons.Modifiers();
         e.wheelRotation=wheel;
         e.wheelDelta=wheel?WHEEL_DELTA:0;
+        CUIWorldView::ApplyInputSettings(s.input);
         Shift(bool(e.modifiers&1));
+        s.input.mouse.slow=keys[VK_SHIFT];
         keys[VK_CONTROL]=bool(e.modifiers&2);
         s.input.Handle(e,s.cursorState);
     }

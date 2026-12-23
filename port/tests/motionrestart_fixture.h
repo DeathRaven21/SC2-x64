@@ -1,5 +1,7 @@
 #pragma once
 #include "entityser_fixture.h"
+#include "u01_shot.h"
+#include "i02_shot.h"
 
 namespace motionrestart {
 using namespace entityser;
@@ -55,14 +57,61 @@ inline U Count(U i) { return i<2 ? 8 : 1; }
 inline U Entry(U i,U j) { return i<2 ? registrationOrder[i][j] : 0; }
 inline U Index(U i,U j) { return i<2 ? 8*i+j : i+14; }
 
+// Campaign checkpoints follow the two eight-unit groups. Keep the
+// generated samples that follow these two checkpoints in their old order.
+constexpr U primeTarget=16,unsafeLanding=17;
+inline U Variant(U index) { return index>unsafeLanding ? index-2 : index; }
+
+// Feed the archived unit's actual first step to the segment query. Test
+// both sampled terrain heights so the hit depends on horizontal motion.
+template<class Intersect> void VerifyShot(float x,float z,Intersect intersect) {
+    Check(Bits(x)==Bits(u01shot::loadedX) && Bits(z)==Bits(u01shot::loadedZ));
+    for (float y:{u01shot::movingY,u01shot::loadedY}) {
+        Check(intersect(u01shot::movingX,y,u01shot::movingZ));
+        Check(!intersect(x,y,z));
+    }
+}
+
+template<class Intersect> void VerifyLanding(float x,float z,bool next,Intersect intersect) {
+    if (next) {
+        Check(Bits(x)==Bits(i02shot::nextX) && Bits(z)==Bits(i02shot::nextZ));
+        Check(intersect(x,z,true,i02shot::hit173));
+    } else {
+        Check(Bits(x)==Bits(i02shot::loadedX) && Bits(z)==Bits(i02shot::loadedZ));
+        Check(intersect(i02shot::movingX,i02shot::movingZ,false,i02shot::hit172));
+        Check(!intersect(x,z,false,nullptr));
+    }
+}
+
 // Single-unit cases vary Y, previous motion, and whether a live agent
 // existed when saving. Every case uses the complete Unit pointer reader.
 struct Sample : State {
     float vy=0,previous[3]{};
     bool killed=false,active=false;
     U id;
-    float goalX=660,goalZ=335;
-    explicit Sample(U i) : State(samples[i%16]) {
+    float goalX=660,goalZ=335,goalY=20,height=20;
+    explicit Sample(U index) : State(samples[Variant(index)%16]) {
+        if (index==primeTarget) {
+            id=1048578;
+            active=true;
+            x=576.773438f;height=110.014603f;z=452.269745f;
+            w=.149894327f;y=-.988701999f;
+            vx=-.118560664f;vz=-.382025361f;
+            speed=4.f;fx=-.296403468f;fz=-.955062866f;
+            goalX=572.5f;goalY=110.f;goalZ=438.5f;
+            return;
+        }
+        if (index==unsafeLanding) {
+            id=1048657;
+            active=true;
+            x=508.153046f;height=82.6171875f;z=690.845398f;
+            w=.996576548f;y=.0826753676f;
+            vx=.0477875546f;vz=.286035597f;
+            speed=2.9f;fx=.164784685f;fz=.986329615f;
+            goalX=511.5f;goalY=82.6171875f;goalZ=710.5f;
+            return;
+        }
+        U i=Variant(index);
         active=(i&8)==0;
         id=ids[i%8];
         if (!active) { goalX=665;goalZ=353; }

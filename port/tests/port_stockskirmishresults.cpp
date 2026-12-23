@@ -1,6 +1,7 @@
 // Offline PC menu → MP001 plus AI → the real game-end listener and replay file panel.
 #include "stock_replay_record_fixture.h"
 #include "stock_play_skirmish_results.h"
+#include "../src/moho/SceneRender.h"
 
 namespace {
 using namespace Moho;
@@ -110,6 +111,14 @@ int Run(const char* data,const std::string& mode) {
         Change change;
         Require(!view.Visible() && !view.Change(change),"premature summary");
         const bool quit=mode=="quit" || mode=="quick";
+        if (!quit) {
+            auto& keys=UIKeyMap::Get();
+            keys.Clear();
+            Require(keys.Initialize(world.L) && draw::SceneRenderSettings::ui,"initial match UI");
+            MauiKeyEvent hide{MET_Char,KeycodeMSWToMaui('U'),'U',false,true,false};
+            keys.HandleKey(hide,0);
+            Require(!draw::SceneRenderSettings::ui && !world.frameServices.uiHidden,"hide before game end");
+        }
         if (won) stockskirmish::Script(sim.mLua,R"lua(
             local acu=ArmyBrains[2]:GetListOfUnits(categories.COMMAND,false)
             assert(table.getn(acu)==1)
@@ -144,6 +153,16 @@ int Run(const char* data,const std::string& mode) {
                 "assert(playerSync.results[1]=='victory' and playerSync.results[2]=='defeat')":
                 "assert(playerSync.results[1]=='defeat' and playerSync.results[2]=='victory')");
             Require(won || recording.Beats()==unsigned(sim.mTick+1),"terminal replay beat");
+            // Exercise the summary owner after the world stops processing keys.
+            auto* panel=view.Current();
+            const auto tick=sim.mTick;
+            Require(panel && panel->visible && !draw::SceneRenderSettings::ui,"hidden summary");
+            Require(view.Input(WM_KEYDOWN,VK_CONTROL,0) && view.Input(WM_KEYDOWN,'U',0) &&
+                    view.Input(WM_KEYDOWN,'U',1L<<30) && view.Input(WM_KEYUP,'U',0) &&
+                    view.Input(WM_KEYUP,VK_CONTROL,0),"summary hotkey messages");
+            Require(draw::SceneRenderSettings::ui && view.Current()==panel && sim.mStopped &&
+                    world.receiver.stopped && sim.mTick==tick,"restore the same stopped summary");
+            std::puts("Ctrl-U restored the stopped summary");
         }
         auto& summary=view.Summary();
         std::printf("mode %s tick %d victory %d scores %zu players %zu localWon %d\n",mode.c_str(),

@@ -1,4 +1,5 @@
 #include "motionrestart_fixture.h"
+#include "../src/moho/CollisionPrimitive.h"
 #include "../src/moho/UnitArchive.h"
 #include "../src/moho/BuildOccupancy.h"
 #include "../src/moho/CommandQueue.h"
@@ -35,7 +36,7 @@ struct Native {
     Army army;
     NavigationManager planner;
     SpatialDB grid{32,32};
-    STIMap terrain{768,512};
+    STIMap terrain{768,768};
     BitArray2D mask{32,32};
     BuildOccupancy map{terrain,mask,mask,&grid};
     Sim sim;
@@ -49,7 +50,7 @@ struct Native {
         SER_RunHelpers();
         RTYPE_Register(&typeid(Army),RTYPE_Of<SimArmy>());
         auto& paths=planner.Paths();
-        std::memset(paths.CreateCosts(EPathMoveType(0),768,512),1,512*768);
+        std::memset(paths.CreateCosts(EPathMoveType(0),768,768),1,768*768);
         paths.InitializeSolvers();
         sim.mMap=&terrain;
         sim.mOccupancy=&map;
@@ -57,10 +58,6 @@ struct Native {
         sim.mPathGrids=&paths.Grids();
         army.mVariable.mPersonality="ai";
         army.mConstant.mIndex=1;
-        bp.mNavigation.mRadius=1.1f;
-        bp.mNavigation.mRepulseRange=1.5f;
-        bp.mNavigation.mMaxRepulseForce=3;
-        bp.mPhysics.mMaxSpeed=4;
         bp.mPhysics.mRotateOnSpot=false;
         bp.mPhysics.mTurnRate=270;
         bp.mPhysics.mMaxAcceleration=10;
@@ -76,11 +73,11 @@ struct Native {
         u.mConstant.mEntity={d.id};
         u.mConstant.mBlueprint=&bp;
         u.mArmy=&army;
-        u.mUnknown1D8=i%6;
+        u.mUnknown1D8=Variant(i)%6;
         u.mVariable.mLayer=LAYER_Land;
         u.mUnitVariable.mMovement=RULEUMT_Land;
         u.mVariable.mUnknown115=d.killed;
-        u.mVariable.mTransform28={{d.w,0,d.y,0},{d.x,20,d.z}};
+        u.mVariable.mTransform28={{d.w,0,d.y,0},{d.x,d.height,d.z}};
         auto& life=u.EnsureLifecycle();
         life.mUnitMotion=std::make_unique<CUnitMotion>();
         auto& m=*life.mUnitMotion;
@@ -91,7 +88,7 @@ struct Native {
         auto nav=std::make_unique<CAiNavigatorLand>();
         nav->mUnit=&u;
         nav->mStatus=d.active ? AINAVSTATUS_Steering : AINAVSTATUS_Idle;
-        nav->mGoal={d.goalX,20,d.goalZ};
+        nav->mGoal={d.goalX,d.goalY,d.goalZ};
         nav->mGoalCell={std::int16_t(d.goalX),std::int16_t(d.goalZ)};
         nav->mMovement=RULEUMT_Land;
         u.mNavigator=nav.get();
@@ -103,8 +100,8 @@ struct Native {
             agent.mFacingX=d.fx;
             agent.mFacingZ=d.fz;
             agent.mDisplacement={d.vx,d.vz};
-            if (i>=16) agent.mSteering.mVelocity=agent.mDisplacement;
-            if (d.active) u.mNavigator->SetSpeedThroughGoal(true);
+            if (i>unsafeLanding) agent.mSteering.mVelocity=agent.mDisplacement;
+            if (d.active && i!=primeTarget && i!=unsafeLanding) u.mNavigator->SetSpeedThroughGoal(true);
         }
         return result;
     }
@@ -138,6 +135,11 @@ struct Native {
         u.reset();
     }
     void Save(FILE* file,U i) {
+        const bool landing=Index(i,0)==unsafeLanding;
+        bp.mNavigation.mRadius=landing?1.2f:1.1f;
+        bp.mNavigation.mRepulseRange=landing?-1.f:1.5f;
+        bp.mNavigation.mMaxRepulseForce=landing?-1.f:3.f;
+        bp.mPhysics.mMaxSpeed=landing?2.9f:4.f;
         Check(!ActiveUnitInstances());
         Ptr batch[8];
         for (U j=0;j<Count(i);++j) batch[j]=Make(Index(i,j));
@@ -153,6 +155,28 @@ struct Native {
             }
         }
         for (U j=0;j<Count(i);++j) Release(batch[j]);
+    }
+    using Box=draw::Box3f;
+    template<class Shot> static bool Intersect(Shot shot,const float* position=nullptr) {
+        DColPrimBox box(shot.shape,shot.offset);
+        CollisionHit contact{{4,5,6},7};
+        bool hit=box.IntersectSegment(shot.start,shot.end,contact);
+        if (position) Check(hit && contact.position.x==position[0] &&
+                            contact.position.y==position[1] && contact.position.z==position[2]);
+        Show(hit);
+        for (float v:{contact.position.x,contact.position.y,contact.position.z,contact.distance})
+            Show(Bits(v));
+        return hit;
+    }
+    void Landing(const Ptr& u,bool next) {
+        auto& a=*u->mNavigationAgent;
+        const float x=a.mPosition.x,z=a.mPosition.z;
+        const U speed=Bits(a.mSteering.mSpeed);
+        Show(speed);Show(Bits(x));Show(Bits(z));
+        Check(speed==Bits(next ? 2.f:1.f));
+        VerifyLanding(x,z,next,[](float x,float z,bool second,const float* position) {
+            return Intersect(i02shot::Sweep<Box>(x,z,second),position);
+        });
     }
     void Observe(const Ptr& u,U i,bool after) {
         Sample d(i);
@@ -177,7 +201,14 @@ struct Native {
             Check(u->mNavigator->GetStatus()==(d.active ? AINAVSTATUS_Thinking : AINAVSTATUS_Idle));
             Check(a.mPosition.x==d.x && a.mPosition.z==d.z);
             Check(a.mFacingX==a.mDirection.x && a.mFacingZ==a.mDirection.z);
-        } else if (i<16) {
+        } else if (i==primeTarget) {
+            Check(a.mSteering.mSpeed==1.f);
+            VerifyShot(a.mPosition.x,a.mPosition.z,[](float x,float y,float z) {
+                return Intersect(u01shot::Sweep<Box>(x,y,z));
+            });
+        } else if (i==unsafeLanding) {
+            Landing(u,false);
+        } else if (i<primeTarget) {
             Check(a.mSteering.mSpeed==(d.active ? 1.f : 0.f));
             Check(a.mPosition.x==firstStep[i][0] && a.mPosition.z==firstStep[i][1]);
         }
@@ -204,11 +235,15 @@ struct Native {
         if (i==1) for (const auto& u:batch) u->mNavigator->SetSpeedThroughGoal(true);
         planner.Tick(.1f);
         for (U j=0;j<Count(i);++j) Observe(batch[j],Index(i,j),true);
+        if (Index(i,0)==unsafeLanding) {
+            planner.Tick(.1f);
+            Landing(batch[0],true);
+        }
         std::puts("");
         for (U j=0;j<Count(i);++j) Release(batch[j]);
     }
 };
 } // namespace motionrestart
 int main(int argc,char** argv) {
-    return entityser::Run<motionrestart::Native>(argc>1?std::atoi(argv[1]):512);
+    return entityser::Run<motionrestart::Native>(argc>1?std::atoi(argv[1]):514);
 }

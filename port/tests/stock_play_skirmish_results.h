@@ -3,6 +3,8 @@
 #include "stock_play_record.h"
 #include "../src/moho/FrontendFileMenus.h"
 #include "../src/moho/GamePauseMenu.h"
+#include "../src/moho/MauiFrameInput.h"
+#include "../src/moho/UIKeyMap.h"
 #include "../src/moho/MultiplayerResultsMenu.h"
 #include "../src/moho/SCGameSessionServices.h"
 #include "../src/moho/UIFileValidation.h"
@@ -268,10 +270,20 @@ public:
         MauiEvent event;
         if (type==WM_KEYDOWN || type==WM_KEYUP || type==WM_CHAR) {
             if (type!=WM_CHAR) {
-                unsigned mask=key==VK_SHIFT?1u:key==VK_CONTROL?2u:0u;
+                unsigned mask=key==VK_SHIFT?1u:key==VK_CONTROL?2u:key==VK_MENU?4u:0u;
                 if (type==WM_KEYDOWN) modifiers|=mask;
                 else modifiers&=~mask;
                 if (mask || type==WM_KEYUP) return true;
+                // The PC summary (0xca5f60) leaves the keyboard map active.
+                // Route its UI toggle through the normal focus and repeat checks
+                // even after the simulation stops. Keep play commands blocked.
+                if (!Saving() && !files.Dialog().IsOpen()) {
+                    MauiKeyEvent chord{MET_Char,KeycodeMSWToMaui(int(key)),int(key),
+                                       bool(modifiers&1),bool(modifiers&2),bool(modifiers&4)};
+                    auto& keys=UIKeyMap::Get();
+                    if (keys.MatchesAction(chord,"ren_ui")) keys.HandleKey(chord,unsigned(point));
+                    return true;
+                }
                 if (key==VK_RETURN || key==VK_ESCAPE) {
                     if (!(point&(1<<30))) {
                         if (files.Dialog().IsOpen()) Click("b_1_1");
@@ -287,7 +299,7 @@ public:
             if (Saving() && !files.Dialog().IsOpen()) {
                 event.type=MET_Char;
                 event.keyCode=int(key);
-                event.modifiers=modifiers;
+                event.modifiers=modifiers&3u;
                 auto* edit=ctx.ui.edits.Current();
                 Send(edit?edit:Find("lb_manager"),event);
             }

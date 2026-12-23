@@ -85,7 +85,10 @@ struct LaunchHost : stockfrontend::Context {
             }
         throw std::runtime_error(std::string("missing scene action ")+command);
     }
-    std::unique_ptr<SessionLaunch> Start(const Mission& mission,bool skip,unsigned previous=0) {
+    // The title screen's tutorial button bypasses catalog navigation.
+    // Its lazy initialization uses the same host and private profile.
+    std::unique_ptr<SessionLaunch> Start(const Mission& mission,bool skip,unsigned previous=0,
+                                         void (*fromTitle)(LaunchHost&)=nullptr) {
         const std::string id=mission.id;
         groups.core.Apply(L);
         groups.user.Apply(L);
@@ -114,8 +117,10 @@ struct LaunchHost : stockfrontend::Context {
             });
         };
         campaign.unbind=[this](const char* name) { ui.actions.Unbind(name); };
-        catalog.Initialize();
-        Require(catalog.operationsPerFaction==6,"campaign catalog");
+        if (!fromTitle) {
+            catalog.Initialize();
+            Require(catalog.operationsPerFaction==6,"campaign catalog");
+        }
         campaign.preference=[&](const char* key) { return prefs.Read(key); };
         campaign.preferenceInt=[&](const char* key,int fallback) { return prefs.ReadInt(key,fallback); };
         campaign.game.storePreference=[&](const char* key,const LuaObject& value) { prefs.WriteObject(key,value); };
@@ -171,17 +176,20 @@ struct LaunchHost : stockfrontend::Context {
                 })
             )lua");
         }
-        catalog.Activate(true);
-        Require(catalog.menu && catalog.menu->visible,"campaign scene");
-        Click(*catalog.menu,"SelectFaction",mission.faction);
-        for (unsigned i=0;i<previous;++i) Click(*catalog.menu,"ButtonSelectNextOp");
-        Require(catalog.operation==id,"faction operation");
-        auto* title=catalog.menu->Find("t_op_title");
-        Require(title && !title->style.text.empty(),"missing operation title");
-        if (catalog.skipNIS!=skip) Click(*catalog.menu,"SkipNisToggle");
-        Require(catalog.skipNIS==skip,"campaign opening selection");
-        Click(*catalog.menu,"StartSelectedCampaignOp");
-        Require(!catalog.menu->visible,"campaign menu still open");
+        if (fromTitle) fromTitle(*this);
+        else {
+            catalog.Activate(true);
+            Require(catalog.menu && catalog.menu->visible,"campaign scene");
+            Click(*catalog.menu,"SelectFaction",mission.faction);
+            for (unsigned i=0;i<previous;++i) Click(*catalog.menu,"ButtonSelectNextOp");
+            Require(catalog.operation==id,"faction operation");
+            auto* title=catalog.menu->Find("t_op_title");
+            Require(title && !title->style.text.empty(),"missing operation title");
+            if (catalog.skipNIS!=skip) Click(*catalog.menu,"SkipNisToggle");
+            Require(catalog.skipNIS==skip,"campaign opening selection");
+            Click(*catalog.menu,"StartSelectedCampaignOp");
+        }
+        Require(catalog.menu && !catalog.menu->visible,"campaign menu still open");
         catalog.Shutdown();
         Require(!prefs.HasFile(),"unexpected disk profile");
         auto launch=launches.Take();

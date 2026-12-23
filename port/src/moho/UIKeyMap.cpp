@@ -12,6 +12,13 @@
 namespace Moho {
 namespace {
 constexpr unsigned Shift=0x80000000,Control=0x40000000,Alt=0x20000000;
+unsigned Chord(const MauiKeyEvent& e) {
+    unsigned code=e.rawKeyCode;
+    if (e.shift) code|=Shift;
+    if (e.control) code|=Control;
+    if (e.alt) code|=Alt;
+    return code;
+}
 struct RestoreTop {
     lua_State* L;
     int top=lua_gettop(L);
@@ -146,14 +153,22 @@ unsigned UIKeyMap::Parse(const std::string& name) const {
     return code;
 }
 
+bool UIKeyMap::MatchesAction(const MauiKeyEvent& e,const char* action) const {
+    if (e.type!=MET_Char || !action || !*action) return false;
+    auto it=mActions.find(Chord(e));
+    if (it==mActions.end()) return false;
+    // IN_BindKey leaves a trailing space. Match only the whole action.
+    const auto& text=it->second;
+    auto last=text.find_last_not_of(" \t");
+    return last!=std::string::npos && last+1==std::strlen(action) &&
+           !_strnicmp(text.c_str(),action,last+1);
+}
+
 void UIKeyMap::HandleKey(MauiKeyEvent& e,unsigned rawFlags) {
     if (e.type==MET_KeyDown) { e.skipped=true;return; }
     if (e.type!=MET_Char) return;
     if (MAUI_KeyboardFocus() || MAUI_SceneKeyboardFocus()) { e.skipped=true;return; }
-    unsigned code=e.rawKeyCode;
-    if (e.shift) code|=Shift;
-    if (e.control) code|=Control;
-    if (e.alt) code|=Alt;
+    unsigned code=Chord(e);
     if (!mRepeat.count(code) && (rawFlags&0x40000000)) { e.skipped=true;return; }
     auto action=mActions.find(code);
     if (action!=mActions.end()) mConsole.Execute(action->second.c_str());

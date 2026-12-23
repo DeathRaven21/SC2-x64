@@ -1,4 +1,4 @@
-#include "stock_campaign_native.h"
+#include "stock_campaign_launch.h"
 #include "stock_campaign_user.h"
 #include "stock_campaign_opening.h"
 #include "../src/moho/WorldCursorLua.h"
@@ -7,6 +7,8 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <map>
+#include <string>
 #include <vector>
 
 namespace {
@@ -59,15 +61,71 @@ const Mission& Operation(const std::string& id) {
     throw std::runtime_error("unknown campaign operation");
 }
 
+// Capture simulation objects directly. The currently focused player
+// cannot see every army and its visible records include interpolated poses.
+struct UnitState {
+    std::string blueprint;
+    std::array<float,3> position;
+    float health,maxHealth;
+    unsigned parent;
+    bool building,dead;
+};
+
 struct Sample {
     int tick=0;
     unsigned commander=0;
     std::array<float,3> position{};
-    std::vector<unsigned> units;
+    std::map<unsigned,UnitState> units;
     std::vector<std::string> objectives;
 };
 
+// SC2_CA_I02 counts specific attackers from thirteen platoons. Capture the
+// script's list before combat so a unit removed during load still has an ID.
+// A steering restart can change the order of kills. Check the live objective
+// against the actual losses on each timeline, including both reloads.
+struct Landing {
+    std::map<unsigned,int> lossTick;
+    int completion=0;
+
+    void Identify(Sim& sim) {
+        auto* L=sim.mLua;
+        const char* query=R"lua(
+            local list={}
+            for _,u in ScenarioInfo.P1_ObjectiveUnits do
+                table.insert(list,u:GetEntityId())
+            end
+            return list
+        )lua";
+        Require(!gpg::LoadLuaChunk(L,query,"@landing") && !lua_pcall(L,0,1,0) &&
+                lua_istable(L,-1) && lua_objlen(L,-1)==45,"landing target list");
+        for (int i=1;i<=45;++i) {
+            lua_rawgeti(L,-1,i);
+            auto id=unsigned(lua_tointeger(L,-1));
+            lua_pop(L,1);
+            Require(sim.mEntities->Find({id}) && lossTick.emplace(id,0).second,"landing target identity");
+        }
+        lua_pop(L,1);
+    }
+
+    void Check(Sim& sim,stockworld::Session& view) {
+        unsigned losses=0;
+        for (auto& [id,tick]:lossTick) {
+            auto* entity=sim.mEntities->Find({id});
+            if (!entity || entity->mVariable.mUnknown115) {
+                if (!tick) tick=sim.mTick;
+                ++losses;
+            } else Require(!tick,"landing target returned after death");
+        }
+        Require(!view.objectives.items.empty(),"missing landing objective");
+        auto& goal=*view.objectives.items.front();
+        Require(goal.progress=="("+std::to_string(losses)+"/45)" &&
+                goal.complete==(losses==45?"complete":"incomplete"),"landing progress disagrees with losses");
+        if (losses==45 && !completion) completion=sim.mTick;
+    }
+};
+
 struct Comparison {
+    Landing marked,reloaded;
     Sample before,after,resumed;
     bool repeat=false;
 };
@@ -79,8 +137,15 @@ Sample Observe(const char* phase,const Mission& mission,Sim& sim,stockworld::Ses
     sample.commander=VerifyCommander(sim,view,mission);
     auto p=stockskirmish::Actor(sim,sample.commander).GetPosition();
     sample.position={p.x,p.y,p.z};
-    for (auto& unit:sim.mEntities->Units()) sample.units.push_back(unit.first);
-    std::sort(sample.units.begin(),sample.units.end());
+    for (auto& entry:sim.mEntities->Units()) {
+        auto& unit=stockskirmish::Actor(sim,entry.first);
+        const auto point=unit.GetPosition();
+        const auto& data=unit.mVariable;
+        auto* parent=unit.mParent.Get();
+        sample.units.emplace(entry.first,UnitState{unit.GetUnitBlueprint()->mBlueprintId.c_str(),
+            {point.x,point.y,point.z},data.mUnknown1C[0],data.mUnknown1C[1],
+            parent?parent->mConstant.mEntity.value:0xf0000000u,bool(data.mUnknown114),bool(data.mUnknown115)});
+    }
     std::printf("%s tick %d units %zu commander %u position %.5f %.5f %.5f objectives %zu\n",
                 phase,sim.mTick,sample.units.size(),sample.commander,p.x,p.y,p.z,view.objectives.items.size());
     for (auto& item:view.objectives.items) {
@@ -93,15 +158,25 @@ Sample Observe(const char* phase,const Mission& mission,Sim& sim,stockworld::Ses
     return sample;
 }
 
-bool Matches(const Sample& a,const Sample& b) {
+bool Matches(const char* comparison,const Sample& a,const Sample& b) {
     Require(a.tick==b.tick && a.commander==b.commander,"campaign timing or commander identity");
-    bool position=true;
-    for (unsigned i=0;i<3;++i)
-        position&=std::fabs(a.position[i]-b.position[i])<.001f;
-    if (position && a.objectives==b.objectives && a.units==b.units) return true;
-    std::printf("difference tick %d unit IDs %d position %d objectives %d\n",
-                a.tick,int(a.units!=b.units),int(!position),int(a.objectives!=b.objectives));
-    return false;
+    unsigned shared=0,changed=0,moved=0,damaged=0,flags=0;
+    for (const auto& [id,before]:a.units) {
+        auto it=b.units.find(id);
+        if (it==b.units.end()) continue;
+        ++shared;
+        const auto& after=it->second;
+        changed+=before.blueprint!=after.blueprint;
+        moved+=before.position!=after.position;
+        damaged+=before.health!=after.health || before.maxHealth!=after.maxHealth;
+        flags+=before.parent!=after.parent || before.dead!=after.dead || before.building!=after.building;
+    }
+    auto missing=a.units.size()-shared;
+    auto extra=b.units.size()-shared;
+    std::printf("compare %s tick %d shared %u missing %zu extra %zu blueprint %u position %u health %u state %u objectives %d\n",
+                comparison,a.tick,shared,missing,extra,changed,moved,damaged,flags,int(a.objectives!=b.objectives));
+    return !missing && !extra && !changed && !moved && !damaged && !flags &&
+           a.position==b.position && a.objectives==b.objectives;
 }
 
 int PanelSlot(stockworld::Session& view,const Mission& mission) {
@@ -146,6 +221,7 @@ void Exercise(LaunchHost& host,const Mission& mission,Sim& sim,freshproduction::
     Require(slot.Campaign() && game.mUnknown48==id && game.mUnknown158==2 && bool(game.mUnknown15C)==!intro &&
             game.mUnknown64=="/maps/"+id+"/"+id+"_scenario.lua","mission metadata");
     Require(sim.mArmies.size()==mission.armies,"campaign armies");
+    CheckCampaignRules(mission.id,slot.Original(),*sim.mRules,sim.mLua);
     std::printf("%s %s tick %d armies %zu difficulty %d skip %d\n",restored?"loaded":"new",
                 id.c_str(),sim.mTick,sim.mArmies.size(),game.mUnknown158,int(game.mUnknown15C));
     stockworld::Session view(sim,client,&host.prefs);
@@ -200,6 +276,7 @@ void Exercise(LaunchHost& host,const Mission& mission,Sim& sim,freshproduction::
     };
     setup.commander=[]() -> UserUnit* { return nullptr; };
     view.Prepare("",{},&setup);
+    CheckCampaignResearch(sim.mLua,view.L);
     // The rendered player attaches this cursor when its viewport is ready.
     // UseGamepad in gamemain.lua reads the current platform from the cursor.
     std::unique_ptr<WorldCursorLua> cursor;
@@ -207,12 +284,17 @@ void Exercise(LaunchHost& host,const Mission& mission,Sim& sim,freshproduction::
         cursor=std::make_unique<WorldCursorLua>(view.widget,view.input,view.world,view.services,
                                                 view.cursorState,&view.orders);
     slot.Restore(view);
+    const bool landing=!intro && id=="SC2_CA_I02";
+    const bool repeat=saved.repeat;
+    if (landing && !restored) saved.marked.Identify(sim);
+    Landing targets=saved.marked;
     auto advance=[&](int tick) {
         while (sim.mTick<tick) {
             auto before=sim.mTick;
             client.Advance();
             Require(sim.mTick==before+1 && !sim.mStopped && !lua_gettop(sim.mLua) && !lua_gettop(view.L),
                     "campaign tick");
+            if (landing && saved.before.tick) targets.Check(sim,view);
         }
     };
     if (!restored) {
@@ -302,21 +384,31 @@ void Exercise(LaunchHost& host,const Mission& mission,Sim& sim,freshproduction::
     if (!restored) {
         saved.before=Observe("save",mission,sim,view);
         if (!slot.Save("mission.sav",view)) throw std::runtime_error(slot.LastError());
+        if (landing) targets.Check(sim,view);
         advance(saved.before.tick+70);
         saved.after=Observe("continuous",mission,sim,view);
     } else {
-        Require(Matches(saved.before,Observe("restore",mission,sim,view)),"checkpoint state changed");
+        Require(Matches("restore",saved.before,Observe("restore",mission,sim,view)),"checkpoint state changed");
+        if (landing) targets.Check(sim,view);
         advance(saved.after.tick);
         if (!saved.repeat) {
             saved.resumed=Observe("resumed",mission,sim,view);
             // Navigation agents rebuild their steering state at load. See
             // motionrestart for the paired measurements of the first beat.
             // Compare any differing continuation to an independent reload.
-            saved.repeat=!Matches(saved.after,saved.resumed);
+            saved.repeat=!Matches("continuation",saved.after,saved.resumed);
         } else {
-            Require(Matches(saved.resumed,Observe("repeated",mission,sim,view)),
+            Require(Matches("repeat",saved.resumed,Observe("repeated",mission,sim,view)),
                     "the same checkpoint produced different continuations");
         }
+    }
+    if (landing) {
+        while (!targets.completion && sim.mTick<2400 && !host.dialog.IsOpen()) advance(sim.mTick+1);
+        Require(targets.completion,"landing objective timed out");
+        if (repeat) Require(saved.reloaded.lossTick==targets.lossTick,"landing losses changed on repeated load");
+        else if (restored) saved.reloaded=targets;
+        std::printf("landing %s 45/45 tick %d\n",repeat?"repeated":restored?"resumed":"continuous",
+                    targets.completion);
     }
     if (id=="SC2_CA_U06") selectCommander(saved.before.commander);
 }

@@ -1,4 +1,5 @@
 #include "LocalOptionsView.h"
+#include "AniLuaInternal.h"
 #include "DiskBdf.h"
 #include "FrontendOptions.h"
 #include "GamePauseMenu.h"
@@ -121,6 +122,9 @@ struct LocalOptionsView::Data {
         actions.viewWidth=services.width;
         actions.viewHeight=services.height;
         panel.Initialize();
+        // The generic options owner installs both globals. Keep the local
+        // entry point so opening just the layout also updates pause.options.
+        Restore(L,"UIShowKeyBindings",showBindings);
         if (!menu.menu || !menu.advanced || !menu.layout)
             throw std::runtime_error("Missing PC options scene");
         if (auto* painter=services.painter) for (auto* scene:display.scenes) {
@@ -158,11 +162,14 @@ struct LocalOptionsView::Data {
 
 LocalOptionsView::LocalOptionsView()=default;
 LocalOptionsView::~LocalOptionsView() {
-    if (pause) pause->openOptions={};
+    if (!pause) return;
+    pause->openOptions={};
+    data.reset();
+    Restore(services.lua,"UIShowKeyBindings",previousBindings);
 }
 
 bool LocalOptionsView::Bind(GamePauseHost& owner,Services config) {
-    if (pause || owner.openOptions || owner.controller || owner.replay ||
+    if (pause || owner.openOptions || owner.controller ||
         !config.lua || !config.preferences || !config.context ||
         config.width<=0 || config.height<=0 || (!config.listFont && !config.painter)) return false;
     // A second owner would duplicate the live display command names.
@@ -170,16 +177,34 @@ bool LocalOptionsView::Bind(GamePauseHost& owner,Services config) {
         return false;
     pause=&owner;
     services=std::move(config);
+    // The shipped F1 action is available before the first Options visit.
+    // Keep the three PC scenes lazy until either entry point is used.
+    previousBindings=Global(services.lua,"UIShowKeyBindings");
+    static constexpr LuaBinding binding{"UIShowKeyBindings","UIShowKeyBindings - Shows the current key bindings.",
+                                        ani_lua::Invoke<ShowBindings>};
+    RegisterLuaBindings(services.lua,&binding,1,this);
     owner.openOptions=[this] { Open(); };
     return true;
 }
 
+void LocalOptionsView::EnsurePanel() {
+    if (data) return;
+    auto next=std::make_unique<Data>(services,*pause);
+    next->Initialize();
+    data=std::move(next);
+}
+
+int LocalOptionsView::ShowBindings(lua_State* L) {
+    auto& view=*static_cast<LocalOptionsView*>(LuaBindingContext(L));
+    view.EnsurePanel();
+    view.data->Reset();
+    view.data->menu.ShowBindings();
+    view.pause->options=view.data->Current();
+    return 1; // Match OptionsMenuBindings and return the top argument.
+}
+
 void LocalOptionsView::Open() {
-    if (!data) {
-        auto next=std::make_unique<Data>(services,*pause);
-        next->Initialize();
-        data=std::move(next);
-    }
+    EnsurePanel();
     data->Reset();
     data->panel.Show(true);
     pause->options=data->Current();

@@ -4,6 +4,7 @@
 #include "../src/moho/SimDriverInput.h"
 #include "../src/moho/SimulationTime.h"
 #include <cmath>
+#include <functional>
 #include <utility>
 
 namespace stockreplay {
@@ -16,11 +17,20 @@ class Controller {
     const ui::Element* pressed=nullptr;
     double fraction=0;
     bool victory=false;
+    std::function<bool()> priorPause;
 public:
     ui::ReplayHud hud;
     Controller(stockworld::Session& s,Playback& player):world(s),playback(player) {
         Require(s.launch.replay && s.db.mSource==255 && s.input.pad.thirdActive,"replay observer required");
+        // The PC SessionTogglePause callback consumes the action in replay
+        // mode, even when the button cannot change the playback state.
+        priorPause=std::move(world.session.blockPause);
+        world.session.blockPause=[this] {
+            Apply(ui::ReplayAction::Pause);
+            return true;
+        };
     }
+    ~Controller() { world.session.blockPause=std::move(priorPause); }
     Controller(const Controller&)=delete;
     Controller& operator=(const Controller&)=delete;
 
@@ -34,18 +44,13 @@ public:
     const ui::Element* Pressed() const { return pressed; }
 
     void Refresh() {
-        hud.Update(world.receiver.tick,Fraction(),Speed(),Paused(),Finished());
+        hud.Update(world.receiver.tick,Fraction(),Speed(),Finished());
     }
     bool Apply(ui::ReplayAction action) {
         if (Finished() && action!=ui::ReplayAction::End) return false;
         if (action==ui::ReplayAction::Pause) {
-            // Use the replay client's local hold path and preserve its
-            // notifications. The recorded stream is never sent a pause.
-            const bool before=Paused();
-            if (before) world.input.RequestResume();
-            else world.input.RequestPause();
+            if (!hud.TogglePause(world.input)) return false;
             playback.Pause(Paused());
-            if (Paused()==before) return false;
         } else if (!playback.Apply(action)) return false;
         Refresh();
         return true;

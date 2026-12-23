@@ -1,5 +1,7 @@
 #include "TerrainView.h"
 #include "ShaderPrograms.h"
+#include "FrameDump.h"
+#include "gpg/Texture.h"
 
 namespace Moho::draw {
 bool TerrainView::Resize(Renderer& renderer,unsigned w,unsigned h) {
@@ -23,6 +25,29 @@ bool TerrainView::Resize(Renderer& renderer,unsigned w,unsigned h,bool preserveA
     if (!next.color || !next.refraction || !next.linearDepth || !next.z) return false;
     *this=std::move(next);
     return true;
+}
+
+// The windowed player presents directly through the GAL renderer. Follow
+// the same head-zero copy and CPU texture reuse as SceneHead and FrameDump.
+void TerrainView::DumpFrame(Renderer& renderer,std::shared_ptr<gpg::gal::Texture>& scratch) const {
+    auto& dump=FrameDump::Get();
+    if (!refraction || !dump.BeginFrame()) return;
+    renderer.Stretch(renderer.GetHeadOutput(0).colors[0],refraction,nullptr,nullptr,true);
+    auto format=refraction->GetContext().format;
+    if (!scratch || scratch->GetContext().width!=width || scratch->GetContext().height!=height ||
+        scratch->GetContext().format!=format) {
+        gpg::gal::TextureContext spec;
+        spec.source=2;
+        spec.width=width;
+        spec.height=height;
+        spec.format=format;
+        spec.usage=3; // system memory, like CD3DDeviceResources::Readback
+        spec.levels=1;
+        scratch=renderer.CreateTexture(spec);
+    }
+    if (scratch) renderer.Readback(refraction,scratch);
+    auto file=dump.NextName();
+    if (scratch) WriteFrameBitmap(renderer,scratch,file);
 }
 
 struct TerrainView::Submission {
@@ -79,6 +104,15 @@ bool TerrainView::Draw(Renderer& renderer,ShaderPrograms& shaders,ID3DDeviceReso
                        TerrainRenderData& gpu,TerrainMesh& mesh,const CWldTerrainRes& map,
                        const Camera& camera,TerrainFrame frame,unsigned background,
                        TerrainTargets inputs,SceneGeometry* geometry,TerrainLights* lights,bool depthOfField) {
+    return Draw(renderer,shaders,resources,gpu,mesh,map,camera,frame,background,
+                inputs,geometry,lights,depthOfField,{});
+}
+
+bool TerrainView::Draw(Renderer& renderer,ShaderPrograms& shaders,ID3DDeviceResources& resources,
+                       TerrainRenderData& gpu,TerrainMesh& mesh,const CWldTerrainRes& map,
+                       const Camera& camera,TerrainFrame frame,unsigned background,
+                       TerrainTargets inputs,SceneGeometry* geometry,TerrainLights* lights,bool depthOfField,
+                       const RangeProjection& ranges) {
     if (!color || !refraction || !linearDepth || !z) return false;
     // Original world target +0xcb0 stores visibility in green (0x9ffb87).
     // Preserve the single-channel path when the caller needs only depth.
@@ -107,6 +141,9 @@ bool TerrainView::Draw(Renderer& renderer,ShaderPrograms& shaders,ID3DDeviceReso
                      depthOfField,inputs.fogIntel};
     renderer.BeginScene();
     depth.Draw(camera,host);
+    // SceneWorld submits ranges after visibility and depth, before both
+    // the opaque terrain and water sample their common map texture.
+    if (host.ok && ranges) host.ok=ranges(inputs);
     renderer.EndScene();
     renderer.SetOutput({color,z,~0u,~0u});
     renderer.SetViewport({0,0,width,height,0,1});

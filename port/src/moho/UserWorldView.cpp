@@ -305,7 +305,7 @@ void UserWorldView::Guard(UserSelection& selected,const WorldOrderEvent& event,
 }
 
 void UserWorldView::Transport(UserSelection& selected,const WorldOrderEvent& event,
-                              const WorldOrderServices& s,bool clear,UserEntity* target) { // 0xc25a6c
+                              WorldOrderServices& s,bool clear,UserEntity* target) {       // 0xc25a6c
     Sound(s,Cue::Move);
     SUnitCommand order(UNITCOMMAND_TransportUnloadUnits);
     if (target) {
@@ -319,6 +319,12 @@ void UserWorldView::Transport(UserSelection& selected,const WorldOrderEvent& eve
         }
     }
     order.mTarget=Point(event.position);
+    // At 0xc25caa the selection copy (0xa8caf0) prunes expired links
+    // before testing for passengers. A dead unit can still have a link.
+    for (auto it=s.cargo.begin();it!=s.cargo.end();) {
+        if (it->second.Get()) ++it;
+        else it=s.cargo.erase(it);
+    }
     if (!s.cargo.empty()) {
         UserSelection combined(selected);
         bool pods=true;

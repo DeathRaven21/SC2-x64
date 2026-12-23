@@ -53,6 +53,10 @@ struct Inputs : Native {
         s.map=&map;s.options=&args;
         for (U i=0;i<3;++i)
             if (e.cargo&(1u<<i)) s.cargo.try_emplace(units+i,units+i);
+        if (e.expired) {
+            UserEntity passenger;
+            s.cargo.try_emplace(&passenger,&passenger);
+        }
         s.controller=e.controller;
         s.hasWorldView=e.hasWorld;
         s.dragging=e.dragging;
@@ -106,6 +110,7 @@ struct Inputs : Native {
             lua_setglobal(ui.Get(),"result");
         }
         lua_pop(ui.Get(),1);
+        if (e.expired) Show(U(s.cargo.size()));
         Show(*flag);
         Show(s.dragging);Show(s.formationId);
         U bits[6]{};

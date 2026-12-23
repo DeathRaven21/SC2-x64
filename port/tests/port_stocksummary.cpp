@@ -1,4 +1,10 @@
 #include "stock_frontend_native.h"
+#include "stock_play_profile.h"
+#include "stock_option_scripts.h"
+#include "SoundLua.h"
+#include "WorldViewSettings.h"
+#include "CameraConsole.h"
+#include "CameraList.h"
 #include "CampaignSummary.h"
 #include "CampaignMenu.h"
 #include "ObjectiveHud.h"
@@ -18,6 +24,13 @@ struct Mount {
 };
 
 struct Test : stockfrontend::Context {
+    Console console;
+    CameraList cameras;
+    draw::CameraCommands cameraCommands{console,cameras};
+    WorldViewConsole worldCommands{console};
+    stockplay::OptionScripts settings{ui};
+    MoviePlaybackHost movies{ui};
+    MoviePlayback playback{movies};
     LuaInitGroups groups;
     UserArmy army;
     ui::ObjectiveHud goals;
@@ -30,9 +43,15 @@ struct Test : stockfrontend::Context {
     LuaObject scenario;
     std::string next;
     bool submitted=false,started=false;
-    Test() {
-        EnsureUserProfile(L,"Player");
-        Require(GetUserProfileName(L)=="Player","in-memory profile");
+    explicit Test(CUserPrefs* data=nullptr,bool reload=false):Context(data) {
+        console.Register(L);
+        if (data) {
+            SoundLuaBindings audio(groups);
+            stockskirmish::BindReflected(L,[&] { groups.core.Apply(L);groups.user.Apply(L); });
+            settings.Bind(L,playback);
+        }
+        if (!reload) EnsureUserProfile(L,"Player");
+        Require(GetUserProfileName(L)=="Player","campaign player profile");
         // The victory script supplies the actual progress table. Detached
         // game panels only provide the inactive NIS and input hooks it uses.
         Script(R"lua(
@@ -46,6 +65,9 @@ for path,panel in pairs(panels) do
     __modules[path]=panel
 end
 function UISetLockInput(value) inputLocked=value end
+)lua");
+        if (reload) return;
+        Script(R"lua(
 local prefs=import('/lua/user/prefs.lua')
 local manager=import('/lua/ui/campaign/campaignmanager.lua')
 local current=manager.campaignSequence.UEF[1]
@@ -54,7 +76,9 @@ scenario={name=current,Options={Difficulty=2}}
 prefs.SetToCurrentProfile('NoNis',true)
 local campaign=prefs.GetFromCurrentProfile('campaign') or {}
 campaign.UEF=campaign.UEF or {}
-campaign.UEF[current]={[2]={ScoreSummary={OverallPoints=100}}}
+-- The PC serializer writes numeric keys as list entries. The actual
+-- campaign manager creates all three difficulty slots before a win.
+campaign.UEF[current]={{},{ScoreSummary={OverallPoints=100}}, {}}
 prefs.SetToCurrentProfile('campaign',campaign)
 manager.OperationVictory({
     campaignID='UEF',opKey=current,difficulty=2,success=true,allPrimary=true,allSecondary=false,
@@ -122,6 +146,52 @@ assert(inputLocked==false and prefs.GetCurrentProfile().campaign.UEF[current].su
         event.type=MET_ButtonRelease;
         ui.ticks.Dispatch(item,event);
     }
+    void Reload() {
+        Require(prefs.HasFile() && prefs.ReadInt("version.major",0)==1,"Profile version");
+        Script(R"lua(
+local prefs=import('/lua/user/prefs.lua')
+assert(prefs.GetProfileCount()==1 and prefs.GetOption('wheel_sensitivity')==55)
+local profile=prefs.GetCurrentProfile()
+assert(profile.Name=='Player' and profile.NoNis)
+local uef=profile.campaign.UEF
+local win=uef.SC2_CA_U01
+assert(win.success and win.allPrimary and not uef.SC2_CA_U02)
+assert(win[1] and not win[1].ScoreSummary and win[3] and not win[3].ScoreSummary)
+assert(win[2].ScoreSummary.OverallPoints==14752 and win[2].ScoreSummary.OverallMedals==3)
+)lua");
+        Require(settings.Apply(L),"Profile option callbacks");
+        Require(std::abs(cameras.Defaults().settings.zoomAmount-.55f)<.0001f &&
+                WorldViewSettings::keyboardPanSpeed==4860 && !WorldViewSettings::arrowKeysScrollView,
+                "Saved camera settings");
+        Require(!settings.hud.tipsEnabled && !settings.pad.GetStatus().vibrationEnabled,
+                "Saved tooltip and controller settings");
+        Script("assert(GetAudioLOD()==2)");
+        CampaignMenu menu(command,mission);
+        mission.lua=L;
+        mission.load=[this](const char* alias,const char* name) { return ui.stack.Load(alias,name); };
+        mission.remove=[this](const char* alias) { ui.stack.Remove(alias); };
+        mission.preference=[this](const char* key) { return prefs.Read(key); };
+        mission.preferenceInt=[this](const char* key,int value) { return prefs.ReadInt(key,value); };
+        mission.bind=[&](const char* name,CampaignAction action) {
+            ui.actions.Bind(name,[&menu,action](ui::Element& item,const MauiEvent& event,const std::string& arg) {
+                return menu.Dispatch(action,event,&item,arg);
+            });
+        };
+        mission.unbind=[this](const char* name) { ui.actions.Unbind(name); };
+        menu.Initialize();
+        Require(menu.operationsPerFaction==6,"Reload campaign catalog");
+        menu.Activate(true);
+        Require(menu.menu && menu.menu->visible,"Reload campaign scene");
+        for (auto* id:{"progress_sc2_ca_u01","progress_sc2_ca_u02","progress_sc2_ca_u03"}) {
+            auto* marker=menu.menu->Find(id);
+            Require(marker && marker->enabled==(std::string(id)!="progress_sc2_ca_u03"),"Reload campaign buttons");
+        }
+        Require(menu.completed.count("SC2_CA_U02") && !menu.completed.count("SC2_CA_U03") &&
+                !menu.completed.count("SC2_CA_I01"),"Reloaded campaign progress");
+        menu.Shutdown();
+        Require(!lua_gettop(L),"Reloaded profile stack");
+        std::puts("Profile reopened with wheel 55, Prime Target 14752, Off Base available and U03 locked");
+    }
     void Run(bool controller,unsigned width,unsigned height) {
         const auto actions=ui.actions.Size();
         host.controller=controller;
@@ -181,10 +251,42 @@ assert(inputLocked==false and prefs.GetCurrentProfile().campaign.UEF[current].su
 };
 } // namespace
 
-int main() {
+int main(int argc,char** argv) {
     std::setvbuf(stdout,nullptr,_IONBF,0);
     try {
         Mount files;
+        if (argc==2) {
+            bool read=std::string(argv[1])=="--read-profile";
+            Require(read || std::string(argv[1])=="--write-profile","profile test option");
+            Require(std::filesystem::exists("x64-profile")==read,"separate profile test folder");
+            stockplay::MenuPreferences local(std::filesystem::current_path()/"gamedata",true);
+            Test test(&local.Open(),read);
+            Require(&local.Open()==&test.prefs && test.prefs.HasFile(),"Shared profile");
+            if (read) {
+                test.Reload();
+            } else {
+                test.Run(false,1280,720);
+                Require(std::filesystem::is_regular_file(std::filesystem::u8path(test.prefs.FileName())),
+                        "Victory saves the player profile");
+                test.Script(R"lua(
+local prefs=import('/lua/user/prefs.lua')
+prefs.SetOption('wheel_sensitivity',55)
+prefs.SetOption('keyboard_pan_speed',4860)
+prefs.SetOption('arrow_keys_pan_main_view',0)
+prefs.SetOption('tooltips',false)
+prefs.SetOption('joystick_vibration',false)
+prefs.SetOption('fidelity',2)
+SavePreferences()
+)lua");
+                Require(test.prefs.SavePending() && test.cameras.Defaults().settings.zoomAmount==.55f,
+                        "Pending option and active camera edit");
+                local.Flush();
+                Require(!test.prefs.SavePending(),"Option saved during frame");
+                std::puts("Saved Prime Target victory and wheel 55");
+            }
+            return 0;
+        }
+        Require(argc==1,"summary arguments");
         Test test;
         test.Run(false,1280,720);
         test.Run(true,1280,720);

@@ -1,4 +1,4 @@
-#include "stock_campaign_native.h"
+#include "stock_campaign_launch.h"
 #include "stock_campaign_user.h"
 #include "stock_objective.h"
 #include "../src/moho/TransmissionView.h"
@@ -8,6 +8,52 @@ namespace {
 using namespace Moho;
 using namespace stockcampaign;
 using stockskirmish::Script;
+
+// Use the launched manager and the shipped key actions after the opening.
+// Count the Lua console requests too. A fixed-speed client alone would hide
+// a broken campaign guard because it ignores all rate changes.
+void CampaignTimeKeys(stockworld::Session& view) {
+    auto* L=view.L;
+    auto& keys=UIKeyMap::Get();
+    keys.Clear();
+    Require(keys.Initialize(L) && keys.Parse("Pause")==0x13 && keys.Parse("NumPlus")==0x6b &&
+            keys.Parse("NumMinus")==0x6d,"campaign time keys");
+    auto key=[&](int code,unsigned flags=0) {
+        MauiKeyEvent event{MET_Char,KeycodeMSWToMaui(code),code,false,false,false};
+        keys.HandleKey(event,flags);
+    };
+    Script(L,R"lua(
+assert(SessionIsCampaign() and not SessionIsReplay() and not DebugFacilitiesEnabled())
+assert(not WorldIsLoading() and not import('/lua/ui/game/gamemain.lua').supressExitDialog)
+local owner=import('/lua/ui/uimain.lua')
+assert(type(owner.IncreaseGameSpeed)=='function' and type(owner.DecreaseGameSpeed)=='function')
+local execute=ConExecute
+local calls=0
+function ConExecute(cmd,...)
+    if cmd=='WLD_IncreaseSimRate' or cmd=='WLD_DecreaseSimRate' then calls=calls+1 end
+    return execute(cmd,...)
+end
+function checkCampaignRate()
+    ConExecute=execute
+    checkCampaignRate=nil
+    assert(calls==0 and SessionIsActive() and not SessionIsPaused())
+end
+)lua");
+    const auto speed=view.client.clients.GameSpeed();
+    key(0x6b);
+    key(0x6d);
+    Script(L,"checkCampaignRate()");
+    key(0x13);
+    key(0x13,0x40000000);
+    Script(L,"assert(SessionIsPaused())");
+    Require(view.input.pause.depth==1 && view.input.pause.beat==view.driver.mBeat,"campaign pause");
+    key(0x13);
+    Script(L,"assert(not SessionIsPaused())");
+    Require(!view.input.pause.depth && view.client.clients.GameSpeed()==speed && !lua_gettop(L),
+            "campaign resume and speed guard");
+    keys.Clear();
+    std::puts("campaign manager blocked speed changes and Pause returned to play");
+}
 
 void VerifyCommander(Sim& sim,const stockworld::Session& view,const Mission& mission) {
     auto* L=sim.mLua;
@@ -55,10 +101,14 @@ void Play(LaunchHost& host,SessionLaunch& launch,RRuleGameRulesImpl& rules,CDisk
         client.launch=&info;
         client.initialFrame=false;
         stockworld::Session view(sim,client);
+        view.launch.manager=launch.mManager;
         CTaskStage tasks;
         UIWorldMeshBindings meshes(view.groups);
         meshes.context.rules=sim.mRules;
         ConfigurePlayer(host,view,tasks);
+        CheckCampaignResearch(sim.mLua,view.L);
+        view.BindSpeedKeys();
+        view.profile.Initialize(view.L);
         auto* L=view.L;
         const bool tutorial=std::string(mission.faction)=="Tutorial";
         if (tutorial) ConfigureTutorial(L);
@@ -156,6 +206,7 @@ void Play(LaunchHost& host,SessionLaunch& launch,RRuleGameRulesImpl& rules,CDisk
         const int limit=skip?300:1800;
         while (frames<limit) {
             client.Advance();
+            if (active && frames==active) CampaignTimeKeys(view);
             Require(!sim.mStopped && !lua_gettop(sim.mLua) && !lua_gettop(L),"mission stopped or leaked script values");
             if (frames>=minimum && active && firstDialogue && firstObjective &&
                 frames>=active+80 && frames>=firstObjective+80) break;
@@ -231,18 +282,9 @@ int main(int argc,char** argv) {
         const std::string mode=argv[3];
         Require(mode=="skip" || mode=="intro","expected a campaign intro mode");
         Require(mode!="skip" || mission.skipActive,"tutorial requires the opening");
-        // Supplying gameData registers the texture factories used by session prefetch.
-        // No renderer or physical device is attached, even for full map archives.
-        int result=stockskirmish::Run(true,{},argv[1],nullptr,nullptr,false,nullptr,{},
-            [&](RRuleGameRulesImpl& rules,CDiskWatchHost& watch) {
-                for (const auto* archive:{"projectiles.scd","effects.scd"}) {
-                    auto path=std::string(argv[1])+"/"+archive;
-                    DISK_GetFileSystem()->AddSearchPath(path.c_str(),"/",false);
-                }
-                LaunchHost host;
-                auto pending=host.Start(mission,mode=="skip");
-                Play(host,*pending,rules,watch,mission,mode=="skip");
-                return 0;
+        int result=RunHosted(argv[1],mission,mode=="skip",0,nullptr,
+            [&](LaunchHost& host,SessionLaunch& launch,RRuleGameRulesImpl& rules,CDiskWatchHost& watch) {
+                Play(host,launch,rules,watch,mission,mode=="skip");
             });
         if (!result) std::printf("stockcampaign passed %s %s\n",mission.id,mode.c_str());
         return result;

@@ -1,6 +1,7 @@
 #pragma once
 #include "GameDisplay.h"
 #include "MauiEvent.h"
+#include "LuaObject.h"
 #include "UIListBox.h"
 #include "UISceneDraw.h"
 
@@ -42,8 +43,11 @@ private:
     struct Data;
     GamePauseHost* pause=nullptr;
     Services services;
+    LuaObject previousBindings;
     std::unique_ptr<Data> data;
+    void EnsurePanel();
     void Open();
+    static int ShowBindings(lua_State*);
 };
 
 } // namespace ui

@@ -3,6 +3,7 @@
 #include "FrameDump.h"
 #include "GameTime.h"
 #include <optional>
+#include <utility>
 
 namespace Moho {
 struct SimConsoleContext;
@@ -17,6 +18,10 @@ struct FrameDumpServices {
 class FrameDumpConsole {
 public:
     FrameDumpConsole(Console& registry,SimConsoleContext& ui,FrameDumpServices services={});
+    static FrameDumpConsole& Get();
+    void SetScreenshots(std::function<std::string(lua_State*)> path) {
+        services.screenshots=std::move(path);
+    }
 private:
     void Timestamp();                                                         // 0x9fd230
     bool ChooseDirectory();                                                    // 0x9fd2d0

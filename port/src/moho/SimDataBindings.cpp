@@ -43,6 +43,7 @@
 #include "AniLuaInternal.h"
 #include "Entity.h"
 #include "GameRules.h"
+#include "GameLightFxLua.h"
 #include "SimLuaContext.h"
 #include "SimulationControl.h"
 #include "../gpg/FloatMath.h"
@@ -157,6 +158,7 @@ void RegisterSimDataBindings(lua_State* L,SimScriptHost* host) {
     CArmyImpl::RegisterReflection();
     RegisterGameDataBindings(L);
     RegisterSimLibraries(L);
+    GameLightFxBindings::RegisterSim(L);
     host->arguments.Register(L);
     LOC_RegisterLua(L);
     RegisterUILanguage(L);

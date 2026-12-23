@@ -79,7 +79,11 @@ inline stockskirmish::Match Describe(const LaunchInfoNew& launch,bool& ai) {
         auto& seat=choice.sides.emplace_back();
         seat.army=Field(team,"ArmyName");
         seat.faction=Number(team,"Faction");
-        seat.team=Number(team,"Team")-1;
+        // The controller's unassigned team (-1 at 0xc87330) is serialized
+        // as zero in SC team data. Retain it without assigning a new side.
+        int recordedTeam=Number(team,"Team");
+        Require(recordedTeam>=0,"invalid recorded team");
+        seat.team=recordedTeam-1;
         seat.color=unsigned(Number(team,"PlayerColor"));
         // The PC menu includes the AI default even on a human seat.
         // Army creation reads Human first and ignores that default.
@@ -87,10 +91,13 @@ inline stockskirmish::Match Describe(const LaunchInfoNew& launch,bool& ai) {
         Require(human.Push(),"missing team control flag");
         bool player=lua_toboolean(L,-1)!=0;
         lua_pop(L,1);
-        if (!player) seat.personality=Field(team,"AIPersonality");
-        if (i==1 && seat.personality.empty()) ai=false;
+        if (!player) {
+            seat.personality=Field(team,"AIPersonality");
+            Require(!seat.personality.empty(),"missing replay AI personality");
+        }
+        if (i==1) ai=!player;
     }
-    choice.Validate(ai);
+    choice.ValidateSeats(true);
     return choice;
 }
 } // namespace detail
@@ -98,15 +105,14 @@ inline stockskirmish::Match Describe(const LaunchInfoNew& launch,bool& ai) {
 class Playback {
     Client& mClient;
     const stockskirmish::Match& mMatch;
-    unsigned mTotal;
     bool mPaused=false,mEnded=false;
 public:
     Playback(Client& client,const stockskirmish::Match& choice,unsigned total)
-        : mClient(client),mMatch(choice),mTotal(total) {}
+        : mClient(client),mMatch(choice) { mClient.replayBeats=total; }
     const stockskirmish::Match& Match() const { return mMatch; }
     unsigned Beat() const { return mClient.beat; }
-    unsigned TotalBeats() const { return mTotal; }
-    bool Finished() const { return mEnded || Beat()>=mTotal; }
+    unsigned TotalBeats() const { return mClient.replayBeats; }
+    bool Finished() const { return mEnded || mClient.AtReplayEnd(); }
     bool EndRequested() const { return mEnded; }
     bool Paused() const { return mPaused; }
     int Speed() const { return mClient.clients.GameSpeed(); }
@@ -136,7 +142,7 @@ using Observer=std::function<void(Sim&,Client&,Playback&)>;
 inline int Run(LocalReplay& stream,Observer observe,const char* gameData=nullptr,
                const char* shaders=nullptr,CD3DDeviceResources* devices=nullptr,
                const stockskirmish::Loading& loading={}) {
-    Require(stream.header.mInfo && stream.beats>=10,"invalid local replay");
+    Require(stream.header.mInfo && stream.beats>0,"invalid local replay");
     auto resume=[&](RRuleGameRulesImpl& rules,CDiskWatchHost& watch) {
         auto& launch=*stream.header.mInfo;
         bool ai=false;
@@ -152,15 +158,10 @@ inline int Run(LocalReplay& stream,Observer observe,const char* gameData=nullptr
         SimSessionOptions options;
         options.watch=&watch;
         SimBoot boot;
-        boot.InitializeMap(launch,rules,init);
+        // Launch the original scenario and team bytes, including every
+        // recorded human player, shared source and unassigned observer.
+        boot.Launch(launch,rules,init,options);
         auto& sim=boot.State();
-        // Recreate the local script environment used by the fresh launcher,
-        // including the player globals. Keep its temporary launch separate.
-        {
-            LaunchInfoNew globals;
-            stockskirmish::Players(globals,sim.mLua,ai,&choice);
-        }
-        boot.SetupSession(launch,options);
         stockskirmish::CheckMatch(sim,choice);
         {
             Client client(sim,stream.MakeClients());

@@ -71,9 +71,12 @@ static void __stdcall Remove(const char* name) { std::printf("remove:%s ",name);
 struct Original {
     Original() {
         bvser32::Redirect();
-        static U slots[4]{},services=P(slots);
+        static U slots[8]{},services=P(slots);
         slots[3]=P(reinterpret_cast<void*>(&Clients));
+        slots[6]=slots[7]=P(reinterpret_cast<void*>(&Ignore));
         Word(0x18f0698)=P(&services);
+        Word(0x18ca644)=0xbe0c20;
+        Word(P(view)+8)=Word(P(view)+12)=P(view)+8;
         Word(0x18ca63c)=P(view);
         Byte(P(view)+0x4bc)=1;
         Word(0x18ca540)=0;
@@ -84,8 +87,6 @@ struct Original {
         HookJump(0xb1b3d0,reinterpret_cast<void*>(&Label));
         HookJump(0xb121c0,reinterpret_cast<void*>(&Visible));
         HookJump(0xb10000,reinterpret_cast<void*>(&Ignore));
-        HookJump(0xa89ca0,reinterpret_cast<void*>(&Ignore));
-        HookJump(0xa89bf0,reinterpret_cast<void*>(&Ignore));
         HookJump(0xaf0080,reinterpret_cast<void*>(&End));
         HookJump(0xb27250,reinterpret_cast<void*>(&Unbind));
         HookJump(0xb26c20,reinterpret_cast<void*>(&Remove));
@@ -105,12 +106,14 @@ struct Original {
         if (!done) {
             Byte(P(&exitButton)+0x78)=1;
             Byte(P(&exitLit)+0x78)=0;
-            for (auto e:{&pause,&plus,&minus}) Byte(P(e)+0x9d)=1;
+            for (auto e:{&play,&pause,&plus,&minus}) Byte(P(e)+0x9d)=1;
         }
         Call(0xbf7a70);
         if (!done) std::printf("%s %s ",clockLabel.c_str(),speedLabel.c_str());
-        else std::printf("finish %u %u %u %u %u ",exitButton.Visible(),exitLit.Visible(),
-                         pause.Enabled(),plus.Enabled(),minus.Enabled());
+        else std::printf("finish %u %u %u %u %u %u %u %u %s %s %d ",
+                         exitButton.Visible(),exitLit.Visible(),pause.Enabled(),plus.Enabled(),
+                         minus.Enabled(),play.Enabled(),play.Visible(),pause.Visible(),
+                         clockLabel.c_str(),speedLabel.c_str(),int(Word(0x152b8ac)));
     }
     void Click(unsigned i,U button) {
         ending=false;
@@ -118,6 +121,22 @@ struct Original {
         event[6]=button;
         Check(Call(events[i],{},{0,P(event),0,0,0,0,0,0,15})&255);
         std::printf("%d %d %d %d ",speed,play.Visible(),pause.Visible(),ending);
+    }
+    void Toggle(PauseCase c) {
+        Byte(P(view)+0x4c8)=0;
+        Byte(P(view)+0x4be)=c.Blocked();
+        Byte(P(view)+0x490)=c.Depth()!=0;
+        Word(P(view)+0x484)=c.Depth();
+        Byte(0x152b8b0)=Byte(P(&play)+0x78)=c.Play();
+        Byte(P(&pause)+0x78)=!c.Play();
+        if (c.Shortcut()) Call(0xa8e0d0);
+        else {
+            U event[12]{};
+            event[6]=1;
+            Check(Call(events[0],{},{0,P(event),0,0,0,0,0,0,15})&255);
+        }
+        PauseState(c,Byte(0x152b8b0),play.Visible(),pause.Visible(),
+                   int(Word(P(view)+0x484)),Byte(P(view)+0x490));
     }
     void State() {
         U owner=Call(0xbf7830);

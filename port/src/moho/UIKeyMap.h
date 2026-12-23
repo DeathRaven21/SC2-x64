@@ -28,6 +28,8 @@ public:
     // The host owns its options and handles the unbound Return action.
     const CommandLine* options=nullptr;
     std::function<void(bool shift,bool control,bool alt)> onReturn;
+    // Read the current assignment without dispatching another action.
+    bool MatchesAction(const MauiKeyEvent&,const char* action) const;
     void HandleKey(MauiKeyEvent&,unsigned rawFlags);                          // 0xa36bf0, 0xa36d10
 
     static const LuaBinding bindings[3];

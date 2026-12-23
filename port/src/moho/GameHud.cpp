@@ -273,6 +273,12 @@ bool GameHud::Update(UserOrderContext& orders,UserFrameReceiver& receiver,
     if (!panels->units.Refresh()) return false;
     return !selected.visible || !tray.visible;
 }
+bool GameHud::TopVisible() const {
+    // HudTop::Bind and HudController::SetTopVisible hide the ordinary
+    // resource, menu and minimap scene throughout a replay. Following
+    // an army still updates the underlying state.
+    return top.visible && !panels->pause.hidden && !panels->pause.replay;
+}
 void GameHud::ToggleMap() {
     mapOpen=!mapOpen;
     top.Find("bg_minimized")->SetVisible(!mapOpen);
@@ -368,11 +374,14 @@ const Element* GameHud::At(int x,int y) const {
     }
     if (auto* e=Button(builders,x,y)) return e;
     if (auto* e=Button(commands,x,y)) return e;
-    if (auto* e=Button(top,x,y)) return e;
-    if (mapOpen && top.Find("map_image")->Hit(x,y)) return top.Find("map_image");
+    const bool showTop=TopVisible();
+    if (showTop) {
+        if (auto* e=Button(top,x,y)) return e;
+        if (mapOpen && top.Find("map_image")->Hit(x,y)) return top.Find("map_image");
+    }
     if (commands.visible && commands.Find("orders_bg")->Hit(x,y)) return commands.Find("orders_bg");
     if (builders.visible && builders.Find("g_idlebuilders")->Hit(x,y)) return builders.Find("g_idlebuilders");
-    return top.Pick(x,y,true);
+    return showTop?top.Pick(x,y,true):nullptr;
 }
 const std::vector<unsigned>& GameHud::BuildersFor(const Element& button) const {
     static const std::vector<unsigned> empty;
@@ -382,14 +391,25 @@ const std::vector<unsigned>& GameHud::BuildersFor(const Element& button) const {
 }
 bool GameHud::Draw(PrimBatcher& batch,const Element* hover,const Element* pressed,
                    const std::function<bool(const Element&)>& surface,bool padCommands) {
-    extras.Hover(commands,menu.visible?nullptr:hover);
-    ScenePainter::State state{width,height,hover,pressed,surface};
-    for (auto* scene:{&top,&builders,&commands,&tray,&selected,&menu,&dialog}) {
+    const ScenePainter::State state{width,height,hover,pressed,surface};
+    return DrawMain(batch,state,padCommands) && DrawModal(batch,state);
+}
+
+bool GameHud::DrawMain(PrimBatcher& batch,const ScenePainter::State& state,bool padCommands) {
+    extras.Hover(commands,menu.visible?nullptr:state.hover);
+    for (auto* scene:{&top,&builders,&commands,&tray,&selected}) {
         // The command wheel fills the same region as the mouse order and
         // production panels. Keep their state current beneath it.
+        if (scene==&top && !TopVisible()) continue;
         if (padCommands && (scene==&commands || scene==&tray || scene==&selected)) continue;
         if (scene->visible && !painter.Draw(batch,*scene,state)) return false;
     }
+    return true;
+}
+
+bool GameHud::DrawModal(PrimBatcher& batch,const ScenePainter::State& state) {
+    for (auto* scene:{&menu,&dialog})
+        if (scene->visible && !painter.Draw(batch,*scene,state)) return false;
     return true;
 }
 } // namespace Moho::ui

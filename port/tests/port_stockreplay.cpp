@@ -12,7 +12,15 @@
 #include "stock_replay_session.h"
 #include "stock_replay_frontend.h"
 #include "stock_replay_controls.h"
+#include "stock_replay_keys.h"
+#include "stock_modal_keys.h"
+#include "stock_objective.h"
+#include "../src/moho/GameHud.h"
+#include "../src/moho/GamePauseMenu.h"
+#include "../src/moho/MauiFrameInput.h"
+#include "../src/moho/MauiKeyCode.h"
 #include "stock_replay_record_fixture.h"
+#include "stock_replay_continuity.h"
 #include "../src/moho/CommandQueue.h"
 #include "../src/moho/SimEconomy.h"
 
@@ -194,17 +202,216 @@ static void Record(Sim& sim,freshproduction::LocalClient& client,stockreplay::Re
     Require(!record.Recording() && record.Finish() && !record.SaveCopy(name),"final recording");
 }
 
+// Exercise the PC key map through its Lua actions and this session's own
+// in-memory profile. The replay is held, so only the local rate can change.
+static void CheckRateKeys(stockworld::Session& s,stockreplay::Controller& watch) {
+    auto& keys=UIKeyMap::Get();
+    constexpr int plus=0x6b,minus=0x6d,star=0x6a,equals=0xbb,dash=0xbd;
+    Require(keys.Parse("NumPlus")==plus && keys.Parse("NumMinus")==minus &&
+            keys.Parse("NumStar")==star && keys.Parse("Equals")==equals && keys.Parse("Minus")==dash,
+            "PC rate key names");
+    Script(s.L,R"lua(
+local mapper=import('/lua/keymap/keymapper.lua')
+local map=mapper.GetCurrentKeyMap()
+assert(SessionIsReplay() and not SessionIsCampaign() and not DebugFacilitiesEnabled())
+assert(map.NumPlus=='increase_game_speed' and map.NumMinus=='decrease_game_speed')
+assert(map.NumStar=='reset_game_speed' and not map.Equals and not map.Minus)
+assert(not mapper.GetUserKeyMap())
+)lua");
+    auto key=[&](int code,int expected,bool shift=false,unsigned flags=0) {
+        MauiKeyEvent event{MET_Char,KeycodeMSWToMaui(code),code,shift,false,false};
+        keys.HandleKey(event,flags);
+        watch.Update(0.);
+        Require(!lua_gettop(s.L) && watch.Paused() && s.receiver.tick==10,"held replay clock");
+        if (watch.Speed()!=expected || watch.hud.DisplayedSpeed()!=expected)
+            throw std::runtime_error("Replay key "+keys.Name(code)+" expected "+
+                std::to_string(expected)+" got "+std::to_string(watch.Speed()));
+    };
+    key(equals,0);
+    key(equals,0,true);
+    key(dash,0);
+    key(plus,1);
+    key(plus,1,false,0x40000000);
+    key(minus,0);
+    key(minus,-1);
+    auto phase=std::exchange(s.phase.phase,1);
+    key(plus,-1);
+    s.phase.phase=phase;
+    Script(s.L,"import('/lua/ui/game/gamemain.lua').supressExitDialog=true");
+    key(minus,-1);
+    key(star,0); // Reset invokes the world command directly.
+    Script(s.L,"import('/lua/ui/game/gamemain.lua').supressExitDialog=nil");
+
+    Script(s.L,R"lua(
+local mapper=import('/lua/keymap/keymapper.lua')
+mapper.SetUserKeyMapping('Equals','NumPlus','increase_game_speed')
+mapper.SetUserKeyMapping('Minus','NumMinus','decrease_game_speed')
+mapper.SetUserKeyMapping('Shift-Equals','NumStar','reset_game_speed')
+local map=mapper.GetUserKeyMap()
+assert(map.Equals=='increase_game_speed' and map.Minus=='decrease_game_speed')
+assert(map['Shift-Equals']=='reset_game_speed' and not map.NumPlus and not map.NumMinus and not map.NumStar)
+)lua");
+    keys.Clear();
+    keys.Load(s.L);
+    key(plus,0);
+    key(equals,1);
+    key(star,1);
+    key(minus,1);
+    key(equals,0,true);
+    key(dash,-1);
+    Script(s.L,"import('/lua/keymap/keymapper.lua').ClearUserKeyMap()");
+    keys.Clear();
+    keys.Load(s.L);
+    key(equals,-1);
+    key(star,0);
+}
+
+// The world key map opens the menu. Once it is open the player admits
+// only its bound toggle, including a physically held modifier.
+static void CheckMenuKeys(stockworld::Session& s,ui::GameHud& game,stockreplay::Controller& watch) {
+    auto& keys=UIKeyMap::Get();
+    stockplay::ModalKeys menu;
+    bool ctrl=false;
+    auto control=[&](bool down) {
+        ctrl=down;
+        menu.Track(down?WM_KEYDOWN:WM_KEYUP,VK_CONTROL);
+    };
+    auto press=[&](int key,bool open,unsigned flags=0) {
+        menu.Track(WM_KEYDOWN,key);
+        if (game.MenuVisible()) menu.Handle(key,flags,"UI_Lua UIToggleMainMenu()");
+        else {
+            MauiKeyEvent event{MET_Char,KeycodeMSWToMaui(key),key,false,ctrl,false};
+            keys.HandleKey(event,flags);
+        }
+        menu.Track(WM_KEYUP,key);
+        watch.Update(0.);
+        Require(game.MenuVisible()==open && watch.Paused()==open && !watch.hud.Paused() &&
+                s.input.pause.depth==int(open) && !lua_gettop(s.L),"observer pause menu mapping");
+    };
+    Script(s.L,R"lua(
+local mapper=import('/lua/keymap/keymapper.lua')
+mapper.SetUserKeyMapping('F9','F10','toggle_main_menu')
+mapper.SetUserKeyMapping('F10','Pause','pause')
+local map=mapper.GetUserKeyMap()
+assert(map.F9=='toggle_main_menu' and map.F10=='pause' and not map.Pause)
+)lua");
+    keys.Clear();
+    keys.Load(s.L);
+    press(VK_F9,true);
+    press(VK_F10,true); // No replay-button pause through the menu.
+    press(VK_F9,true,1u<<30);
+    MauiSceneTarget focus;
+    focus.AcquireKeyboardFocus(false);
+    press(VK_F9,true);
+    focus.AbandonKeyboardFocus();
+    press(VK_F9,false);
+    // IN_BindKey keeps a trailing space. Preserve modifiers across mouse
+    // capture changes, but release them when the window loses focus.
+    Console::Get().Execute("IN_BindKey Ctrl-F8 UI_Lua UIToggleMainMenu()");
+    press(VK_F9,true);
+    press(VK_F8,true);
+    control(true);
+    menu.Track(WM_KILLFOCUS,0);
+    ctrl=false;
+    press(VK_F8,true);
+    control(true);
+    menu.Track(WM_CAPTURECHANGED,0);
+    press(VK_F8,false);
+    control(false);
+    Script(s.L,"import('/lua/keymap/keymapper.lua').ClearUserKeyMap()");
+    keys.Clear();
+    keys.Load(s.L);
+    // This matches the graphical CheckReplay remap without changing the profile.
+    Script(s.L,R"lua(
+local map=import('/lua/keymap/keymapper.lua').GetKeyMappings()
+IN_AddKeyMapTable({['Ctrl-F9']=map.F10,F10=map.Pause})
+)lua");
+    control(true);
+    press(VK_F9,true);
+    press(VK_F9,false); // Control held through entry.
+    press(VK_F9,true);
+    control(false);
+    press(VK_F10,true);
+    press(VK_F9,true);
+    control(true);
+    press(VK_F9,false);
+    control(false);
+    keys.Clear();
+    keys.Load(s.L);
+    press(VK_F10,true);
+    press(VK_F10,false);
+    std::puts("observer menu custom keys focus repeat and pause isolation passed");
+}
+
+static void CheckTabKeys(stockworld::Session& s,stockreplay::Controller& watch) {
+    auto& keys=UIKeyMap::Get();
+    auto press=[&](int code,bool shift,bool ctrl,bool reserved,bool paused,int speed,unsigned flags=0) {
+        const bool blocked=stockreplay::IsResearchKey(code,shift,ctrl,false);
+        Require(blocked==reserved,"observer research key");
+        if (!blocked) {
+            MauiKeyEvent event{MET_Char,KeycodeMSWToMaui(code),code,shift,ctrl,false};
+            keys.HandleKey(event,flags);
+        }
+        watch.Update(0.);
+        Require(watch.Paused()==paused && watch.hud.Paused()==paused &&
+                s.input.pause.depth==int(paused) && watch.Speed()==speed &&
+                watch.hud.DisplayedSpeed()==speed && s.receiver.tick==10 &&
+                s.db.mSource==255 && !lua_gettop(s.L),"remapped observer key state");
+    };
+    press(VK_TAB,false,false,true,false,0);
+    Script(s.L,R"lua(
+local mapper=import('/lua/keymap/keymapper.lua')
+local map=mapper.GetCurrentKeyMap()
+assert(map.Tab=='toggle_research_menu' and map.Pause=='pause')
+mapper.SetUserKeyMapping('F9','Tab','toggle_research_menu')
+mapper.SetUserKeyMapping('Tab','Pause','pause')
+mapper.SetUserKeyMapping('Ctrl-Tab','NumPlus','increase_game_speed')
+mapper.SetUserKeyMapping('Shift-Tab','NumMinus','decrease_game_speed')
+)lua");
+    keys.Clear();
+    keys.Load(s.L);
+    press(VK_F9,false,false,true,false,0);
+    press(VK_PAUSE,false,false,false,false,0);
+    MauiSceneTarget focus;
+    focus.AcquireKeyboardFocus(false);
+    press(VK_TAB,false,false,false,false,0);
+    focus.AbandonKeyboardFocus();
+    press(VK_TAB,false,false,false,true,0);
+    press(VK_TAB,false,false,false,true,0,1u<<30);
+    press(VK_TAB,false,true,false,true,1);
+    press(VK_TAB,false,true,false,true,1,1u<<30);
+    press(VK_TAB,true,false,false,true,0);
+    press(VK_TAB,false,false,false,false,0);
+    Script(s.L,"import('/lua/keymap/keymapper.lua').ClearUserKeyMap()");
+    keys.Clear();
+    keys.Load(s.L);
+    press(VK_TAB,false,false,true,false,0);
+    std::puts("observer Tab remaps pause and speed with focus and repeat guards passed");
+}
+
 // Run the same recording through the PC replay panel. Compare every
 // resulting world frame against the command stream from the fresh game.
 static void Watch(Sim& sim,freshproduction::LocalClient& client,stockreplay::Playback& control) {
     using Action=ui::ReplayAction;
     stockworld::Session s(sim,client);
+    int priorCalls=0;
+    s.session.blockPause=[&] { ++priorCalls; return false; };
+    {
+        stockreplay::Controller pending(s,control);
+        Require(s.session.PauseBlocked() && !priorCalls && !pending.Paused(),
+                "consume toggle before replay scene");
+    }
+    Require(!s.session.PauseBlocked() && priorCalls==1,"restore previous pause handler");
+    s.session.blockPause={};
     stockreplay::Controller watch(s,control);
+    stockobjective::Assets assets;
+    ui::GameHud game(assets);
+    ui::GamePauseBinding menuKey(s.groups,&game.PauseMenu());
     s.Prepare("factory={}",[&](const SimFrame& frame) {
         watch.Observe(frame);
         Inspect(sim,frame);
     });
-    Require(control.Beat()==10 && control.TotalBeats()>50 && s.db.mSource==255 &&
+    Require(control.Beat()==std::min(10u,control.TotalBeats()) && s.db.mSource==255 &&
             s.driver.mFocusArmy==-1 && s.receiver.FocusArmy()==~0u,"observer startup");
     Script(s.L,"assert(SessionIsReplay() and IsObserver() and GetFocusArmy()==-1) "
                "assert(SessionGetLocalCommandSource()==0 and not SessionIsPaused())");
@@ -224,7 +431,110 @@ static void Watch(Sim& sim,freshproduction::LocalClient& client,stockreplay::Pla
         Require(watch.hud.Pick(x,y)==e && watch.Button(down,x,y,key),"pressed replay button");
     };
     auto click=[&](const char* name) { button(name,true);button(name,false); };
+    auto finishedToggle=[&] {
+        Script(s.L,"SessionTogglePause() assert(not SessionIsPaused())");
+        Require(watch.Finished() && !watch.Paused() && !control.Paused() && !watch.hud.Paused() &&
+                !s.input.pause.depth && !control.Step(),"consume toggle at replay end");
+    };
     watch.Update(.05);
+    if (control.TotalBeats()<=10) {
+        finishedToggle();
+        Require(control.Finished() && !control.Step() && client.AtReplayEnd() &&
+                !client.TryAdvance(),"short replay boundary");
+        client.Advance();
+        watch.Update(60.);
+        Require(watch.Finished() && watch.hud.Finished() && watch.Fraction()==1.f &&
+                control.Beat()==control.TotalBeats() && sim.mTick==int(control.Beat()) &&
+                s.receiver.tick==sim.mTick && !watch.ReturnToTitle() && !watch.Apply(Action::Pause) &&
+                !watch.Apply(Action::SpeedUp) && !watch.Focus(0),"short replay final frame");
+        if (control.TotalBeats()<10)
+            Require(watch.hud.Find("label_clock")->style.text=="00:00:00","subsecond replay clock");
+        click("b_end_lit");
+        Require(watch.ReturnToTitle() && !watch.Pressed() && !lua_gettop(s.L),"short replay close");
+        std::printf("observer stopped after %u recorded beats\n",control.Beat());
+        return;
+    }
+    // The observer installs its replay flag after loading the ordinary
+    // HUD. Neither the hidden minimap nor its menus can claim world input.
+    if (!game.Load(s.L,1280,720)) throw std::runtime_error(game.Error());
+    auto hit=[&](const char* name) {
+        auto* item=game.Find(name);
+        Require(item!=nullptr,name);
+        auto r=item->rect;
+        return game.At((r.x0+r.x1)/2,(r.y0+r.y1)/2);
+    };
+    Require(game.TopVisible() && game.MapVisible() && hit("menu")==game.Find("menu") &&
+            hit("map_image"),"ordinary HUD before replay attachment");
+    auto& pause=game.PauseHost();
+    pause.hidden=true;
+    Require(!game.TopVisible() && !game.MapVisible() && !hit("menu") && !hit("map_image"),
+            "hidden player HUD");
+    pause.hidden=false;
+    Require(game.TopVisible() && game.MapVisible(),"restore ordinary HUD");
+    pause.replay=true;
+    pause.BindPlayer(s.input,s.driver);
+    auto observer=[&] {
+        if (!game.Update(s.orders,s.receiver,false,watch.Fraction(),0,&s.services))
+            throw std::runtime_error(game.Error());
+        Require(!game.TopVisible() && !game.MapVisible() && !hit("menu") && !hit("map_image") &&
+                !hit("b_minimap") && watch.hud.Find("label_clock"),"observer top panel input");
+        auto* army=s.receiver.Player().Army(s.receiver.FocusArmy());
+        auto& units=game.BuildersFor(*game.Find("btn_acu"));
+        if (!army) Require(units.empty(),"observer retains no commander");
+        else {
+            auto& values=army->mVariable.mEconomy.mValues[0];
+            Require(!units.empty() && (units.front()>>20)==s.receiver.FocusArmy() &&
+                    game.Status().mass==std::to_string(int(values.mMass)) &&
+                    game.Status().energy==std::to_string(int(values.mEnergy)),
+                    "focused observer commander and economy");
+        }
+    };
+    observer();
+    auto& keys=UIKeyMap::Get();
+    keys.Clear();
+    Require(keys.Initialize(s.L) && keys.Parse("F10")==0x79,"PC observer pause binding");
+    auto toggleMenu=[&] {
+        MauiKeyEvent key{MET_Char,KeycodeMSWToMaui(0x79),0x79,false,false,false};
+        keys.HandleKey(key,0);
+        Require(!lua_gettop(s.L),"observer key stack");
+    };
+    toggleMenu();
+    watch.Update(.1);
+    Require(watch.Paused() && control.Paused() && !watch.hud.Paused() &&
+            s.input.pause.depth==1,"menu hold does not flip the replay button");
+    Script(s.L,"assert(SessionIsPaused())");
+    Require(game.MenuVisible() && !game.TopVisible() && hit("b_resume")==game.Find("b_resume") &&
+            !game.Find("b_save")->enabled && !game.Find("b_load")->enabled &&
+            !game.Find("b_restart")->enabled,"observer pause menu remains available");
+    toggleMenu();
+    watch.Update(0.);
+    Require(!game.MenuVisible() && !game.TopVisible() && !watch.Paused() && !control.Paused(),
+            "resume observer");
+    CheckMenuKeys(s,game,watch);
+    CheckTabKeys(s,watch);
+    Require(keys.Parse("Pause")==0x13,"PC replay pause key");
+    auto pauseKey=[&](unsigned flags) {
+        MauiKeyEvent key{MET_Char,KeycodeMSWToMaui(0x13),0x13,false,false,false};
+        keys.HandleKey(key,flags);
+        Require(!lua_gettop(s.L),"replay pause key stack");
+    };
+    pauseKey(0);
+    Require(watch.Paused() && watch.hud.Paused() && control.Paused() &&
+            s.input.pause.depth==1,"stock tabs pause action");
+    pauseKey(0x40000000);
+    Require(watch.Paused() && watch.hud.Paused() && s.input.pause.depth==1,"ignore key repeat");
+    CheckRateKeys(s,watch);
+    toggleMenu();
+    watch.Update(.1);
+    Require(game.MenuVisible() && watch.hud.Paused() && s.input.pause.depth==2,"pause under menu");
+    toggleMenu();
+    watch.Update(0.);
+    Require(!game.MenuVisible() && watch.Paused() && watch.hud.Paused() && s.input.pause.depth==1,
+            "menu release preserves replay pause");
+    click("b_play");
+    Require(!watch.Paused() && !watch.hud.Paused() && !control.Paused(),"mouse resumes key pause");
+    keys.Clear();
+    Require(control.TotalBeats()>50,"observer test length");
     Require(control.Beat()==10 && watch.Fraction()==.5f &&
             watch.hud.Find("label_clock")->style.text=="00:00:01","fractional replay tick");
     button("b_pause",true);
@@ -234,7 +544,12 @@ static void Watch(Sim& sim,freshproduction::LocalClient& client,stockreplay::Pla
     button("b_pause",true,3);button("b_pause",false,3);
     Require(!watch.Paused() && !watch.Pressed(),"cancel and alternate button");
     s.input.pause.blocked=true;
-    Require(!watch.Apply(Action::Pause) && !watch.Paused(),"blocked pause");
+    Script(s.L,"SessionTogglePause() assert(not SessionIsPaused())");
+    watch.Update(0.);
+    Require(!watch.Paused() && !control.Paused() && !s.input.pause.depth && watch.hud.Paused(),
+            "blocked pause still changes replay button");
+    click("b_play");
+    Require(!watch.Paused() && !watch.hud.Paused() && !s.input.pause.depth,"blocked resume");
     s.input.pause.blocked=false;
     click("b_pause");
     watch.Update(1.);
@@ -265,15 +580,29 @@ static void Watch(Sim& sim,freshproduction::LocalClient& client,stockreplay::Pla
     Script(s.L,"assert(not SessionIsPaused() and GetGameSpeed()==0) "
                "SessionRequestPause()");
     watch.Update(.1);
-    Require(watch.Paused() && control.Paused() && control.Beat()==10,"Lua replay hold");
+    Require(watch.Paused() && control.Paused() && !watch.hud.Paused() && control.Beat()==10,
+            "separate Lua hold leaves replay button alone");
+    Script(s.L,"SessionTogglePause() assert(SessionIsPaused())");
+    Require(watch.hud.Paused() && s.input.pause.depth==2,"nested replay pause");
+    click("b_play");
+    watch.Update(.1);
+    Require(!watch.hud.Paused() && watch.Paused() && control.Paused() &&
+            s.input.pause.depth==1 && control.Beat()==10,"replay leaves earlier hold intact");
     Script(s.L,"SessionResume()");
     watch.Update(0.);
     Require(!watch.Paused() && !control.Paused() && watch.Fraction()==.5f,"Lua replay resume");
+    Script(s.L,"SessionTogglePause() assert(SessionIsPaused())");
+    Require(control.Paused() && !control.Step() && watch.hud.Paused(),"immediate Lua replay pause");
+    Script(s.L,"SessionTogglePause() assert(not SessionIsPaused())");
+    Require(!control.Paused() && !watch.hud.Paused() && !s.input.pause.depth,
+            "immediate Lua replay resume");
     Require(!watch.Focus(-2) && !watch.Focus(int(sim.mArmies.size())) && watch.Focus(0) &&
             s.driver.mFocusArmy==0 && s.receiver.FocusArmy()==~0u,"deferred replay focus");
     watch.Update(.05);
     Require(control.Beat()==11 && s.receiver.FocusArmy()==0 && sim.mFocusArmy==0,"follow first army");
+    observer();
     Script(s.L,"assert(SessionIsReplay() and not IsObserver() and GetFocusArmy()==1) "
+               "assert(playerSync.focus.old==-1 and playerSync.focus.new==1) "
                "assert(SessionGetLocalCommandSource()==0)");
     auto* commander=s.receiver.FindUnit({0});
     Require(commander && commander->mQueue,"observer commander");
@@ -285,13 +614,20 @@ static void Watch(Sim& sim,freshproduction::LocalClient& client,stockreplay::Pla
     Require(!sent && commander->mQueue->Last()==last && s.db.AllocateId()==~0u,
             "focus gave the observer command authority");
 
+    Select(s,*commander);
     Script(s.L,"SetFocusArmy(2)");
     watch.Update(.1);
-    Require(s.receiver.FocusArmy()==1 && sim.mFocusArmy==1,"Lua observer focus");
-    Script(s.L,"assert(GetFocusArmy()==2); SetFocusArmy(-1)");
+    Require(s.receiver.FocusArmy()==1 && sim.mFocusArmy==1 && s.view.selected.empty() &&
+            !s.driver.mSelection.Contains(0),"Lua observer focus clears old selection");
+    observer();
+    Script(s.L,"assert(GetFocusArmy()==2 and playerSync.focus.old==1 and playerSync.focus.new==2) "
+               "SetFocusArmy(-1)");
     watch.Update(.1);
     Require(s.receiver.FocusArmy()==~0u && sim.mFocusArmy==~0u,"return to observer");
-    Script(s.L,"assert(IsObserver() and GetFocusArmy()==-1); SetGameSpeed(10)");
+    observer();
+    Script(s.L,"assert(IsObserver() and GetFocusArmy()==-1) "
+               "assert(playerSync.focus.old==2 and playerSync.focus.new==-1) "
+               "SetGameSpeed(10)");
     auto before=control.Beat();
     watch.Update(.1);
     Require(control.Beat()==before+10 && watch.Speed()==10 && watch.hud.DisplayedSpeed()==10,
@@ -305,7 +641,9 @@ static void Watch(Sim& sim,freshproduction::LocalClient& client,stockreplay::Pla
     Require(control.Beat()==control.TotalBeats() && watch.Fraction()==1.f &&
             watch.hud.Finished() && !watch.ReturnToTitle() && !watch.Apply(Action::Pause) &&
             !watch.Apply(Action::SpeedDown) && !watch.Focus(0),"hold replay final frame");
+    finishedToggle();
     if (control.TotalBeats()>=400) CheckWorld(s);
+    observer();
     click("b_end_lit");
     Require(watch.ReturnToTitle() && !watch.Pressed() && !lua_gettop(s.L),"end replay to title");
     std::puts("observer pause speed focus commands and end passed");
@@ -317,6 +655,7 @@ static void Replay(Sim& sim,freshproduction::LocalClient& client,stockreplay::Pl
             "observer slot");
     auto& match=control.Match();
     Require(match.id=="SC2_MP_001" && match.sides.size()==sim.mArmies.size(),"replay launch");
+    if (control.TotalBeats()<=10) return Watch(sim,client,control);
     stockworld::Session s(sim,client);
     s.Prepare("factory={}",[&](const SimFrame& f){ Inspect(sim,f); });
     using Action=ui::ReplayAction;
@@ -364,8 +703,10 @@ int main(int argc,char** argv) {
                                            stocksave::Session&) { Record(sim,client,record,argv[3]); },
                                   argv[1],nullptr,nullptr,nullptr,&match,
                                   [&](LaunchInfoNew& info){ Require(record.Capture(info),"capture"); });
-        } else if (mode=="menu" || mode=="menufail") {
-            result=stockrecord::Record(argv[1],*argv[3]?argv[3]:nullptr,mode=="menufail",Inspect);
+        } else if (mode=="menu" || mode=="menufail" || mode=="noteam") {
+            result=stockrecord::Record(argv[1],*argv[3]?argv[3]:nullptr,mode=="menufail",Inspect,mode=="noteam");
+        } else if (mode=="continuity") {
+            result=stockcontinuity::Run(argv[1],Inspect);
         } else if (mode=="browse") {
             auto stream=stockreplay::Browse(argv[1],argv[3]);
             if (stream) result=stockreplay::Run(*stream,Watch,argv[1]);

@@ -57,8 +57,8 @@ python -B build.py -j 2
 The default target builds `port/build/port64_stockplay.exe` from source.
 Use these commands to run a hidden check and then open the main menu.
 They stage local resources under the ignored build directory. The interactive
-preview keeps its saves and replays in `port/build/play-preview`. Back them up separately
-before removing any build directories.
+preview keeps its saves, replays and local profile in `port/build/play-preview`.
+Back them up separately before removing any build directories.
 
 ```powershell
 python -B port/tests/check_stockplay.py
@@ -73,34 +73,100 @@ In the main menu path, **End Game** goes back to the title. Use **Skirmish**
 and **Load Game** to reopen a local save. **Extras** and **Credits** play the
 credits movie. Escape returns to the menu.
 
+The first title launch plays the game's opening movies. Use Escape, Enter,
+Space, either main mouse button or the release of A or Start to jump to
+the legal screen. Repeat to enter the title. A return from gameplay goes
+straight to the title.
+
 For the UEF preview, open **Campaign**, choose **Select Campaign**, then
 launch **Prime Target**. Click to continue when loading finishes. Skip Briefing
 bypasses the intro. During the second attack, Ctrl-L selects land combat units
 and M starts a move order. After victory, choose **Next Operation** to enter
-**Look to the Skies**. The campaign checks cover this route through the first
-playable frames of the second mission.
+**Off Base**. Its first objective is **Look to the Skies**. A separate test
+flies the first sorties, destroys the gunships and ground defenses and checks
+the transfer of three factories to the player. Use `check_stockoffbase.py --full`
+to play the rest of the operation, including Economic Opportunist, and
+check that the third UEF mission becomes available. Use
+`check_stockstrike.py --full` to play **Strike While Cold** through the naval
+battle and verify that **Titans of Industry** is available after victory.
+In the fourth UEF mission, `check_stocktitans.py --full` captures both
+platforms and defeats Coleman. The separate `--brutal` route leaves both
+platforms alone and earns **Brutal Conqueror**. Each uses an in-memory
+profile and checks that the fifth mission unlocks.
 
 ## Local sessions
 
-The preview keeps the active profile in memory. Campaign saves, local
-skirmish saves and replay files survive closing the window. The preview
-leaves the installed game's profile alone.
+The title menu stores campaign progress and accepted settings in
+`port/build/play-preview/x64-profile/Gas Powered Games/Supreme Commander 2/Game.prefs`.
+It leaves the installed game's profile alone. Direct starts with `--play`,
+`--ai` or `--lobby` use temporary preferences. Mission saves and replay files
+are separate from the profile.
 
 * Open **Menu** and **Options** in a local game to change controls and
   sound levels, view the keyboard map or inspect graphics settings.
   Closing the panel returns you to the previous pause state. The display
   adapter and window size are fixed for the current session.
+* **F1** shows key bindings. **F2** toggles the skirmish scoreboard.
+  Hold **Alt** and right-click open ground to attack move. Hold **Shift** as
+well to add that order to the queue. Release **Alt** to resume ordinary
+movement orders.
+
+**V** switches between a map overview and the saved view. **T** follows
+the selected unit. Press it again to release the camera. Double-tap a
+group number within one second to frame its units.
+
+**Ctrl-F** saves a bitmap in the play folder's `screenshots` directory.
+**F10** opens the pause menu and resumes play. In the world, **Escape**
+cancels a command first, then clears the selection. **Period** cycles idle
+  engineers and **Comma** selects the commander. **Ctrl-K** starts a
+  self-destruct countdown for eligible units. Press **Ctrl-K** again on
+  the same units before it expires to cancel.
+* Press **F5** for a yellow alert, **F6** for a blue move marker or **F7**
+  for a red attack marker at the pointer. Click an off-screen arrow to
+  move the camera to the marked location. Standard pings last six seconds.
+* **Alt-L** toggles health bars. **Ctrl-Y** keeps strategic icons visible
+  at close range. Press it again to restore zoom-dependent icons.
+* **Ctrl-W** shows weapon ranges. **Ctrl-I** shows intelligence coverage.
+  Use the same keys to turn each off. **Ctrl-O** toggles the strategic
+  view. Zoom out and click a group count to select its units.
+* **Ctrl-U** hides or restores the interface. Hidden controls still accept
+  clicks. Press the same key again to restore a hidden skirmish summary.
+* **Pause** pauses a local game. Opening the menu and closing it again
+  preserves a manual pause. In an adjustable-speed skirmish use keypad
+  **+**, **−** and multiply to speed up, slow down or reset the speed.
+* Hover over a resource, research or idle builder control to see its
+  tooltip. To turn these off, go to **Options**, **Interface**, then
+  **Display Tooltips**.
+* **Campaign** includes a tutorial. The headless checks run the 15
+  objectives on the first map and the five on the second separately.
+  The hidden player check captures the warehouse and reaches Tank Attack.
+  Add `--complete` to play both maps and load Prime Target. Add
+  `--windowed 1280 768` to check a taller window.
 * Open **Menu** during a mission and use **Save**. Choose a new name.
   **Load** lets you resume an earlier save. The campaign menu also has
   **Continue**. The first UEF operation has been exercised from the title
   through a save, a second launch and **Restart**. Scripted opening and
-  checkpoint tests cover all 18 missions. Complete playthroughs are still
-  pending, and movement after loading can differ from uninterrupted play.
+  checkpoint tests cover all 18 missions. The rendered test has completed
+  Prime Target and entered Off Base. CPU tests have completed Off Base
+  and Strike While Cold through the next unlocks. Later missions need
+  full playthroughs. Movement and combat can change after loading.
+  In the 18 opening saves, all 3,527 units matched the fields checked at
+  load. Seven seconds later, 16 missions differed from uninterrupted play.
+  A second load reproduced the first loaded result in all 16. In the
+  second Illuminate mission, the counter tracked all 45 attackers through
+  the opening fight. Both reloads finished one tick earlier than the
+  uninterrupted run with the test seed.
 * A fresh local match launched through the title records a replay. Use
   **Save Replay** on its summary to name another copy. **Extras** opens
   the replay browser. A resumed match has no complete recording, so its
   **Save Replay** button stays disabled. The tests use x64 saves and
   replays. Compatibility with existing 32-bit files is unverified.
+* During playback, press **Pause** to stop or resume the replay. The
+  keypad **+** and **−** keys change speed and multiply resets it. Closing
+  the pause menu keeps a replay paused if you paused it before opening
+  the menu. Following a player selects that player's result messages,
+  self-destruct countdown and victory or defeat cue. The neutral view
+  announces outcomes by name.
 * Connect an XInput controller for gameplay. The player reads it only
   while its window has focus. Tests inject controller input into a hidden
   window. Physical hardware and full controller menu navigation still
@@ -133,13 +199,36 @@ Online play is unavailable in the preview.
 ```powershell
 python -B build.py --tests
 python -B port/tests/check_stockmovie.py
+python -B port/tests/check_stocksplash.py
+python -B port/tests/check_stockplaysplash.py
 python -B port/tests/check_stockmenu.py
+python -B port/tests/check_stocksummary.py
+python -B port/tests/check_stockplayprofile.py
+python -B port/tests/check_stockplayprofile.py --wave
+python -B port/tests/check_stockunittext.py
+python -B port/tests/check_stockping.py
+python -B port/tests/check_stockhudscenes.py
 python -B port/tests/check_pauseoptions.py
+python -B port/tests/check_stocktutorial.py
+python -B port/tests/check_stocktutorial.py --second
+python -B port/tests/check_stockplaytutorial.py
+python -B port/tests/check_stockplaytutorial.py --complete
 python -B port/tests/check_stockcampaignplay.py
 python -B port/tests/check_stockcampaignfiles.py
+python -B port/tests/check_stockoffbase.py --full
+python -B port/tests/check_stockstrike.py --full
+python -B port/tests/check_stocktitans.py --full
+python -B port/tests/check_stocktitans.py --brutal
 python -B port/tests/check_stockmissions.py --intro --all
 python -B port/tests/check_stockmissions.py --all
 python -B port/tests/check_stockplaycontroller.py
+python -B port/tests/check_stockranges.py
+python -B port/tests/check_stockstrategicplay.py
+python -B port/tests/check_stockplayerhud.py --adjustable
+python -B port/tests/check_stockpauseframes.py
+python -B port/tests/check_stockreplay.py
+python -B port/tests/check_stockreplaycontinuity.py
+python -B port/tests/check_stockreplayparty.py
 python -B port/tests/check_stockplayreplay.py
 python -B port/tests/check_stockloadedresults.py
 .\port\tests\run_diff.bat

@@ -50,6 +50,8 @@ public:
                  int priority,bool minimap,const char* track);                 // 0xc1ebb0
     ~CUIWorldView() override;                                                  // 0xc20000
     static void RegisterReflection();
+    static bool LoadInputSettings(lua_State*,UserWorldInput&);
+    static void ApplyInputSettings(UserWorldInput&);
     gpg::RType* GetClass() const override;                                      // 0xc1d140
     gpg::RRef GetDerivedObjectRef() override;                                   // 0xc1d160
 

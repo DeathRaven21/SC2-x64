@@ -1,4 +1,5 @@
 #include "ReplayHud.h"
+#include "UserWorldInput.h"
 
 namespace Moho::ui {
 namespace {
@@ -50,18 +51,39 @@ void ReplayHud::Shutdown(bool controller,std::optional<bool> replay,
     displayedSpeed=-1;
 }
 
+void ReplayHud::SetPauseButton(bool state) {
+    paused=state;
+    scene.Find("b_play")->SetVisible(paused);
+    scene.Find("b_pause")->SetVisible(!paused);
+}
+
+bool ReplayHud::TogglePause(UserWorldInput& input) {
+    if (!ready || finished) return false;
+    // 0xbf7dd0 changes the button even when the session blocks the request
+    // or a separate pause owner still holds the simulation.
+    if (paused) input.RequestResume();
+    else input.RequestPause();
+    SetPauseButton(!paused);
+    return true;
+}
+
 void ReplayHud::Update(int tick,float fraction,int speed,bool isPaused,bool done) {
+    if (ready && !done) SetPauseButton(isPaused);
+    Update(tick,fraction,speed,done);
+}
+
+void ReplayHud::Update(int tick,float fraction,int speed,bool done) {
     if (!ready) return;
-    paused=isPaused;
     finished=done;
-    if (!done) displayedSpeed=speed;
     ReplayControls status{paused,finished,speed};
     scene.Find("b_end")->SetVisible(status.EndVisible());
     scene.Find("b_end_lit")->SetVisible(status.EndLitVisible());
-    scene.Find("b_play")->SetVisible(status.PlayVisible());
-    scene.Find("b_pause")->SetVisible(status.PauseVisible());
-    for (auto name:{"b_pause","b_play","b_speed_plus","b_speed_minus"})
+    for (auto name:{"b_pause","b_speed_plus","b_speed_minus"})
         scene.Find(name)->enabled=status.CanChangeTime();
+    // 0xbf7a70 leaves Play and both labels at their last active values.
+    // The final frame's full interpolation fraction is for drawing only.
+    if (done) return;
+    displayedSpeed=speed;
     scene.Find("label_speed_val")->style.text=status.SpeedText();
     scene.Find("label_clock")->style.text=ReplayControls::Clock(tick,fraction);
 }

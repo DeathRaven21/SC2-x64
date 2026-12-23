@@ -1,4 +1,5 @@
 #pragma once
+#include "../src/moho/UserOptions.h"
 #include "stock_play_control.h"
 #include "stock_play_pad.h"
 #include "../src/moho/GameHud.h"
@@ -148,6 +149,8 @@ class PlayerController {
     void TakeControl() {
         Load();
         bindings.Install(s.L,source);
+        if (Moho::GetUserOption(s.L,"joystick_vibration")) source->joystick.EnableVibrations();
+        else source->joystick.DisableVibrations();
         mouseInside=s.input.mouse.inside;
         active=s.services.controller=controls.v.controller.controller=true;
         panel->Suspend(false);

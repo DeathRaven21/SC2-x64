@@ -20,7 +20,12 @@ inline void Finish() {
 struct Record {
     U fields[41]{};
     Record() { Check(Call(0xa99820,{},{P(this)})==P(this)); }
-    Record(const Record& other) { Check(Call(0xa7c5b0,{0,P(&other)},{P(this)})==P(this)); }
+    Record(const Record& other) {
+        // Keep nonzero padding in copies so validation catches a word-sized read.
+        fields[0x08/4]=0xa5a5a500u;
+        fields[0x3c/4]=0x5a5a5a00u;
+        Check(Call(0xa7c5b0,{0,P(&other)},{P(this)})==P(this));
+    }
     Record& operator=(const Record&)=delete;
     ~Record() { Call(0xa7c6f0,{},{P(this)}); }
 };
@@ -39,12 +44,14 @@ inline void Transfer(U p,U i,bool checking) {
 }
 inline void Runtime(U p,bool checking) {
     auto& map=*reinterpret_cast<sti32::strings::RawMap*>(p+0x94);
-    if (checking) {
-        Check(Word(p+8)==1 && Word(p+0x3c)==1);
-        sti32::strings::Verify(map,{{"local","transient"}});
-    } else {
-        Word(p+8)=Word(p+0x3c)=1;
-        sti32::strings::Insert(map,{"local","transient"},true);
+    // 0xa7c5d8 and 0xa7c665 copy a single byte for each runtime flag.
+    // A retained player vector can contain any previous value in the padding.
+    for (U offset:{0x08u,0x3cu}) {
+        auto& flag=*reinterpret_cast<unsigned char*>(p+offset);
+        if (checking) Check(flag==1);
+        else flag=1;
     }
+    if (checking) sti32::strings::Verify(map,{{"local","transient"}});
+    else sti32::strings::Insert(map,{"local","transient"},true);
 }
 } // namespace gsmplayer

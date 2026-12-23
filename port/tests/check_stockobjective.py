@@ -21,7 +21,7 @@ def main():
             env[key] = str(profile)
         run = subprocess.run([BUILD / "port64_stockobjective.exe", GAME.resolve() / "gamedata"],
                              cwd=root, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                             timeout=240)
+                             creationflags=subprocess.CREATE_NO_WINDOW, stdin=subprocess.DEVNULL, timeout=480)
         report = run.stdout.decode("utf-8", errors="replace")
         print(report, end="")
         if run.returncode:

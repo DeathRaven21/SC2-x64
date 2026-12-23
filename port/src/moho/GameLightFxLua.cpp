@@ -1,12 +1,20 @@
 #include "GameLightFxLua.h"
 #include "GameLightFx.h"
+#include "UserLuaConsole.h"
 
 namespace Moho {
 namespace {
-GameLightFx& Owner(lua_State* L) { return *static_cast<GameLightFx*>(LuaBindingContext(L)); }
+// Sim scripts can run before the first user state, or survive a change of
+// player. Resolve their owner at the call, never cache it in the sim VM.
+GameLightFx* Bound(lua_State* L) { return static_cast<GameLightFx*>(LuaBindingContext(L)); }
+GameLightFx& Owner(lua_State* L) {
+    if (auto* fx=Bound(L)) return *fx;
+    return UserLuaConsole::Current().Lighting();
+}
 int Enable(lua_State* L) {                                                     // 0xc98260, 0xc982d0
     auto& fx=Owner(L);
-    if (LuaArgument(L,1).ToInteger()==1) fx.Initialize(L);
+    // The PC looks up the sequence definitions in the user VM (0xc977e0).
+    if (LuaArgument(L,1).ToInteger()==1) fx.Initialize(Bound(L)?L:UserLuaConsole::Current().Get());
     else fx.Shutdown();
     return 0;
 }
@@ -27,5 +35,8 @@ GameLightFxBindings::GameLightFxBindings(LuaInitGroups& groups,GameLightFx& fx):
 
 void GameLightFxBindings::Register(lua_State* L,GameLightFx& fx) {
     RegisterLuaBindings(L,bindings,2,&fx);
+}
+void GameLightFxBindings::RegisterSim(lua_State* L) {
+    RegisterLuaBindings(L,bindings,2,nullptr);
 }
 } // namespace Moho

@@ -21,6 +21,8 @@ def run(root, mode):
     print(log, end="", flush=True)
     if process.returncode or re.search(r"(?m)^callback |callback_errors [1-9]", log):
         raise SystemExit(f"{mode} failed with 0x{process.returncode & 0xffffffff:08x}")
+    if mode in ("victory", "defeat") and "Ctrl-U restored the stopped summary" not in log:
+        raise SystemExit(f"Missing {mode} UI restoration")
     if mode != "play" and "released skirmish results " + mode not in log:
         raise SystemExit("Missing teardown check")
     return log

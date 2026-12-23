@@ -47,6 +47,11 @@ struct Inputs : Original {
             U out[3]{};
             Call(0x9c5d70,{0,0,0,0,P(out)},{cargo,units[i].Address()});
         }
+        if (e.expired) {
+            // The iterator sees the null link left by an expired entity.
+            U out[3]{};
+            Call(0x9c5d70,{0,0,0,0,P(out)},{cargo,0});
+        }
         view.data[0x4c0/4]=e.observer?~0u:0;
         formation[3]=e.dragging;
         formation[0x38/4]=0x456;
@@ -101,6 +106,7 @@ struct Inputs : Original {
         }
         Call(0x659980,{0,P(event+6)});
         Word(0x18f3b28)=0;
+        if (e.expired) Show(Word(cargo+8));
         Show(view.flag);
         Show(formation[3]&255);
         Show(formation[0x38/4]);

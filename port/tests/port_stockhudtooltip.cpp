@@ -1,5 +1,6 @@
 #include "stock_frontend_native.h"
 #include "HudTooltip.h"
+#include "HudTipInput.h"
 #include "ConstructionTip.h"
 #include <cstring>
 
@@ -14,6 +15,71 @@ struct Mount {
     }
     ~Mount() { DISK_SetFileSystem({}); }
 };
+
+void CheckEvents(stockfrontend::Context& context,ui::HudTooltip& tip,bool direct) {
+    auto& runtime=context.ui;
+    auto* top=runtime.stack.Load("test_top","hud");
+    auto* builders=runtime.stack.Load("test_idle","hud_idle_builders");
+    auto* build=runtime.stack.Load("test_production","construction");
+    Require(top && builders && build,"HUD tooltip owners");
+    {
+        ui::HudTipInput pointer(context.L,direct?nullptr:&runtime,tip,1280,720);
+        struct Item { ui::Scene* owner;const char* button;const char* key; };
+        const Item items[]{
+            {top,"b_research","access_research"},
+            {top,"b_mass_tooltip","available_mass"},
+            {top,"b_energy_tooltip","available_energy"},
+            {top,"b_unitcap_tooltip","unit_cap"},
+            {builders,"btn_acu","acu_select"},
+            {builders,"btn_eng","idle_engineers"},
+            {builders,"btn_land","idle_landfactories"},
+            {builders,"btn_air","idle_airfactories"},
+            {builders,"btn_sea","idle_seafactories"},
+            {builders,"btn_special","idle_expfactories"},
+            {build,"repeat_queue","repeat_queue"},
+            {build,"pause_queue","pause_queue"}
+        };
+        for (auto& item:items) {
+            auto* button=item.owner->Find(item.button);
+            Require(button,"Missing tooltip owner");
+            std::string label=LOC(context.L,runtime.scripts.Text(item.key,"tooltips").c_str());
+            Require(!label.empty(),"Missing tooltip text");
+            button->enabled=true;
+            pointer.Update(button,true,.5f);
+            Require(!tip.requested && !tip.scene->visible,"Premature or stale HUD tip");
+            pointer.Update(button,true,.25f);
+            Require(tip.requested && tip.scene->visible && tip.label && tip.label->style.text==label &&
+                    tip.group==tip.scene->Find("ttip_simple") && tip.group->skipHit && tip.opacity==.25f,
+                    "Timed HUD tip");
+            pointer.Update(button,true,.5f);
+            Require(tip.opacity==.75f,"HUD tip restarted while stationary");
+        }
+        pointer.Update(nullptr,true,.5f);
+        Require(!tip.requested && !tip.scene->visible && tip.fade==0,"Pointer exit");
+        auto* research=top->Find("b_research");
+        research->enabled=false;
+        pointer.Update(research,true,1);
+        Require(!tip.requested,"Disabled button tooltip");
+        pointer.Update(nullptr,true,0);
+        research->enabled=true;
+        pointer.Update(research,true,.5f);
+        pointer.Update(nullptr,true,.5f);
+        pointer.Update(research,true,.5f);
+        Require(!tip.requested,"Re-entry restarts delay");
+        pointer.Update(research,true,.25f);
+        Require(tip.requested,"Re-entry tip");
+        pointer.Update(research,false,1);
+        Require(!tip.requested,"Display Tooltips preference");
+        pointer.Update(research,true,.75f);
+        Require(tip.requested,"Re-enabled PC tooltip");
+        pointer.Update(nullptr,true,0);
+    }
+    runtime.stack.Remove("test_production");
+    runtime.stack.Remove("test_idle");
+    runtime.stack.Remove("test_top");
+    Require(ui::SceneRuntime::Current()==&runtime && !lua_gettop(context.L),"HUD tooltip runtime release");
+    std::printf("PC tooltip events 12 controls, %s launch\n",direct?"direct":"title");
+}
 
 void Test(stockfrontend::Context& context,bool controller) {
     auto& runtime=context.ui;
@@ -74,6 +140,8 @@ void Test(stockfrontend::Context& context,bool controller) {
         tip.Show(true);
         Require(runtime.actions.Dispatch(*tip.closeButton,MauiEvent{},"CloseRequest","") &&
                 !tip.requested && !scene->visible,"close request");
+        CheckEvents(context,tip,false);
+        CheckEvents(context,tip,true);
         std::printf("hud_tip %zu layers\n",scene->Layers().size());
     }
     tip.Shutdown();

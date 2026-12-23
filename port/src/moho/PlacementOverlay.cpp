@@ -8,6 +8,7 @@
 #include "STIMap.h"
 #include "PrimBatcher.h"
 #include "ResourceManager.h"
+#include "SceneRender.h"
 #include "SelectionBox.h"
 #include "ShaderPrograms.h"
 #include "TerrainView.h"
@@ -201,7 +202,9 @@ bool PlacementOverlay::Draw(const Camera& camera,const TerrainTargets& targets) 
             if (!group->batch.Draw(g.renderer,g.shaders,textures,blend,g.draws)) return false;
         }
     }
-    if (!g.cursor.valid || g.cache->waiting) return true;
+    // The preview model is prepared at 0xc203d0. Its cursor tiles belong
+    // to the viewport indicator pass at 0xc20551, gated by ren_Ui.
+    if (!SceneRenderSettings::ui || !g.cursor.valid || g.cache->waiting) return true;
     auto event=g.input->View().PrimaryEvent(g.cursor,0);
     Batch batch(g.overlay);
     auto& visible=g.input->selection.visibleEntities;

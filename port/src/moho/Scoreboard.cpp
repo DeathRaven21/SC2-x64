@@ -49,6 +49,10 @@ void Scoreboard::Register(lua_State* L) {
     RegisterLuaBindings(L,bindings,2,this);
 }
 
+void Scoreboard::RegisterToggle(lua_State* L) {
+    RegisterLuaBindings(L,bindings+1,1,this);
+}
+
 void Scoreboard::Register(LuaInitGroups& groups) {
     updateBinding=std::make_unique<CScrLuaBinder>(groups.user,bindings[0],"<global>",nullptr,this);
     toggleBinding=std::make_unique<CScrLuaBinder>(groups.user,bindings[1],"<global>",nullptr,this);

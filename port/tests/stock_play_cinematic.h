@@ -1,5 +1,9 @@
 #pragma once
 #include "stock_play_control.h"
+#include "stock_maui_layers.h"
+#include "../src/moho/BatchCache.h"
+#include "../src/moho/BatchFactory.h"
+#include "../src/moho/Disk.h"
 #include "../src/moho/CommandLine.h"
 #include "../src/moho/LanguageSettings.h"
 #include "../src/moho/Localization.h"
@@ -7,14 +11,33 @@
 #include "../src/moho/MauiFrame.h"
 #include "../src/moho/MauiBitmapLua.h"
 #include "../src/moho/MauiGroup.h"
+#include "../src/moho/MauiText.h"
 #include "../src/moho/PrimBatcher.h"
 #include "../src/moho/UISceneDisplay.h"
 
 namespace stockplay {
+// The shared bitmap fallback has no resource host. This per-frame cache
+// reads ordinary DDS files from the same VFS as the HUD. The native MAUI
+// bitmap retains each batch texture through projection and draw.
+struct PlayerBitmapFiles final : ResourceFactoryHost {
+    PlayerBitmapFiles() { BATCHTEXTURE_RegisterReflection(); }
+    void Register(ResourceFactoryBase&) override {}
+    void Unregister(ResourceFactoryBase&) override {}
+    std::shared_ptr<void> Get(const char* path,ResourceWatcher*,gpg::RType* type) override {
+        auto* fs=DISK_GetFileSystem();
+        if (!fs || !path || type!=gpg::RTYPE_Of<SBatchTextureData>()) return {};
+        auto key=fs->Resolve(path);
+        if (key.empty()) return {};
+        return SBatchTextureData::Load(key.c_str(),{DISK_ReadFile});
+    }
+};
+
 // The player frame owns the build-mode keyboard group and the game's
 // cinematic bitmaps. Each user state has just one native control owner.
 struct PlayerLayers {
     CommandLine command{0,nullptr};
+    PlayerBitmapFiles bitmaps;
+    BatchTextureCache textures{&bitmaps};
     std::unique_ptr<MauiControlLua> owner;
     std::shared_ptr<CMauiFrame> frame;
 
@@ -44,21 +67,25 @@ struct PlayerLayers {
     void Initialize(lua_State* L) {
         owner=std::make_unique<MauiControlLua>(L);
         MAUI_RegisterFrameMethods(L);
-        MAUI_RegisterBitmapMethods(L);
+        MAUI_RegisterBitmapMethods(L,&textures);
         MAUI_RegisterGroupMethods(L);
+        MAUI_RegisterTextMethods(L);
         stockskirmish::Script(L,R"lua(
-            -- The stock VM converts classes present at boot. These four
-            -- method tables are installed later, when the player is ready.
-            for _,methods in {moho.control_methods,moho.bitmap_methods,moho.frame_methods,moho.group_methods} do
+            -- The stock VM converts classes present at boot. These method
+            -- tables are installed later, when the player is ready.
+            for _,methods in {moho.control_methods,moho.bitmap_methods,moho.frame_methods,
+                               moho.group_methods,moho.text_methods} do
                 ConvertCClassToLuaClass(methods)
             end
             campaignBitmap=import('/lua/maui/bitmap.lua')
             campaignGroup=import('/lua/maui/group.lua')
+            stockText=import('/lua/maui/text.lua').Text
+            stockTextSkin=import('/lua/ui/skins/skins.lua').skins.default
         )lua");
         frame=MAUI_CreateFrame(L);
         Require(frame && frame->Table().Push(),"Player frame");
         lua_setglobal(L,"campaignFrame");
-        frame->mRenderPass=1;
+        frame->mRenderPass=MauiLayers::campaign;
         frame->SetSize(width,height);
         Require(frame->mRight.Get()==width && frame->mBottom.Get()==height,"Player frame size");
     }
@@ -99,12 +126,7 @@ struct PlayerLayers {
     }
 
     void Draw(PrimBatcher& batch) {
-        if (frame->mChildren.empty()) return;
-        batch.Select("TAlphaBlendLinearSampleNoDepth");
-        ui::SceneDisplay::SetProjection(batch,width,height);
-        frame->RebuildDrawOrder();
-        frame->DrawControls(batch,1);
-        batch.Flush();
+        MauiLayers::Draw(*frame,batch,width,height,MauiLayers::campaign);
     }
 };
 } // namespace stockplay

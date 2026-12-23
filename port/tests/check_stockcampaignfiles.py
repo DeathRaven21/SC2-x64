@@ -4,6 +4,7 @@ from pathlib import Path
 import re
 import tempfile
 
+from check_stockcampaign import check_rules
 from check_stockframe import BUILD, launch
 from check_stockmenu import capture, loading
 
@@ -12,6 +13,7 @@ def check(root):
     path = root / "checkpoint.png"
     report = launch(root, "stockplay", ["--test-campaign-files", path], timeout=2400).replace("\r", "")
     loading(report, "UEF", 5)
+    check_rules(report, ["SC2_CA_U01"] * 5)
     if re.search(r"(?m)^callback |callback_errors [1-9]|fatal [1-9]|Sim stack tick ", report):
         raise SystemExit("Script errors while restoring a campaign")
     slots = re.findall(r"(?m)^Saved ((?:First|Later)_\d+\.sav) tick (\d+)$", report)

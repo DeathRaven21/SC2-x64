@@ -58,9 +58,9 @@ def check(root, window=None):
     report = report.replace("\r", "")
     loading(report, "UEF", 3)
     names = re.findall(r"(?m)^Recorded (LastGame_\d+\.SC2Replay) beats (\d+)$", report)
-    if names != [("LastGame_1.SC2Replay", "30"), ("LastGame_2.SC2Replay", "20")]:
+    if names != [("LastGame_1.SC2Replay", "30"), ("LastGame_2.SC2Replay", "21")]:
         raise SystemExit(f"Unexpected fresh and restart recordings {names}")
-    manual = re.search(r"Menu results players 2 saved (MenuCopy_\d+\.SC2Replay) beats 20", report)
+    manual = re.search(r"Menu results players 2 saved (MenuCopy_\d+\.SC2Replay) beats 21", report)
     if not manual or (root / manual[1]).read_bytes() != (root / names[1][0]).read_bytes():
         raise SystemExit("Manual result replay differs from the restart recording")
     if (previous.read_bytes() != b"existing recording"
@@ -88,6 +88,8 @@ def check(root, window=None):
         "Map player sc2_mp_105 uub0702 builds 8 land 24 tabs 5 icons 3 tick 30",
         "AI active 1 land 1 amphibious 1 research 1",
         "Menu restarted tick 20",
+        "Scoreboard restart tick 20 Assassination",
+        "Scoreboard loaded tick 120 Assassination",
         "Paused options accepted tick 20 wheel 40 to 45",
         "Paused options cancelled tick 120 wheel 45 to 45",
         "Menu resumed tick 30 to 120 move",
@@ -95,6 +97,10 @@ def check(root, window=None):
     ):
         if expected not in report:
             raise SystemExit("Missing menu result " + expected)
+    rows = re.findall(r"^Scoreboard army (\d+) (.+)$", report, re.M)
+    if len(rows) != 4 or any(dict(pair) != {"0": "Player", "1": "Arnold"}
+                             for pair in (rows[:2], rows[2:])):
+        raise SystemExit(f"Unexpected local scoreboard rows {rows}")
     saved = re.search(r"Menu saved (Menu_\d+\.sav) tick 30", report)
     if not saved or list(root.glob("*.sav")) != [root / saved[1]] or list(root.glob("*.sav.writing")):
         raise SystemExit("Menu save was not finalized")
@@ -106,7 +112,7 @@ def check(root, window=None):
     for name in ("main", "motion", "campaign", "campaign_motion", "controls", "choices", "bindings",
                  "interface", "sound", "video", "advanced", "credits", "exit", "create", "setup", "last", "map",
                  "players", "ready", "countdown", "match", "cost", "research", "summary", "statistics", "savereplay",
-                 "pause_bindings", "pause_advanced", "pause_sound",
+                 "hotkeys", "scores", "loaded.scores", "pause_bindings", "pause_advanced", "pause_sound",
                  "load", "resumed", "loaded.summary", "loaded.statistics"):
         source = image if name == "match" else Path(f"{image}.{name}.png")
         capture(source, name, captures, size)

@@ -89,9 +89,10 @@ struct View {
             Require(scene.Ready(),"Deferred texture timeout");
         }
     }
-    void Draw(draw::SceneGeometry* content,draw::TerrainTargets inputs={},draw::TerrainLights* lights=nullptr) {
+    void Draw(draw::SceneGeometry* content,draw::TerrainTargets inputs={},draw::TerrainLights* lights=nullptr,
+              const draw::RangeProjection& ranges={}) {
         Require(target.Draw(renderer,library,device,gpu,*world.terrain,*world.environment,
-                            session.camera,frame,backdrop,inputs,content,lights,post && post->NeedsDepth()),
+                            session.camera,frame,backdrop,inputs,content,lights,post && post->NeedsDepth(),ranges),
                 "Scene composition");
         Require(scene.Good(),"Unit drawing");
         if (post) {

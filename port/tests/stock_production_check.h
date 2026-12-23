@@ -86,14 +86,32 @@ struct ProductionCheck {
         auto first=[&]() { return owner.mQueue->First(); };
         auto count=[&] { return first()?first()->Count():0; };
         Require(!first(),"Production queue already in use");
+        // Feed both events before any draw so the key sees the button's
+        // immediate state, even if the simulation has not replied yet.
+        auto checked=[&](const char* name) {
+            auto* button=p.panels.Find(name);
+            Require(button && button->visible && button->enabled,name);
+            return button->checked;
+        };
+        p.PanelClick("pause_queue");
+        Require(checked("pause_queue") && owner.mFlag221,"Immediate pause check");
+        p.Key('L');
+        Require(!checked("pause_queue") && !owner.mFlag221,"L resumes after click");
         if (batch) p.Key('L');
         else p.PanelClick("pause_queue");
         p.PanelClick("repeat_queue");
+        Require(checked("pause_queue") && checked("repeat_queue"),"Immediate queue checks");
+        p.PanelClick("pause_queue",true);
+        p.PanelClick("repeat_queue",true);
+        Require(checked("pause_queue") && checked("repeat_queue") && owner.mFlag221 && owner.mFlag220,
+                "Right click leaves queue toggles alone");
+        std::printf("PC queue click and L updated before redraw at tick %d\n",p.s.sim.mTick);
         beat(6);
         auto& flags=owner.mUnitVariable.mFlags68;
         std::printf("Queue paused %d repeat %d\n",bool(flags[3]),bool(flags[8]));
         Require(flags[3] && flags[8],"Pause and repeat command");
         p.PanelClick("repeat_queue");
+        Require(!checked("repeat_queue") && checked("pause_queue"),"Clear only repeat");
         if (batch) {
             p.Key('B');
             p.ModifiedKey(VK_SHIFT,'E');

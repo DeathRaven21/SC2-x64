@@ -1,5 +1,6 @@
 #pragma once
 #include "stock_replay_controls.h"
+#include "stock_replay_keys.h"
 #include "stock_player_ui.h"
 
 namespace stockplay {
@@ -29,7 +30,6 @@ struct ReplayPlayer {
                watch.hud.Hit(controls.x,controls.y));
     }
     bool Input(Window::Input event) {
-        using Action=ui::ReplayAction;
         switch (event.type) {
         case WM_CAPTURECHANGED: case WM_CANCELMODE: case WM_KILLFOCUS:
             watch.CancelPointer();
@@ -42,18 +42,12 @@ struct ReplayPlayer {
             watch.CancelPointer();
             return false;
         }
-        if (event.type==WM_KEYDOWN || event.type==WM_KEYUP) {
-            Action action=Action::None;
-            switch (event.key) {
-            case VK_PAUSE: action=Action::Pause; break;
-            case VK_ADD: case VK_OEM_PLUS: action=Action::SpeedUp; break;
-            case VK_SUBTRACT: case VK_OEM_MINUS: action=Action::SpeedDown; break;
-            case VK_MULTIPLY: action=Action::NormalSpeed; break;
-            case VK_TAB: return true;
-            default: return false;
-            }
-            if (event.type==WM_KEYDOWN && !(event.point&(1L<<30))) watch.Apply(action);
-            return true;
+        // Modifiers may have been released before the original key.
+        // Always let the controls clear their held state on key-up.
+        if (event.type==WM_KEYUP) return false;
+        if (event.type==WM_KEYDOWN) {
+            const auto& key=controls.keys;
+            return stockreplay::IsResearchKey(event.key,key[VK_SHIFT],key[VK_CONTROL],key[VK_MENU]);
         }
         if (panels.worldButtons || panels.panelButtons || controls.middle) return false;
         POINT p{short(LOWORD(event.point)),short(HIWORD(event.point))};

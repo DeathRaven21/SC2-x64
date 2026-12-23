@@ -1,4 +1,5 @@
 #include "stock_play_control.h"
+#include "stock_play_pause.h"
 #include "stock_play_pad.h"
 #include "stock_objective.h"
 #include "../src/moho/GameHud.h"
@@ -24,6 +25,11 @@ struct Camera final : WorldCamera {
     void Zoom(float) override {}
     void SetStickStrength(float) override {}
     void CapturePointer(bool) override {}
+    void FocusEntity(UserEntity* unit,float seconds) override {
+        Require(unit && seconds==0,"stock engineer focus");
+        target=unit->mId.value;
+        ++hits;
+    }
     void FocusSelection(const UserSelection& set,bool track,float range,float seconds) override {
         Require(!track && range==Distance() && seconds==0 && set.size()==1,"one world focus");
         auto* unit=set.begin()->second.Get();
@@ -33,22 +39,167 @@ struct Camera final : WorldCamera {
     }
 };
 
+// Compare the wired PC action with the live HUD row. The Lua list has a
+// separate cursor from the idle-builder button and from the gamepad.
+void EngineerKeys(stockworld::Session& s,const std::vector<unsigned>& ids) {
+    auto* army=s.receiver.Player().Army(s.receiver.FocusArmy());
+    auto* first=s.receiver.FindUnit({ids.at(0)});
+    auto* second=s.receiver.FindUnit({ids.at(1)});
+    Require(army && first && second && first!=second,"idle unit setup");
+    Camera camera;
+    auto* previous=s.input.camera;
+    s.input.camera=&camera;
+    auto& keys=UIKeyMap::Get();
+    keys.Clear();
+    Require(keys.Initialize(s.L) && keys.Parse("Period")==VK_OEM_PERIOD,"stock Period key");
+    auto press=[&](unsigned expected,unsigned count) {
+        for (unsigned flags:{0u,0x40000000u}) {
+            MauiKeyEvent event{MET_Char,KeycodeMSWToMaui(VK_OEM_PERIOD),VK_OEM_PERIOD,false,false,false};
+            keys.HandleKey(event,flags);
+        }
+        Require(camera.hits==count && camera.target==expected && s.view.selected.size()==1 &&
+                s.driver.mSelection.Contains(expected),"Period did not select the expected engineer");
+    };
+    press(ids[0],1);
+    press(ids[1],2);
+    press(ids[0],3);
+    // A shrinking list falls back to its first entry. With no idle builders
+    // the script must preserve selection and refrain from another focus.
+    army->SetIdleEngineer(*first,false);
+    press(ids[1],4);
+    army->SetIdleEngineer(*second,false);
+    press(ids[1],4);
+    army->SetIdleEngineer(*first,true);
+    army->SetIdleEngineer(*second,true);
+    Script(s.L,R"lua(
+local oldSync,oldFocus=Sync,playerSync.focus
+Sync={FocusArmyChanged=7}
+local panel=import('/lua/ui/game/avatars.lua')
+assert(type(panel.GetEngineerGeneric)=='function')
+panel.FocusArmyChanged()
+assert(playerSync.focus==7)
+Sync,playerSync.focus=oldSync,oldFocus
+)lua");
+    Require(!lua_gettop(s.L),"balanced engineer key stack");
+    keys.Clear();
+    s.input.camera=previous;
+    std::puts("Period selected two idle engineers, wrapped, then handled one and zero");
+}
+
+struct KeyHost { HWND window=nullptr;bool quit=false; };
+struct KeyView {
+    const STIMap& map;
+    CameraImpl controller{map.Width(),map.Height()};
+    void Focus(float x,float z,float distance) {
+        gpg::Vector3 p{x,map.SurfaceHeight(x,z),z};
+        ConfigureWorldCamera(controller,map,{0,0},{float(terrainframe::width),float(terrainframe::height)},&p,distance);
+    }
+};
+
+// Use the player's WM_KEYDOWN path and the private profile. Inspect the
+// actual commands received by the decoder on the next local beat.
+void TimeKeys(stockworld::Session& s,ui::GameHud& hud,bool adjustable) {
+    KeyHost host;
+    KeyView view{*s.sim.mMap};
+    stockplay::PlayerControls<KeyHost,KeyView> controls{host,s,view};
+    auto& keys=UIKeyMap::Get();
+    keys.Clear();
+    Require(keys.Initialize(s.L) && keys.Parse("Pause")==VK_PAUSE,"PC Pause key");
+    auto capture=std::make_unique<gpg::PipeStream>();
+    auto* wire=capture.get();
+    Require(s.client.decoder.BeginRecording(std::move(capture)),"capture local commands");
+    auto press=[&](WPARAM code,bool repeat=false) {
+        controls.Handle({WM_KEYDOWN,code,0});
+        if (repeat) controls.Handle({WM_KEYDOWN,code,1L<<30});
+        controls.Handle({WM_KEYUP,code,0});
+    };
+    auto speed=[&](int expected) {
+        Require(!lua_gettop(s.L) && s.client.clients.GameSpeed()==(adjustable?expected:0),
+                "local skirmish rate");
+    };
+    Script(s.L,"assert(not SessionIsReplay() and not SessionIsCampaign() and not SessionIsPaused())");
+    press(VK_OEM_PLUS);speed(0);
+    press(VK_OEM_MINUS);speed(0);
+    press(VK_ADD,true);speed(1);
+    auto phase=std::exchange(s.phase.phase,1);
+    press(VK_SUBTRACT);speed(1);
+    s.phase.phase=phase;
+    Script(s.L,"import('/lua/ui/game/gamemain.lua').supressExitDialog=true");
+    press(VK_SUBTRACT);speed(1);
+    press(VK_MULTIPLY);speed(0);
+    Script(s.L,"import('/lua/ui/game/gamemain.lua').supressExitDialog=nil");
+    press(VK_SUBTRACT,true);speed(-1);
+    press(VK_MULTIPLY);speed(0);
+
+    bool selector=false;
+    stockplay::PlayerPause clock{s,controls.paused};
+    clock.Bind(hud,{},[&] { return selector; });
+    auto held=[&](int depth) {
+        Require(controls.paused==bool(depth) && s.input.pause.depth==depth &&
+                s.input.pad.BlocksCancel()==bool(depth) && !lua_gettop(s.L),"player pause depth");
+    };
+    press(VK_PAUSE,true);held(1);
+    Require(s.input.pause.beat==s.driver.mBeat && s.input.pad.secondActive,"pending simulation pause");
+    press(VK_F10);held(2);
+    Require(hud.MenuVisible() && s.session.PauseBlocked(),"menu pause guard");
+    Script(s.L,"SessionTogglePause() assert(SessionIsPaused())");
+    held(2);
+    press(VK_F10);held(1);
+    Require(!hud.MenuVisible() && !s.session.PauseBlocked(),"menu released its own hold");
+    press(VK_PAUSE);held(0);
+    press(VK_F10);held(1);
+    press(VK_F10);held(0);
+    selector=true;
+    clock.Enter();
+    Script(s.L,"SessionTogglePause() assert(SessionIsPaused())");
+    held(1);
+    clock.Leave();
+    selector=false;
+    held(0);
+    s.input.pause.blocked=true;
+    press(VK_PAUSE);held(0);
+    s.input.pause.blocked=false;
+
+    Script(s.L,R"lua(
+local mapper=import('/lua/keymap/keymapper.lua')
+mapper.SetUserKeyMapping('Equals','NumPlus','increase_game_speed')
+mapper.SetUserKeyMapping('Minus','Pause','pause')
+)lua");
+    keys.Clear();
+    keys.Load(s.L);
+    press(VK_PAUSE);held(0);
+    press(VK_ADD);speed(0);
+    press(VK_OEM_PLUS,true);speed(1);
+    press(VK_MULTIPLY);speed(0);
+    press(VK_OEM_MINUS,true);held(1);
+    Script(s.L,"SessionResume() assert(not SessionIsPaused())");
+    held(0);
+    Script(s.L,"import('/lua/keymap/keymapper.lua').ClearUserKeyMap()");
+    keys.Clear();
+    keys.Load(s.L);
+
+    auto tick=s.sim.mTick;
+    s.client.Advance();
+    std::vector<int> commands;
+    CMessageReader message;
+    while (message.ReadNonBlocking(*wire)) {
+        if (message.Type()==4 || message.Type()==5) commands.push_back(message.Type());
+        message.Clear();
+    }
+    Require(commands==std::vector<int>{4,5,4,5,4,5,4,5} && s.sim.mTick==tick+1 &&
+            s.sim.mPausedBy==-1 && !s.input.pad.secondActive,"paired pause commands and frame acknowledgment");
+    std::printf("local %s speed, pause remap and nested menu returned to play\n",adjustable?"adjustable":"fixed");
+}
+
 // No HWND is opened. Only the window queue and display are omitted. The
 // camera, keyboard map, HUD, scene controls and selected units are native.
 void CameraKeys(stockworld::Session& s,ui::GameHud& hud) {
-    struct Host { HWND window=nullptr;bool quit=false; } host;
-    struct View {
-        const STIMap& map;
-        CameraImpl controller{map.Width(),map.Height()};
-        void Focus(float x,float z,float distance) {
-            gpg::Vector3 p{x,map.SurfaceHeight(x,z),z};
-            ConfigureWorldCamera(controller,map,{0,0},{float(terrainframe::width),float(terrainframe::height)},&p,distance);
-        }
-    } view{*s.sim.mMap};
+    KeyHost host;
+    KeyView view{*s.sim.mMap};
     auto& camera=view.controller;
     const int w=int(terrainframe::width),h=int(terrainframe::height);
     view.Focus(s.initialFocus.x,s.initialFocus.z,55);
-    stockplay::PlayerControls<Host,View> controls{host,s,view};
+    stockplay::PlayerControls<KeyHost,KeyView> controls{host,s,view};
     controls.BindKeys();
     auto* previous=s.input.camera;
     s.input.camera=&camera;
@@ -460,7 +611,7 @@ void ControllerInput(stockworld::Session& s,ui::GameHud& hud) {
     std::puts("controller HD SD selection trigger assignments preview and release");
 }
 
-void Play(Sim& sim,freshproduction::LocalClient& client) {
+void Play(Sim& sim,freshproduction::LocalClient& client,bool adjustable) {
     LuaInitGroups groups;
     ui::GamePauseBinding binding(groups);
     stockworld::Session s(sim,client);
@@ -483,6 +634,8 @@ void Play(Sim& sim,freshproduction::LocalClient& client) {
         return item;
     };
     load();
+    update();
+    TimeKeys(s,hud,adjustable);
     update();
 
     for (auto name:{"acu","eng","land","air","sea","special"}) {
@@ -516,6 +669,7 @@ void Play(Sim& sim,freshproduction::LocalClient& client) {
         update();
     }
     std::puts("idle builders commander and two engineers wrapped");
+    EngineerKeys(s,ids);
 
     auto selectAll=[&] {
         UserSelection all;
@@ -626,7 +780,43 @@ void Play(Sim& sim,freshproduction::LocalClient& client) {
     Script(s.L,"UIToggleMainMenu()");
     press("b_resume");
     Require(opens==closes && !hud.MenuVisible(),"reloaded callbacks");
+    // The PC runs the lighting callback before each of these voice threads.
+    // The real army brain must still enqueue both sounds on a PC without LEDs.
+    Script(s.L,R"lua(
+        local voice = PlayVoice
+        warningCalls = {}
+        function PlayVoice(name, duck)
+            assert(duck)
+            warningCalls[name] = (warningCalls[name] or 0) + 1
+            return voice(name, duck)
+        end
+        restoreVoice = function() PlayVoice = voice end
+    )lua");
+    Script(sim.mLua,R"lua(
+        local player = ArmyBrains[GetFocusArmy()]
+        local other = ArmyBrains[2]
+        assert(player == ArmyBrains[1] and player.VOTable)
+        other:OnPlayCommanderUnderAttackVO()
+        assert(not other.VOTable or not other.VOTable.OnCommanderUnderAttackVO)
+        player:OnPlayCommanderUnderAttackVO()
+        player:NuclearLaunchDetected()
+        local vo = player.VOTable
+        assert(vo.OnCommanderUnderAttackVO and vo.NuclearLaunchDetected)
+        player:OnPlayCommanderUnderAttackVO()
+        player:NuclearLaunchDetected()
+    )lua");
     while (sim.mTick<80) { client.Advance();update(); }
+    Script(sim.mLua,R"lua(
+        local vo = ArmyBrains[1].VOTable
+        assert(vo.OnCommanderUnderAttackVO and not vo.NuclearLaunchDetected)
+    )lua");
+    Script(s.L,R"lua(
+        restoreVoice()
+        assert(warningCalls['SC2/VOC/COMPUTER/VOC_COMPUTER_ACU_Attack_010'] == 1)
+        assert(warningCalls['SC2/VOC/COMPUTER/VOC_COMPUTER_Strategic_Launch_Detected_010'] == 1)
+        restoreVoice, warningCalls = nil, nil
+    )lua");
+    std::puts("commander and nuclear warnings queued once with independent cooldowns");
     ControllerTimers(s.input);
     ControllerInput(s,hud);
     CameraKeys(s,hud);
@@ -637,11 +827,15 @@ void Play(Sim& sim,freshproduction::LocalClient& client) {
 } // namespace stockplayerhud
 
 int main(int argc,char** argv) {
-    if (argc!=2) return 2;
+    const bool adjustable=argc==3 && std::string(argv[2])=="adjustable";
+    if (argc!=2 && !adjustable) return 2;
     std::setvbuf(stdout,nullptr,_IONBF,0);
     try {
         Moho::UserUnit::RegisterReflection();
-        return stockskirmish::Run(false,stockplayerhud::Play,argv[1]);
+        stockskirmish::Match match;
+        match.settings["GameSpeed"]="adjustable";
+        auto play=[&](auto& sim,auto& client) { stockplayerhud::Play(sim,client,adjustable); };
+        return stockskirmish::Run(false,play,argv[1],nullptr,nullptr,true,adjustable?&match:nullptr);
     } catch (const std::exception& e) {
         std::fprintf(stderr,"Stock player HUD failed at %s\n",e.what());
         return 1;

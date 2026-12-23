@@ -226,6 +226,7 @@ auto& GetDefaults() {
 } // namespace
 
 Console& Console::Get() { return GetDefaults().registry; }
+draw::FrameDumpConsole& draw::FrameDumpConsole::Get() { return GetDefaults().frameDump; }
 UIKeyMap& UIKeyMap::Get() { return GetDefaults().keyMap; }
 UIConsole& UIConsole::Get() { return GetDefaults().userInterface; }
 UserSpawnConsole& UserSpawnConsole::Get() { return GetDefaults().spawn; }

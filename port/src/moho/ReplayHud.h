@@ -4,12 +4,14 @@
 #include <functional>
 #include <optional>
 
+namespace Moho { class UserWorldInput; }
 namespace Moho::ui {
 class ReplayHud {
     Scene scene;
     bool ready=false,shown=true,paused=false,finished=false; // 0xbf7840
     int displayedSpeed=-1;
     bool Attach();
+    void SetPauseButton(bool);
 public:
     bool Initialize(ScenePainter&,lua_State*,int width,int height);
     bool Initialize(Scene&&);
@@ -22,6 +24,9 @@ public:
     using Release=std::function<void(const char*)>;
     void Shutdown(bool controller=false,std::optional<bool> replay=std::nullopt,
                   const Release& unbind={},const Release& remove={});
+    // The replay button has its own state, independent of other pause requests.
+    bool TogglePause(UserWorldInput& input);                     // 0xbf7dd0
+    void Update(int tick,float fraction,int speed,bool finished);
     void Update(int tick,float fraction,int speed,bool paused,bool finished);
     void Resize(int width,int height);
     const Element* Find(const char*) const;

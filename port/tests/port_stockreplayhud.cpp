@@ -103,10 +103,10 @@ void Observe(Sim& sim,freshproduction::LocalClient& client,stockreplay::Playback
     click("b_play");
     panel.Resize(width,height);
     Require(!control.Paused() && draw()==running,"Resume");
-    while (control.Step()) {}
+    while (control.Step()) update();
     update();
     Require(control.Beat()==485 && control.Finished() && !control.EndRequested() &&
-            element("label_clock").style.text=="00:00:48" &&
+            element("label_clock").style.text=="00:00:48" && element("label_speed_val").style.text=="0" &&
             !element("b_speed_minus").enabled && !element("b_speed_plus").enabled &&
             !element("b_end").visible && !element("b_pause").enabled &&
             panel.Click(element("b_pause"))==Action::None && draw()!=running,"Final display");

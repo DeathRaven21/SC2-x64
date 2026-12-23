@@ -26,6 +26,7 @@ struct Event {
     int target;
     bool underConstruction,load,neutral,observer;
     unsigned cargo;
+    bool expired=false;
     float position[3],feedback[3]{121,2,55};
     float formation[6]{.5f,-.5f,.5f,.5f,1.25f,0.f};
     explicit Event(U i) {
@@ -99,6 +100,33 @@ template<class Driver,class Rules,class UI> void DispatchOrders(Rules rules,U n,
         Driver driver(grids,rules);
         driver.Apply(p);
         Show(i);
+        driver.Dispatch(event,samples.data(),ui);
+        std::putchar('\n');
+    }
+
+    // A former passenger has vanished. Test it alone, with another marked
+    // passenger and with a dead passenger whose weak link still exists.
+    for (U mode=0;mode<3;++mode) {
+        Plan p(0);
+        Event event(0);
+        event.expired=true;
+        event.cargo=mode?2u:0u;
+        event.action=0x100;
+        event.modifiers=0;
+        event.target=-1;
+        for (U j=0;j<3;++j) {
+            auto& unit=p.units[j];
+            unit.selected=j==0;
+            unit.category=j==0?0:1;
+            unit.dead=mode==2 && j==1;
+            unit.queued=true;
+            unit.count=0;
+            unit.factory=false;
+        }
+        grids.Apply(0);
+        Driver driver(grids,rules);
+        driver.Apply(p);
+        Show(n+n/4+mode);
         driver.Dispatch(event,samples.data(),ui);
         std::putchar('\n');
     }

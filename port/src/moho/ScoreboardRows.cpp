@@ -126,12 +126,12 @@ void Scoreboard::Display(ScoreboardRow& row,ScoreboardPlayer& p,bool initial) {
     }
     if (initial) {
         if (row.teamColor) row.teamColor->SetVisible(false);
-    } else {
-        Image(row.teamColor,p.flag.c_str());
-        if (row.mic) row.mic->SetVisible(p.mic);
-    }
+    } else Image(row.teamColor,p.flag.c_str());
     row.player=&p;
     if (row.group) row.group->SetVisible(true);
+    // 0xc0a48b shows all descendants first. The two voice flags are
+    // applied afterward at 0xc0a4bf and 0xc0a4f2.
+    if (!initial && row.mic) row.mic->SetVisible(p.mic);
     if (row.micMuted) row.micMuted->SetVisible(p.muted);
     Image(row.faction,p.faction.c_str());
     if (!initial && row.ping && row.sim) {

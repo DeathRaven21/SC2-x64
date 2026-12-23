@@ -107,6 +107,7 @@ public:
 
     void Register(lua_State*);
     void Register(LuaInitGroups&);
+    void RegisterToggle(lua_State*);
     bool Initialize();                                                        // 0xc07b50
     void Shutdown();                                                          // 0xc08c00
     void Activate(bool);                                                      // 0xc08d10

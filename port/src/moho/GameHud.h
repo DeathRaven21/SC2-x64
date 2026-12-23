@@ -70,7 +70,8 @@ public:
     bool ShowingFireOptions() const { return fireOptions; }
     bool ConfirmingExit() const { return dialog.visible; }
     bool MenuVisible() const { return menu.visible; }
-    bool MapVisible() const { return mapOpen; }
+    bool TopVisible() const;
+    bool MapVisible() const { return TopVisible() && mapOpen; }
     bool CommandsVisible() const { return commands.visible; }
     gpg::Rect2f MapRect() const;
     const HudStatus& Status() const { return status; }
@@ -90,6 +91,9 @@ public:
     Element* Find(const char* name) const;
     void GoToBuilder(const Element&,WorldCamera&);
     const std::vector<unsigned>& BuildersFor(const Element&) const;
+    // The campaign's research and objective scenes precede the pause menu.
+    bool DrawMain(PrimBatcher&,const ScenePainter::State&,bool padCommands=false);
+    bool DrawModal(PrimBatcher&,const ScenePainter::State&);
     bool Draw(PrimBatcher&,const Element* hover,const Element* pressed,
               const std::function<bool(const Element&)>& surface,bool padCommands=false);
 };

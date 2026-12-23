@@ -139,7 +139,7 @@ private:
     void ApplyMode(WorldOrderEvent&,const UserCommandMode&,bool primary,bool ping) const;
     WorldOrderEvent MakeEvent(const WorldCursor&,unsigned modifiers,bool primary) const;
     void Guard(UserSelection&,const WorldOrderEvent&,WorldOrderServices&,bool clear,UserEntity*);
-    void Transport(UserSelection&,const WorldOrderEvent&,const WorldOrderServices&,bool clear,
+    void Transport(UserSelection&,const WorldOrderEvent&,WorldOrderServices&,bool clear,
                    UserEntity*);
     void CallTransport(UserSelection&,bool clear,UserEntity&);
     void Attack(UserSelection&,const WorldOrderEvent&,const WorldOrderServices&,bool clear,

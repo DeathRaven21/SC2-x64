@@ -8,20 +8,21 @@ from pathlib import Path
 import re
 import tempfile
 
+from check_stockcampaign import check_rules
 from check_stockframe import BUILD, launch
 from check_stockmenu import capture, loading
 
 
 def check_victory(report):
     stages = (
-        r"Courtyard result first \d+ complete \d+ at tick (\d+)",
+        r"Courtyard result first 170 complete 2514 at tick (\d+)",
         r"Research objective assigned tick (\d+)",
-        r"Campaign research LAND \d+ points \d+ nodes tick (\d+)",
+        r"Campaign research LAND 11 points 24 nodes tick (\d+)",
         r"Campaign confirmed range and artillery tick (\d+)",
         r"Campaign PIP (\d+) /movies/U1_REINF_020_SD_0010",
         r"Campaign PIP (\d+) /movies/U1_NIS_REV_EN_010_CM_0020",
         r"Second attack tick (\d+)",
-        r"Defense group \d+ units at tick (\d+) commander 0",
+        r"Defense group 40 units at tick (\d+) commander 0",
         r"Experimental attack (\d+) \(1/2\) incomplete",
         r"Experimental attack (\d+) \(2/2\) complete",
         r"Campaign PIP (\d+) /movies/U1_NIS_VICTORY_010_CM_0010",
@@ -35,34 +36,50 @@ def check_victory(report):
         ticks.append(int(match[1]))
     if ticks != sorted(set(ticks)) or "Sim stack tick " in report:
         raise SystemExit("Out-of-order mission sequence or unbalanced Lua stack")
-    # Regression baseline for the hidden Normal run with the same input
-    # sequence. The values are measured on the x64 development build.
-    expected = [2684, 3152, 3192, 3227, 3804, 4122, 4258, 4303, 5156, 6866, 6885, 7197]
-    if ticks != expected or not re.search(r"^Summary label_score 11533$", report, re.M):
+    # x64 regression for the hidden 1280x720 Normal run with CampaignBranch.
+    # The initial group survives, earning Survivor. Keep the camera pitch
+    # from immediate commander selection and the move click at (825, 223).
+    expected = [2534, 3096, 3136, 3171, 3748, 4066, 4201, 4246, 5247, 6685, 6704, 7017]
+    if ticks != expected or not re.search(r"^Summary label_score 11600$", report, re.M):
         raise SystemExit(f"Prime Target seed 1234 changed stage ticks or score. Ticks {ticks}")
     for marker in (
+        "Survivor  complete",
         "Defensive Position  complete",
         "Research Technology (1/1) complete",
         "Experimental Invasion (0/2) incomplete",
         "Second wave Lua depth 0",
+        "Defense move to 573.0 478.0 on screen 825.2 223.2",
+        "Defense order target 572.980225 110.023438 477.936951",
+        "Defense orders 40",
+        "Defense strategic marker 40 at ",
         "Result notice Operation completed",
         "Result action b_1_1 hit b_1_1",
         "Summary movie /movies/UEF_Campaign 1024x256 visible 1",
         "Summary label_title OPERATION: Prime Target",
         "Summary label_difficulty DIFFICULTY: NORMAL",
         "Summary obj_1_label Sneak Attack",
-        "Summary obj_2_label Defensive Position",
-        "Summary obj_3_label Research Technology",
-        "Summary obj_4_label Experimental Invasion",
+        "Summary obj_2_label Survivor",
+        "Summary obj_3_label Defensive Position",
+        "Summary obj_4_label Research Technology",
+        "Summary obj_5_label Experimental Invasion",
         "Next operation 1 SC2_CA_U02",
         "Result action btn_nextop hit btn_nextop",
         "Campaign launch /maps/SC2_CA_U02/SC2_CA_U02.scmap armies 3 sources 1 teams 3 difficulty 2 skip 1",
         "/movies/U2_NIS_OP_020_CR_0010.sfd",
-        "Next mission player SC2_CA_U02 tick ",
-        "Look to the Skies",
     ):
         if marker not in report:
             raise SystemExit(f"Campaign progression missing {marker}")
+    # Skipping the briefing still boards, warps and unloads the transport.
+    # The first two events occur before the player finishes startup at tick 10.
+    arrival = [line for line in report.splitlines()
+               if line.startswith(("Off Base ", "Next mission player "))]
+    if arrival != [
+        "Off Base pickup tick 2 carrier 1 commander 0",
+        "Off Base unload tick 4 at 414.50 601.50",
+        "Off Base form up tick 71 at 400.30 591.99",
+        "Next mission player SC2_CA_U02 tick 71 <LOC SCENARIO_0428>Look to the Skies",
+    ]:
+        raise SystemExit(f"Incorrect Off Base transport sequence {arrival}")
     if (not re.search(r"^Summary label_score [1-9]\d*$", report, re.M)
             or not re.search(r"^Summary label_time Elapsed Time > \d\d:\d\d:\d\d$", report, re.M)
             or re.search(r"^Summary .*<LOC ", report, re.M)
@@ -74,6 +91,9 @@ def check_report(report, route):
     skip = route in ("skip", "combat", "wave")
     launches = 2 if route == "wave" else 1
     loading(report, "UEF", launches)
+    if re.search(r"(?m)^callback |callback_errors [1-9]|fatal [1-9]|Sim stack tick ", report):
+        raise SystemExit(f"Script errors during the {route} campaign run")
+    check_rules(report, ["SC2_CA_U01", "SC2_CA_U02"][:launches])
     seeds = re.findall(r"^Campaign test seed (\d+)$", report, re.M)
     if seeds != ["1234"] * launches:
         raise SystemExit(f"Unexpected test seeds for {route} {seeds}")
@@ -165,7 +185,7 @@ def check(work, route):
         capture(image, f"campaign-{route}-{name}", pictures)
     briefing = Path(f"{path}.briefing.png")
     if route == "wave":
-        for suffix in ("research", "demolisher", "reveal", "second", "defense", "firstmegalith",
+        for suffix in ("research", "demolisher", "reveal", "second", "defense", "strategic", "firstmegalith",
                        "result", "summary", "next",
                        "next.loading", "next.loading_motion", "next.continue"):
             capture(Path(f"{path}.{suffix}.png"), f"campaign-{route}-{suffix}", pictures)

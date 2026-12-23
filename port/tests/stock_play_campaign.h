@@ -1,5 +1,6 @@
 #pragma once
 #include "stock_campaign_user.h"
+#include "stock_tutorial_view.h"
 #include "stock_play_cinematic.h"
 #include "stock_play_results.h"
 #include "../src/moho/UserSessionLua.h"
@@ -170,7 +171,8 @@ struct CampaignPlayer {
             return sound.event!=nullptr;
         };
         pip->Register();
-        if (menu.campaign=="SC2_CA_TUT_01") stockcampaign::ConfigureTutorial(s.L);
+        if (menu.campaign=="SC2_CA_TUT_01" || menu.campaign=="SC2_CA_TUT_02")
+            stockcampaign::ConfigureTutorialView(s.L,cameras);
         // A saved sim has already consumed the opening ready prompt.
         // OnPostLoad publishes its first frame without rerunning the intro.
         if (!restoring) loading->StartMission();
@@ -294,11 +296,8 @@ struct CampaignPlayer {
         if (controls) controls->PanelPointer(m);
         return !((m.type==WM_KEYDOWN || m.type==WM_KEYUP) && m.key==VK_ESCAPE);
     }
+    bool DrawLayers() const { return !movie.Active() && !results.summary.active; }
     void Draw(PrimBatcher& batch) {
-        if (!movie.Active() && !results.summary.active) {
-            layers.Draw(batch);
-            if (!pip->Draw(batch)) throw std::runtime_error(pip->Error());
-        }
         auto* panel=movie.Active()?movie.panel:dialog.IsOpen()?dialog.Current():
                     results.summary.active?results.summary.scene:nullptr;
         if (!panel) return;

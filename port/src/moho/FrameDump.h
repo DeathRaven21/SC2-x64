@@ -23,11 +23,15 @@ struct FrameDump {
     std::string stamp,directory;                                              // 0x1529f60,0x1529f7c
     bool Active() const { return remaining!=0; }                              // 0x9fd740
     std::string NextName();
+    bool BeginFrame() {
+        if (!Active()) return false;
+        if (remaining>0) --remaining;
+        return true;
+    }
 
     template<class Device,class Target,class Sheet,class Write>
     void Submit(Device& device,Target& target,std::shared_ptr<Sheet>& scratch,Write write) { // 0x9fd750
-        if (!Active()) return;
-        if (remaining>0) --remaining;
+        if (!BeginFrame()) return;
         auto* renderer=device.GetRenderer();
         device.Stretch(*device.HeadColor(0),target,nullptr,nullptr,true);
         scratch=device.GetResources()->Readback(target,scratch);

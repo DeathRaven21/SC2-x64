@@ -21,6 +21,10 @@ struct LocalClient {
     CMarshaller send{clients};
     CDecoder decoder{sink,{},sim.mRules,sim.mLua};
     unsigned beat=0;
+    // Only a file-backed replay sets this limit. The replay client queues
+    // an extra quit/advance on EOF which must not become a recorded frame.
+    unsigned replayBeats=0;
+    bool AtReplayEnd() const { return replayBeats && beat>=replayBeats; }
     SimFramePublisher publisher{sim};
     std::function<void(const SimFrame&)> onFrame;
     // An observer can check the published payload even when a checkpoint
@@ -52,6 +56,7 @@ struct LocalClient {
         return true;
     }
     bool TryAdvance(const InputSnapshot* input=nullptr) {
+        if (AtReplayEnd()) return false;
         if (peerBeat) {
             if (!peerBeat(beat+1)) return false;
         } else send.Advance(1);
@@ -63,7 +68,8 @@ struct LocalClient {
         return true;
     }
     void Advance(const InputSnapshot* input=nullptr) {
-        while (!TryAdvance(input)) std::this_thread::sleep_for(std::chrono::milliseconds(1));
+        while (!AtReplayEnd() && !TryAdvance(input))
+            std::this_thread::sleep_for(std::chrono::milliseconds(1));
     }
     void ShowState() const {
         using armycreate::Show;

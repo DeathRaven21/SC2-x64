@@ -2,6 +2,7 @@
 #include "../src/moho/DiskBootstrap.h"
 #include "stock_skirmish_native.h"
 #include "stock_ui_preferences.h"
+#include "stock_pause_sound.h"
 #include "../src/moho/Camera.h"
 #include "../src/moho/MauiKeyCode.h"
 #include "../src/moho/SimArmy.h"
@@ -12,6 +13,7 @@
 #include "../src/moho/DiskWatchListener.h"
 #include "../src/moho/WldUIProvider.h"
 #include "../src/moho/WldSessionLua.h"
+#include "../src/moho/GameSessionManager.h"
 #include "../src/moho/SessionLaunch.h"
 #include "../src/moho/LuaTransfer.h"
 #include "../src/moho/UserFrameServices.h"
@@ -42,7 +44,9 @@ using stockskirmish::Script;
 // Load the shipped command mode and world event handler. The host supplies
 // inactive panel imports and records the commands that would reach the HUD.
 constexpr const char* ui=R"lua(
-doscript('/lua/system/class.lua')
+-- The rendered MAUI frame has loaded class.lua and created its native
+-- bitmap class. A second Class table would invalidate that base for Button.
+if not campaignGroup then doscript('/lua/system/class.lua') end
 doscript('/lua/system/utils.lua')
 moho=moho or {}
 moho.UIWorldView=Class{}
@@ -88,6 +92,7 @@ local modules={
     ['/lua/ui/game/tooltip.lua']={},
     ['/lua/ui/help/tooltips.lua']={},
     ['/lua/maui/slider.lua']={},
+    ['/lua/maui/statusbar.lua']={},
     ['/lua/maui/dragger.lua']={},
     -- The stock SimObjectives module clears this separate legacy clock
     -- with zero after protect, research and timer objectives. Live
@@ -99,9 +104,6 @@ local modules={
     ['/lua/ui/game/ping.lua']={DisplayPing=function(value) playerSync.ping=value end},
     ['/lua/user/usercamera.lua']={
         ProcessCameraRequests=function() playerSync.cameras=Sync.CameraRequests end,
-    },
-    ['/lua/ui/game/avatars.lua']={
-        FocusArmyChanged=function() playerSync.focus=Sync.FocusArmyChanged end,
     },
     ['/lua/ui/game/multifunction.lua']={FocusArmyChanged=function() end},
     ['/lua/ui/game/diplomacy.lua']={
@@ -147,7 +149,7 @@ if campaignGroup then
     modules['/lua/system/lazyvar.lua']=stockLazy
     modules['/lua/ui/game/borders.lua']={GetMapGroup=function() return campaignFrame end}
     modules['/lua/ui/game/construction.lua']=nil
-    for _,path in {'ui/controls/specialgrid','maui/edit','maui/statusbar','maui/mauiutil',
+    for _,path in {'ui/controls/specialgrid','maui/edit','maui/mauiutil',
                    'ui/game/unitviewdetail'} do
         modules['/lua/'..path..'.lua']={}
     end
@@ -155,6 +157,7 @@ end
 function import(name)
     name=string.lower(name)
     if name=='defaultkeymap.lua' or name=='keyactions.lua' then name='/lua/keymap/'..name end
+    if name=='/lua/ui/game/unittext.lua' and playerUnitText then return playerUnitText end
     if not modules[name] then
         assert(name=='/lua/ui/game/commandmode.lua' or name=='/lua/ui/game/commandresources.lua'
             or name=='/lua/user/userupgrade.lua' or name=='/lua/user/userplayerquery.lua'
@@ -164,8 +167,12 @@ function import(name)
             or name=='/lua/keymap/keydescriptions.lua' or name=='/lua/keymap/properkeynames.lua'
             or name=='/lua/keymap/defaultkeymap.lua' or name=='/lua/keymap/keyactions.lua'
             or name=='/lua/system/cameradefaults.lua'
+            or name=='/lua/ui/game/strategicsettings.lua'
             or name=='/lua/ui/game/zoomslider.lua' or name=='/lua/ui/game/transmissionlog.lua'
             or name=='/lua/ui/game/selection.lua' or name=='/lua/ui/game/research/research_layout.lua'
+            or name=='/lua/ui/game/avatars.lua' or name=='/lua/common/factions.lua'
+            or (playerUnitText and name=='/lua/ui/game/confirmunitdestroy.lua' and not SessionIsReplay())
+            or name=='/lua/ui/campaign/campaignmanager.lua' or name=='/lua/ui/dialogs/eschandler.lua'
             or name=='/lua/ui/game/buildmodedata.lua' or name=='/lua/ui/game/buildmode.lua'
             or name=='/lua/ui/game/tabs.lua' or name=='/lua/ui/game/construction.lua'
             or name=='/lua/ui/game/commands/orderstable.lua'
@@ -182,6 +189,15 @@ function import(name)
             end
         end
         doscript(name,env)
+        if name=='/lua/ui/game/avatars.lua' then
+            -- The stock Period action owns its own engineer index. Preserve
+            -- the existing focus observer alongside the shipped handler.
+            local notify=env.FocusArmyChanged
+            function env.FocusArmyChanged()
+                playerSync.focus=Sync.FocusArmyChanged
+                return notify()
+            end
+        end
     end
     return modules[name]
 end
@@ -244,6 +260,7 @@ struct Session {
     Moho::ui::ObjectiveHud objectives;
     WldUIBindings provider{groups};
     WldSessionBindings sessionBindings{groups,session};
+    SessionCampaignBinding campaign{groups,[this] { return launch.manager.get(); }};
     stockprofile::Profile profile{groups};
     UIKeyMapBindings keyBindings{groups,UIKeyMap::Get()};
     UIClock clock;
@@ -294,6 +311,7 @@ struct Session {
         receiver.services=&frameServices;
         frameServices.phase=&phase;
         frameServices.placement=&services;
+        services.waterChecks=sim.mWaterChecks;
         if (client.launch) {
             launch.sources=client.launch->mCommandSources;
             scenario=LuaDecode(client.launch->mScenarioInfo,L);
@@ -316,13 +334,41 @@ struct Session {
         };
     }
 
-    ~Session() { client.onFrame={}; provider.Reset(); }
+    RRuleGameRules* missionRules=nullptr;
+    void AttachMissionRules() {
+        Require(sim.mRules && !missionRules,"campaign rules attachment");
+        sim.mRules->AttachState(L);
+        missionRules=sim.mRules;
+    }
+    ~Session() {
+        client.onFrame={};
+        provider.Reset();
+        if (missionRules) missionRules->DetachState(L);
+    }
 
     void Attach(CScriptObject& object,const char* name) {
         const int top=lua_gettop(L);
         lua_getglobal(L,name);
         Require(object.Attach(LuaObject(L,-1)),"attaching UI object");
         lua_settop(L,top);
+    }
+
+    void BindSpeedKeys() {
+        // The stock handlers share loading and dialog checks. Keep Escape
+        // and its setter together so they close over the same Lua state.
+        Script(L,R"lua(
+local actions=import('/lua/ui/uimain.lua')
+local source=setmetatable({},{__index=_G})
+function source.import(name)
+    return import(name=='uiutil.lua' and '/lua/ui/uiutil.lua' or name)
+end
+doscript('/lua/ui/uimain.lua',source)
+actions.IncreaseGameSpeed=source.IncreaseGameSpeed
+actions.DecreaseGameSpeed=source.DecreaseGameSpeed
+actions.SetEscapeHandler=source.SetEscapeHandler
+actions.EscapeHandler=source.EscapeHandler
+actions.ShowEscapeDialog=source.ShowEscapeDialog
+)lua");
     }
 
     struct Mission {
@@ -345,6 +391,8 @@ struct Session {
             if (beforeUI) beforeUI(L);
             Script(L,ui);
         }
+        BindSpeedKeys();
+        BindPauseSound(L,orders);
         Script(L,"assert(type(GetActiveBuildTemplate)=='function')");
         auto tick=mission?mission->tick:std::function<void()>{};
         client.onFrame=[this,receive=std::move(receive),tick=std::move(tick)](const SimFrame& frame) {
@@ -361,6 +409,8 @@ struct Session {
         const bool restored=client.PublishRestored();
         if (!restored) while (sim.mTick<10) {
             if (launch.replay) {
+                // Save Replay can produce a complete file before tick ten.
+                if (client.AtReplayEnd() || receiver.stopped) break;
                 InputSnapshot observer;
                 observer.Capture(driver);
                 client.Advance(&observer);

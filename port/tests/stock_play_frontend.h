@@ -1,6 +1,9 @@
 #pragma once
 #include "stock_frontend_native.h"
 #include "stock_play_loading.h"
+#include "stock_play_profile.h"
+#include "stock_option_scripts.h"
+#include "../src/moho/CameraList.h"
 #include "stock_play_load.h"
 #include "stock_play_skirmish_results.h"
 #include <filesystem>
@@ -23,15 +26,17 @@ struct MenuLaunchState {
     FrontendOptions options{Console::Get()};
     stockfrontend::Context context;
     LoadingDialog dialog{context};
+    OptionScripts settings{context.ui};
     SkirmishResultsLaunch results;
     bool entered=false;
     std::string campaign;
     std::unique_ptr<SessionLaunch> pending;
     SessionRestartData restart;
 
-    MenuLaunchState(const char* data,const char* effects,CUserPrefs& profile)
-        :files(data,effects),context(&profile) {
+    MenuLaunchState(const char* data,const char* effects,MenuPreferences& profile)
+        :files(data,effects),context(&profile.Open()) {
         Movies(data);
+        settings.Bind(context.L,dialog.playback);
     }
     void Remount(const char* data,const char* effects) {
         if (entered) {
@@ -243,6 +248,7 @@ struct FrontendWindow {
             if (!painter.PrepareList(list)) throw std::runtime_error(painter.Error());
         };
         Require(frontend.Initialize(),"Opening the stock frontend");
+        if (!session.settings.Apply(ctx.L) && test) throw std::runtime_error("Title settings");
         if (!background.Open(frontend,session.textures.device,ctx.command,test)) {
             if (test) throw std::runtime_error("Title movie unavailable");
             std::fprintf(stderr,"Could not play FMV_FRONTEND.win.usm\n");
@@ -385,6 +391,7 @@ struct FrontendWindow {
     }
     void Tick(float elapsed) {
         frontend.Update(elapsed);
+        MenuPreferences::Flush(ctx.prefs);
         session.dialog.sounds.Tick();
         PlayerAudio::Pump("title",elapsed);
         dialog.Update(elapsed);
@@ -558,6 +565,16 @@ struct FrontendWindow {
         background.Advance(*preview,60);
         Draw(".campaign_motion.png");
     }
+    void ExerciseTutorial() {
+        Require(menu.active && !setup.active && !IsWindowVisible(host.window),"Hidden tutorial title");
+        Tick(1.f/60);
+        Draw(".main.png");
+        Click(menu.menu,"rb_campaign");
+        Draw(".choices.png");
+        Click(menu.menu,"rb_tutorial");
+        Require(Ready() && !host.quit && !dialog.IsOpen(),"Tutorial launch queue");
+        library.Verify();
+    }
     void ExerciseCampaign(bool skip) {
         Require(menu.active && !setup.active,"Main menu at startup");
         Tick(1.f/60);
@@ -576,6 +593,80 @@ struct FrontendWindow {
         Require(Ready() && !screen.visible && !host.quit && !IsWindowVisible(host.window),
                 "Campaign launch queue");
         library.Verify();
+    }
+    void ExerciseProfile(bool read) {
+        Open(true);
+        Tick(1.f/60);
+        Require(ctx.prefs.HasFile() && menu.active && !Ready() && !IsWindowVisible(host.window),
+                "Hidden local profile");
+        auto& settings=options.menu;
+        auto wheel=[&] {
+            for (auto& item:settings.values)
+                if (item.key=="wheel_sensitivity") return int(item.number);
+            throw std::runtime_error("Missing wheel option");
+        };
+        Click(menu.menu,"rb_options");
+        Click(settings.menu,"btn_controls");
+        Require(settings.active && wheel()==(read?45:40) &&
+                std::fabs(CameraList::Get().Defaults().settings.zoomAmount-wheel()*.01f)<.0001f,
+                "Title wheel from local profile");
+        Draw(read?".reopened.png":".before.png");
+        Click(settings.menu,"controls_1_rightarr");
+        Require(wheel()==(read?50:45),"Title wheel step");
+        // The dropdown is populated by options.lua. Use its values to
+        // locate the actual on/off rows in this language.
+        Click(settings.menu,"btn_interface");
+        auto tip=std::find_if(settings.values.begin(),settings.values.end(),
+                              [](const auto& option) { return option.key=="tooltips"; });
+        Require(tip!=settings.values.end() && tip->choices.size()==2 && tip->index>=0 &&
+                tip->index<2 && tip->choices[tip->index].flag==!read &&
+                session.settings.hud.tipsEnabled==!read,"Title tooltip setting");
+        Click(settings.menu,"interface_11_btn");
+        Require(settings.dropdownOwner && settings.list && settings.list->visible,
+                "Display Tooltips dropdown");
+        auto* list=frontend.List(*settings.list);
+        Require(list && list->Count()==2,"Display Tooltips choices");
+        Pick(*list,1-tip->index);
+        Require(!settings.dropdownOwner && tip->index>=0 && tip->index<2 &&
+                tip->choices[tip->index].flag==read,"Display Tooltips new selection");
+        Click(settings.menu,read?"b_cancel":"b_accept");
+        Tick(1.f/60);
+        Require(!settings.active && !dialog.IsOpen() && menu.active &&
+                ctx.prefs.ReadInt("profile.profiles.1.options.wheel_sensitivity",-1)==45 &&
+                std::fabs(CameraList::Get().Defaults().settings.zoomAmount-.45f)<.0001f &&
+                !session.settings.hud.tipsEnabled &&
+                !ctx.prefs.ReadBool("profile.profiles.1.options.tooltips",true) &&
+                !ctx.prefs.SavePending() && !lua_gettop(ctx.L),"Local title settings");
+        std::puts("Local profile retained Display Tooltips off");
+        std::printf("Local profile %s wheel 45\n",read?"reopened and cancelled":"accepted");
+        library.Verify();
+        background.Close(frontend);
+        frontend.Shutdown();
+    }
+    void ExerciseProgress() {
+        Open(true);
+        Tick(1.f/60);
+        Require(ctx.prefs.HasFile() && menu.active && !Ready() && !IsWindowVisible(host.window),
+                "Cold campaign profile");
+        Click(menu.menu,"rb_campaign");
+        Click(menu.menu,"rb_selectcampaign");
+        Require(campaign.menu && campaign.menu->visible && !dialog.IsOpen() &&
+                campaign.completed.count("SC2_CA_U02") && !campaign.completed.count("SC2_CA_U03"),
+                "Cold campaign progress");
+        auto* next=campaign.menu->Find("progress_sc2_ca_u02");
+        auto* locked=campaign.menu->Find("progress_sc2_ca_u03");
+        Require(next && next->enabled && locked && !locked->enabled,"Cold campaign mission buttons");
+        ctx.Script(R"lua(
+            local op=import('/lua/user/prefs.lua').GetCurrentProfile().campaign.UEF.SC2_CA_U01
+            assert(op.success and op.allPrimary and op[2].ScoreSummary.OverallPoints>0)
+        )lua");
+        Draw(".unlocked.png");
+        std::puts("Local campaign reopened with Prime Target won, Off Base available and U03 locked");
+        library.Verify();
+        campaignHost.preview=nullptr;
+        preview.reset();
+        background.Close(frontend);
+        frontend.Shutdown();
     }
     void CheckOptions() {
         auto& settings=options.menu;
@@ -757,7 +848,8 @@ struct FrontendWindow {
             Draw(".returned.png");
             library.Verify();
             std::printf("%s returned to title\n",replayTest?"Replay":"Campaign");
-        } else if (campaignMode) ExerciseCampaign(campaignMode==1);
+        } else if (campaignMode==4) ExerciseTutorial();
+        else if (campaignMode) ExerciseCampaign(campaignMode==1);
         else if (test) Exercise(faction);
         else Interactive();
         campaignHost.preview=nullptr;

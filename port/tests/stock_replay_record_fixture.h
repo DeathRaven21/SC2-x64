@@ -2,6 +2,7 @@
 #include "stock_play_record.h"
 #include "stock_replay_frontend.h"
 #include "stock_save_session.h"
+#include "../src/moho/SkirmishPlayerMenu.h"
 
 namespace stockrecord {
 using namespace Moho;
@@ -9,7 +10,47 @@ using stockskirmish::Require;
 using stockskirmish::Script;
 using Title=stockreplay::detail::Title;
 
-inline std::unique_ptr<SessionLaunch> Queue(Title& title,const char* aiSeat="p2_empty_bg") {
+// The desktop dropdown lists numbered teams. The controller popup also
+// offers a dash. Use the supplied HD layout and its real selection row.
+inline void ClearTeam(SkirmishMenu& setup) {
+    SkirmishPlayerMenuHost host;
+    host.controller=true;
+    host.skirmish=&setup;
+    host.load=[&](const char* alias,const char* name) {
+        auto path=ui::ScenePath(name,ui::SceneWindowSuffix().c_str(),true,1280,720,[](const char* file) {
+            return !DISK_GetFileSystem()->Resolve(file).empty();
+        });
+        return setup.host.load(alias,path.c_str());
+    };
+    host.remove=setup.host.remove;
+    SkirmishPlayerMenu menu(host);
+    struct Restore {
+        SkirmishPlayerMenu*& current;
+        SkirmishPlayerMenu* previous;
+        ~Restore() { current=previous; }
+    } restore{setup.host.playerOptions,std::exchange(setup.host.playerOptions,&menu)};
+    setup.OpenPlayer(0);
+    Require(menu.active && menu.selected && menu.selected->selectionIndex==0 &&
+            menu.player.mUnknown24==1,"team popup");
+    MauiEvent left{};
+    left.type=MET_JoystickAnalogMotion;
+    left.axis=EMJA_LeftThumbstick;
+    left.joystickX=-32767;
+    left.sampleX=-1;
+    Require(menu.Dispatch(SkirmishPlayerAction::Analog,left) && menu.player.mUnknown24==-1 &&
+            menu.menu->Find("value01") && menu.menu->Find("value01")->style.text=="-","unassigned team");
+    MauiEvent accept{};
+    accept.type=MET_JoystickButtonRelease;
+    accept.button=EMJB_A;
+    Require(menu.Dispatch(SkirmishPlayerAction::Button,accept) && !menu.active,"confirm team");
+    menu.Shutdown();
+    GSMPlayerData player;
+    Require(setup.ReadPlayer(0,player) && player.mUnknown24==-1 &&
+            setup.host.session->TeamCount()==2,"unassigned team in roster");
+}
+
+inline std::unique_ptr<SessionLaunch> Queue(Title& title,const char* aiSeat="p2_empty_bg",
+                                            bool unassigned=false,const char* mapName="SC2_MP_001") {
     auto& front=title.frontend;
     front.setupHost.startPreload=[](const auto&) {};
     front.setupHost.random=[](int n) { return n?1%n:0; };
@@ -23,17 +64,18 @@ inline std::unique_ptr<SessionLaunch> Queue(Title& title,const char* aiSeat="p2_
     auto& setup=front.setup;
     Require(setup.active && setup.loaded && setup.menu,"recording skirmish setup");
     auto& maps=title.maps.Maps();
-    auto row=std::find_if(maps.begin(),maps.end(),[](const auto& map) {
-        return stockreplay::detail::Upper(map.id)=="SC2_MP_001";
+    auto row=std::find_if(maps.begin(),maps.end(),[mapName](const auto& map) {
+        return stockreplay::detail::Upper(map.id)==mapName;
     });
-    Require(row!=maps.end() && setup.mapList.element,"MP001 map row");
+    Require(row!=maps.end() && setup.mapList.element,"recording map row");
     click.Click(*setup.menu,setup.mapList.element->name.c_str(),int(row-maps.begin()));
-    Require(setup.map==&*row,"MP001 selection");
+    Require(setup.map==&*row,"recording map selection");
     click.Click(*setup.menu,aiSeat);
     Require(setup.playerList.element && setup.playerList.Count()>2,"AI choices");
     click.Click(*setup.menu,setup.playerList.element->name.c_str(),2);
     auto* manager=front.front.sessions->Current();
     Require(manager && manager->PlayerCount()==2,"AI seat");
+    if (unassigned) ClearTeam(setup);
     click.Click(*setup.menu,"btn_launch");
     for (int i=0;i<240 && !title.launches.Pending();++i) front.Update(1.f/60);
     auto queued=title.launches.Take();
@@ -49,13 +91,13 @@ inline std::unique_ptr<SessionLaunch> Queue(Title& title,const char* aiSeat="p2_
 
 // Keep the title VM alive through the last decoder call, as in the player.
 inline int Record(const char* data,const char* output,bool collision,
-                  const std::function<void(Sim&,const SimFrame&)>& inspect) {
+                  const std::function<void(Sim&,const SimFrame&)>& inspect,bool unassigned=false) {
     std::unique_ptr<Title> title;
     std::unique_ptr<SessionLaunch> setup;
     {
         stockfiles::Mount files(data);
         title=std::make_unique<Title>();
-        setup=Queue(*title);
+        setup=Queue(*title,"p2_empty_bg",unassigned);
     }
     using Recorder=stockplay::MatchRecording;
     auto* client=setup->mClients->LocalClient();
@@ -78,7 +120,17 @@ inline int Record(const char* data,const char* output,bool collision,
         Require(attached!=collision && recording.Recording()==attached &&
                 world.launch.createReplay==attached && setup->mFlag24==attached,
                 "recording startup and fallback");
-        world.Prepare("factory={}",[&](const SimFrame& frame){ inspect(sim,frame); });
+        bool early=attached && !output;
+        if (early) Require(!recording.SaveCopy("EmptyBeat.SC2Replay"),"no complete beat");
+        world.Prepare("factory={}",[&](const SimFrame& frame) {
+            inspect(sim,frame);
+            if (early && (local.beat==1 || local.beat==9)) {
+                const char* path=local.beat==1?"First.SC2Replay":"Ninth.SC2Replay";
+                Require(recording.Beats()==local.beat && recording.SaveCopy(path) &&
+                        recording.Recording(),"early complete replay copy");
+            }
+        });
+        Require(local.beat==10 && sim.mTick==10 && !local.AtReplayEnd(),"fresh startup beats");
         Script(world.L,"assert(not SessionIsReplay() and not SessionIsMultiplayer() "
                        "and SessionGetLocalCommandSource()==1)");
         Script(world.L,attached?"assert(SessionIsBeingRecorded())":"assert(not SessionIsBeingRecorded())");
@@ -104,7 +156,7 @@ inline int Record(const char* data,const char* output,bool collision,
     }
     if (!recording.Finish()) throw std::runtime_error(recording.LastError());
     Require(recording.Finish() && !recording.Recording(),"recording finalization");
-    const char* saved=output?"MenuCopy.SC2Replay":"Manual.SC2Replay";
+    const char* saved=unassigned?"NoTeamCopy.SC2Replay":output?"MenuCopy.SC2Replay":"Manual.SC2Replay";
     Require(recording.SaveCopy(saved) && !recording.SaveCopy(saved) &&
             !recording.SaveCopy("Taken.SC2Replay") && !recording.SaveCopy("../outside.SC2Replay"),
             "private Save Replay copy");
@@ -112,6 +164,23 @@ inline int Record(const char* data,const char* output,bool collision,
     Require(parsed.Open(saved) && parsed.header.mName==setup->mName &&
             parsed.header.mInfo->mRandomSeed==1234 && parsed.header.mInfo->mTeamInfo.size()==2 &&
             parsed.beats==100 && parsed.commands,"menu replay launch fields");
+    if (unassigned) {
+        auto& info=*parsed.header.mInfo;
+        auto owner=LuaDecode(info.mTeamInfo[0],title->L);
+        bool ai=false;
+        auto match=stockreplay::detail::Describe(info,ai);
+        Require(stockreplay::detail::Number(owner,"Team")==0 && ai && match.sides[0].team==-1 &&
+                match.sides[1].team==2,"unassigned team on replay wire");
+        bool rejected=false;
+        try { match.Validate(ai); } catch (const std::runtime_error&) { rejected=true; }
+        Require(rejected,"direct launch still requires numbered teams");
+        for (int invalid:{-2,0,9}) {
+            match.sides[0].team=invalid;
+            rejected=false;
+            try { match.ValidateSeats(true); } catch (const std::runtime_error&) { rejected=true; }
+            Require(rejected,"invalid replay team");
+        }
+    }
     std::printf("queued skirmish replay saved %s beats %u commands %u\n",saved,parsed.beats,parsed.commands);
     return 0;
 }

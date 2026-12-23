@@ -35,7 +35,10 @@ def check(root):
         raise SystemExit("Unexpected replay script error")
     start = 0
     for text in ("Menu click rb_extras ", "Menu click rb_replays ", "Title replay 485 ticks",
-                 "Loading movie ", "Loading complete ", "Replay player tick 485 speed 10 focus 0 observer 255",
+                 "Loading movie ", "Loading complete ",
+                 "Replay remapped Tab pause, Ctrl-Tab and Shift-F9 rate controls passed",
+                 "Replay menu, pause depth and keypad speed controls passed",
+                 "Replay local army followed 0, 1 and 0", "Replay player tick 485 speed 10 focus 0 observer 255",
                  "replay finished 485 beats 485 commands ", "Replay returned to title"):
         pos = log.find(text, start)
         if pos == -1:
@@ -45,7 +48,7 @@ def check(root):
         raise SystemExit("Unexpected return path")
     frames = set()
     for suffix in ("main", "browser", "loading", "loading_motion", "observer", "held",
-                   "fast", "finished", "returned"):
+                   "fast", "followed", "finished", "returned"):
         capture(Path(f"{path}.{suffix}.png"), "watch-" + suffix, frames)
     (BUILD / "stockplayreplay.txt").write_text(log, encoding="utf-8")
     print("Replay browser, observer, pointer and keyboard controls and title return passed")

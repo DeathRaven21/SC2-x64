@@ -7,6 +7,42 @@
 
 namespace gamelightfx {
 using namespace Moho;
+// A simulation can outlive the user state that was active at the last call.
+void FollowPlayer() {
+    ScriptState sim;
+    GameLightFxBindings::RegisterSim(sim.Get());
+    auto eval=[&](const char* source) {
+        Check(!sim.Run(source,"@sim-lightfx") && !lua_gettop(sim.Get()));
+    };
+    eval("start=LightFxStartSequence enable=LightFxEnable start('flash')");
+    Check(!UserLuaConsole::Current().Initialized());
+    {
+        CDiskWatchHost watch;
+        GameLightFxHost host;
+        host.open=[] { return true; };
+        host.initialize=[] { return 0; };
+        UserLuaState user(&watch,host);
+        UserLuaConsole::Scope scope(user);
+        Check(!user.VM().Run(setup,"@lightfx"));
+        eval("enable(1) start('flash')");
+        auto& fx=user.Lighting();
+        Check(fx.Enabled() && fx.Playback().active && fx.Playback().steps.size()==1);
+        Check(!user.VM().Run("assert(calls==1)","@lightfx"));
+        {
+            UserLuaState other(&watch);
+            UserLuaConsole::Scope nested(other);
+            eval("start('once') enable(0)");
+            Check(!other.Initialized() && fx.Enabled() && fx.Playback().steps.size()==1);
+        }
+        eval("start('once')");
+        Check(fx.Playback().steps.size()==2);
+        eval("enable(0)");
+        Check(!fx.Enabled());
+    }
+    eval("start('flash')");
+    Check(!UserLuaConsole::Current().Initialized() && !ScrDiskWatcherTask::InstanceCount());
+}
+
 struct UserVM {
     Capture capture;
     CDiskWatchHost watch;
@@ -57,6 +93,7 @@ int main(int argc,char** argv) {
         Moho::GameLightFxBindings::Register(vm.Get(),fx);
         Check(!vm.Run("assert(LightFxEnable and LightFxStartSequence)","@direct"));
     }
+    FollowPlayer();
     int result=Commands<UserVM>(argc,argv);
     Check(!Moho::ScrDiskWatcherTask::InstanceCount());
     return result;
