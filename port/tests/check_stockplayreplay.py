@@ -23,6 +23,17 @@ def seed(folder):
     return data
 
 
+def missing_map(data):
+    # Only change the map in the isolated generated recording. The seat
+    # records, lengths, seed and 485 complete advances stay intact.
+    changed, count = re.subn(rb"/maps/sc2_mp_001/sc2_mp_001\.scmap",
+                             b"/maps/SC2_MP_999/SC2_MP_999.scmap", data, flags=re.I)
+    if count != 1 or len(changed) != len(data):
+        raise SystemExit("Unexpected generated recording map")
+    record.verify_wire(changed, 2)
+    return changed
+
+
 def early_recordings(folder):
     record.stage(folder)
     (folder / "profile").mkdir()
@@ -59,14 +70,19 @@ def check(root, *, game=False):
         match = seed(Path(src))
     file = root / "Battle.SC2Replay"
     record.fixture(file, match)
+    missing = root / "MissingMap.SC2Replay"
+    invalid = missing_map(match)
+    record.fixture(missing, invalid)
     path = root / "replay.png"
     log = launch(root, "stockplay", ["--test-replay-menu", path], timeout=1200, game=game).replace("\r", "")
-    if file.read_bytes() != match or list(root.glob("*.SC2Replay*")) != [file] or list(root.glob("*.sav*")):
+    if (file.read_bytes() != match or missing.read_bytes() != invalid
+            or set(root.glob("*.SC2Replay*")) != {file, missing} or list(root.glob("*.sav*"))):
         raise SystemExit("Playback changed the recording or saved a game")
     if re.search(r"(?m)^callback |callback_errors [1-9]|fatal [1-9]", log):
         raise SystemExit("Unexpected replay script error")
     start = 0
-    for text in ("Menu click rb_extras ", "Menu click rb_replays ", "Title replay 485 ticks",
+    for text in ("Menu click rb_extras ", "Menu click rb_replays ", "Missing map kept replay list",
+                 "Title replay 485 ticks",
                  "Loading movie ", "Loading complete ",
                  "Replay remapped Tab pause, Ctrl-Tab and Shift-F9 rate controls passed",
                  "Replay menu, pause depth and keypad speed controls passed",

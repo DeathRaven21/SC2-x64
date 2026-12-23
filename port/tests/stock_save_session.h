@@ -98,8 +98,8 @@ inline std::unique_ptr<SavedGameLaunch> ReadSkirmish(const std::string& path) {
         ScriptState scratch;
         auto saved=detail::ReadSlot(path,scratch.Get());
         auto scenario=LuaDecode(saved.mInfo->mScenarioInfo,scratch.Get());
-        if (detail::Field(scenario,"map").empty() || detail::Field(scenario,"type")=="campaign")
-            return {};
+        auto map=detail::Field(scenario,"map");
+        if (detail::Field(scenario,"type")=="campaign" || !STIMap::HasTerrain(map.c_str())) return {};
         return std::make_unique<SavedGameLaunch>(std::move(saved));
     } catch (const std::exception&) {
         return {};

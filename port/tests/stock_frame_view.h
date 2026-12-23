@@ -90,9 +90,11 @@ struct View {
         }
     }
     void Draw(draw::SceneGeometry* content,draw::TerrainTargets inputs={},draw::TerrainLights* lights=nullptr,
-              const draw::RangeProjection& ranges={}) {
+              const draw::RangeProjection& ranges={},bool presentToWindow=false) {
+        const bool multisample=presentToWindow && renderer.GetContext().GetHead(0).sampleType!=0;
         Require(target.Draw(renderer,library,device,gpu,*world.terrain,*world.environment,
-                            session.camera,frame,backdrop,inputs,content,lights,post && post->NeedsDepth(),ranges),
+                            session.camera,frame,backdrop,inputs,content,lights,post && post->NeedsDepth(),ranges,
+                            multisample?&renderer.GetHeadOutput(0):nullptr),
                 "Scene composition");
         Require(scene.Good(),"Unit drawing");
         if (post) {

@@ -49,6 +49,6 @@ public:
     bool Draw(Renderer&,ShaderPrograms&,ID3DDeviceResources&,TerrainRenderData&,
               TerrainMesh&,const CWldTerrainRes&,const Camera&,TerrainFrame,
               unsigned background,TerrainTargets,SceneGeometry*,TerrainLights*,bool depthOfField,
-              const RangeProjection&);
+              const RangeProjection&,const gpg::gal::OutputContext* multisample=nullptr);
 };
 } // namespace Moho::draw

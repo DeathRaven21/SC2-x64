@@ -112,8 +112,12 @@ bool TerrainView::Draw(Renderer& renderer,ShaderPrograms& shaders,ID3DDeviceReso
                        TerrainRenderData& gpu,TerrainMesh& mesh,const CWldTerrainRes& map,
                        const Camera& camera,TerrainFrame frame,unsigned background,
                        TerrainTargets inputs,SceneGeometry* geometry,TerrainLights* lights,bool depthOfField,
-                       const RangeProjection& ranges) {
+                       const RangeProjection& ranges,const gpg::gal::OutputContext* multisample) {
     if (!color || !refraction || !linearDepth || !z) return false;
+    if (multisample && (!multisample->colors[0] || !multisample->depth ||
+        multisample->colors[0]->GetContext().width!=width ||
+        multisample->colors[0]->GetContext().height!=height)) return false;
+    const auto& scene=multisample ? multisample->colors[0] : color;
     // Original world target +0xcb0 stores visibility in green (0x9ffb87).
     // Preserve the single-channel path when the caller needs only depth.
     const unsigned format=inputs.fogIntel ? 7u : 9u;
@@ -145,18 +149,25 @@ bool TerrainView::Draw(Renderer& renderer,ShaderPrograms& shaders,ID3DDeviceReso
     // the opaque terrain and water sample their common map texture.
     if (host.ok && ranges) host.ok=ranges(inputs);
     renderer.EndScene();
-    renderer.SetOutput({color,z,~0u,~0u});
+    if (multisample) renderer.SetOutput(*multisample);
+    else renderer.SetOutput({color,z,~0u,~0u});
     renderer.SetViewport({0,0,width,height,0,1});
     renderer.BeginScene();
-    // Both outputs use target.z. Keep its opaque terrain depths so SkyState
-    // fills only the background, as in 0xa02c38..0xa02d45.
-    renderer.Clear(true,false,false,background,1.f,0);
+    // SceneWorld (0xa02c38..0xa02d45) reuses the terrain depths unless the
+    // window has a separate multisampled depth buffer. In that case draw Z
+    // again there, leaving the single-sample depth map available to shaders.
+    renderer.Clear(true,multisample!=nullptr,multisample!=nullptr,background,1.f,0);
+    if (multisample) {
+        TerrainTargets depthInputs;
+        depthInputs.fogIntel=depth.fogIntel;
+        host.Terrain(camera,{0,TerrainPhase::Z,false,false,depthInputs});
+    }
     host.Terrain(camera,TerrainLayer::Opaque(0,inputs));
     if (host.ok && geometry) geometry->Opaque(camera,inputs);
     host.Terrain(camera,TerrainLayer::Blended(0));
     renderer.EndScene();
     if (host.ok && water) {
-        renderer.Stretch(color,refraction,nullptr,nullptr,false);
+        renderer.Stretch(scene,refraction,nullptr,nullptr,false);
         inputs.depth=linearDepth.get();
         inputs.refraction=refraction.get();
         renderer.BeginScene();
@@ -168,6 +179,7 @@ bool TerrainView::Draw(Renderer& renderer,ShaderPrograms& shaders,ID3DDeviceReso
         geometry->Blended(camera,inputs);
         renderer.EndScene();
     }
+    if (host.ok && multisample) renderer.Stretch(scene,color,nullptr,nullptr,false);
     renderer.GetPipelineState()->ClearTextures();
     renderer.SetOutput(previous);
     renderer.SetViewport(viewport);

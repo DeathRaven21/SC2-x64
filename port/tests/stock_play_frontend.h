@@ -151,7 +151,7 @@ struct FrontendWindow {
         BindDialog();
         BindMenus();
         load.panel.Bind(frontend);
-        load.panel.BindReplays(frontend);
+        load.panel.BindReplays(frontend,MenuLoad::CheckReplay);
         options.display.context=[&device=w.renderer]() -> const GameDisplayHost::Context& {
             return device.GetContext();
         };
@@ -523,6 +523,19 @@ struct FrontendWindow {
         auto* items=load.Control("lb_manager");
         auto* rows=items?frontend.List(*items):nullptr;
         Require(rows && rows->Count()>=1,"Replay list");
+        auto bad=std::find(rows->items.begin(),rows->items.end(),"MissingMap");
+        if (bad!=rows->items.end()) {
+            int index=int(bad-rows->items.begin());
+            Pick(*rows,index);
+            Click(load.panel.Current(),"b_01");
+            Require(dialog.IsOpen() && load.panel.Visible() && !Ready() &&
+                    rows->Selected()==index && !load.panel.LastError().empty(),
+                    "Keep an unavailable replay in the browser");
+            Click(dialog.Current(),"b_1_1");
+            Require(!dialog.IsOpen() && load.panel.Visible() && !Ready() &&
+                    rows->Selected()==index,"Dismiss unavailable replay warning");
+            std::puts("Missing map kept replay list");
+        }
         auto row=std::find(rows->items.begin(),rows->items.end(),"Battle");
         Require(row!=rows->items.end(),"Battle recording missing");
         Pick(*rows,int(row-rows->items.begin()));
@@ -663,6 +676,36 @@ struct FrontendWindow {
         Pick(*list,1-tip->index);
         Require(!settings.dropdownOwner && tip->index>=0 && tip->index<2 &&
                 tip->choices[tip->index].flag==read,"Display Tooltips new selection");
+        // Use the actual device choices in the advanced menu and read
+        // the result in a separate process after cancelling a second edit.
+        Click(settings.menu,"btn_video");
+        Click(settings.menu,"video_5_btn");
+        auto toggle=[&](const char* key,const char* control,int before,int after) {
+            auto value=std::find_if(settings.values.begin(),settings.values.end(),
+                                    [&](const auto& v) { return v.key==key; });
+            Require(value!=settings.values.end() && value->index>=0 &&
+                    size_t(value->index)<value->choices.size() &&
+                    value->choices[value->index].number==before,std::string("Title display option ")+key);
+            auto row=std::find_if(value->choices.begin(),value->choices.end(),
+                                  [&](const auto& c) { return c.number==after; });
+            Require(row!=value->choices.end(),"Available display mode");
+            Click(settings.advanced,control);
+            Require(settings.dropdownOwner && settings.list && settings.list->visible,"Video dropdown");
+            auto* choices=frontend.List(*settings.list);
+            Require(choices && choices->Count()==int(value->choices.size()),"Video choices");
+            Pick(*choices,int(row-value->choices.begin()));
+            Require(!settings.dropdownOwner && value->index==int(row-value->choices.begin()),"Video selection");
+        };
+        const auto& supported=host.renderer.GetContext().GetHead(0).samples;
+        int aa=0;
+        if (!supported.empty()) {
+            aa=int((supported.front().type<<5)|supported.front().quality);
+            toggle("antialiasing","videoadv_5_btn",read?aa:0,read?0:aa);
+        }
+        toggle("vsync","videoadv_7_btn",read?0:1,read?1:0);
+        host.Post(WM_KEYDOWN,VK_ESCAPE);
+        Poll();
+        Tick(1.f/60);
         Click(settings.menu,read?"b_cancel":"b_accept");
         Tick(1.f/60);
         Require(!settings.active && !dialog.IsOpen() && menu.active &&
@@ -671,6 +714,9 @@ struct FrontendWindow {
                 !session.settings.hud.tipsEnabled &&
                 !ctx.prefs.ReadBool("profile.profiles.1.options.tooltips",true) &&
                 !ctx.prefs.SavePending() && !lua_gettop(ctx.L),"Local title settings");
+        Require(ctx.prefs.ReadInt("profile.profiles.1.options.vsync",-1)==0 &&
+                ctx.prefs.ReadInt("profile.profiles.1.options.antialiasing",-1)==aa,"Saved display options");
+        std::printf("Local profile retained VSync 0 sampling %d\n",aa);
         std::puts("Local profile retained Display Tooltips off");
         std::printf("Local profile %s wheel 45\n",read?"reopened and cancelled":"accepted");
         library.Verify();

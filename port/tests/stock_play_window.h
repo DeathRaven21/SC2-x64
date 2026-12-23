@@ -23,7 +23,8 @@ struct Window {
     HWND window;
     Display display;
     gal::DeviceD3D9& renderer;
-    explicit Window(bool visible):window(nullptr),display(nullptr),renderer(Open(visible)) {}
+    explicit Window(bool visible,lua_State* user=nullptr)
+        :window(nullptr),display(nullptr),renderer(Open(visible,user)) {}
     unsigned MaxAnisotropy() const {
         D3DCAPS9 caps{};
         auto* device=renderer.Native();
@@ -41,7 +42,8 @@ struct Window {
     inline static std::optional<CommandLine> displayCommand;
     static void ReadSize(int& argc,char** argv) {
         int first=std::strcmp(argv[3],"--frontend")==0?3:
-                  std::strcmp(argv[3],"--test-startup")==0?4:0;
+                  (std::strcmp(argv[3],"--test-startup")==0 ||
+                   std::strcmp(argv[3],"--test-display")==0)?4:0;
         if (!first && argc<7) return;
         int start=first?first:argc-4;
         CommandLine command(argc-start,argv+start);
@@ -51,8 +53,7 @@ struct Window {
             // Defer mode selection, clamping, monitor placement and the
             // retry to the same startup routine as the PC application.
             explicitSize=options.SafeMode() || options.Fullscreen(values) || options.Windowed(values);
-            if (explicitSize || command.Find("/position",2) || options.Adapter(values) || options.Maximize())
-                displayCommand.emplace(std::move(command));
+            displayCommand.emplace(std::move(command));
             return;
         }
         if (!options.Windowed(values)) return;
@@ -63,7 +64,7 @@ struct Window {
         argc-=3;
     }
 
-    gal::DeviceD3D9& Open(bool visible) {
+    gal::DeviceD3D9& Open(bool visible,lua_State* user) {
         if (!displayCommand) {
             window=display.window=Create(this,visible,false);
             return display.Open();
@@ -72,6 +73,9 @@ struct Window {
         GameWindowsHost service;
         GameDisplayHost primary;
         service.primary.display=&primary;
+        // Startup options.lua setters leave synchronization and multisampling
+        // to GameDisplaySetup. It reads the active profile before device creation.
+        primary.user=user;
         GameDisplaySetup setup(service);
         // The preview keeps its normal window and separate local profile
         // when only a monitor position or adapter was specified.
@@ -120,12 +124,25 @@ struct Window {
                         head.fullscreen?"fullscreen":"windowed",width,height,head.mode.refresh,
                         mode.adapter,int(exclusive));
             head.fullscreen=exclusive;
-            device=display.TryOpen(mode);
+            // A saved quality level can disappear after a GPU or driver
+            // change. Retry in the same window before GameDisplaySetup's
+            // fullscreen fallback. No scene resources exist yet.
+            device=head.sampleType<=D3DMULTISAMPLE_16_SAMPLES ? display.TryOpen(mode) : nullptr;
+            if (!device && !head.fullscreen && (head.sampleType || head.sampleQuality)) {
+                std::printf("Window rejected samples %u quality %u, retrying without AA\n",
+                            head.sampleType,head.sampleQuality);
+                head.sampleType=head.sampleQuality=0;
+                device=display.TryOpen(mode);
+            }
             return device!=nullptr;
         };
-        // Registration needs the player Lua state and runs in FrontendOptions.
+        // The options owner publishes the UI choices after the device is ready.
         setup.registerOptions=[](bool) {};
         Require(setup.Initialize(command) && device,"Player display startup");
+        const auto& context=device->GetContext();
+        const auto& head=context.GetHead(0);
+        std::printf("PC display sync %d samples %u quality %u\n",
+                    int(context.vsync),head.sampleType,head.sampleQuality);
         return *device;
     }
 

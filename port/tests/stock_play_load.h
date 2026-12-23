@@ -5,6 +5,7 @@
 #include "../src/moho/UIDialog.h"
 #include "stock_play_window.h"
 #include "stock_save_session.h"
+#include "stock_replay_session.h"
 
 namespace stockplay {
 // Title selections leave the menu through the outer launch loop. The
@@ -21,6 +22,20 @@ struct MenuLoad {
             prepared=stocksave::ReadSkirmish(name);
             return bool(prepared);
         });
+    }
+
+    // LocalReplay checks the command stream. A well-formed recording
+    // can still describe a missing map or invalid seats. Use the same
+    // decoder as playback while the original menu can still report it.
+    static bool CheckReplay(const LocalReplay& stream) {
+        if (!stream.header.mInfo) return false;
+        try {
+            bool ai=false;
+            auto match=stockreplay::detail::Describe(*stream.header.mInfo,ai);
+            return STIMap::HasTerrain((match.Base()+".scmap").c_str());
+        } catch (const std::exception&) {
+            return false;
+        }
     }
 
     void Collect() {

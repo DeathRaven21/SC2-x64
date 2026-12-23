@@ -35,7 +35,10 @@ public:
     void Bind(FrontendSkirmish&);
     // Opt into the title's read-only replay browser after Bind(). Both
     // menus use the same dialog and the stock manager button aliases.
-    void BindReplays(FrontendSkirmish&);
+    // Let the player inspect the decoded launch with the mounted game
+    // files before the selection dismisses the browser.
+    using ReplayCheck=std::function<bool(const LocalReplay&)>;
+    void BindReplays(FrontendSkirmish&,ReplayCheck={});
     std::unique_ptr<LocalReplay> TakeReplay();
     bool OpenSave(Write,bool campaign=false);
     bool OpenLoad(bool campaign=false);

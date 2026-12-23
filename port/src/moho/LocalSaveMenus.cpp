@@ -23,6 +23,7 @@ struct LocalSaveMenus::Data final : UserDirectories, SpecialFileSearch {
     std::string error,saved,load;
     std::vector<std::string> replayNames;
     std::unique_ptr<LocalReplay> playback;
+    ReplayCheck checkReplay;
     Write write;
     Read read;
     FrontendFileMenus files;
@@ -111,7 +112,7 @@ struct LocalSaveMenus::Data final : UserDirectories, SpecialFileSearch {
         auto stream=std::make_unique<LocalReplay>();
         // A manual Save Replay may end on any complete advance. The world
         // stops its initial frame loop at the end of the recorded stream.
-        if (!stream->Open(replayNames[row])) {
+        if (!stream->Open(replayNames[row]) || (checkReplay && !checkReplay(*stream))) {
             auto& loc=files.replayHost.localize;
             auto message=loc?loc("replay_menu","replay_failed"):std::string{};
             return Fail(message.empty()?"Could not load this replay.":message);
@@ -197,7 +198,8 @@ void LocalSaveMenus::Bind(FrontendSkirmish& frontend) {
     };
 }
 
-void LocalSaveMenus::BindReplays(FrontendSkirmish& frontend) {
+void LocalSaveMenus::BindReplays(FrontendSkirmish& frontend,ReplayCheck check) {
+    data->checkReplay=std::move(check);
     auto& host=data->files.replayHost;
     host.refreshList=[this](ui::ListBox& list) { data->ReplayRows(list); };
     host.loadReplay=[this](const std::string&) { data->SelectReplay(); };

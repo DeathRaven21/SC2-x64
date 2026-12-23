@@ -3,6 +3,7 @@
 #include "rulesdata_fixture.h"
 #include "stock_simulation_native.h"
 #include "stock_save_session.h"
+#include "stock_team_save.h"
 #include "../src/moho/ResearchPanel.h"
 #include "../src/moho/UnitCreate.h"
 #include "../src/moho/Projectile.h"
@@ -127,6 +128,47 @@ static void Inspect(Sim& sim,const SimFrame&) {
     }
     std::printf("frame %d %u %u %u %s %s\n",sim.mTick,sim.mCommandSequence,units,orders,
                 Digest(sim.mSync).c_str(),Digest(state).c_str());
+}
+
+// Play the same eight-army game used by the save test through a natural
+// finish or thirty minutes of simulation. Compare every published frame
+// against a fresh observer process, including the extra stopped frame.
+static int TeamGame(const char* data,const char* name,bool replay) {
+    auto match=stockplay::TeamSaveCheck::Match();
+    stockreplay::Recorder record;
+    auto run=[&](Sim& sim,freshproduction::LocalClient& client,stockreplay::Playback* viewer) {
+        Require(sim.mArmies.size()==8,"team roster");
+        if (!viewer && !record.Start(name,client)) throw std::runtime_error(record.LastError());
+        stockworld::Session world(sim,client);
+        int victory=-1;
+        bool stop=false;
+        world.Prepare("factory={}",[&](const SimFrame& f) {
+            if (f.mVictoryStats && victory<0) victory=f.mTick;
+            if (f.mStopped) stop=true;
+            Inspect(sim,f);
+        });
+        if (viewer) {
+            while (viewer->Step()) {}
+            Require(viewer->Finished() && viewer->Beat()==viewer->TotalBeats(),"team replay end");
+        } else {
+            while (!sim.mStopped && sim.mTick<18000) client.Advance();
+            world.DeliverStoppedFrame();
+            Require(record.Beats()==client.beat,"team record length");
+            if (!record.Finish()) throw std::runtime_error(record.LastError());
+        }
+        Require(!lua_gettop(sim.mLua) && !lua_gettop(world.L),"team script stack");
+        Require(stop==sim.mStopped && (stop?(victory>=0 && sim.mOthersEjected):sim.mTick==18000),
+                "team terminal state");
+        std::printf("team result tick %d victory %d stopped %d beats %u\n",
+                    sim.mTick,victory,int(stop),client.beat);
+    };
+    if (replay)
+        return stockreplay::Run(name,[&](Sim& sim,freshproduction::LocalClient& client,
+                                         stockreplay::Playback& control) { run(sim,client,&control); },data);
+    return stocksave::Run(true,[&](Sim& sim,freshproduction::LocalClient& client,stocksave::Session&) {
+        run(sim,client,nullptr);
+    },data,nullptr,nullptr,nullptr,&match,
+        [&](LaunchInfoNew& info){ Require(record.Capture(info),"capture team match"); });
 }
 
 static void CheckWorld(stockworld::Session& s) {
@@ -714,6 +756,8 @@ int main(int argc,char** argv) {
                 stockrecord::CheckRuleSelection(sim);
                 Replay(sim,client,control);
             },argv[1]);
+        } else if (mode=="teamgame" || mode=="teamwatch") {
+            result=TeamGame(argv[1],argv[3],mode=="teamwatch");
         } else if (mode=="continuity") {
             result=stockcontinuity::Run(argv[1],Inspect);
         } else if (mode=="browse") {

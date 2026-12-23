@@ -336,6 +336,7 @@ struct Player final : draw::SceneGeometry {
         SIM_Control(s.sim).mCameras={s.camera};
         s.client.Advance();
         if (results) results->Beat();
+        else if (!mission && !replay) s.DeliverStoppedFrame();
         if (exercise) PlayerAudio::Pump(mission?"campaign":"match",.1f);
         if ((checkWave || checkCampaignFiles) && lua_gettop(s.sim.mLua)) {
             std::printf("Sim stack tick %d depth %d\n",s.sim.mTick,lua_gettop(s.sim.mLua));
@@ -452,7 +453,7 @@ struct Player final : draw::SceneGeometry {
                            inputs,&shadows.Layout()),"Water reflection");
         v.Draw(this,inputs,lights.Lights(),[this](draw::TerrainTargets& t) {
             return panels.ranges.Project(v,t,fraction);
-        });
+        },true);
         Require(decals.Good(),"Terrain decal projection");
         Require(effects.Refract(s.camera,fraction,v.target.Color(),v.target.DepthStencil()),"Refraction");
         Overlays(s.camera);
@@ -570,15 +571,18 @@ struct Player final : draw::SceneGeometry {
         Require(ghost.state==expected && placement.Tiles()>0 && placement.ModelDraws()>0,
                 "Building preview geometry");
     }
-    void Click(gpg::Vector3 p,bool right=false) {
+    void Click(gpg::Vector3 p,bool right=false,bool append=false) {
         auto pixel=s.camera.Project(p);
         int x=int(std::lround(pixel.x)),y=int(std::lround(pixel.y));
         Require(x>=0 && x<int(width) && y>=0 && y<int(height),"Test click outside viewport");
         auto pos=MAKELPARAM(x,y);
-        host.Post(WM_MOUSEMOVE,0,pos);
-        host.Post(right?WM_RBUTTONDOWN:WM_LBUTTONDOWN,right?MK_RBUTTON:MK_LBUTTON,pos);
-        host.Post(right?WM_RBUTTONUP:WM_LBUTTONUP,0,pos);
+        WPARAM mods=append?MK_SHIFT:0;
+        if (append) host.Post(WM_KEYDOWN,VK_SHIFT);
+        host.Post(WM_MOUSEMOVE,mods,pos);
+        host.Post(right?WM_RBUTTONDOWN:WM_LBUTTONDOWN,mods|(right?MK_RBUTTON:MK_LBUTTON),pos);
+        host.Post(right?WM_RBUTTONUP:WM_LBUTTONUP,mods,pos);
         host.Post(WM_CAPTURECHANGED);
+        if (append) host.Post(WM_KEYUP,VK_SHIFT);
         controls.Poll();
     }
     // Start production exclusively through player messages. Observe the
@@ -2636,25 +2640,60 @@ struct Player final : draw::SceneGeometry {
         ++checkPhase;
     }
 
-    // Hidden file checks only. The normal writer emits a valid preamble and
-    // session, but this game has no original launch with which to resume.
-    static void MissingLaunch() {
-        stocksave::detail::NewFile target("MissingLaunch.sav");
+    // Only the private test uses a header and session without the world.
+    static void IncompleteSlot(const char* name,SSavedGameHeader header) {
+        stocksave::detail::NewFile target(name);
         SavedGameWriter writer(target.Temporary(),"Skirmish");
-        SSavedGameHeader header;
-        header.mArmies.push_back({"Player"});
-        Require(writer.Begin(std::move(header)),"Missing launch fixture header");
+        Require(writer.Begin(std::move(header)),"Incomplete slot fixture header");
         auto groups=std::make_shared<SSessionSaveData>();
         groups->mVersion2=true;
         writer.WriteSession(groups,{});
         writer.Complete({true,{}});
         target.Publish();
     }
+    static void MissingLaunch() {
+        SSavedGameHeader header;
+        header.mArmies.push_back({"Player"});
+        IncompleteSlot("MissingLaunch.sav",std::move(header));
+    }
+    static void MissingMap(const stocksave::Session& slot) {
+        auto launch=slot.Original().Restart();
+        ScriptState scratch;
+        auto* L=scratch.Get();
+        auto scenario=LuaDecode(launch->mScenarioInfo,L);
+        Require(scenario.Push() && lua_istable(L,-1),"Missing map fixture scenario");
+        lua_pushliteral(L,"/maps/SC2_MP_999/SC2_MP_999.scmap");
+        lua_setfield(L,-2,"map");
+        lua_pop(L,1);
+        launch->mScenarioInfo=LuaEncode(scenario);
+        IncompleteSlot("MissingMap.sav",CaptureGameHeader("Skirmish",0,{"Player","AI"},scenario,launch));
+        auto file=stocksave::detail::ReadSlot("MissingMap.sav",L);
+        Require(stocksave::detail::Field(LuaDecode(file.mInfo->mScenarioInfo,L),"map")==
+                "/maps/SC2_MP_999/SC2_MP_999.scmap","Missing map fixture has a readable launch");
+    }
     void CheckFiles(stocksave::Session& slot) {
         auto* commander=s.receiver.FindUnit({0});
         Require(commander && commander->mBlueprint->mBlueprintId=="ucl0001","Open Palms Cybran commander");
         auto& files=panels.files;
         const auto stem="Resume_"+std::to_string(GetCurrentProcessId());
+        // Keep only coordinates across the two independent worlds. Loading
+        // assigns fresh command IDs and must not reissue the player's orders.
+        static gpg::Vector3 route[2];
+        auto checkQueue=[&](bool restored) {
+            auto& queue=*commander->mQueue;
+            std::printf("Open Palms %s tick %d queued %u at %.3f %.3f\n",
+                        restored?"restored":"saving",s.sim.mTick,unsigned(queue.Count()),
+                        commander->mPosition.x,commander->mPosition.z);
+            Require(queue.Count()==2,"Expected two queued moves");
+            for (unsigned i=0;i<2;++i) {
+                auto* order=queue.Commands()[i].Get();
+                Require(order && !order->mPending && order->Type()==UNITCOMMAND_FormMove,
+                        "Confirmed move before and after load");
+                auto point=order->Target(s.orders.entities).Position();
+                if (!restored) route[i]=point;
+                Require(route[i].x==point.x && route[i].z==point.z,"Loaded waypoint destination");
+            }
+        };
         auto& dialog=files.panel;
         auto show=[&](const char* name) {
             PanelClick(name);
@@ -2674,7 +2713,19 @@ struct Player final : draw::SceneGeometry {
         if (!checkPhase) {
             Require(!slot.Loaded() && s.sim.mTick==10,"Fresh match");
             commander->AddSelectionSet("primary");
+            while (s.sim.mTick<37) Beat();
+            Update(0);
+            PanelClick("btn_acu");
+            Require(s.driver.mSelection.Contains(0),"Select moving commander");
+            auto start=commander->mPosition;
+            for (float dz:{0.f,7.f}) {
+                auto target=start+gpg::Vector3{8,0,dz};
+                target.y=s.sim.mMap->SurfaceHeight(target.x,target.z);
+                Click(target,true,dz!=0);
+            }
             while (s.sim.mTick<45) Beat();
+            Require(commander->mPosition.x>start.x+.1f,"Commander moving at save");
+            checkQueue(false);
             Update(0);
             PanelClick("menu");
             show("b_load");
@@ -2701,22 +2752,29 @@ struct Player final : draw::SceneGeometry {
             Update(0);
             PanelClick("menu");
             MissingLaunch();
+            MissingMap(slot);
             show("b_load");
             auto* rows=dialog.Rows();
-            Require(rows && rows->Count()==2,"Both saves shown");
-            int bad=rows->items[0]=="MissingLaunch"?0:1;
-            Require(rows->items[bad]=="MissingLaunch" && rows->items[1-bad]==stem,"Selected save rows");
-            PanelClick("lb_manager",false,0,bad);
-            PanelClick("b_01");
-            Require(dialog.Visible() && dialog.DialogOpen() && !files.change && !files.change.prepared &&
-                    rows->Selected()==bad && controls.paused && s.sim.mTick==65 &&
-                    dialog.LastError().find("MissingLaunch")!=std::string::npos,"Reject invalid save in place");
-            CapturePanel(".invalid.png");
-            PanelClick("b_1_1");
-            Require(dialog.Visible() && !dialog.DialogOpen() && controls.paused && rows->Selected()==bad,
-                    "Dismiss save error without resuming");
-            std::puts("Bad save kept pause menu at tick 65");
-            PanelClick("lb_manager",false,0,1-bad);
+            Require(rows && rows->Count()==3,"All saves shown");
+            auto row=[&](const std::string& name) {
+                auto it=std::find(rows->items.begin(),rows->items.end(),name);
+                Require(it!=rows->items.end(),"Selected save row");
+                return int(it-rows->items.begin());
+            };
+            for (auto name:{"MissingLaunch","MissingMap"}) {
+                int bad=row(name);
+                PanelClick("lb_manager",false,0,bad);
+                PanelClick("b_01");
+                Require(dialog.Visible() && dialog.DialogOpen() && !files.change && !files.change.prepared &&
+                        rows->Selected()==bad && controls.paused && s.sim.mTick==65 &&
+                        dialog.LastError().find(name)!=std::string::npos,"Reject invalid save in place");
+                CapturePanel(std::string(name)=="MissingMap"?".absent.png":".invalid.png");
+                PanelClick("b_1_1");
+                Require(dialog.Visible() && !dialog.DialogOpen() && controls.paused && rows->Selected()==bad,
+                        "Dismiss save error without resuming");
+                std::printf("%s kept pause menu at tick %d\n",name,s.sim.mTick);
+            }
+            PanelClick("lb_manager",false,0,row(stem));
             CapturePanel(".load.png");
             PanelClick("b_01");
             Require(files.change.kind==SessionChange::Kind::Load && files.change.prepared &&
@@ -2728,17 +2786,33 @@ struct Player final : draw::SceneGeometry {
                     launch.map.id=="sc2_mp_002" && launch.start==3 && launch.enemyStart==6 &&
                     launch.match.sides.size()==2 && ai,"Reload map, army and named selection");
             CapturePanel(".loaded.png");
+            checkQueue(true);
+            auto distance=[&](unsigned index) {
+                auto here=commander->mPosition;
+                return std::hypot(here.x-route[index].x,here.z-route[index].z);
+            };
+            float nearest=distance(0);
+            for (int i=0;i<90;++i) {
+                Beat();
+                nearest=std::min(nearest,distance(0));
+            }
+            Update(0);
+            std::printf("Resumed tick %d move waypoints %.3f %.3f remaining %u\n",
+                        s.sim.mTick,nearest,distance(1),unsigned(commander->mQueue->Count()));
+            Require(s.sim.mTick==135 && nearest<1.5f && distance(1)<1.f &&
+                    !commander->mQueue->First(),"Complete loaded route without player input");
             PanelClick("btn_acu");
             Require(s.driver.mSelection.Contains(0),"Loaded selection");
             auto goal=commander->mPosition;
-            goal.x+=8;
+            goal.x-=8;
+            goal.y=s.sim.mMap->SurfaceHeight(goal.x,goal.z);
             Click(goal,true);
             for (int i=0;i<90;++i) Beat();
             Update(0);
             auto at=commander->mPosition;
             std::printf("Resumed tick %d move %.2f %.2f expected %.2f %.2f\n",
                         s.sim.mTick,at.x,at.z,goal.x,goal.z);
-            Require(s.sim.mTick==135 && std::hypot(at.x-goal.x,at.z-goal.z)<1.f,"Move after load");
+            Require(s.sim.mTick==225 && std::hypot(at.x-goal.x,at.z-goal.z)<1.f,"Move after load");
             PanelClick("menu");
             PanelClick("b_restart");
             Require(panels.hud.ConfirmingExit(),"Restart confirmation");
@@ -3145,6 +3219,22 @@ void Observe(Sim& sim,freshproduction::LocalClient& client,stocksave::Session& s
         p.Render(true,(std::string(output)+".restart.png").c_str());
         std::printf("PC restart %s tick %d manager %d\n",launch.match.id.c_str(),sim.mTick,
                     int(bool(s.launch.manager)));
+        if (!mission && !s.launch.manager && sim.mArmies.size()==2 &&
+            launch.match.Option("Victory")=="demoralization") {
+            // The direct PC map path has no lobby results view to flush the
+            // stopped frame. Exercise the real player clock after restart.
+            Require(!p.results && !s.receiver.stopped,"Direct restart result owner");
+            stockskirmish::Script(sim.mLua,
+                "ArmyBrains[2]:GetListOfUnits(categories.COMMAND,false)[1]:Kill()");
+            while (sim.mTick<280 && !sim.mStopped) p.Beat();
+            Require(sim.mStopped && sim.mOthersEjected && s.receiver.stopped &&
+                    sim.mTick==s.receiver.tick && client.beat==unsigned(sim.mTick+1),
+                    "Direct skirmish stop frame");
+            auto before=client.beat;
+            p.Beat();
+            Require(client.beat==before,"Duplicate direct skirmish stop frame");
+            std::printf("PC final frame tick %d beats %u\n",sim.mTick,client.beat);
+        }
     }
     else if (checkStartup && slot.Loaded()) {
         Require(!IsWindowVisible(window->window) && sim.mTick==s.receiver.tick,
@@ -3234,7 +3324,8 @@ int main(int argc,char** argv) {
     completeTutorial=mode=="--test-tutorial-full";
     escapeMovie=mode=="--test-campaign-escape" || completeTutorial;
     const bool testSplash=mode=="--test-splash";
-    checkStartup=mode=="--test-startup";
+    const bool testDisplay=mode=="--test-display";
+    checkStartup=mode=="--test-startup" || (testDisplay && argc>5);
     const bool testProfile=mode=="--test-profile";
     const bool profileWave=mode=="--test-profile-wave";
     checkWave=mode=="--test-campaign-wave" || profileWave;
@@ -3248,8 +3339,9 @@ int main(int argc,char** argv) {
     const int campaignMode=checkTutorial?4:mode=="--test-campaign" || checkCampaignFiles || checkCombat?1:
                            mode=="--test-campaign-intro" || escapeMovie?2:0;
     const bool testReplay=mode=="--test-replay-menu";
-    const bool testFrontend=checkStartup || testSplash || testProfile || testReplay || campaignMode || checkOutcome || menuCheck.enabled ||
-                            mode=="--test-frontend" || testFaction!=1;
+    const bool testFrontend=checkStartup || testSplash || testProfile || testDisplay || testReplay ||
+                            campaignMode || checkOutcome || menuCheck.enabled || mode=="--test-frontend" ||
+                            testFaction!=1;
     const bool frontend=testFrontend || mode=="--frontend";
     const bool setup=testLobby || mode=="--lobby";
     checkFiles=mode=="--check-load";
@@ -3271,9 +3363,37 @@ int main(int argc,char** argv) {
         if (!fixed && !setup && !frontend && !checkFiles && !checkTeam) launch.Read(argc,argv,ai,output);
         exercise=exercise || launch.inspect;
         BindScreenshots();
-        Window host(!exercise);
-        window=&host;
+        // Read the same preferences and Lua defaults as the title. The
+        // device outlives the menu even though we create its window second.
+        MenuPreferences profile(argv[1],mode=="--frontend" || profileWave || testDisplay);
+        std::optional<Window> display;
         PlayerAudio audio(argv[1],exercise);
+        bool opening=mode=="--frontend" || checkStartup;
+        std::unique_ptr<MenuLaunchState> menu;
+        if (opening || testDisplay) menu=std::make_unique<MenuLaunchState>(argv[1],argv[2],profile);
+        auto& host=display.emplace(!exercise,menu?menu->context.L:nullptr);
+        window=&host;
+        if (testDisplay) {
+            Require(!IsWindowVisible(host.window) && output,"Hidden display check");
+            IDirect3DSwapChain9* chain=nullptr;
+            Require(SUCCEEDED(host.renderer.Native()->GetSwapChain(0,&chain)) && chain,"PC swap chain");
+            D3DPRESENT_PARAMETERS params{};
+            auto rc=chain->GetPresentParameters(&params);
+            chain->Release();
+            Require(SUCCEEDED(rc) && params.Windowed,"Windowed PC presentation");
+            std::printf("Physical swap interval %u samples %u quality %lu\n",
+                        unsigned(params.PresentationInterval),unsigned(params.MultiSampleType),
+                        static_cast<unsigned long>(params.MultiSampleQuality));
+            for (const auto& mode:host.renderer.GetContext().GetHead(0).samples)
+                std::printf("Supported sampling %u\n",unsigned((mode.type<<5)|mode.quality));
+            if (!checkStartup) {
+                FrontendWindow screens(host,*menu,output);
+                screens.Open(true);
+                screens.Tick(1.f/60);
+                screens.Draw(".display.png");
+                return 0;
+            }
+        }
         if (profileWave || testProfile)
             Require(!std::filesystem::exists("x64-profile") && !IsWindowVisible(host.window),
                     "Profile checks require a fresh working directory");
@@ -3290,23 +3410,20 @@ int main(int argc,char** argv) {
             }
             return 0;
         }
-        MenuPreferences profile(argv[1],mode=="--frontend" || profileWave);
         if (testSplash) {
             MenuLaunchState title(argv[1],argv[2],profile);
             FrontendWindow screens(host,title,output);
             ExerciseSplash(screens);
             return 0;
         }
-        bool opening=mode=="--frontend" || checkStartup;
-        std::unique_ptr<MenuLaunchState> menu;
         std::string loadFile;
         std::unique_ptr<SavedGameLaunch> preparedLoad;
         std::unique_ptr<LocalReplay> replay;
         host.returnToMenu=frontend;
         auto showMenu=[&]() {
-            menu.reset();
+            if (!opening) menu.reset();
             host.events.clear();
-            menu=std::make_unique<MenuLaunchState>(argv[1],argv[2],profile);
+            if (!menu) menu=std::make_unique<MenuLaunchState>(argv[1],argv[2],profile);
             {
                 FrontendWindow screens(host,*menu,output);
                 bool direct=false;

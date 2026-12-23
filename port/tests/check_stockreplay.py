@@ -1,5 +1,6 @@
 """Record complete local command streams and play each in a fresh process."""
 
+import argparse
 import ctypes
 import os
 from pathlib import Path
@@ -17,7 +18,8 @@ def launch(root, mode, name):
     for key in ("USERPROFILE", "APPDATA", "LOCALAPPDATA", "HOME", "TEMP", "TMP"):
         env[key] = str((root / "profile").resolve())
     process = subprocess.run([exe, GAME / "gamedata", mode, name], cwd=root, env=env,
-                             stderr=subprocess.STDOUT, stdout=subprocess.PIPE, timeout=540)
+                             stderr=subprocess.STDOUT, stdout=subprocess.PIPE,
+                             timeout=2700 if mode in ("teamgame", "teamwatch") else 540)
     log = process.stdout.decode("utf-8", errors="replace")
     print("\n".join(line for line in log.splitlines() if not line.startswith("frame ")))
     if process.returncode or "released" not in log or re.search(r"(?m)^callback |callback_errors [1-9]", log):
@@ -28,7 +30,45 @@ def launch(root, mode, name):
                        "observer pause speed focus commands and end passed"):
             if marker not in log:
                 raise SystemExit(f"Observer playback missing {marker!r}")
-    return [line for line in log.splitlines() if line.startswith("frame ")]
+    frames = [line for line in log.splitlines() if line.startswith("frame ")]
+    if mode in ("teamgame", "teamwatch"):
+        return frames, team_result(log, frames)
+    return frames
+
+
+def team_result(log, frames):
+    result = re.search(r"team result tick (\d+) victory (-?\d+) stopped ([01]) beats (\d+)", log)
+    if not result:
+        raise SystemExit("Missing team result")
+    tick, victory, stopped, beats = map(int, result.groups())
+    # Game end publishes one final simulation frame without advancing time.
+    if (tick < 5900 or len(frames) != beats or beats != tick + stopped
+            or (stopped and not 0 < victory <= tick) or (not stopped and tick != 18000)):
+        raise SystemExit("Unexpected team match duration or terminal frame")
+    for beat, row in enumerate(frames, 1):
+        if not row.startswith(f"frame {min(beat, tick)} "):
+            raise SystemExit(f"Unexpected simulation tick at beat {beat}")
+    return tick, victory, stopped, beats
+
+
+def check_team_game(root):
+    stage(root)
+    profile = root / "profile"
+    profile.mkdir()
+    before = set(root.iterdir())
+    file = root / "Team.SC2Replay"
+    baseline, result = launch(root, "teamgame", file.name)
+    data = file.read_bytes()
+    actual, replay = launch(root, "teamwatch", file.name)
+    if result != replay or len(baseline) != len(actual):
+        raise SystemExit(f"Team outcome changed from {result} to {replay}")
+    for beat, (live, played) in enumerate(zip(baseline, actual), 1):
+        if live != played:
+            raise SystemExit(f"First team difference at beat {beat}\n{live}\n{played}")
+    if file.read_bytes() != data or set(root.iterdir()) != before | {file} or list(profile.iterdir()):
+        raise SystemExit("Team game or replay changed unexpected files")
+    peak = max(int(row.split()[3]) for row in baseline)
+    print(f"Eight-army replay matched all {len(baseline)} frames with up to {peak} units")
 
 
 def verify_wire(data, armies):
@@ -190,6 +230,12 @@ def check(root, multi):
 
 if __name__ == "__main__":
     ctypes.windll.kernel32.SetErrorMode(0x8003)
-    for teams in (False, True):
-        with tempfile.TemporaryDirectory(prefix="replay-", dir=BUILD) as folder:
-            check(Path(folder), teams)
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--team-game", action="store_true", help="run a long game with seven AI armies")
+    if parser.parse_args().team_game:
+        with tempfile.TemporaryDirectory(prefix="team-replay-", dir=BUILD) as folder:
+            check_team_game(Path(folder))
+    else:
+        for teams in (False, True):
+            with tempfile.TemporaryDirectory(prefix="replay-", dir=BUILD) as folder:
+                check(Path(folder), teams)

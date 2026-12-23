@@ -48,6 +48,8 @@ public:
     ~STIMap();                                                                  // 0x627110
     const std::string& MapName() const { return mMapName; }
     void SetMapName(const char* name) { mMapName=name; }                       // 0xa84d60
+    // Resolve the same two package members before leaving a running world.
+    static bool HasTerrain(const char* mapName);
     static std::unique_ptr<STIMap> LoadTerrain(const char* mapName,gpg::BdfIO* files=nullptr);
     static std::unique_ptr<STIMap> FromHeightField(const gpg::Bdf&);
     bool ReadWater(const gpg::Bdf&);

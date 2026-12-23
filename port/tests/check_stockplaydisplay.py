@@ -1,0 +1,70 @@
+"""Check profile-driven D3D9 startup and a pair of skirmish frames in hidden windows."""
+import argparse
+import ctypes
+from pathlib import Path
+import re
+import tempfile
+
+from check_stockframe import BUILD, launch
+from check_stockmenu import capture
+
+
+def check(root, *, game=False):
+    def display(name, sync=None, packed=0, *, skirmish=False, fallback=False):
+        work = root / name
+        work.mkdir()
+        image = work / "frame.png"
+        if sync is not None:
+            profile = work / "x64-profile" / "Gas Powered Games" / "Supreme Commander 2"
+            profile.mkdir(parents=True)
+            (profile / "Game.prefs").write_text(
+                "version = {major=1,minor=0}\n"
+                "profile = {current=1,profiles={[1]={Name='Default',options={"
+                f"vsync={sync},antialiasing={packed}" + "}}}}\n", encoding="ascii")
+        args = ["--test-display", image]
+        if skirmish:
+            args.extend(["/map", "SC2_MP_001", "/seed", "73531", "/playerlimit", "2",
+                         "/faction", "1", "/nofmv"])
+        log = launch(work, "stockplay", args, timeout=900, game=game).replace("\r", "")
+        (BUILD / f"stockdisplay-{name}.txt").write_text(log, encoding="utf-8")
+        expected = 0 if fallback else packed
+        interval = 2147483648 if sync == 0 else 1
+        swap = f"Physical swap interval {interval} samples {expected >> 5} quality {expected & 31}"
+        if (log.splitlines().count(swap) != 1 or "PC display fullscreen" in log
+                or ("retrying without AA" in log) != fallback
+                or re.search(r"^callback |callback_errors [1-9]|fatal [1-9]|Invalid local Game", log, re.M)):
+            raise RuntimeError(f"Unexpected display startup for {name}, expected {swap}")
+        if skirmish:
+            if ("armies 2 seed 73531" not in log or "PC saved sc2_mp_001 tick 30" not in log
+                    or "Title movie " in log):
+                raise RuntimeError(f"Expected the seeded skirmish for {name}")
+            # The player has already compared the resolved RGB scene and
+            # the actual swap-chain image. Check for a visible change too.
+            capture(image, f"display-{name}", frames)
+        else:
+            if "Title movie " not in log:
+                raise RuntimeError(f"Expected the PC title for {name}")
+            capture(Path(f"{image}.display.png"), f"display-{name}", set())
+        return [int(v) for v in re.findall(r"^Supported sampling (\d+)$", log, re.M)]
+
+    frames = set()
+    supported = display("defaults")
+    display("invalid", 0, 17 << 5, fallback=True)
+    display("off", 0, skirmish=True)
+    modes = [v for v in supported if 2 <= (v >> 5) <= 16]
+    if modes:
+        preferred = 4 << 5
+        selected = preferred if preferred in modes else modes[0]
+        display("multisampled", 0, selected, skirmish=True)
+        print(f"PC display passed including {selected >> 5}x quality {selected & 31}")
+    else:
+        print("PC display passed. Multisampled world check skipped on this device.")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--game", action="store_true", help="read the PC packages directly without staging")
+    ctypes.windll.kernel32.SetErrorMode(0x8003)
+    args = parser.parse_args()
+    with tempfile.TemporaryDirectory(prefix="pc-display-", dir=BUILD) as work:
+        check(Path(work), game=args.game)

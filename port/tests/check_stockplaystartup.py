@@ -5,9 +5,9 @@ from pathlib import Path
 import re
 import tempfile
 
-from check_stockframe import BUILD, launch
+from check_stockframe import BUILD, launch, run_packages
 from check_stockmenu import capture, loading
-from check_stockplayreplay import seed
+from check_stockplayreplay import missing_map, seed
 
 
 CASES = ("launcher", "fullscreen", "safe", "ffa", "teams", "campaign", "menu", "campaign-menu", "replay")
@@ -47,6 +47,10 @@ def restore(saved, case, operation, tick, managed, game):
         report = run(root, image, ["--test-startup", flag, copy.name if managed else copy.stem], game)
         require(report, "Loading complete ", f"PC restore {operation} tick {tick} manager {int(managed)}",
                 "Loading complete ", f"PC restart {operation} tick 10 manager {int(managed)}")
+        if case == "launcher":
+            final = re.search(r"PC final frame tick (\d+) beats (\d+)", report)
+            if not final or int(final[2]) != int(final[1]) + 1:
+                raise RuntimeError("Missing stopped player frame after direct skirmish restart")
         if campaign and not managed:
             require(report, f"PC operation {operation} difficulty 2 skip 1 nofmv 1 tick {tick}\n",
                     f"PC restore {operation} ", f"PC operation {operation} difficulty 2 skip 1 nofmv 1 tick 0\n",
@@ -67,6 +71,18 @@ def check(root, case="ffa", game=False):
     if case == "replay":
         with tempfile.TemporaryDirectory(prefix="pc-record-", dir=BUILD) as temp:
             data = seed(Path(temp))
+        if game:
+            with tempfile.TemporaryDirectory(prefix="unavailable-map-", dir=BUILD) as work:
+                folder = Path(work)
+                invalid = missing_map(data)
+                source = folder / "MissingMap.SC2Replay"
+                source.write_bytes(invalid)
+                code, log = run_packages(folder, "stockplay",
+                                         [*args, folder / "pc.png", "/replay", source.name], 360)
+                if (code != 1 or "Unable to load game replay from " + source.name not in log
+                        or "Loading movie " in log or "missing replay map" in log
+                        or source.read_bytes() != invalid):
+                    raise RuntimeError("Direct replay left the menu with a missing map")
         file = root / "Battle.SC2Replay"
         file.write_bytes(data)
         log = run(root, image, [*args, "/replay", file.name], game)
@@ -89,9 +105,12 @@ def check(root, case="ffa", game=False):
         if case == "safe":
             display.append("/safemode")
             size = (1024, 768)
+        # SinglePlayerLaunch defaults to sandbox. Only this restart check
+        # needs the commander victory condition to drive the final frame.
+        victory = ["/victory", "demoralization"] if case == "launcher" else []
         log = run(root, image, [*args, *display,
                                 "/nofmv", "/map", "SC2_MP_001", "/faction", "1", "/playerlimit", "2",
-                                "/aidiff", "Easy"], game)
+                                "/aidiff", "Easy", *victory], game)
         dimensions = f"{size[0]}x{size[1]}"
         kind = "windowed" if case == "launcher" else "fullscreen"
         position = ["Player position 96 64"] if case == "launcher" else []

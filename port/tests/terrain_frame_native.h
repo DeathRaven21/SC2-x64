@@ -196,9 +196,9 @@ inline Snapshot Readback(gal::DeviceD3D9& renderer,const std::shared_ptr<gal::Re
     Require(native && native->Surface(),"Readback source");
     D3DSURFACE_DESC desc{};
     Require(SUCCEEDED(native->Surface()->GetDesc(&desc)),"Render surface description");
-    Require(desc.Width==width && desc.Height==height && desc.MultiSampleType==D3DMULTISAMPLE_NONE &&
+    Require(desc.Width==width && desc.Height==height &&
             (desc.Format==D3DFMT_X8R8G8B8 || desc.Format==D3DFMT_A8R8G8B8),
-            "Readback expects single-sample RGB at "+std::to_string(width)+"x"+std::to_string(height)+
+            "Readback expects RGB at "+std::to_string(width)+"x"+std::to_string(height)+
             ", got "+std::to_string(desc.Width)+"x"+
             std::to_string(desc.Height)+" format "+std::to_string(desc.Format)+
             " samples "+std::to_string(desc.MultiSampleType));
@@ -206,7 +206,18 @@ inline Snapshot Readback(gal::DeviceD3D9& renderer,const std::shared_ptr<gal::Re
     auto rc=device->CreateOffscreenPlainSurface(width,height,desc.Format,D3DPOOL_SYSTEMMEM,&surface,nullptr);
     Require(SUCCEEDED(rc) && surface,"Create readback surface");
     std::shared_ptr<IDirect3DSurface9> pixels(surface,[](auto* p){p->Release();});
-    Require(SUCCEEDED(device->GetRenderTargetData(native->Surface(),surface)),"Read frame");
+    auto* source=native->Surface();
+    std::shared_ptr<IDirect3DSurface9> resolved;
+    if (desc.MultiSampleType!=D3DMULTISAMPLE_NONE) {
+        IDirect3DSurface9* single=nullptr;
+        Require(SUCCEEDED(device->CreateRenderTarget(width,height,desc.Format,D3DMULTISAMPLE_NONE,
+                0,FALSE,&single,nullptr)) && single,"Create single-sample readback target");
+        resolved.reset(single,[](auto* p){p->Release();});
+        Require(SUCCEEDED(device->StretchRect(source,nullptr,single,nullptr,D3DTEXF_NONE)),
+                "Resolve multisampled frame");
+        source=single;
+    }
+    Require(SUCCEEDED(device->GetRenderTargetData(source,surface)),"Read frame");
     Snapshot frame(width*height);
     // Full RGB keeps distinct shades on fog-heavy maps such as SC2_CA_U03.
     std::vector<bool> seen(1u<<24);

@@ -8,6 +8,10 @@
 // Each saved frame is compared to its own simulation, so the test follows
 // changes to the AI instead of depending on a particular count of units.
 namespace stockplay {
+using Moho::CollisionBeam;
+using Moho::Sim;
+using stockskirmish::Require;
+
 struct TeamSaveCheck {
     static constexpr std::array<int,3> times{2250,4180,5900};
     using Words=std::vector<unsigned>;
@@ -44,7 +48,7 @@ struct TeamSaveCheck {
         return result;
     }
 
-    int Create(const char* gameData) {
+    static stockskirmish::Match Match() {
         stockskirmish::Match match;
         match.id="sc2_mp_001";
         match.sides.clear();
@@ -54,6 +58,11 @@ struct TeamSaveCheck {
         });
         match.settings={{"Victory","demoralization"},{"NoRushOption","Off"},{"TeamSpawn","random"},
                         {"FogOfWar","none"},{"GameSpeed","fast"}};
+        return match;
+    }
+
+    int Create(const char* gameData) {
+        auto match=Match();
         auto save=[&](Sim& sim,freshproduction::LocalClient& client,stocksave::Session& slot) {
             stockworld::Session s(sim,client);
             s.Prepare("factory={}");

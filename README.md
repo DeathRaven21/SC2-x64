@@ -80,6 +80,21 @@ the game copy and use `port64_stockplay.exe --game "D:\SC2 Game Copy"`.
 Use the full path to the executable or place it and its x64 zlib DLL in
 the working folder. The PC launch switches can follow the game path.
 
+For a numbered offline package, `port/tools/preview_launcher.cpp` is the
+Windows launcher source. Compile it with the x64 compiler using
+`-std=c++17 -O2 -static -municode -mwindows -DPREVIEW_VERSION=17 -luser32`.
+The launcher lives beside the `SC2 Game Copy` and `engine` directories.
+For Preview 17 it starts `engine/port/build/play-preview-17/port64_stockplay_17.exe`
+with the adjacent zlib DLL and writes `last-launch.log` there. It accepts
+the optional local PCM banks under `sound/fsb` or via `SC2_PCM_BANKS`.
+
+When preparing a release, create files in a regular folder under the
+destination so they inherit its permissions. Windows can retain an
+owner-only access list when moving a Python temporary folder or its ZIP.
+Run `python -B port/tests/check_preview_package.py <folder> 17` to check
+the named files, checksums and access lists on Windows. Verify the
+extracted package from a normal player account too.
+
 Choose **Skirmish** and **Create Game**. Open the second player slot and
 choose **AI Normal**, then select **Launch**. Use
 `--lobby` to open the earlier compact lobby directly, or `--ai` to start a
@@ -103,7 +118,8 @@ Use `/loadskirmish Match`, `/loadcampaign First` or
 `port/build/play-game` with `--game` or `port/build/play-preview` otherwise. Save names may include the `.sav` extension.
 The player looks for plain names inside that folder. It does not
 search an installed game profile. A direct map launch uses the
-script's free-for-all default and allows speed changes on the local
+script's free-for-all and Infinite War defaults. Use `/victory demoralization`
+to play Assassination. Direct starts allow speed changes on the local
 client. Use the title's skirmish menu for automatic replay recording.
 
 The PC player accepts `/window`, `/windowed` or `/size` with two
@@ -318,6 +334,7 @@ python -B port/tests/check_stockstrategicplay.py
 python -B port/tests/check_stockplayerhud.py --adjustable
 python -B port/tests/check_stockpauseframes.py
 python -B port/tests/check_stockreplay.py
+python -B port/tests/check_stockreplay.py --team-game
 python -B port/tests/check_stockreplaycontinuity.py
 python -B port/tests/check_stockreplayparty.py
 python -B port/tests/check_stockplayreplay.py --game

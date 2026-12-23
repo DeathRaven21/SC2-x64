@@ -80,6 +80,11 @@ std::uint32_t Word(const std::uint8_t* src,unsigned offset) {
     std::memcpy(&v,src+offset,sizeof v);
     return v;
 }
+std::string TerrainPath(CVirtualFileSystem& fs,const char* mapName,const char* suffix) {
+    auto name=PATH_ChangeExtension(mapName,suffix)+".bdf";
+    return fs.Resolve(name.c_str());
+}
+
 const std::uint8_t* Array(const gpg::Bdf& file,unsigned offset,std::size_t length) {
     auto ptr=file.Resolve(0,offset);
     if (!ptr || length>file.Size(0)) return nullptr;
@@ -89,6 +94,12 @@ const std::uint8_t* Array(const gpg::Bdf& file,unsigned offset,std::size_t lengt
 }
 }
 
+bool STIMap::HasTerrain(const char* mapName) {
+    auto* fs=DISK_GetFileSystem();
+    return fs && mapName && *mapName && !TerrainPath(*fs,mapName,"hfield").empty() &&
+           !TerrainPath(*fs,mapName,"info").empty();
+}
+
 // Load just the simulation's two terrain sections. Both go through the
 // same VFS platform suffix lookup used by SimulationMap::LoadCosts.
 std::unique_ptr<STIMap> STIMap::LoadTerrain(const char* mapName,gpg::BdfIO* io) {
@@ -96,8 +107,7 @@ std::unique_ptr<STIMap> STIMap::LoadTerrain(const char* mapName,gpg::BdfIO* io) 
     if (!fs || !mapName || !*mapName) return {};
     BasicBDFLoadInterface disk;
     auto read=[&](gpg::Bdf& file,const char* suffix) {
-        auto name=PATH_ChangeExtension(mapName,suffix)+".bdf";
-        auto path=fs->Resolve(name.c_str());
+        auto path=TerrainPath(*fs,mapName,suffix);
         return !path.empty() && DISK_LoadBdf(file,path.c_str())==gpg::Bdf::Ok;
     };
     std::unique_ptr<STIMap> result;

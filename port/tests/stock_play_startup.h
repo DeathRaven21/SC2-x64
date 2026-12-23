@@ -59,7 +59,7 @@ struct PCStartup {
         };
         app.openReplay=[&](const std::string& name) {
             auto replay=std::make_unique<LocalReplay>();
-            if (!replay->Open(name)) return false;
+            if (!replay->Open(name) || !MenuLoad::CheckReplay(*replay)) return false;
             load.replay=std::move(replay);
             return true;
         };

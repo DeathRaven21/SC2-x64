@@ -238,12 +238,9 @@ public:
         oldArmy=std::exchange(host.hasArmy,s.db.mSource!=255);
     }
 
-    // Call after a client step has returned, never from inside its receive
-    // callback. The end-game publication sets sim.mStopped after copying
-    // frame.mStopped. One last local beat delivers that bit at the same tick.
     void Update() {
         if (!active) return;
-        if (s.sim.mStopped && !s.receiver.stopped) s.client.Advance();
+        s.DeliverStoppedFrame();
         results.Update();
     }
     bool Change(SessionChange& change) const {

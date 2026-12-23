@@ -369,6 +369,13 @@ struct Session {
         lua_settop(L,top);
     }
 
+    // The simulation copies mStopped into its frame before it adopts
+    // mOthersEjected. Publish that last bit after the client step returns,
+    // keeping the same simulation tick. A replay owns its own final beat.
+    void DeliverStoppedFrame() {
+        if (!launch.replay && sim.mStopped && !receiver.stopped) client.Advance();
+    }
+
     void BindSpeedKeys() {
         // The stock handlers share loading and dialog checks. Keep Escape
         // and its setter together so they close over the same Lua state.

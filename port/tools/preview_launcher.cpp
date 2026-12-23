@@ -1,0 +1,91 @@
+// Standalone Windows entry point for the offline x64 preview.
+// Build with the same llvm-mingw toolchain as the player, using
+// -std=c++17 -O2 -static -municode -mwindows -luser32.
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
+#include <string>
+
+#ifndef PREVIEW_VERSION
+#define PREVIEW_VERSION 18
+#endif
+
+namespace {
+using std::wstring;
+
+int Fail(const wstring& message) {
+    MessageBoxW(nullptr,message.c_str(),L"Supreme Commander 2  |  x64 preview",
+                MB_OK|MB_ICONERROR|MB_SETFOREGROUND);
+    return 1;
+}
+
+bool File(const wstring& path) {
+    const auto attributes=GetFileAttributesW(path.c_str());
+    return attributes!=INVALID_FILE_ATTRIBUTES && !(attributes&FILE_ATTRIBUTE_DIRECTORY);
+}
+
+void Audio(const wstring& root) {
+    if (GetEnvironmentVariableW(L"SC2_PCM_BANKS",nullptr,0)) return;
+    const wstring dir=root+L"sound\\fsb";
+    for (auto name:{L"Extra",L"SC2_AMB",L"SC2_AMB_Important",L"SC2_DLC1",L"SC2_Final_Sounds",
+                    L"SC2_Final_Sounds_loops",L"SC2_MUSIC",L"SC2_VO",L"WEAPONS"})
+        if (!File(dir+L"\\"+name+L".fsb")) return;
+    SetEnvironmentVariableW(L"SC2_PCM_BANKS",dir.c_str());
+}
+
+wstring Error(DWORD code) {
+    wchar_t text[512]{};
+    FormatMessageW(FORMAT_MESSAGE_FROM_SYSTEM|FORMAT_MESSAGE_IGNORE_INSERTS,nullptr,
+                   code,0,text,512,nullptr);
+    return L"Windows error "+std::to_wstring(code)+L"\n"+text;
+}
+} // namespace
+
+int WINAPI wWinMain(HINSTANCE,HINSTANCE,PWSTR,int) {
+    wstring root(32768,0);
+    auto n=GetModuleFileNameW(nullptr,root.data(),DWORD(root.size()));
+    if (!n || n==root.size()) return Fail(L"Cannot locate the launcher.");
+    root.resize(n);
+    root.resize(root.find_last_of(L"\\/")+1);
+    const auto version=std::to_wstring(PREVIEW_VERSION);
+    const auto dir=root+L"engine\\port\\build\\play-preview-"+version;
+    const auto exe=dir+L"\\port64_stockplay_"+version+L".exe";
+    const auto game=root+L"SC2 Game Copy";
+    for (const auto& path:{exe,dir+L"\\zlib1.dll",game+L"\\gamedata\\maps.scd",game+L"\\toc.win.bdf"})
+        if (!File(path)) return Fail(L"Cannot find this file\n\n"+path+
+            L"\n\nKeep the launcher beside the engine and SC2 Game Copy folders. "
+            L"Extract the entire preview before playing.");
+    Audio(root);
+    auto command=L"\""+exe+L"\" --game \""+game+L"\" --frontend";
+    const auto path=dir+L"\\last-launch.log";
+    SECURITY_ATTRIBUTES access{sizeof(SECURITY_ATTRIBUTES),nullptr,TRUE};
+    HANDLE log=CreateFileW(path.c_str(),GENERIC_WRITE,FILE_SHARE_READ,&access,
+                           CREATE_ALWAYS,FILE_ATTRIBUTE_NORMAL,nullptr);
+    if (log==INVALID_HANDLE_VALUE) {
+        auto code=GetLastError();
+        if (code==ERROR_SHARING_VIOLATION)
+            return Fail(L"This preview is already running or the launch log is open.\n\n"+path);
+        return Fail(L"Cannot open the launch log.\n\n"+path+L"\n\n"+Error(code));
+    }
+    HANDLE input=CreateFileW(L"NUL",GENERIC_READ,FILE_SHARE_READ|FILE_SHARE_WRITE,&access,
+                             OPEN_EXISTING,FILE_ATTRIBUTE_NORMAL,nullptr);
+    STARTUPINFOW startup{};
+    startup.cb=sizeof(startup);
+    startup.dwFlags=STARTF_USESTDHANDLES;
+    startup.hStdInput=input;
+    startup.hStdOutput=startup.hStdError=log;
+    PROCESS_INFORMATION child{};
+    // The player's working directory owns its own profile, saves and recordings.
+    BOOL launched=CreateProcessW(exe.c_str(),command.data(),nullptr,nullptr,TRUE,
+                                 CREATE_NO_WINDOW,nullptr,dir.c_str(),&startup,&child);
+    DWORD code=launched?0:GetLastError();
+    if (input!=INVALID_HANDLE_VALUE) CloseHandle(input);
+    CloseHandle(log);
+    if (!launched) return Fail(L"Cannot start the x64 player.\n\n"+exe+L"\n\n"+Error(code));
+    CloseHandle(child.hThread);
+    if (WaitForSingleObject(child.hProcess,INFINITE)!=WAIT_OBJECT_0 ||
+        !GetExitCodeProcess(child.hProcess,&code)) code=GetLastError();
+    CloseHandle(child.hProcess);
+    if (code) return Fail(L"The player stopped with exit code "+std::to_wstring(code)+
+                         L".\n\nDetails are in\n"+path);
+    return 0;
+}
