@@ -28,6 +28,14 @@ python -B port/tests/check_stockfrontend.py --map-packs
 - **Custom AI** checks that all seven options reach the Lua brain after creating and editing a player.
 - **Map packs** checks the menu switch and selection with simulated responses. The check stops before starting a match. Live Steam behavior remains unverified.
 
+## Installed player
+
+After [packaging](BUILD.md#create-a-drop-in-zip) and extracting the three files, you can test the installed copy. This starts the player in a hidden window with a temporary profile. It ignores `SC2_PCM_BANKS` for this check. Add `--expect-audio` to check for a nonzero title mix from your optional `sounds\fsb` folder without opening an audio device.
+
+```powershell
+python -B port/tests/check_preview_package.py ../SC2-preview 24 --installed "D:\Supreme Commander 2\bin"
+```
+
 ## Optional audio check
 
 If you have [compatible local banks](PLAYING.md#optional-audio), the hidden audio test checks stereo output without a physical audio device.

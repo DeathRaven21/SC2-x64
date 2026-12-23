@@ -1,39 +1,37 @@
 # Playing the preview
 
-[Download the Windows x64 preview](https://github.com/DeathRaven21/SC2-x64/releases) and choose the **SC2-x64-preview-23.zip** file under **Assets**. The two archives labeled *Source code* are for developers.
+[Download SC2-x64-preview-24.zip](https://github.com/DeathRaven21/SC2-x64/releases/download/preview-24/SC2-x64-preview-24.zip). The archives labeled *Source code* are for developers.
 
 ## Where to extract
 
-Open the folder that contains `toc.win.bdf` and `gamedata`. Extract the complete ZIP there, keeping its folders intact. The number below changes with each release.
+Open the `bin` folder in your Supreme Commander 2 installation. It contains the original `SupremeCommander2.exe`. Extract the three files directly beside it. If you see another folder containing the three files, move the three files up into `bin`.
 
 ```text
 Supreme Commander 2/
-    Play SC2 x64 - Preview 23.exe
-    Play x64 Campaign and Skirmish - Preview 23.bat
-    README-SC2-x64-23.txt
-    engine/port/build/play-preview-23/
-        port64_stockplay_23.exe
-        zlib1.dll
-        THIRD-PARTY-NOTICES.txt
-    toc.win.bdf
-    gamedata/
     bin/
+        SupremeCommander2.exe       (original)
+        SC2-x64-24.exe              (preview)
+        zlib1.dll                   (preview)
+        THIRD-PARTY-NOTICES.txt     (preview)
+    gamedata/
+    movies/
+    sounds/
+    toc.win.bdf
 ```
 
-Run **Play SC2 x64**. Press **Esc** to advance past the movies and legal screen. Select **Skirmish → Create Game**, open the second slot, choose **AI Normal** and click **Launch**. To explore alone, choose **Infinite War**.
+Leave all original files in place. If `bin` already contains a different copy of a supporting file, back it up before installing. The preview requires the included x64 DLL.
 
-You can also extract the ZIP into a separate writable folder. In that layout, put a complete copy of the game in a subfolder called `SC2 Game Copy`, beside the launcher and `engine`.
+Double-click **SC2-x64-24.exe**. Press **Esc** to advance past the movies and legal screen. Select **Skirmish → Create Game**, open the second slot, choose **AI Normal** and click **Launch**. To explore alone, choose **Infinite War**.
 
 ## Update or remove the preview
 
-Extract a newer ZIP next to the old launcher. Choose the new numbered EXE.
-Each preview keeps a separate profile. Keep the older folder if you still need its saves.
+Preview 24 runs directly from `bin`. Ignore any old launcher, batch file or `engine` folder still present from an earlier installation. Shortcuts should point to the new numbered EXE.
 
-To remove Preview 23, close the game and back up your [preview saves](#saves-and-replays). Remove the two Preview 23 launchers, `README-SC2-x64-23.txt` and only the numbered `engine\port\build\play-preview-23` folder. Leave the rest of the game and any other previews in place.
+To remove Preview 24, close the game and remove `SC2-x64-24.exe`. Remove the two supporting files only if you added them and no other build needs them. Restore any files you backed up. Your [preview profile and saves](#saves-and-replays) stay separate.
 
 ## Language packs
 
-Leave your original `toc.win.bdf` and `gamedata\loc_*.scd` files in place. The preview uses the installed pack automatically. If you have several, English takes priority. To choose a specific installed pack, run the batch launcher with its two-letter code, for example `--frontend /language it` for Italian.
+Leave your original `toc.win.bdf` and `gamedata\loc_*.scd` files in place. The preview uses the installed pack automatically. If you have several, English takes priority. To choose a specific installed pack, open Command Prompt in `bin` and run `SC2-x64-24.exe /language it` for Italian, replacing `it` with the code you want.
 
 The PC index lists CN, CZ, DE, ES, FR, IT, JA, JP, KR, PL, RU, STAR and US. Detection has been tested using the English game files and test packages. Translation, font coverage and localized voices still need feedback from players. Please include your pack filename and the error shown. Keep your game files private.
 
@@ -41,18 +39,19 @@ The PC index lists CN, CZ, DE, ES, FR, IT, JA, JP, KR, PL, RU, STAR and US. Dete
 
 | What you see | What to check |
 | --- | --- |
-| The launcher cannot find the player or `zlib1.dll` | Close the ZIP and extract it all again. Check that the launcher and the numbered folder under `engine` are from the same preview. |
-| The launcher cannot find `maps.scd` or `toc.win.bdf` | Check that the launcher is in the game folder, one level above `gamedata`. |
+| Windows cannot find `zlib1.dll` | Extract all three files from the preview ZIP into `bin`. Use the supplied x64 DLL. |
+| Missing `maps.scd`, `toc.win.bdf` or `SupremeCommander2.exe` | Keep the preview next to the original EXE. The parent of `bin` should contain `gamedata` and `toc.win.bdf`. |
+| No sound | Check the [optional audio setup](#optional-audio) and look for `Player audio` in the log. |
 | Windows reports a missing `D3DX9_42.dll` or `XInput1_3.dll` | Install the DirectX components supplied with your game. |
 | Game data error | Verify your installed language and the original game files in Steam. Do not rename another pack to `loc_US.scd` or download a replacement TOC. Send the exact error and preview number with your report. |
 | The player rejects a changed archive | Try an unmodified copy of the supported PC version. See [the expected files and revision](BUILD.md#prerequisites). |
 | The display is blank or cuts off controls | Try the windowed command below. A 720-pixel window can crop the results buttons. |
 | The player stops during startup | Check `last-launch.log` in the [preview folder](#saves-and-replays). |
 
-Open **Command Prompt** in the game folder and use the name of your own batch launcher.
+Open **Command Prompt** in `bin` for a windowed launch.
 
 ```bat
-"Play x64 Campaign and Skirmish - Preview 23.bat" --frontend /windowed 1280 768
+SC2-x64-24.exe /windowed 1280 768
 ```
 
 New profiles open in a 1024 × 768 window. The player reads the saved window size and remembers where you moved it. To bring a window back on screen, add `/position 32 32` to the command above. The `/safe` switch requests 1024 × 768 fullscreen.
@@ -63,10 +62,7 @@ If you [report a problem](https://github.com/DeathRaven21/SC2-x64/issues), inclu
 
 ## Saves and replays
 
-Each version has its own folder. Replace `23` with the number on your launcher.
-
-- For an installation in the game folder, paste `%LOCALAPPDATA%\SC2-x64\Preview-23` into File Explorer.
-- For the separate `SC2 Game Copy` layout, open `engine\port\build\play-preview-23` beside the launcher.
+Paste `%LOCALAPPDATA%\SC2-x64\Preview-24` into File Explorer. This folder holds `last-launch.log`, settings, saves and replays. Preview 24 leaves your original and previous preview profiles alone.
 
 Use **Menu → Save** during play and **Skirmish → Load Game** at the title. Keep more than one save. Movement and combat can change after loading. Compatibility with 32-bit saves and recordings is unverified.
 
@@ -96,12 +92,19 @@ Open **Options** to change bindings, tooltips and sound levels. For an XInput co
 
 ## Optional audio
 
-The game includes the original recordings and event descriptions in `sounds\win\fmod`. Leave those files in place. This preview can read the event descriptions, but sound playback also requires nine already-decrypted PCM16 FSB4 banks. A normal installation doesn’t include that set. Neither the launcher nor the game creates it.
+The standard game supplies the event descriptions in `sounds\win\fmod`. Its original banks use a format this preview cannot play directly. Leave that folder unchanged.
 
-If you already have a compatible set, use either of these options.
+If you already have the nine compatible, decrypted PCM16 FSB4 banks, create **`fsb` inside the existing `sounds` folder** and put only those nine files there. You do not need `banks.txt`, logs, sample exports or extra tools beside the player.
 
-- Put all nine files under `sound\fsb` next to the preview launcher. The first file below would be at `sound\fsb\Extra.fsb`.
-- Set `SC2_PCM_BANKS` to the full path of the folder containing the nine files, then restart the launcher. This setting takes priority over the nearby folder.
+```text
+Supreme Commander 2/
+    bin/SC2-x64-24.exe
+    sounds/
+        win/fmod/         (original game files)
+        fsb/
+            Extra.fsb
+            ...           (the other eight banks)
+```
 
 <details>
 <summary>Expected filenames</summary>
@@ -120,11 +123,15 @@ WEAPONS.fsb
 
 </details>
 
-The original banks use the same names. Renaming or copying them won’t change the format. The preview works without audio. Please leave recordings and game files out of issue reports.
+The game and the preview do not create these extra files. No audio files are distributed here. For help identifying compatible banks, ask in the Supreme Commander 2 Discord. Copying or renaming the original banks does not convert them.
+
+An existing `SC2_PCM_BANKS` setting takes priority. Point it to the absolute path of a folder with all nine banks, or unset it to use automatic discovery. Restart the game after changes. Automatic discovery tries `sounds\fsb`, the older `sound\fsb` layout, then `sounds\win\fmod` if compatible banks are already present. The player never combines partial sets.
+
+Look for `Player audio source` and `Player audio opened XAudio` in `last-launch.log`. The game can still run silently if the banks or an output device are unavailable. Please keep recordings and game files out of issue reports.
 
 ## Optional launch switches
 
-The batch launcher accepts the following arguments. Add them after its quoted filename in Command Prompt.
+Open Command Prompt in `bin` and add these arguments after `SC2-x64-24.exe`.
 
 | Arguments | Effect |
 | --- | --- |

@@ -2,6 +2,12 @@
 
 The Windows x64 port is in active development. Each preview has a separate download and matching source archive on [GitHub Releases](https://github.com/DeathRaven21/SC2-x64/releases).
 
+## [Preview 24](https://github.com/DeathRaven21/SC2-x64/releases/tag/preview-24) · December 23, 2026
+
+- Extract three files into the game’s **bin** folder. Launch **SC2-x64-24.exe** directly. The launcher and engine now run in a single process.
+- Put the nine optional compatible PCM16 FSB4 banks in `sounds\fsb` next to the original `sounds\win` folder. Leave the supplied game files alone. The older `sound\fsb` path and `SC2_PCM_BANKS` setting still work.
+- Check `%LOCALAPPDATA%\SC2-x64\Preview-24\last-launch.log` to see the selected audio source. The game can start silently with the original retail banks.
+
 ## [Preview 23](https://github.com/DeathRaven21/SC2-x64/releases/tag/preview-23) · December 23, 2026
 
 - Fixed startup on installations with a local language pack and no `loc_US.scd`. The title and match use the same installed language.

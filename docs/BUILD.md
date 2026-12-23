@@ -6,7 +6,7 @@ Use this guide to compile the x64 player. To play a prebuilt version, use the [r
 
 Use 64-bit Python 3.12, the llvm-mingw 20261117 UCRT toolchain with both x86
 and x64 targets, and a compatible x64 `zlib1.dll`. You can use the DLL
-in the preview ZIP under `engine/port/build/play-preview-23`. The player also needs the
+at the top level of the preview ZIP. The player also needs the
 DirectX runtimes used by the game, including D3DX9_42 and XInput 1.3.
 
 Place a **separate local copy** of the game in a sibling directory named
@@ -24,7 +24,8 @@ workspace/
         bin/GameDataPath.lua
         toc.win.bdf
         gamedata/
-        sounds/win/fmod/    (optional audio project files)
+        sounds/win/fmod/    (original audio project files)
+        sounds/fsb/         (optional compatible banks)
         movies/
             FMV_FRONTEND.win.usm
             FMV_CREDITS.win.usm
@@ -56,6 +57,10 @@ python -B build.py -j 2
 ```
 
 The default target builds `port/build/port64_stockplay.exe` from source.
+It links the Windows startup code and game engine into one EXE. Packaging
+gives that file the release name `SC2-x64-24.exe`. The comparison target
+`--tests` uses a console entry point. Run the default target again before
+packaging if you built the comparison programs.
 The direct player uses the packages in `SC2 Game Copy`. It keeps its local
 profile, saves and replays in `port/build/play-game`. Omit `--game` to use
 the staged test inputs and a separate session in `port/build/play-preview`.
@@ -74,22 +79,23 @@ the working folder. The PC launch switches can follow the game path.
 
 ## Create a drop-in ZIP
 
-To package the player, use a new output directory. With `SC2_TC` set to the
-llvm-mingw bin directory, run the following commands from the source root.
+Use a new output directory. From the source root, run the following commands.
 
 ```powershell
 python -B port/tools/pack_preview.py ../SC2-preview
-python -B port/tests/check_preview_package.py ../SC2-preview 23
+python -B port/tests/check_preview_package.py ../SC2-preview 24
 ```
 
-The packager builds the Windows launcher, reads the existing player and
-zlib DLL, and creates an offline folder and matching ZIP. It checks the
-file list, hashes and Windows permissions. A normal player account should
-also test a complete extraction. The package excludes game data, local
-settings and saves. Extract the entire ZIP beside `toc.win.bdf` and `gamedata`
-in the matching game directory. No files in the original installation need
-replacing. Both launchers keep player data, including the native launch log,
-in `%LOCALAPPDATA%\SC2-x64\Preview-23` for this layout.
+The packager reads the combined Windows player, its x64 zlib DLL and the
+third-party notices. It checks the executable version, file list, hashes
+and Windows permissions. The ZIP comment contains the checksums. To record
+a source commit in the comment, supply `--revision` and a Git commit hash.
+
+Extract only the three files from the ZIP into the game’s `bin` directory.
+Keep `SupremeCommander2.exe` in place. The preview finds the game relative
+to the running EXE and stores its profile, saves and `last-launch.log` in
+`%LOCALAPPDATA%\SC2-x64\Preview-24`. Neither the source release nor the
+player ZIP includes game data, recordings or sound banks.
 
 ## Source layout
 
@@ -98,7 +104,8 @@ The normal build compiles the C++ files under `port/src`. The player entry point
 - `port/src/moho` contains simulation, command, AI, rendering and UI code.
 - `port/src/gpg` and `port/include/gpg` contain shared engine systems.
 - `port/src/plat` contains platform and graphics interfaces.
-- `port/tests/port_stockplay.cpp` contains the preview entry point.
+- `port/tools/preview_launcher.cpp` handles Windows startup inside the EXE.
+- `port/tests/port_stockplay.cpp` contains the main player loop.
 - `port/tests/orig32` contains the original-code comparison harness.
 - `port/LEDGER.tsv` maps addresses to implementations, status and evidence.
   The research corpus and disassembly index used for aggregate statistics stay local.

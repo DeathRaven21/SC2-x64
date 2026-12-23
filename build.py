@@ -59,7 +59,8 @@ def build(args, shaders):
     archive.unlink(missing_ok=True)
     run([ar, "rcs", archive, "@"+str(manifest)])
     target = BUILD / "port64_stockplay.exe"
-    run([cxx, *flags, "-Wl,--no-insert-timestamp", "-o", target, "tests/port_stockplay.cpp", archive,
+    run([cxx, *flags, "-DSC2_BIN_PREVIEW", "-mwindows", "-Wl,--no-insert-timestamp", "-o", target,
+         "tests/port_stockplay.cpp", "tools/preview_launcher.cpp", archive,
          BUILD / "liblua51.a", archive, BUILD / "libz.dll.a", "-lxinput1_3", "-lgdi32",
          "-luser32", "-ld3d9", "-ld3dx9_42"])
     check_payload({target.name: target.read_bytes()}, shaders)

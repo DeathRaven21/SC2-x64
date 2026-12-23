@@ -88,12 +88,35 @@ class PlayerAudio {
     }
 public:
     PlayerAudio(const char* data,bool test):hidden(test) {
+        namespace fs=std::filesystem;
+        const auto root=fs::absolute(data).lexically_normal().parent_path();
+        const auto events=root/"sounds"/"win"/"fmod";
         const wchar_t* directory=_wgetenv(L"SC2_PCM_BANKS");
-        if (!directory || !*directory) return;
-        std::filesystem::path banks(directory);
-        if (!banks.is_absolute()) { Failed("SC2_PCM_BANKS must be absolute");return; }
-        auto folder=(std::filesystem::absolute(data)/".."/"sounds"/"win"/"fmod").lexically_normal();
-        if (!mixer.Open(folder,banks,true)) { Failed(mixer.Error());return; }
+        if (directory && *directory) {
+            fs::path banks(directory);
+            if (!banks.is_absolute()) { Failed("SC2_PCM_BANKS must be absolute");return; }
+            if (!mixer.Open(events,banks,true)) { Failed(mixer.Error());return; }
+            std::puts("Player audio source SC2_PCM_BANKS");
+        } else {
+            // The original FEV projects name every bank. Open all of them
+            // from one source, keeping the installed game files untouched.
+            auto open=[&](const fs::path& banks,const char* label) {
+                std::error_code ec;
+                if (!fs::is_directory(banks,ec)) return false;
+                if (!mixer.Open(events,banks,true)) {
+                    std::printf("Player audio skipped %s (%s)\n",label,mixer.Error().c_str());
+                    return false;
+                }
+                std::printf("Player audio source %s\n",label);
+                return true;
+            };
+            if (!open(root/"sounds"/"fsb","sounds/fsb") &&
+                !open(root/"sound"/"fsb","sound/fsb") &&
+                !open(events,"sounds/win/fmod")) {
+                std::puts("Player audio off. Optional PCM16 FSB4 banks belong in sounds/fsb.");
+                return;
+            }
+        }
         if (!hidden && !output.Open()) { Failed(output.Error());return; }
         if (!mixer.Connect()) { Failed(mixer.Error());return; }
         device=!hidden;

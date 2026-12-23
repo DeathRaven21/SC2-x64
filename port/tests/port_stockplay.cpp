@@ -3407,7 +3407,13 @@ void Observe(Sim& sim,freshproduction::LocalClient& client,stocksave::Session& s
 }
 } // namespace stockplay
 
+// The packaged Windows entry point selects the installation and profile before
+// calling this same player. Standalone developer checks keep their console.
+#ifdef SC2_BIN_PREVIEW
+int RunSC2Player(int argc,char** argv) {
+#else
 int main(int argc,char** argv) {
+#endif
     using namespace stockplay;
     std::setvbuf(stdout,nullptr,_IONBF,0);
     PCGameFiles gameFiles;
