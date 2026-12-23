@@ -2,13 +2,13 @@
 
 An unofficial Windows x64 preview for offline skirmishes. You’ll need your own installed PC copy of **Supreme Commander 2**.
 
-**[Download Preview 20 for Windows x64](https://github.com/DeathRaven21/SC2-x64/releases/download/preview-20/SC2-x64-preview-20.zip)** · [Release notes](https://github.com/DeathRaven21/SC2-x64/releases/tag/preview-20)
+**Download status** · The Windows package is being checked. [Build from source](docs/BUILD.md) or visit [Releases](https://github.com/DeathRaven21/SC2-x64/releases) for published builds.
 
-## Play a skirmish
+## Play a skirmish with the preview ZIP
 
 1. Open the game folder containing `toc.win.bdf` and `gamedata`.
 2. Extract the **entire ZIP** there. Keep the included `engine` folder beside the launcher. Leave the original files in place.
-3. Double-click **Play SC2 x64 - Preview 20.exe**. Press **Esc** to skip the opening movies.
+3. Double-click **Play SC2 x64 - Preview 21.exe**. Press **Esc** to skip the opening movies.
 4. Choose **Skirmish → Create Game**, add an AI opponent in the second slot, and click **Launch**.
 
 The preview uses a separate launcher and keeps its own saves and settings.

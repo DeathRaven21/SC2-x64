@@ -1,18 +1,18 @@
 # Playing the preview
 
-[Download the Windows x64 preview](https://github.com/DeathRaven21/SC2-x64/releases) and choose the **SC2-x64-preview-20.zip** file under **Assets**. The two archives labeled *Source code* are for developers.
+[Download the Windows x64 preview](https://github.com/DeathRaven21/SC2-x64/releases) and choose the **SC2-x64-preview-21.zip** file under **Assets**. The two archives labeled *Source code* are for developers.
 
 ## Where to extract
 
-Open the folder that contains `toc.win.bdf` and `gamedata`. Extract the complete ZIP there, keeping its folders intact. These examples use Preview 20. Use the number on your own launcher.
+Open the folder that contains `toc.win.bdf` and `gamedata`. Extract the complete ZIP there, keeping its folders intact. The number below changes with each release.
 
 ```text
 Supreme Commander 2/
-    Play SC2 x64 - Preview 20.exe
-    Play x64 Campaign and Skirmish - Preview 20.bat
-    README-SC2-x64-20.txt
-    engine/port/build/play-preview-20/
-        port64_stockplay_20.exe
+    Play SC2 x64 - Preview 21.exe
+    Play x64 Campaign and Skirmish - Preview 21.bat
+    README-SC2-x64-21.txt
+    engine/port/build/play-preview-21/
+        port64_stockplay_21.exe
         zlib1.dll
     toc.win.bdf
     gamedata/
@@ -37,7 +37,7 @@ You can also extract the ZIP into a separate writable folder. In that layout, pu
 Open **Command Prompt** in the game folder and use the name of your own batch launcher.
 
 ```bat
-"Play x64 Campaign and Skirmish - Preview 20.bat" --frontend /windowed 1280 768
+"Play x64 Campaign and Skirmish - Preview 21.bat" --frontend /windowed 1280 768
 ```
 
 New profiles open in a window. Use `--frontend /safe` to request a 1024 × 768 window. Restart the player after changing the primary adapter, VSync or anti-aliasing. Switching away from exclusive fullscreen still needs testing on a physical display.
@@ -46,10 +46,10 @@ If you [report a problem](https://github.com/DeathRaven21/SC2-x64/issues), inclu
 
 ## Saves and replays
 
-Each version has its own folder. Replace `20` with the number on your launcher.
+Each version has its own folder. Replace `21` with the number on your launcher.
 
-- For an installation in the game folder, paste `%LOCALAPPDATA%\SC2-x64\Preview-20` into File Explorer.
-- For the separate `SC2 Game Copy` layout, open `engine\port\build\play-preview-20` beside the launcher.
+- For an installation in the game folder, paste `%LOCALAPPDATA%\SC2-x64\Preview-21` into File Explorer.
+- For the separate `SC2 Game Copy` layout, open `engine\port\build\play-preview-21` beside the launcher.
 
 Use **Menu → Save** during play and **Skirmish → Load Game** at the title. Keep more than one save. Movement and combat can change after loading. Compatibility with 32-bit saves and recordings is unverified.
 
