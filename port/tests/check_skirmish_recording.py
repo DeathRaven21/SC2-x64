@@ -60,18 +60,33 @@ def events(ticks, units):
             next((t for t in ticks if 0 not in units.get((t, 1), {})), None))
 
 
+def stopped(text):
+    # Only the harness emits this terminal row, after checking the result
+    # and the two Lua brains. Truncated output alone is never a defeat.
+    marks = [s for s in text.splitlines() if s.startswith("REC STOP")]
+    if not marks:
+        return None
+    result = re.fullmatch(r"REC STOP (\d+) defeat", marks[0])
+    if len(marks) != 1 or result is None:
+        raise ValueError("Invalid x64 terminal event")
+    return int(result[1])
+
+
 def compare(original, passive, active):
     ticks, pc, roster = reference(original)
     idle, idle_units = parse(passive)
     ai, ai_units = parse(active)
-    for t in ticks:
-        for seat in (1, 2):
-            if (t, seat) not in idle or (t, seat) not in ai:
-                raise ValueError(f"Missing x64 economy sample at {t} for army {seat}")
-    for source in (ai_units, idle_units):
-        for side in (1, 2):
-            if not source.get((ticks[0], side)):
-                raise ValueError(f"Missing x64 starting roster for army {side}")
+    stop = stopped(active)
+    if stopped(passive) is not None or (stop is not None and not ticks[0] < stop <= ticks[-1]):
+        raise ValueError("Unexpected x64 terminal tick")
+    active_ticks = [t for t in ticks if stop is None or t <= stop]
+    for scope, values, source in ((ticks, idle, idle_units), (active_ticks, ai, ai_units)):
+        if set(values) != {(t, seat) for t in scope for seat in (1, 2)}:
+            raise ValueError("Missing or extra x64 economy sample")
+        if not source.keys() <= values.keys():
+            raise ValueError("Unexpected x64 unit sample")
+        if 0 not in source.get((ticks[0], 1), {}) or any((t, 2) not in source for t in scope):
+            raise ValueError("Missing x64 starting commander or opponent roster")
     hit, lost = events(ticks, roster)
     if (hit, lost) != (3156, 8871):
         raise ValueError("The reference contact or defeat boundary changed")
@@ -88,14 +103,20 @@ def compare(original, passive, active):
         return dict(sorted(Counter(row[0] for row in table[ticks[0], 2].values()).items()))
 
     first = ticks[0], 2
-    other_hit, other_loss = events(ticks, ai_units)
+    other_hit, other_loss = events(active_ticks, ai_units)
+    if stop is not None and other_loss is None:
+        raise ValueError("Reported defeat without a sampled commander loss")
+    if other_loss and any(0 in ai_units.get((t, 1), {}) for t in active_ticks if t > other_loss):
+        raise ValueError("Commander reappeared after recorded loss")
     return dict(samples=len(ticks), first=ticks[0], last=ticks[-1],
+                active_samples=len(active_ticks), active_stop=stop, after_stop=len(ticks)-len(active_ticks),
                 idle_economy=differences(alive, pc, idle),
                 idle_roster=differences(opening, roster, idle_units),
                 opening_tick=ticks[0], pc_army=army(roster), x64_army=army(ai_units),
                 pc_ai_resources=pc[first], x64_ai_resources=ai[first],
                 pc_damage=hit, x64_damage=other_hit, pc_loss=lost, x64_loss=other_loss,
-                active_economy=differences(ticks, pc, ai), active_roster=differences(ticks, roster, ai_units),
+                active_economy=differences(active_ticks, pc, ai),
+                active_roster=differences(active_ticks, roster, ai_units),
                 seed=73531, reference_seed=None)
 
 
@@ -109,8 +130,10 @@ def run(root, ticks, ai):
                             stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                             creationflags=subprocess.CREATE_NO_WINDOW)
     output = result.stdout.decode("utf-8", "replace")
+    stop = stopped(output)
     if (result.returncode or re.search(r"(?m)^callback ", output)
-            or f"finished {ticks[-1]} callback_errors 0 fatal 0" not in output):
+            or (stop is not None and (not ai or not ticks[0] < stop <= ticks[-1]))
+            or not output.rstrip().endswith(f"finished {stop or ticks[-1]} callback_errors 0 fatal 0")):
         raise RuntimeError(f"Incomplete {mode} run with code {result.returncode}\n{output[-800:]}")
     return output
 
@@ -133,6 +156,8 @@ def check(recording, report):
     for field in ("idle_economy", "idle_roster", "active_economy", "active_roster"):
         row = result[field]
         print(field, row["equal"], "of", row["total"], "first difference", row["first"])
+    if result["active_stop"] is not None:
+        print("x64 defeat at", result["active_stop"], "remaining PC samples excluded", result["after_stop"])
     print("First damage PC and x64", result["pc_damage"], result["x64_damage"])
     print("Commander absent PC and x64", result["pc_loss"], result["x64_loss"])
     print("AI comparison is observational. The recording has no seed or original command stream.")

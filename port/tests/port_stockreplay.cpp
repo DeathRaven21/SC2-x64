@@ -171,6 +171,78 @@ static int TeamGame(const char* data,const char* name,bool replay) {
         [&](LaunchInfoNew& info){ Require(record.Capture(info),"capture team match"); });
 }
 
+// Keep the stock team replay fixture unchanged. Use a separate Infinite War
+// game with a 20-minute no-rush opening and two real teams on opposite shores.
+static int LongGame(const char* data,const char* name,bool read) {
+    using stockplay::TeamSaveCheck;
+    auto match=TeamSaveCheck::Match();
+    const unsigned starts[]={3,1,5,7,4,2,6,8};
+    for (unsigned i=0;i<match.sides.size();++i) {
+        auto& side=match.sides[i];
+        side.team=i<4?2:3;
+        side.army="ARMY_"+std::to_string(starts[i]);
+        if (i) side.personality="Normal";
+    }
+    match.settings["Victory"]="sandbox";
+    match.settings["NoRushOption"]="20";
+    match.settings["FogOfWar"]="explored";
+    return stocksave::Run(true,[&](Sim& sim,freshproduction::LocalClient& client,stocksave::Session& slot) {
+        stockworld::Session world(sim,client);
+        world.Prepare("factory={}");
+        Require(sim.mArmies.size()==8 && slot.Loaded()==read,"extended roster and session");
+        if (read) slot.Restore(world);
+        auto until=[&](int target) {
+            while (!sim.mStopped && sim.mTick<target) {
+                int last=sim.mTick;
+                client.Advance();
+                Require(sim.mTick==last+1 && !lua_gettop(sim.mLua) && !lua_gettop(world.L),
+                        "extended simulation tick");
+                if (sim.mTick%1000==0) {
+                    int units=0,orders=0;
+                    for (auto& [id,e]:sim.mEntities->Units()) {
+                        auto* u=e?e->AsUnit():nullptr;
+                        if (!u || u->IsDead()) continue;
+                        ++units;
+                        if (u->mCommandQueue && u->mCommandQueue->Front()) ++orders;
+                    }
+                    std::printf("Extended tick %d living %d busy %d\n",int(sim.mTick),units,orders);
+                }
+            }
+            Require(sim.mTick==target && !sim.mStopped && world.receiver.tick==target,"extended checkpoint");
+        };
+        if (!read) until(17990);
+        auto& acu=stockskirmish::Actor(sim,0);
+        Require(!acu.IsDead() && acu.mCommandQueue,"extended local commander");
+        if (!read) {
+            auto target=acu.GetPosition();
+            target.x+=8;
+            target.y=sim.mMap->TerrainSample(target.x,target.z);
+            SUnitCommand order(UNITCOMMAND_Move);
+            order.mId=160;
+            order.mTarget={STITARGET_Position,{0xf0000000u},target};
+            BVIntSet selected;
+            selected.Add(0);
+            client.send.IssueCommand(selected,order,true,false);
+            until(18000);
+        }
+        Require(sim.mTick==18000,"thirty minute checkpoint");
+        auto* active=acu.mCommandQueue->Front();
+        Require(active && active->mVariable.mType==UNITCOMMAND_Move,"extended outstanding move");
+        auto dest=active->mTarget.Snapshot().mPosition;
+        auto at=acu.GetPosition();
+        std::printf("Extended %s %d state %s commander %.6f %.6f goal %.6f %.6f\n",
+                    read?"restore":"save",int(sim.mTick),TeamSaveCheck::Digest(TeamSaveCheck::Snapshot(sim)).c_str(),
+                    at.x,at.z,dest.x,dest.z);
+        if (!read && !slot.Save(name,world)) throw std::runtime_error(slot.LastError());
+        until(18160);
+        auto end=acu.GetPosition();
+        std::printf("Extended arrival %d at %.6f %.6f\n",int(sim.mTick),end.x,end.z);
+        Require(!acu.IsDead() && !acu.mCommandQueue->Front() &&
+                std::hypot(end.x-dest.x,end.z-dest.z)<1.f &&
+                std::hypot(end.x-at.x,end.z-at.z)>1.f,"completed extended movement");
+    },data,nullptr,nullptr,read?name:nullptr,read?nullptr:&match);
+}
+
 static void CheckWorld(stockworld::Session& s) {
     auto& sim=s.sim;
     auto* factory=Factory(s);
@@ -758,6 +830,8 @@ int main(int argc,char** argv) {
             },argv[1]);
         } else if (mode=="teamgame" || mode=="teamwatch") {
             result=TeamGame(argv[1],argv[3],mode=="teamwatch");
+        } else if (mode=="longsave" || mode=="longload") {
+            result=LongGame(argv[1],argv[3],mode=="longload");
         } else if (mode=="continuity") {
             result=stockcontinuity::Run(argv[1],Inspect);
         } else if (mode=="browse") {

@@ -1,0 +1,99 @@
+# Playing the preview
+
+[Download the Windows x64 preview](https://github.com/DeathRaven21/SC2-x64/releases) and choose the **SC2-x64-preview-20.zip** file under **Assets**. The two archives labeled *Source code* are for developers.
+
+## Where to extract
+
+Open the folder that contains `toc.win.bdf` and `gamedata`. Extract the complete ZIP there, keeping its folders intact. These examples use Preview 20. Use the number on your own launcher.
+
+```text
+Supreme Commander 2/
+    Play SC2 x64 - Preview 20.exe
+    Play x64 Campaign and Skirmish - Preview 20.bat
+    README-SC2-x64-20.txt
+    engine/port/build/play-preview-20/
+        port64_stockplay_20.exe
+        zlib1.dll
+    toc.win.bdf
+    gamedata/
+    bin/
+```
+
+Run **Play SC2 x64**. Press **Esc** to advance past the movies and legal screen. Select **Skirmish → Create Game**, open the second slot, choose **AI Normal** and click **Launch**. To explore alone, choose **Infinite War**.
+
+You can also extract the ZIP into a separate writable folder. In that layout, put a complete copy of the game in a subfolder called `SC2 Game Copy`, beside the launcher and `engine`.
+
+## Troubleshooting
+
+| What you see | What to check |
+| --- | --- |
+| The launcher cannot find the player or `zlib1.dll` | Close the ZIP and extract it all again. Check that the launcher and the numbered folder under `engine` are from the same preview. |
+| The launcher cannot find `maps.scd` or `toc.win.bdf` | Check that the launcher is in the game folder, one level above `gamedata`. |
+| Windows reports a missing `D3DX9_42.dll` or `XInput1_3.dll` | Install the DirectX components supplied with your game. |
+| The player rejects a changed archive | Try an unmodified copy of the supported PC version. See [the expected files and revision](BUILD.md#prerequisites). |
+| The display is blank or cuts off controls | Try the windowed command below. A 720-pixel window can crop the results buttons. |
+| The player stops during startup | Check `last-launch.log` in the [preview folder](#saves-and-replays). |
+
+Open **Command Prompt** in the game folder and use the name of your own batch launcher.
+
+```bat
+"Play x64 Campaign and Skirmish - Preview 20.bat" --frontend /windowed 1280 768
+```
+
+New profiles open in a window. Use `--frontend /safe` to request a 1024 × 768 window. Restart the player after changing the primary adapter, VSync or anti-aliasing. Switching away from exclusive fullscreen still needs testing on a physical display.
+
+If you [report a problem](https://github.com/DeathRaven21/SC2-x64/issues), include the preview number, the steps that led to it and the exact error. Remove personal paths from any log excerpt. Keep original game files private.
+
+## Saves and replays
+
+Each version has its own folder. Replace `20` with the number on your launcher.
+
+- For an installation in the game folder, paste `%LOCALAPPDATA%\SC2-x64\Preview-20` into File Explorer.
+- For the separate `SC2 Game Copy` layout, open `engine\port\build\play-preview-20` beside the launcher.
+
+Use **Menu → Save** during play and **Skirmish → Load Game** at the title. Keep more than one save. Movement and combat can change after loading. Compatibility with 32-bit saves and recordings is unverified.
+
+New skirmishes started from the title record a replay. Select **Save Replay** on the results screen to name another copy. Open **Extras** at the title to watch it. A resumed game has only part of the match, so its replay button is disabled.
+
+## Controls
+
+| Key or action | Effect |
+| --- | --- |
+| **F1** / **F2** / **F10** | Key bindings / scoreboard / pause menu |
+| **Pause** | Pause or resume. Keypad **+**, **−** and **×** change or reset the speed in replays and adjustable games. |
+| **Esc** | Cancel a command, then clear the selection. |
+| Left click or drag / right click | Select units / give an order. Hold **Shift** to queue orders. |
+| **Alt** + right click on open ground | Attack move. Hold **Shift** too to queue it. |
+| **Comma** / **Period** | Select the commander / cycle idle engineers. |
+| **Ctrl** + number / number | Assign a group / recall it. Double-tap to frame the group. |
+| **V** / **T** | Toggle the map overview / follow a unit. |
+| **B** / **Tab** | Open construction / research. |
+| **F5** / **F6** / **F7** | Mark an alert / move / attack location. |
+| **Ctrl-W** / **Ctrl-I** / **Alt-L** | Toggle weapon ranges / intel coverage / health bars. |
+| **Ctrl-O** / **Ctrl-Y** | Toggle strategic view / force strategic icons at close range. |
+| **Ctrl-U** / **Ctrl-F** | Toggle the interface / save a bitmap in `screenshots`. |
+| **D** | Dive or surface. **Shift-D** also clears queued orders. |
+| **Ctrl-K** | Start a self-destruct countdown. Press again on the same units before it ends to cancel. |
+
+Open **Options** to change bindings, tooltips and sound levels. For an XInput controller, hold the right trigger to show orders or the left trigger for abilities. Physical controller support still needs testing.
+
+## Optional audio
+
+The preview reads project metadata from your game’s `sounds\win\fmod` folder. Playback also needs a complete set of compatible plain PCM16 FSB4 banks. If you already have them, place them in `sound\fsb` beside the launcher or set `SC2_PCM_BANKS` to their absolute folder path. These files are separate from the download. Without them the player runs silently.
+
+## Optional launch switches
+
+The batch launcher accepts the following arguments. Add them after its quoted filename in Command Prompt.
+
+| Arguments | Effect |
+| --- | --- |
+| `--frontend /map SC2_MP_001 /playerlimit 2 /seed 73531` | Start a two-player map with a fixed seed. |
+| `--frontend /position 96 64 /windowed 1280 768` | Choose a window position and size. |
+| `--frontend /loadskirmish Match` | Open a local skirmish save. |
+| `--frontend /replay Battle.SC2Replay` | Watch a trusted recording in the preview folder. |
+| `--lobby` | Open the compact lobby. |
+| `--ai` | Start the default AI match directly. |
+
+For automatic replay recording and difficulty selection, start a skirmish from the title screen.
+
+[Back to the download and quick start](../README.md)

@@ -115,8 +115,8 @@ def check(root, window=None, game=False):
         raise SystemExit("Title did not return to the same first movie frame")
     captures = set()
     for name in ("main", "motion", "campaign", "campaign_motion", "controls", "choices", "bindings",
-                 "interface", "sound", "video", "advanced", "credits", "exit", "create", "setup", "last", "map",
-                 "players", "ready", "countdown", "match", "cost", "research", "summary", "statistics", "savereplay",
+                 "interface", "sound", "video", "advanced", "credits", "exit", "create", "setup", "last", "map", "exclusions",
+                 "custom_ai", "players", "ready", "countdown", "match", "cost", "research", "summary", "statistics", "savereplay",
                  "hotkeys", "scores", "loaded.scores", "pause_bindings", "pause_advanced", "pause_sound",
                  "load", "resumed", "loaded.summary", "loaded.statistics"):
         source = image if name == "match" else Path(f"{image}.{name}.png")

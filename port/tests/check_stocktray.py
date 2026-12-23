@@ -4,7 +4,7 @@ import re
 import tempfile
 from pathlib import Path
 
-from check_stockframe import BUILD, launch
+from check_stockframe import BUILD, launch, publish_capture
 
 
 def check(root):
@@ -36,7 +36,7 @@ def check(root):
         with src.open("rb") as stream:
             if stream.read(8) != b"\x89PNG\r\n\x1a\n":
                 raise SystemExit(f"Invalid panel image {dest}")
-        src.replace(BUILD / dest)
+        publish_capture(src, BUILD / dest)
         print(f"Player panel saved to {BUILD / dest}")
 
 

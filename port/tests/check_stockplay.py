@@ -9,7 +9,7 @@ from pathlib import Path
 import re
 import tempfile
 
-from check_stockframe import BUILD, launch
+from check_stockframe import BUILD, launch, publish_capture
 
 
 def check(root, ai, game=False):
@@ -111,15 +111,49 @@ def check(root, ai, game=False):
                 or int.from_bytes(header[20:24], "big") != 720):
             raise SystemExit(f"Invalid {name} window image")
         output = BUILD / f"stockplay-{name}{'-ai' if ai else ''}.png"
-        source.replace(output)
+        publish_capture(source, output)
         print(f"Window back buffer saved to {output}")
+
+
+def gantry(root, game=False):
+    image = root / "gantry"
+    report = launch(root, "stockplay", ["--test-gantry", image], game=game)
+    markers = [
+        r"Gantry locked key F mass .* tick (\d+)",
+        r"Gantry unlocked at tick (\d+) after 13 research",
+        r"Gantry accepted tick (\d+) mass 600\.00\d energy 2350\.00\d",
+        r"Gantry deployed [1-9]\d* at tick (\d+)",
+        r"Gantry cancel tick (\d+) mass .* energy ",
+    ]
+    ticks = []
+    for pattern in markers:
+        matches = re.findall(pattern, report)
+        if len(matches) != 1:
+            raise SystemExit("Missing or duplicate gantry observation " + pattern)
+        ticks.append(int(matches[0]))
+    if ticks != sorted(set(ticks)) or f"finished {ticks[-1]} callback_errors 0 fatal 0" not in report:
+        raise SystemExit(f"Incomplete gantry run at {ticks}")
+    images = set()
+    for stage in ("locked", "unlocked", "deployed", "queue"):
+        source = Path(f"{image}.{stage}.png")
+        data = source.read_bytes()
+        if data in images or not data.startswith(b"\x89PNG\r\n\x1a\n"):
+            raise SystemExit(f"Invalid or repeated gantry capture at {stage}")
+        images.add(data)
+        publish_capture(source, BUILD / f"stockplay-gantry-{stage}.png")
+    print("Gantry unlock, deployment, second charge and full refund passed")
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--ai", action="store_true", help="start the normal AI opponent")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--ai", action="store_true", help="start the normal AI opponent")
+    mode.add_argument("--gantry", action="store_true", help="exercise the Fatboy II research gate and queue")
     parser.add_argument("--game", action="store_true", help="read the PC packages directly without staging")
     args = parser.parse_args()
     ctypes.windll.kernel32.SetErrorMode(0x8003)
     with tempfile.TemporaryDirectory(prefix="stockplay-", dir=BUILD) as folder:
-        check(Path(folder), args.ai, args.game)
+        if args.gantry:
+            gantry(Path(folder), args.game)
+        else:
+            check(Path(folder), args.ai, args.game)

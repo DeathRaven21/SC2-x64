@@ -57,39 +57,36 @@ def package(destination, compiler, player, revision):
                  f"{folder}/zlib1.dll": zlib}
 
     message = f"""Supreme Commander 2 x64 | Preview {version}
-Offline skirmish build{f' from source {revision}' if revision else ''}
+Offline skirmish{f' from source {revision}' if revision else ''}
 
-Extract all five files into your matching PC game folder, beside
-toc.win.bdf and the gamedata folder. Leave your existing bin, maps,
-gamedata and other game files intact. Do not overwrite an existing
-preview or mix versions. You can also extract to a separate writable
-folder with your own game in a subfolder named SC2 Game Copy.
+PLAY
+1. Extract the whole ZIP into your PC game folder beside toc.win.bdf
+   and gamedata. Keep engine beside the launcher. Leave the original
+   game files intact.
+2. Double-click {name}. Press Esc to skip movies.
+3. Choose Skirmish, then Create Game. Add an AI opponent and click Launch.
 
-Use the matching Windows game release and its DirectX runtime. The player
-needs D3DX9_42.dll and XInput1_3.dll. The separate launchers leave the
-original executable, retail saves and Steam settings alone.
+F1 shows controls. F10 opens the menu. Extras opens local replays.
 
-This package contains no game data. Optional local PCM banks go under
-sound\\fsb or in the folder named by SC2_PCM_BANKS. Without the full set,
-this build runs silently.
+BEFORE PLAYING
+This preview needs your own matching PC game and its DirectX components,
+including D3DX9_42.dll and XInput1_3.dll. No game files are included.
+Keep several save slots. Movement can change after reloading.
+Campaign support is experimental. Multiplayer is unavailable.
+Without a separate compatible set of PCM banks, the preview is silent.
+If you have them, use sound\\fsb or the folder set by SC2_PCM_BANKS.
 
-Double-click {name}. Press Escape to skip the opening
-clips. Choose Skirmish, Create Game, add an AI opponent and click Launch.
-F1 opens key bindings. F10 opens the menu. Extras opens local replays.
-Use the BAT file for direct launches and startup switches.
+SAVES AND SETTINGS
+Open %LOCALAPPDATA%\\SC2-x64\\Preview-{version} for saves and last-launch.log.
+To use a separate folder, put a full game copy in SC2 Game Copy next
+to the launchers. That layout saves data in {folder}.
 
-Fresh profiles start windowed. Changes to Primary Adapter, VSync and
-anti-aliasing apply when the player reopens. To override a saved mode,
-open a command prompt here and run
+DISPLAY
+Use this command in the game folder to override a saved resolution.
 "{batch}" --frontend /windowed 1280 768
 
-Keep the launchers beside engine. Settings, saves, recordings and the
-native last-launch.log have a separate folder for each preview.
-For an in-game installation, open %LOCALAPPDATA%\\SC2-x64\\Preview-{version}.
-For the separate SC2 Game Copy layout, open {folder}.
-Keep several save slots. Movement can change after a reload. Physical
-fullscreen switching, original saves, campaign completion and multiplayer
-remain unverified.
+Help and controls
+https://github.com/DeathRaven21/SC2-x64/blob/preview-{version}/docs/PLAYING.md
 
 SHA-256
 """

@@ -23,6 +23,8 @@ FrontendSkirmish::FrontendSkirmish(ui::SceneRuntime& runtime,SessionExit& exit,C
     host.BindSkirmish(setup);
     BindActions();
     BindSession(queue);
+    BindExclusions();
+    BindCustomAI();
 }
 
 FrontendSkirmish::~FrontendSkirmish() { Shutdown(); }
@@ -100,6 +102,7 @@ void FrontendSkirmish::BindActions() {
     mainHost.skirmish=[this](int mode,bool extra) {
         setupHost.backdrop=front.rings;
         setup.SetSession(front.sessions->Current());
+        customLobby.session=setupHost.session;
         setup.Open(mode,extra);
         if (setup.menu) for (auto* item:setup.menu->Layers()) {
             if (item->kind!=ui::Kind::Scroll) continue;
@@ -119,6 +122,51 @@ void FrontendSkirmish::BindActions() {
     setupHost.storePreference=[&prefs](const char* key,const LuaObject& value) { prefs.WriteObject(key,value); };
 }
 
+void FrontendSkirmish::BindExclusions() {
+    auto& menu=exclusionHost;
+    menu.lua=host.state;
+    menu.multiplayer=&setup.multiplayer;
+    menu.load=setupHost.load;
+    menu.remove=setupHost.remove;
+    menu.unbind=setupHost.unbind;
+    menu.focus=setupHost.focus;
+    menu.localize=setupHost.localize;
+    menu.refresh=setupHost.refresh;
+    menu.bind=[this](const char* key,ExclusionAction action) {
+        host.runtime.actions.Bind(key,[this,action](auto&,const auto& event,const auto& argument) {
+            if (!exclusions.active || exclusionHost.session!=front.sessions->Current()) return false;
+            return exclusions.Dispatch(action,event,argument.c_str());
+        });
+    };
+    menu.submitGame=[this](const GSMGameData& game,unsigned player) {
+        auto* manager=front.sessions->Current();
+        if (!manager || manager!=exclusionHost.session || manager!=setupHost.session) return;
+        if (setupHost.submitGame) setupHost.submitGame(game,player);
+        else manager->SubmitGame(game,player);
+    };
+    menu.refreshOptions=[this] { setup.ShowExclusionsMark(); };
+    setupHost.openExclusions=[this] {
+        auto* manager=front.sessions->Current();
+        if (!setup.active || !manager || manager!=setupHost.session || exclusions.active) return;
+        if (!exclusions.initialized) exclusions.Initialize();
+        if (!exclusions.menu) return;
+        // Reopening skirmish creates a new session but reuses the PC scene.
+        exclusionHost.session=manager;
+        host.runtime.stack.Raise(exclusions.menu);
+        exclusions.Activate(true);
+    };
+    setupHost.exclusionsVisible=[this] { return exclusions.active; };
+    setupHost.closeExclusions=[this] {
+        if (exclusions.active) exclusions.Activate(false);
+        exclusionHost.session=nullptr;
+    };
+    host.exclusions.shutdown=[this] {
+        setupHost.closeExclusions();
+        if (exclusions.initialized) exclusions.Shutdown();
+        exclusions.menu=nullptr;
+    };
+}
+
 void FrontendSkirmish::BindSession(SessionLaunchQueue& queue) {
     services.player.prefs=&host.preferences;
     services.lastScenario=[this] { return catalog.LastScenario(LastScenario()); };
@@ -132,6 +180,9 @@ void FrontendSkirmish::BindSession(SessionLaunchQueue& queue) {
         return hosting.OpenSession(args,mode);
     };
     mainHost.closeSession=[this] {
+        CloseCustomAI();
+        customLobby.session=nullptr;
+        setupHost.closeExclusions();
         setupHost.session=nullptr;
         front.sessions->Reset();
     };
@@ -149,11 +200,13 @@ std::string FrontendSkirmish::LastScenario() const {
     return prefs.ReadString("profile.profiles."+index+".options.LastScenario",{});
 }
 
-void FrontendSkirmish::Reload(bool,bool) {
+void FrontendSkirmish::Reload(bool,bool includePacks) {
     // Only the mounted, available maps belong in the local list. The
     // catalog owns the current map pointer and replacing it invalidates it.
     setup.map=nullptr;
-    catalog.Load(host.state);
+    if (includePacks && host.dlcAvailable && setupHost.hasMapPack)
+        catalog.LoadWithPacks(host.state,setupHost.hasMapPack);
+    else catalog.Load(host.state);
     mainHost.catalogReady=true;
 }
 
@@ -166,6 +219,7 @@ ui::ListBox* FrontendSkirmish::List(const ui::Element& target) {
         if (auto* list=options->List(target)) return list;
     }
     if (!setup.active) return nullptr;
+    if (customAI.open && customAI.dropdown==&target) return &customAI.list;
     for (auto* list:{&setup.mapList,&setup.optionList,&setup.playerList}) {
         if (list->element==&target) {
             list->trackHover=target.style.list.hover;
@@ -226,6 +280,7 @@ bool FrontendSkirmish::Initialize() {
 
 void FrontendSkirmish::Shutdown() {
     if (!initialized) return;
+    CloseCustomAI();
     if (setup.active) setup.Close();
     if (main.active) main.Activate(false);
     lifecycle.Shutdown();

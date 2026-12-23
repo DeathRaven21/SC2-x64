@@ -4,6 +4,7 @@
 #include "stock_play_profile.h"
 #include "stock_option_scripts.h"
 #include "../src/moho/CameraList.h"
+#include "../src/moho/SteamMapPacks.h"
 #include "stock_play_startup.h"
 #include "stock_play_skirmish_results.h"
 #include <filesystem>
@@ -29,13 +30,14 @@ struct MenuLaunchState {
     LoadingDialog dialog{context};
     OptionScripts settings{context.ui};
     SkirmishResultsLaunch results;
+    SteamMapPacks packs;
     bool entered=false;
     std::string campaign;
     std::unique_ptr<SessionLaunch> pending;
     SessionRestartData restart;
 
-    MenuLaunchState(const char* data,const char* effects,MenuPreferences& profile)
-        :files(data,effects),context(&profile.Open()) {
+    MenuLaunchState(const char* data,const char* effects,MenuPreferences& profile,SteamMapPacks available={})
+        :files(data,effects),context(&profile.Open()),packs(available) {
         Movies(data);
         settings.Bind(context.L,dialog.playback);
         // The PC profile creator supplies a fullscreen default. Start new
@@ -61,6 +63,16 @@ prefs.SetToCurrentProfile('options', video)
         auto movies=std::filesystem::path(data).parent_path()/"movies";
         DISK_GetFileSystem()->AddSearchPath(movies.string().c_str(),"/movies",true);
     }
+    void Recover(Launch& launch,stockskirmish::Match seats) {
+        // A direct launch, saved game or replay may arrive without a trip
+        // through Create Game. Only use installed packs for these records.
+        if (!context.maps.FindMap(seats.id)) {
+            if (packs.Available())
+                context.maps.LoadWithPacks(context.L,[this](int pack) { return packs.Contains(pack); });
+            else context.maps.Load();
+        }
+        launch.Recover(std::move(seats),context.maps);
+    }
     void Prepare(Launch& launch,bool& ai,bool test=false) {
         pending=context.launches.Take();
         Require(pending && pending->mInfo && pending->mInfo->AsNew() && pending->mClients &&
@@ -73,8 +85,7 @@ prefs.SetToCurrentProfile('options', video)
             campaign=stocksave::detail::ScriptOperation(LuaDecode(info.mScenarioInfo,context.L));
             if (campaign.empty()) {
                 auto seats=stockreplay::detail::Describe(info,ai);
-                if (!context.maps.FindMap(seats.id)) context.maps.Load();
-                launch.Recover(std::move(seats),context.maps);
+                Recover(launch,std::move(seats));
             } else {
                 launch.match.id=campaign;
                 ai=true;
@@ -158,6 +169,25 @@ struct FrontendWindow {
             frontend.host.reverb=[](const char*) {};
             frontend.host.play=[](const char*,SoundHandle&) {};
         }
+        frontend.host.dlcAvailable=session.packs.Available();
+        frontend.setupHost.hasMapPack=[this](int pack) { return session.packs.Contains(pack); };
+        frontend.exclusionHost.load=[this](const char* alias,const char* file) {
+            auto* scene=ctx.ui.stack.Load(alias,file);
+            if (scene) PrepareLayers(*scene,painter,ctx.L);
+            return scene;
+        };
+        frontend.customHost.labelWidth=[this](const char* font,const char* text) {
+            return painter.Width(font,text);
+        };
+        frontend.prepareCustomAI=[this] {
+            auto& editor=frontend.customAI;
+            PrepareLayers(*editor.scene,painter,ctx.L);
+            if (!painter.PrepareList(editor.list)) throw std::runtime_error(painter.Error());
+        };
+        frontend.releaseCustomAI=[this] {
+            hover=pressed=nullptr;
+            button=0;
+        };
         session.results.Prepare(frontend);
         BindDialog();
         BindMenus();
@@ -301,6 +331,8 @@ struct FrontendWindow {
             auto* modal=dialog.Current();
             return modal?modal->Pick(x,y,false):nullptr;
         }
+        if (frontend.customAI.open) return frontend.customAI.scene->Pick(x,y,false);
+        if (frontend.exclusions.active) return frontend.exclusions.menu->Pick(x,y,false);
         return ui::PickSceneControl(ctx.display.scenes,x,y,false);
     }
     void Send(ui::Element* target,EMauiEventType type,int key=0,int steps=0) {
@@ -340,6 +372,8 @@ struct FrontendWindow {
     }
     void Escape() {
         if (dialog.IsOpen()) dialog.SetVisible(false);
+        else if (frontend.customAI.open) frontend.CloseCustomAI();
+        else if (frontend.exclusions.active) frontend.setupHost.closeExclusions();
         else if (options.Escape()) return;
         else if (load.panel.Visible()) FileButton("b_03");
         else if (campaign.menu && campaign.menu->visible) {
@@ -857,6 +891,65 @@ struct FrontendWindow {
         Require(menu.active && !load.panel.Visible() && !Ready(),"Cancel title load");
         std::printf("Menu movie frames, credits, return and load cancel passed\n");
     }
+    void CheckCustomAI() {
+        Click(setup.menu,"p2_empty_bg");
+        Pick(setup.playerList,5);
+        auto& editor=frontend.customAI;
+        Require(editor.open && editor.scene && editor.rows.size()==7,"Open Custom AI");
+        auto& level=*editor.rows.at(0);
+        auto& speed=*editor.rows.at(2);
+        Require(level.button && speed.bar && speed.right,"Custom AI controls");
+        Click(editor.scene,level.button->name.c_str());
+        Require(editor.dropdown->visible && editor.list.Count()==4,"Custom AI difficulties");
+        Pick(editor.list,2);
+        Require(speed.value->style.text=="50%" && !level.button->checked,"Hard build bonus and arrow");
+        auto& bar=*speed.bar;
+        int x=(bar.rect.x0+bar.rect.x1)/2,y=(bar.rect.y0+bar.rect.y1)/2;
+        host.Post(WM_MOUSEMOVE,0,MAKELPARAM(x,y));
+        host.Post(WM_LBUTTONDOWN,MK_LBUTTON,MAKELPARAM(x,y));
+        host.Post(WM_MOUSEMOVE,MK_LBUTTON,MAKELPARAM(bar.rect.x1-2,y));
+        Poll();
+        Require(ctx.ui.host.capture==&bar && bar.style.fill>.9f,"Drag AI build bonus");
+        host.Post(WM_LBUTTONUP,0,MAKELPARAM(bar.rect.x1-2,y));
+        Poll();
+        Require(!ctx.ui.host.capture,"Release AI build bonus");
+        Click(editor.scene,speed.left->name.c_str());
+        Draw(".custom_ai.png");
+        host.Post(WM_KEYDOWN,VK_ESCAPE);
+        host.Post(WM_KEYUP,VK_ESCAPE);
+        Poll();
+        Tick(1.f/60);
+        GSMPlayerData player;
+        Require(!editor.open && !editor.scene->visible && setup.active && !setup.ReadPlayer(1,player),
+                "Escape cancels Custom AI");
+        std::puts("Skirmish Custom AI drag and Escape passed");
+    }
+    void CheckExclusions() {
+        Click(setup.menu,"btn_exclusions");
+        auto& panel=frontend.exclusions;
+        Require(panel.active && panel.menu && panel.count==14,"Stock exclusions popup");
+        Click(panel.menu,"exc_2");
+        auto* check=panel.menu->Find("exc_2_check");
+        Require(check && check->visible && panel.game.mOptions.count("AIR"),"No Air popup mark");
+        Draw(".exclusions.png");
+        auto* launch=setup.menu->Find("btn_launch");
+        Require(launch,"Launch control");
+        auto outside=MAKELPARAM((launch->rect.x0+launch->rect.x1)/2,(launch->rect.y0+launch->rect.y1)/2);
+        host.Post(WM_MOUSEMOVE,0,outside);
+        Poll();
+        Require(Hit()!=launch,"Exclusions block underlying lobby controls");
+        host.Post(WM_KEYDOWN,VK_ESCAPE);
+        host.Post(WM_KEYUP,VK_ESCAPE);
+        Poll();
+        Tick(1.f/60);
+        Require(!panel.active && !panel.menu->visible && setup.active && !menu.active,
+                "Escape dismisses only the exclusions popup");
+        Click(setup.menu,"btn_exclusions");
+        Require(panel.active && !check->visible && panel.game.mOptions.empty(),"Escape discarded No Air");
+        Click(panel.menu,"b_2_2");
+        Require(!panel.active && setup.active,"Cancel returns to the same lobby");
+        std::puts("Skirmish exclusions Escape and Cancel passed");
+    }
     void Exercise(int faction) {
         Require(menu.active && !setup.active,"Main menu at startup");
         Tick(1.f/60);
@@ -883,6 +976,8 @@ struct FrontendWindow {
         Require(setup.map==&ctx.maps.Maps()[1],"Skirmish map selection");
         auto selected=setup.map->id;
         Draw(".map.png");
+        CheckExclusions();
+        CheckCustomAI();
         Click(setup.menu,"btn_back");
         Require(!setup.active && menu.active,"Leave skirmish setup");
         enter();

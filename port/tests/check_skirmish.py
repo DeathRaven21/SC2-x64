@@ -78,7 +78,8 @@ def exercise(root, mode, repeats, strict, verbose):
         if not i:
             for line in output:
                 if line.startswith(("launch ", "build ", "moved ", "AI jobs ", "AI army restored ", "army 1500 ",
-                                    "frames ", "outcome ", "shake ", "collect ", "wreck ", "finished ")):
+                                    "frames ", "outcome ", "shake ", "collect ", "wreck ", "research ",
+                                    "experimental ", "formation ", "shield ", "station damage ", "field ", "finished ")):
                     print(line)
             missing = Counter()
             for line in callbacks:
@@ -102,6 +103,19 @@ def exercise(root, mode, repeats, strict, verbose):
             raise RuntimeError("Missing simulation result")
         if mode == "reclaim" and [s.split()[1] for s in output if s.startswith("collect ")] != ["radar", "wreck"]:
             raise RuntimeError("Missing stock reclaim cases")
+        if mode == "formation":
+            for event in ("crossing", "arrival", "end"):
+                ids = [int(s.split()[2]) for s in output if s.startswith(f"formation {event} ")]
+                if sorted(ids) != list(range(6)):
+                    raise RuntimeError(f"Missing or repeated formation {event}")
+        required = {
+            "formation": ("formation group 6 ",),
+            "defense": ("shield hit ", "shield down ", "station damage ", "shield up "),
+            "experimental": ("research ULB_RANGE ", "research ULU_ARTILLERY ", "research ULU_FATBOY ",
+                             "experimental release ", "experimental fired ", "experimental impact "),
+        }.get(mode, ())
+        if [prefix for s in output for prefix in required if s.startswith(prefix)] != list(required):
+            raise RuntimeError(f"Missing or out-of-order {mode} observations")
         if strict and callbacks:
             raise RuntimeError(f"{mode} had {len(callbacks)} protected script errors")
     print(f"{mode} completed {repeats} run(s)")
@@ -109,8 +123,9 @@ def exercise(root, mode, repeats, strict, verbose):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--mode", choices=("human", "ai", "both", "archive", "reclaim"), default="both",
-                        help="both runs human and AI play. archive checks army state. reclaim checks radar and debris income")
+    parser.add_argument("--mode", choices=("human", "ai", "both", "archive", "reclaim",
+                                           "formation", "defense", "experimental"), default="both",
+                        help="both runs human and AI play. Other modes run focused stock scenarios")
     parser.add_argument("--repeat", type=int, default=2)
     policy = parser.add_mutually_exclusive_group()
     policy.add_argument("--strict", action="store_true", default=True,

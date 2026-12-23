@@ -1,9 +1,12 @@
 #pragma once
 #include "FrontendHosting.h"
+#include "CustomAILobby.h"
+#include "CustomAIMenu.h"
 #include "FrontendLifecycle.h"
 #include "MainMenu.h"
 #include "SCGameSessionManager.h"
 #include "SkirmishMenu.h"
+#include "SkirmishExclusions.h"
 #include "UIFrontEnd.h"
 
 namespace Moho {
@@ -43,6 +46,13 @@ public:
     SCGameSessionHost sessionHost;
     MainMenu main{mainHost};
     SkirmishMenu setup{setupHost};
+    SkirmishExclusionsHost exclusionHost;
+    SkirmishExclusions exclusions{exclusionHost};
+    UICustomAI::Lobby customLobby;
+    UICustomAI::Host customHost;
+    UICustomAI::Menu customAI{customHost};
+    std::function<void()> prepareCustomAI,releaseCustomAI;
+    void CloseCustomAI();
 
 private:
     SkirmishSetup& catalog;
@@ -60,6 +70,8 @@ private:
     std::string LastScenario() const;
     void Reload(bool,bool);
     void BindActions();
+    void BindExclusions();
+    void BindCustomAI();
     void BindSession(SessionLaunchQueue&);
 };
 } // namespace Moho

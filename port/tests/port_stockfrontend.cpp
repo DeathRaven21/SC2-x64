@@ -1,4 +1,5 @@
 #include "stock_frontend_native.h"
+#include "../src/moho/SteamMapPacks.h"
 #include "UISceneScrollBar.h"
 
 namespace {
@@ -122,6 +123,41 @@ struct Test : stockfrontend::Context {
         frontend.Dispatch(*e,event);
         Update();
     }
+    void MapPacks() {
+        // Exercise only the catalog and menu, using a test service. No
+        // Steam calls, connection to a live player or mission launch.
+        auto available=SteamMapPacks::Query([](unsigned id) { return id==40135; });
+        frontend.host.dlcAvailable=available.Available();
+        frontend.setupHost.hasMapPack=[available](int n) { return available.Contains(n); };
+        Check(frontend.Initialize() && !prefs.HasFile(),"local DLC menu");
+        auto* dlc=main.menu->Find("g_DLC");
+        auto* mark=main.menu->Find("DLC_check");
+        Check(dlc && mark && dlc->visible,"Available DLC switch");
+        auto toggle=[&](bool on) {
+            if (frontend.front.dlcEnabled!=on) Click(main.menu,"b_DLC");
+            Check(frontend.front.dlcEnabled==on && mark->visible==on,"DLC checkmark");
+        };
+        for (bool on:{true,false,true}) {
+            toggle(on);
+            Enter();
+            Check(maps.Maps().size()==(on?36u:26u) && setup.mapList.Count()==int(maps.Maps().size()),"title pack count");
+            Check(setup.map && maps.FindMap(setup.map->id)==setup.map,"catalog replaced selection");
+            lua_getglobal(L,"__active_mods");
+            auto count=lua_istable(L,-1)?lua_objlen(L,-1):0;
+            lua_pop(L,1);
+            std::printf("menu optional mods %u\n",unsigned(count));
+            Check(count==unsigned(on),"official session mod selection");
+            if (on) {
+                Pick(setup.mapList,2);
+                Check(setup.map==&maps.Maps()[2] && setup.map->id=="sc2_d1_102","Desolatia slot");
+            } else Check(!maps.FindMap("sc2_d1_102") && setup.map->pack<=3,"disabled pack removed");
+            std::printf("menu packs %d count %zu selected %s\n",int(on),maps.Maps().size(),setup.map->id.c_str());
+            Click(setup.menu,"btn_back");
+            Check(main.active && !setup.active && !launches.Pending(),"catalog back to title");
+        }
+        frontend.Shutdown();
+    }
+
     void Enter() {
         Check(frontend.front.Active() && main.active && !setup.active,"main menu unavailable");
         Click(main.menu,"rb_skirmish");
@@ -132,7 +168,111 @@ struct Test : stockfrontend::Context {
         std::printf("opened %s maps %zu options %zu seats %u\n",setup.map->id.c_str(),
                     maps.Maps().size(),setup.options.size(),manager->PlayerCount());
     }
-    std::unique_ptr<SessionLaunch> Exercise() {
+    void Exclusions() {
+        auto& panel=frontend.exclusions;
+        auto read=[&](bool air) {
+            auto* manager=frontend.front.sessions->Current();
+            GSMGameData game;
+            Check(manager && manager->ReadGame(game),"exclusions session");
+            Check(game.mOptions.size()==unsigned(air) && game.mOptions.count("AIR")==unsigned(air),
+                  "saved exclusions");
+        };
+        auto show=[&](bool air) {
+            Click(setup.menu,"btn_exclusions");
+            Check(panel.active && panel.count==14 && panel.menu && panel.menu->visible,"open exclusions");
+            for (int i=1;i<=14;++i) {
+                auto* box=panel.menu->Find(("exc_"+std::to_string(i)+"_check").c_str());
+                Check(box && box->visible==(air && i==2),"exclusions checkmarks");
+            }
+        };
+        auto bound=ui.actions.Size();
+        read(false);
+        show(false);
+        const char* keys[]={"EXPERIMENTALS","AIR","LAND","NAVAL","NUKE","SHIELDS","INTEL",
+                            "ADDONS","ALL_RESEARCH_UNITS","ALL_RESEARCH","SLOW_RESEARCH",
+                            "MASSCONVERT","NO_DLC","ARTILLERY"};
+        int row=0;
+        for (auto* key:keys) {
+            auto name="exc_"+std::to_string(++row);
+            Click(panel.menu,name.c_str());
+            auto* box=panel.menu->Find((name+"_check").c_str());
+            Check(panel.game.mOptions.size()==1 && panel.game.mOptions.count(key) && box->visible,
+                  "exclusion action argument");
+            Click(panel.menu,name.c_str());
+            Check(panel.game.mOptions.empty() && !box->visible,"clear exclusion action");
+        }
+        Click(panel.menu,"exc_2");
+        Check(panel.game.mOptions.count("AIR") && panel.menu->Find("exc_2_check")->visible,"No Air draft");
+        read(false);
+        Click(panel.menu,"b_2_2");
+        Check(!panel.active && !panel.menu->visible && setup.active && ui.actions.Size()==bound,
+              "cancel exclusions");
+        read(false);
+        show(false);
+        Click(panel.menu,"exc_2");
+        Click(panel.menu,"b_1_2");
+        Check(!panel.active && !panel.menu->visible && setup.active && ui.actions.Size()==bound,
+              "accept exclusions");
+        read(true);
+        show(true);
+        Click(panel.menu,"exc_2");
+        Click(panel.menu,"b_2_2");
+        read(true);
+        std::puts("exclusions rows 14 cancel 0 accept AIR cancel AIR");
+    }
+    void CustomAI() {
+        auto& editor=frontend.customAI;
+        frontend.customHost.listFont=&rows;
+        frontend.customHost.labelWidth=[](const char*,const char*) { return 48.f; };
+        auto open=[&] {
+            Click(setup.menu,"p2_empty_bg");
+            Check(setup.playerList.Count()==6,"AI choices including Custom");
+            Pick(setup.playerList,5);
+            Check(editor.open && editor.slot==1 && editor.scene && editor.rows.size()==7,
+                  "custom AI display");
+        };
+        auto choose=[&](int row,int value) {
+            auto* arrow=editor.rows.at(row)->button;
+            Check(arrow,"AI choice arrow");
+            Click(editor.scene,arrow->name.c_str());
+            Check(editor.dropdown->visible && frontend.List(*editor.dropdown)==&editor.list,"AI options");
+            Pick(editor.list,value);
+            Check(!editor.dropdown->visible && !arrow->checked,"close AI dropdown");
+        };
+        auto bound=ui.actions.Size();
+        open();
+        choose(0,1);
+        Click(editor.scene,"b_cancel");
+        GSMPlayerData player;
+        Check(!editor.open && !setup.ReadPlayer(1,player) && editor.rows.empty() &&
+              ui.actions.Size()==bound,"cancel Custom before adding AI");
+        open();
+        choose(0,2);
+        choose(1,2);
+        auto& speed=*editor.rows.at(2);
+        Check(speed.right && speed.value->style.text=="50%","hard build bonus");
+        Click(editor.scene,speed.right->name.c_str());
+        Check(speed.value->style.text=="51%","custom build bonus");
+        Click(editor.scene,"b_accept");
+        Check(!editor.open && setup.ReadPlayer(1,player) && !player.mUnknown2A &&
+              ui.actions.Size()==bound,"accept Custom on open seat");
+        std::printf("custom profile %s",player.mDifficulty.c_str());
+        for (const auto& kv:player.mUnknown94) std::printf(" %s=%s",kv.first.c_str(),kv.second.c_str());
+        std::puts("");
+        Check(player.mDifficulty=="Custom" && player.mUnknown94.size()==7 &&
+              player.mUnknown94.at("aiarchetype")=="Balanced" &&
+              player.mUnknown94.at("aibuildbonus")=="0.51","saved custom player");
+        Click(setup.menu,"p2_name_bg");
+        Pick(setup.playerList,5);
+        Check(editor.open && editor.rows.at(2)->value->style.text=="51%","reopen edited AI");
+        choose(0,0);
+        Click(editor.scene,"b_cancel");
+        GSMPlayerData same;
+        Check(setup.ReadPlayer(1,same) && same.mUnknown10==player.mUnknown10 &&
+              same.mUnknown94==player.mUnknown94 && ui.actions.Size()==bound,
+              "cancel keeps existing custom player");
+    }
+    std::unique_ptr<SessionLaunch> Exercise(bool restricted,bool custom) {
         auto baseline=ui.actions.Size();
         Check(frontend.Initialize(),"could not open the stock scenes");
         Check(prefs.ReadInt("profile.current",0)==1 && !prefs.HasFile(),"private profile");
@@ -148,8 +288,11 @@ struct Test : stockfrontend::Context {
         Check(!launches.Pending(),"unexpected launch");
         Enter();
         Check(setup.map->id==selected,"restore map");
-        Click(setup.menu,"p2_empty_bg");
-        Pick(setup.playerList,2);
+        if (custom) CustomAI();
+        else {
+            Click(setup.menu,"p2_empty_bg");
+            Pick(setup.playerList,2);
+        }
         auto* manager=frontend.front.sessions->Current();
         Check(manager && manager->PlayerCount()==2,"AI seat");
         GSMGameData snapshot;
@@ -157,6 +300,7 @@ struct Test : stockfrontend::Context {
         std::printf("roster %zu ready %d spots %d teams %u\n",snapshot.mPlayers.size(),
                     int(manager->LocalPlayer().mUnknown2D),int(snapshot.mUnknown80),manager->TeamCount());
         Check(snapshot.mPlayers.size()==2 && manager->TeamCount()==2,"opposing teams");
+        if (restricted) Exclusions();
         Click(setup.menu,"btn_launch");
         auto* session=dynamic_cast<SCGameSessionManager*>(manager);
         Check(session && session->Launching() && preloads==1,"launch countdown");
@@ -181,7 +325,7 @@ struct Test : stockfrontend::Context {
         return launch;
     }
 };
-void Play(SessionLaunch& pending,const char* assets) {
+void Play(SessionLaunch& pending,const char* assets,bool restricted,bool custom) {
     using stockskirmish::Actor;
     SCM_RegisterReflection();
     SCA_RegisterReflection();
@@ -224,9 +368,24 @@ void Play(SessionLaunch& pending,const char* assets) {
             assert(ArmyBrains[i]:GetCurrentUnits(categories.COMMAND)==1)
         end
     )lua");
+    if (custom) {
+        stockskirmish::Script(sim.mLua,R"lua(
+            local b=ArmyBrains[2]
+            assert(b.AIType=='Custom' and b.AIArchetype=='Balanced')
+            assert(math.abs(b.BuildBonus-.51)<.00001 and math.abs(b.ResBonus-.65)<.00001)
+            assert(math.abs(b.VetBonus-.25)<.00001 and b.IntelType=='None' and b.TargetPref=='Strongest')
+        )lua");
+        std::puts("custom brain Balanced build 51 income 65 veterancy 25 intel None target Strongest");
+    }
     for (unsigned side=0;side<2;++side) {
         auto& commander=Actor(sim,side<<20);
         Check(commander.mVariable.mScmResource && commander.BoneCount()>0,"missing commander");
+        auto* air=rules->FindUnit(RResId(side?"ucb0002":"uub0002"));
+        auto* land=rules->FindUnit(RResId(side?"ucb0001":"uub0001"));
+        Check(air && land,"factory blueprints");
+        bool canAir=commander.CanBuild(*air),canLand=commander.CanBuild(*land);
+        std::printf("factory options side %u air %d land %d\n",side,int(canAir),int(canLand));
+        Check(canAir==!restricted && canLand,"commander exclusion capability");
         auto p=commander.GetPosition();
         std::printf("start %u %s %s at %.1f %.1f\n",side,sim.mArmies[side]->mConstant.mArmyName.c_str(),
                     commander.GetUnitBlueprint()->mBlueprintId.c_str(),p.x,p.z);
@@ -248,17 +407,28 @@ void Play(SessionLaunch& pending,const char* assets) {
     Check(!errors.count,"simulation callback error");
     std::puts("stockfrontend passed");
 }
-void Run(const char* assets) {
+void Run(const char* assets,bool restricted,bool custom) {
     Mount files;
     Test test;
-    auto pending=test.Exercise();
+    auto pending=test.Exercise(restricted,custom);
     Check(pending->mLocalIndex==0,"local client index");
-    Play(*pending,assets);
+    Play(*pending,assets,restricted,custom);
 }
 } // namespace
 int main(int argc,char** argv) {
-    if (argc!=2) return 2;
     std::setvbuf(stdout,nullptr,_IONBF,0);
-    try { Run(argv[1]);return 0; }
+    try {
+        if (argc==3 && !std::strcmp(argv[1],"--game")) {
+            StockGameData files(argv[2]);
+            Test test;
+            test.MapPacks();
+            return 0;
+        }
+        bool restricted=argc==3 && !std::strcmp(argv[2],"--exclusions");
+        bool custom=argc==3 && !std::strcmp(argv[2],"--custom-ai");
+        if (argc!=2 && !restricted && !custom) return 2;
+        Run(argv[1],restricted,custom);
+        return 0;
+    }
     catch (const std::exception& e) { std::fprintf(stderr,"stockfrontend: %s\n",e.what());return 1; }
 }

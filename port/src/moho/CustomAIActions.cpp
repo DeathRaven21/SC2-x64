@@ -34,7 +34,9 @@ void Menu::Show(bool show,int playerSlot) {
         open=true;
         host.transitions.SetVisible(*scene,true);
         if (blocker) blocker->skipHit=Active(host);
+        if (host.opened) host.opened();
     } else {
+        if (open && host.closing) host.closing();
         if (host.unbind) for (auto* name:bindings) host.unbind(name);
         ShowDropdown(nullptr,true);
         ClearDefinitions();

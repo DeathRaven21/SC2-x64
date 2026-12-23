@@ -207,30 +207,43 @@ void SkirmishSetup::Load() {
 }
 
 void SkirmishSetup::Load(lua_State* L) {
+    LoadWithPacks(L,{});
+}
+
+void SkirmishSetup::LoadWithPacks(lua_State* L,const MapAccess& access) {
     auto* fs=DISK_GetFileSystem();
     if (!fs) throw LuaRuntimeError("No mounted filesystem for skirmish setup");
-    Load(L,fs->List("/maps","*_scenario.lua",true));
+    LoadSources(L,fs->List("/maps","*_scenario.lua",true),access);
 }
 
 void SkirmishSetup::Load(lua_State* L,const std::vector<std::string>& paths) {
+    LoadSources(L,paths,{});
+}
+
+void SkirmishSetup::LoadSources(lua_State* L,const std::vector<std::string>& paths,const MapAccess& access) {
     // The player's VM shares the snapshot used by the matching service.
     auto& player=UserLuaConsole::Current();
     if (player.Initialized() && player.Get()==L)
-        return Load(L,paths,PatchableMetadata::Get().maps);
+        return LoadCatalog(L,paths,PatchableMetadata::Get().maps,access);
     lua_getglobal(L,"import");
     bool imports=lua_isfunction(L,-1);
     lua_pop(L,1);
-    if (imports) return Load(L,paths,PatchableMetadata(L).maps);
+    if (imports) return LoadCatalog(L,paths,PatchableMetadata(L).maps,access);
     // A standalone map browser has doscript and the mounted VFS only.
     if (LuaResourceExists(PatchableMetadata::Path)) {
         auto module=Table(L);
         Read(L,module,PatchableMetadata::Path);
-        return Load(L,paths,PatchableMetadata(module).maps);
+        return LoadCatalog(L,paths,PatchableMetadata(module).maps,access);
     }
-    Load(L,paths,MatchPools{});
+    LoadCatalog(L,paths,MatchPools{},access);
 }
 
 void SkirmishSetup::Load(lua_State* L,const std::vector<std::string>& paths,const MatchPools& pools) {
+    LoadCatalog(L,paths,pools,{});
+}
+
+void SkirmishSetup::LoadCatalog(lua_State* L,const std::vector<std::string>& paths,
+                                const MatchPools& pools,const MapAccess& access) {
     auto lobby=Table(L),ai=Table(L);
     Read(L,lobby,"/lua/ui/lobby/lobbyOptions.lua");
     Read(L,ai,"/lua/ui/lobby/aitypes.lua");
@@ -243,14 +256,15 @@ void SkirmishSetup::Load(lua_State* L,const std::vector<std::string>& paths,cons
         if (Text(item,"key")=="faction")
             next.mFactions=Choices(L,LuaRawField(item,"values"),"text");
     }
+    const bool fourth=access && access(4),fifth=access && access(5);
     for (auto& path:paths) {
         auto item=ReadMap(L,path);
         if (item.id.empty()) continue;
         for (unsigned i=0;i<2;++i) item.inPool[i]=pools.ids[i].count(item.id)!=0;
-        // 0xac16f0 always marks PC packs 1, 2 and 3 as available before
-        // consulting any external service. No external packs are assumed.
-        if (item.pack==4 || item.pack==5) continue;
-        auto& list=item.pack>=0 && item.pack<=3?next.mMaps:next.mOther;
+        // 0xac16f0 keeps the base packs available independently of Steam.
+        // Take a single snapshot per load so map indices stay consistent.
+        if ((item.pack==4 && !fourth) || (item.pack==5 && !fifth)) continue;
+        auto& list=item.pack>=0 && item.pack<=5?next.mMaps:next.mOther;
         skirmish::Insert(list,list.size(),std::move(item));
     }
     skirmish::Sort(next.mMaps,int(next.mMaps.size()));

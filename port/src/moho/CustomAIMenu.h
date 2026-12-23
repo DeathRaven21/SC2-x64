@@ -47,6 +47,7 @@ struct Host {
     Lobby* lobby=nullptr;
     std::function<void(const char*,Action)> bind;
     std::function<void(const char*)> unbind,remove;
+    std::function<void()> opened,closing;
 };
 
 // Records from the option definition script are separate from the user's

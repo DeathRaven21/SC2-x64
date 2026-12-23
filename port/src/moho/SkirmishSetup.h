@@ -1,4 +1,5 @@
 #pragma once
+#include <functional>
 #include <map>
 #include "PatchableMetadata.h"
 #include <string>
@@ -39,13 +40,14 @@ public:
     // supplied scenario paths and reads the same data through doscript.
     void Load();
     void Load(lua_State*);
+    using MapAccess=std::function<bool(int)>;
+    void LoadWithPacks(lua_State*,const MapAccess&);
     void Load(lua_State*,const std::vector<std::string>& scenarioPaths);
     void Load(lua_State*,const std::vector<std::string>& scenarioPaths,const MatchPools&);
     const Map* LastScenario(const std::string& savedId) const;                  // 0xac1a50
     bool RandomMap(unsigned pool,Map& result,SharedRandom&) const;              // 0xac1810
     const std::vector<Map>& Maps() const { return mMaps; }
-    // An offline catalog has no platform-supplied map pack grants. Keep
-    // these entries separate from both Maps and FindMap.
+    // Unknown pack types stay separate from both Maps and FindMap.
     const std::vector<Map>& OtherMaps() const { return mOther; }
     const std::vector<Choice>& Factions() const { return mFactions; }
     const std::vector<Choice>& AI() const { return mAI; }
@@ -56,6 +58,8 @@ public:
     const Map* FindMap(const std::string& id) const;
     Settings Defaults() const;
 private:
+    void LoadSources(lua_State*,const std::vector<std::string>&,const MapAccess&);
+    void LoadCatalog(lua_State*,const std::vector<std::string>&,const MatchPools&,const MapAccess&);
     std::vector<Map> mMaps,mOther;
     std::vector<Choice> mFactions,mAI;
     std::vector<Option> mOptions;

@@ -11,6 +11,7 @@ using stockskirmish::Require;
 using stockskirmish::Script;
 
 inline void Collect(Sim& sim,freshproduction::LocalClient& client) {
+    stockskirmish::PublishFrames(sim,client);
     auto& engineer=stockskirmish::Actor(sim,1);
     auto& econ=*sim.mArmies.at(0)->GetEconomy();
     auto* L=sim.mLua;
@@ -60,7 +61,7 @@ inline void Collect(Sim& sim,freshproduction::LocalClient& client) {
         auto tid=target->mConstant.mEntity;
         auto alive=[&](EntId key) {
             auto* e=sim.mEntities->Find(key);
-            // Defeated units and destroyed props remain indexed for observers.
+            // Check both death flags as well as removal from the entity index.
             return e && !e->mUnknown1A1 && !e->mVariable.mUnknown115;
         };
         BVIntSet selected;

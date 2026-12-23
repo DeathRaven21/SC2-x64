@@ -4,7 +4,7 @@ import re
 import tempfile
 from pathlib import Path
 
-from check_stockframe import BUILD, launch
+from check_stockframe import BUILD, launch, publish_capture
 
 
 def check(root):
@@ -23,7 +23,7 @@ def check(root):
         with image.open("rb") as stream:
             if stream.read(8) != b"\x89PNG\r\n\x1a\n":
                 raise SystemExit(f"Invalid preview image {image.name}")
-        image.replace(BUILD / image.name)
+        publish_capture(image, BUILD / image.name)
     print(f"Saved open, blocked and selection preview images to {BUILD}")
 
 

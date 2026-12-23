@@ -2,6 +2,7 @@
 
 import argparse
 import ctypes
+import math
 import os
 from pathlib import Path
 import re
@@ -19,7 +20,7 @@ def launch(root, mode, name):
         env[key] = str((root / "profile").resolve())
     process = subprocess.run([exe, GAME / "gamedata", mode, name], cwd=root, env=env,
                              stderr=subprocess.STDOUT, stdout=subprocess.PIPE,
-                             timeout=2700 if mode in ("teamgame", "teamwatch") else 540)
+                             timeout=3600 if mode in ("teamgame", "teamwatch", "longsave", "longload") else 540)
     log = process.stdout.decode("utf-8", errors="replace")
     print("\n".join(line for line in log.splitlines() if not line.startswith("frame ")))
     if process.returncode or "released" not in log or re.search(r"(?m)^callback |callback_errors [1-9]", log):
@@ -30,6 +31,19 @@ def launch(root, mode, name):
                        "observer pause speed focus commands and end passed"):
             if marker not in log:
                 raise SystemExit(f"Observer playback missing {marker!r}")
+    if mode in ("longsave", "longload"):
+        action = "save" if mode == "longsave" else "restore"
+        state = re.search(rf"Extended {action} 18000 state ([a-fA-F0-9]{{32}}) commander (\S+ \S+) goal (\S+ \S+)", log)
+        arrival = re.search(r"Extended arrival 18160 at (\S+) (\S+)", log)
+        if not state or not arrival:
+            raise SystemExit("Missing late save, restored state or completed move")
+        if mode == "longsave":
+            samples = re.findall(r"Extended tick (\d+) living (\d+) busy (\d+)", log)
+            if [int(t) for t, _, _ in samples] != list(range(1000, 18001, 1000)):
+                raise SystemExit("Incomplete extended game")
+            if max(int(units) for _, units, _ in samples) <= 24 or not int(samples[-1][2]):
+                raise SystemExit("Extended match had no growth or no activity at thirty minutes")
+        return state.groups(), tuple(float(f) for f in arrival.groups())
     frames = [line for line in log.splitlines() if line.startswith("frame ")]
     if mode in ("teamgame", "teamwatch"):
         return frames, team_result(log, frames)
@@ -69,6 +83,27 @@ def check_team_game(root):
         raise SystemExit("Team game or replay changed unexpected files")
     peak = max(int(row.split()[3]) for row in baseline)
     print(f"Eight-army replay matched all {len(baseline)} frames with up to {peak} units")
+
+
+def check_long_game(root):
+    stage(root)
+    profile = root / "profile"
+    profile.mkdir()
+    before = set(root.iterdir())
+    file = root / "Endurance.sav"
+    baseline, endpoint = launch(root, "longsave", file.name)
+    saved = file.read_bytes()
+    if len(saved) < 100000:
+        raise SystemExit("Incomplete extended save")
+    observed, reloaded = launch(root, "longload", file.name)
+    if baseline != observed:
+        raise SystemExit(f"Extended restore changed the saved snapshot\n{baseline}\n{observed}")
+    if file.read_bytes() != saved or set(root.iterdir()) != before | {file} or list(profile.iterdir()):
+        raise SystemExit("Extended match changed the save or wrote unexpected files")
+    print("Eight-army save agreed at 30 minutes and the pending order finished after loading")
+    # Restoring movement controllers can change the final approach to a
+    # target. Always report the distance, even when both commands completed.
+    print(f"Distance between the two arrival positions {math.dist(endpoint, reloaded):.6f}")
 
 
 def verify_wire(data, armies):
@@ -231,8 +266,14 @@ def check(root, multi):
 if __name__ == "__main__":
     ctypes.windll.kernel32.SetErrorMode(0x8003)
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--team-game", action="store_true", help="run a long game with seven AI armies")
-    if parser.parse_args().team_game:
+    long_modes = parser.add_mutually_exclusive_group()
+    long_modes.add_argument("--team-game", action="store_true", help="run a full replay with seven AI armies")
+    long_modes.add_argument("--long-game", action="store_true", help="save and reopen at thirty simulated minutes")
+    args = parser.parse_args()
+    if args.long_game:
+        with tempfile.TemporaryDirectory(prefix="extended-game-", dir=BUILD) as folder:
+            check_long_game(Path(folder))
+    elif args.team_game:
         with tempfile.TemporaryDirectory(prefix="team-replay-", dir=BUILD) as folder:
             check_team_game(Path(folder))
     else:

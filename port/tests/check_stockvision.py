@@ -4,7 +4,7 @@ import re
 import tempfile
 from pathlib import Path
 
-from check_stockframe import BUILD, launch
+from check_stockframe import BUILD, launch, publish_capture
 
 
 def check(root):
@@ -26,7 +26,7 @@ def check(root):
         if stream.read(8) != b"\x89PNG\r\n\x1a\n":
             raise SystemExit("Invalid visibility image")
     path = BUILD / "stockvision.png"
-    image.replace(path)
+    publish_capture(image, path)
     print(f"Player visibility saved to {path}")
 
 

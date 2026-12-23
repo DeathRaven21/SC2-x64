@@ -5,6 +5,7 @@
 #include "stock_map_check.h"
 #include "stock_play_frontend.h"
 #include "stock_play_data.h"
+#include "stock_steam_apps.h"
 #include "stock_splash_check.h"
 #include "stock_play_campaign.h"
 #include "stock_campaign_launch.h"
@@ -56,6 +57,7 @@ bool exercise=false,ai=false,escapeMovie=false,checkCombat=false,checkWave=false
 bool completeTutorial=false;
 const char* output=nullptr;
 SessionChange nextSession;
+bool checkGantry=false;
 bool checkFiles=false,checkTeam=false,checkCampaignFiles=false,checkController=false,checkStartup=false;
 std::array<std::string,2> campaignFiles;
 TeamSaveCheck team;
@@ -3153,7 +3155,7 @@ void ObserveReplay(Sim& sim,freshproduction::LocalClient& client,stockreplay::Pl
                    std::unique_ptr<MatchLoading>& loading,MenuLaunchState* retained) {
     Require(loading && retained,"Replay launch requires a title selection");
     SetLoadingTransition(sim.mLua,loading->screen.Transition());
-    launch.Recover(playback.Match());
+    retained->Recover(launch,playback.Match());
     launch.menuSpeed=false;
     VisionDB vision(float(sim.mMap->Width()),float(sim.mMap->Height()));
     stockworld::Session s(sim,client,&retained->context.prefs);
@@ -3190,11 +3192,8 @@ void Observe(Sim& sim,freshproduction::LocalClient& client,stocksave::Session& s
             }
         } else {
             auto seats=stockreplay::detail::Describe(slot.Original(),ai);
-            if (retained) {
-                auto& catalog=retained->context.maps;
-                if (!catalog.FindMap(seats.id)) catalog.Load();
-                launch.Recover(std::move(seats),catalog);
-            } else launch.Recover(std::move(seats));
+            if (retained) retained->Recover(launch,std::move(seats));
+            else launch.Recover(std::move(seats));
         }
     }
     if (slot.ScriptCampaign()) {
@@ -3291,6 +3290,7 @@ void Observe(Sim& sim,freshproduction::LocalClient& client,stocksave::Session& s
         Require(retained,"Menu options owner");
         menuCheck.Run(p,slot,retained->options);
     }
+    else if (checkGantry) p.construction.Gantry();
     else if (checkController) CheckController(p);
     else if (checkTeam) team.Verify(p);
     else if (checkFiles) p.CheckFiles(slot);
@@ -3341,7 +3341,8 @@ int main(int argc,char** argv) {
     std::string mode=argv[3];
     checkController=mode=="--test-controller";
     checkOutcome=mode=="--test-skirmish-victory"?1:mode=="--test-skirmish-defeat"?-1:0;
-    const bool fixed=checkController || mode=="--exercise" || mode=="--exercise-ai";
+    checkGantry=mode=="--test-gantry";
+    const bool fixed=checkGantry || checkController || mode=="--exercise" || mode=="--exercise-ai";
     const bool testLobby=mode=="--test-lobby" || mode=="--test-team" || mode=="--test-solo";
     menuCheck.enabled=mode=="--test-frontend-files";
     const int testFaction=mode=="--test-frontend-cybran"?2:mode=="--test-frontend-illuminate"?3:1;
@@ -3388,6 +3389,12 @@ int main(int argc,char** argv) {
         if (!fixed && !setup && !frontend && !checkFiles && !checkTeam) launch.Read(argc,argv,ai,output);
         exercise=exercise || launch.inspect;
         BindScreenshots();
+        SteamAppsSession steam;
+        SteamMapPacks packs;
+        if (gameFiles.files && mode=="--frontend" && !exercise) {
+            packs=steam.Open(gameFiles.data);
+            std::printf("Skirmish map packs 4 %d 5 %d\n",int(packs.Contains(4)),int(packs.Contains(5)));
+        }
         // Read the same preferences and Lua defaults as the title. The
         // device outlives the menu even though we create its window second.
         MenuPreferences profile(argv[1],mode=="--frontend" || profileWave || testDisplay);
@@ -3395,7 +3402,7 @@ int main(int argc,char** argv) {
         PlayerAudio audio(argv[1],exercise);
         bool opening=mode=="--frontend" || checkStartup;
         std::unique_ptr<MenuLaunchState> menu;
-        if (opening || testDisplay) menu=std::make_unique<MenuLaunchState>(argv[1],argv[2],profile);
+        if (opening || testDisplay) menu=std::make_unique<MenuLaunchState>(argv[1],argv[2],profile,packs);
         auto& host=display.emplace(!exercise,menu?menu->context.L:nullptr);
         window=&host;
         if (testDisplay) {
@@ -3448,7 +3455,7 @@ int main(int argc,char** argv) {
         auto showMenu=[&]() {
             if (!opening) menu.reset();
             host.events.clear();
-            if (!menu) menu=std::make_unique<MenuLaunchState>(argv[1],argv[2],profile);
+            if (!menu) menu=std::make_unique<MenuLaunchState>(argv[1],argv[2],profile,packs);
             {
                 FrontendWindow screens(host,*menu,output);
                 bool direct=false;

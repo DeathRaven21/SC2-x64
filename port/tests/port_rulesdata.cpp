@@ -5,6 +5,7 @@
 #include "stock_skirmish_native.h"
 #include "stock_transport_native.h"
 #include "stock_reclaim_native.h"
+#include "stock_combat_native.h"
 #include "stock_army_native.h"
 #include "stock_world_native.h"
 #include "stock_file_native.h"
@@ -17,6 +18,7 @@ using namespace bindtest;
 // getters. Read the actual tick list from the recording. The interval
 // printed in a REC header need not equal the distance between samples.
 static void Samples(Moho::Sim& sim,freshproduction::LocalClient& client) {
+    stockskirmish::PublishFrames(sim,client);
     int target;
     while (std::scanf("%d",&target)==1) {
         stockskirmish::Require(target>sim.mTick,"expected increasing sample ticks");
@@ -44,6 +46,12 @@ static void Samples(Moho::Sim& sim,freshproduction::LocalClient& client) {
                             p.x,p.z,v.mUnknown1C[0],v.mUnknown1C[1],v.mUnknown64);
             }
         }
+    }
+    if (sim.mStopped) {
+        stockskirmish::Require(sim.mOthersEjected,"sample player stopped without a result");
+        stockskirmish::Script(sim.mLua,
+            "assert(ArmyBrains[1]:IsDefeated() and not ArmyBrains[2]:IsDefeated())");
+        std::printf("REC STOP %d defeat\n",int(sim.mTick));
     }
 }
 struct Files final : VirtualFiles {
@@ -105,7 +113,8 @@ int main(int argc,char** argv) {
     if (writing || reading || (argc==2 && (!std::strcmp(argv[1],"--skirmish-ai") || !std::strcmp(argv[1],"--skirmish-human") ||
                     !std::strcmp(argv[1],"--skirmish-transport") || !std::strcmp(argv[1],"--skirmish-world") ||
                     !std::strcmp(argv[1],"--skirmish-samples") || !std::strcmp(argv[1],"--skirmish-samples-ai") ||
-                    !std::strcmp(argv[1],"--skirmish-reclaim") ||
+                    !std::strcmp(argv[1],"--skirmish-formation") || !std::strcmp(argv[1],"--skirmish-experimental") ||
+                    !std::strcmp(argv[1],"--skirmish-defense") || !std::strcmp(argv[1],"--skirmish-reclaim") ||
                     !std::strcmp(argv[1],"--skirmish-archive")))) {
         try {
             if (!std::strcmp(argv[1],"--skirmish-samples") || !std::strcmp(argv[1],"--skirmish-samples-ai"))
@@ -113,6 +122,12 @@ int main(int argc,char** argv) {
                                           rulesdata::Samples,nullptr,nullptr,nullptr,false);
             if (writing || reading)
                 return stockfiles::Run(writing,reading ? std::atoi(argv[2]):0,liveWrite || liveRead);
+            if (!std::strcmp(argv[1],"--skirmish-formation"))
+                return stockskirmish::Run(false,stockcombat::Formation);
+            if (!std::strcmp(argv[1],"--skirmish-experimental"))
+                return stockskirmish::Run(false,stockcombat::Experimental);
+            if (!std::strcmp(argv[1],"--skirmish-defense"))
+                return stockskirmish::Run(false,stockcombat::Defense);
             if (!std::strcmp(argv[1],"--skirmish-reclaim"))
                 return stockskirmish::Run(false,stockreclaim::Collect);
             if (!std::strcmp(argv[1],"--skirmish-transport"))

@@ -1,5 +1,7 @@
 #include "../src/moho/SkirmishSetup.h"
 #include "../src/moho/StockGameData.h"
+#include "../src/moho/SteamMapPacks.h"
+#include "stock_frontend_native.h"
 #include <cstring>
 #include <cstdio>
 #include <stdexcept>
@@ -7,6 +9,59 @@
 namespace {
 void Require(bool value,const char* message) {
     if (!value) throw std::runtime_error(message);
+}
+void CheckPacks(bool complete) {
+    using namespace Moho;
+    // This fixture only reads scenario metadata. The player has no option
+    // for supplying a test subscription or changing the app identity.
+    auto verify=[](const SteamMapPacks& packs,bool four,bool five) {
+        Require(packs.Available()==(four || five),"DLC switch availability");
+        for (int id=0;id<=3;++id) Require(packs.Contains(id),"base map pack");
+        Require(packs.Contains(4)==four && packs.Contains(5)==five &&
+                !packs.Contains(-1) && !packs.Contains(6),"optional map pack");
+    };
+    verify(SteamMapPacks::Query({}),false,false);
+    for (int mask=0;mask<8;++mask) {
+        std::vector<unsigned> queries;
+        auto packs=SteamMapPacks::Query([&](unsigned id) {
+            queries.push_back(id);
+            return (id==40135 && (mask&1)) || (id==40125 && (mask&2)) || (id==40136 && (mask&4));
+        });
+        verify(packs,mask&3,mask&4);
+        Require(queries==((mask&1)?std::vector<unsigned>{40135,40136}:
+                                  std::vector<unsigned>{40135,40125,40136}),"map pack query order");
+    }
+    if (!complete) return;
+    // The PC sorts localized map titles. The standalone loader has no LOC.
+    stockfrontend::Context title;
+    SkirmishSetup catalog;
+    catalog.Load(title.L);
+    std::vector<std::string> base;
+    for (auto& m:catalog.Maps()) base.push_back(m.id);
+    Require(base.size()==26,"base metadata count");
+    for (auto app:{40136u,40135u,40125u,0u}) {
+        auto packs=SteamMapPacks::Query([app](unsigned id) { return app==id; });
+        catalog.LoadWithPacks(title.L,[&](int pack) { return packs.Contains(pack); });
+        unsigned extra=0;
+        std::vector<std::string> common;
+        for (auto& m:catalog.Maps()) {
+            if (m.pack<=3) common.push_back(m.id);
+            else {
+                ++extra;
+                Require(m.pack==4 && m.starts.size()>=2 && m.starts.size()<=8,"expansion map metadata");
+                for (auto& s:m.starts)
+                    Require(s.x>0 && s.z>0 && s.x<m.width && s.z<m.height,"expansion map start bounds");
+            }
+        }
+        std::printf("catalog app %u base %zu optional %u total %zu\n",app,common.size(),extra,catalog.Maps().size());
+        Require(common==base && extra==(packs.Contains(4)?10u:0u),"map availability and stable base order");
+        for (auto id:{"sc2_d1_102","sc2_d1_301","sc2_d1_101_1k","sc2_d1_201_1k"})
+            Require(bool(catalog.FindMap(id))==packs.Contains(4),"optional map lookup");
+        if (packs.Contains(4)) {
+            auto& maps=catalog.Maps();
+            Require(maps[2].id=="sc2_d1_102" && maps[5].id=="sc2_d1_301","recorded 1v1 menu order");
+        }
+    }
 }
 void Check() {
     Moho::SkirmishSetup setup;
@@ -83,12 +138,14 @@ int main(int argc,char** argv) {
             StockGameData files(argv[2]);
             std::printf("PC file index %u packages %u entries\n",files.Packages(),files.Entries());
             Check();
+            CheckPacks(files.Packages()==17);
             return 0;
         }
         Require(argc==1,"Expected no arguments or --game <directory>");
         DISK_SetFileSystem(DISK_CreateFileSystem({},"."));
         DISK_GetFileSystem()->AddSearchPath("lua.old","/",false);
         Check();
+        CheckPacks(false);
         DISK_SetFileSystem(nullptr);
     } catch (const std::exception& e) {
         std::fprintf(stderr,"stock setup failed: %s\n",e.what());

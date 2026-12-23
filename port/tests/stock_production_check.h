@@ -1,5 +1,6 @@
 #pragma once
 #include "stock_player_ui.h"
+#include "../src/moho/SimEconomy.h"
 
 namespace stockplay {
 // Drive the construction scene with window messages at the actual positions.
@@ -71,6 +72,147 @@ struct ProductionCheck {
         Require(!panel.production.Focused() && !labels() && !panel.Modal() &&
                 GetUserCommandMode(p.s.L).name.empty() && !lua_gettop(p.s.L),"Close build mode");
         std::printf("Build mode B, 2, 1, E power generator, Escape and Shift-B passed\n");
+    }
+
+    void Gantry() {
+        auto& sim=p.s.sim;
+        auto* L=p.s.L;
+        Require(!IsWindowVisible(p.host.window),"Private gantry test");
+        // The start provides only a commander and two engineers. Place and
+        // fund the gantry here, then let the player buy research and build.
+        auto& cash=*sim.mArmies[0]->GetEconomy();
+        cash.Give({2800,850,20},true);
+        char create[128];
+        std::snprintf(create,sizeof create,"gantry=assert(CreateUnit('uub0011',1,780,%.9g,331))",
+                      sim.mMap->TerrainSample(780,331));
+        stockskirmish::Script(sim.mLua,create);
+        auto advance=[&](int n) { for (int k=0;k<n;++k) p.Update(.1); };
+        advance(30);
+        auto find=[&](const char* name) -> UserUnit* {
+            for (auto& [id,e]:sim.mEntities->Units()) {
+                auto* u=e->AsUnit();
+                if (u && (id>>20)==0 && !u->IsBeingBuilt() && u->GetUnitBlueprint()->mBlueprintId==name)
+                    return p.s.receiver.FindUnit({id});
+            }
+            return nullptr;
+        };
+        auto* owner=find("uub0011");
+        Require(owner && owner->mQueue,"Published gantry");
+        auto origin=owner->mPosition;
+        p.v.Focus(origin.x,origin.z,64);
+        p.Render(true);
+        p.Click(origin);
+        p.CapturePanel(".locked.png");
+        auto& bar=p.panels.hud.Production();
+        auto offered=[&] {
+            for (auto& item:bar.Slots())
+                if (item.blueprint && item.blueprint->mBlueprintId=="uux0101" &&
+                    item.control && item.control->visible && item.control->enabled) return true;
+            return false;
+        };
+        Require(p.s.driver.mSelection.Contains(owner->mId.value) &&
+                bar.BuilderId()==owner->mId.value && !offered(),"Locked Fatboy II button");
+        stockskirmish::Script(L,R"lua(
+            local keys=import('/lua/ui/game/buildmodedata.lua').buildModeKeys.uub0011
+            for k,v in pairs(keys[1] or keys) do
+                if v=='uux0101' then gantryKey=k end
+            end
+            assert(gantryKey)
+        )lua");
+        lua_getglobal(L,"gantryKey");
+        auto* binding=lua_tostring(L,-1);
+        Require(binding && binding[0] && !binding[1],"Fatboy II keyboard mapping");
+        int key=binding[0];
+        lua_pop(L,1);
+        lua_pushnil(L);
+        lua_setglobal(L,"gantryKey");
+        auto before=cash.mTotals.mValues[0];
+        p.Key('B');
+        Require(p.panels.production.Focused(),"Gantry keyboard focus");
+        p.Key(key);
+        Require(!p.panels.production.Focused() && !owner->mQueue->First(),"Locked build shortcut");
+        stockskirmish::Script(L,"UIBuildUnit('uux0101',1)");
+        Require(!owner->mQueue->First(),"Locked production prediction");
+        advance(10);
+        auto balance=cash.mTotals.mValues[0];
+        std::printf("Gantry locked key %c mass %.3f to %.3f energy %.3f to %.3f tick %d\n",
+                    key,before.mMass,balance.mMass,before.mEnergy,balance.mEnergy,sim.mTick);
+        Require(!owner->mQueue->First() && balance.mMass>=before.mMass &&
+                balance.mEnergy>=before.mEnergy && !find("uux0101"),"Locked production charge");
+
+        p.PanelClick("b_research");
+        auto& tree=*p.panels.research;
+        int points=tree.Available();
+        Require(tree.Open() && tree.Group()=="LAND" && points>=13,"Gantry research point supply");
+        p.PanelClick("ULU_FATBOY");
+        Require(!tree.LastPurchase() && tree.Available()==points,"Missing Fatboy II prerequisites");
+        for (auto* id:{"ULB_RANGE","ULU_ARTILLERY","ULU_FATBOY"}) {
+            p.PanelClick(id);
+            Require(tree.LastPurchase(),"Gantry research purchase");
+        }
+        Require(tree.Available()==points-13,"Experimental predicted research cost");
+        p.PanelClick("button_close");
+        advance(25);
+        p.CapturePanel(".unlocked.png");
+        Require(offered() && bar.BuilderId()==owner->mId.value && !owner->mQueue->First(),
+                "Unlock visible without reselecting gantry");
+        stockskirmish::Script(L,"assert(IsCompletedResearch(GetResearchId('ULU_FATBOY')) and GetResearchCosts()==0)");
+        std::printf("Gantry unlocked at tick %d after 13 research\n",sim.mTick);
+        Select("uux0101");
+        auto* order=owner->mQueue->First();
+        Require(order && order->mPending && order->Type()==UNITCOMMAND_BuildFactory &&
+                order->mConstant.mBlueprint && order->mConstant.mBlueprint->mBlueprintId=="uux0101",
+                "Fatboy II mouse prediction");
+        auto paid=cash.mTotals.mValues[0],income=cash.mTotals.mValues[1];
+        advance(10);
+        auto* confirmed=owner->mQueue->First();
+        auto& stored=cash.mTotals.mValues[0];
+        float mass=paid.mMass+10*income.mMass-stored.mMass;
+        float energy=paid.mEnergy+10*income.mEnergy-stored.mEnergy;
+        std::printf("Gantry accepted tick %d mass %.3f energy %.3f\n",sim.mTick,mass,energy);
+        Require(confirmed && !confirmed->mPending && confirmed->Count()==1 &&
+                std::fabs(mass-600)<.01f && std::fabs(energy-2350)<.01f,"Fatboy II payment");
+        for (int i=0;i<1500 && (!find("uux0101") || owner->mQueue->First());++i) {
+            advance(1);
+            if (i%50==0) p.Render();
+        }
+        auto* unit=find("uux0101");
+        Require(unit && !owner->mQueue->First(),"Fatboy II player deployment");
+        advance(20);
+        p.v.Focus(unit->mPosition.x,unit->mPosition.z,78);
+        p.host.Post(WM_MOUSEMOVE,0,MAKELPARAM(15,210));
+        p.controls.Poll();
+        p.CapturePanel(".deployed.png");
+        Require(p.v.scene.Find(unit->mId.value) && !lua_gettop(L),"Deployed Fatboy II model");
+        std::printf("Gantry deployed %u at tick %d\n",unit->mId.value,sim.mTick);
+
+        // Repeat the original shortcut on the same selection. Cancel using
+        // the visible queue after the simulation has accepted payment.
+        auto firstId=unit->mId.value;
+        auto initial=stored;
+        income=cash.mTotals.mValues[1];
+        p.Key('B');
+        p.Key(key);
+        auto* second=owner->mQueue->First();
+        Require(second && second->mPending && second->mConstant.mBlueprint &&
+                second->mConstant.mBlueprint->mBlueprintId=="uux0101","Unlocked build shortcut");
+        if (p.panels.production.Focused()) p.Key('B');
+        advance(10);
+        p.CapturePanel(".queue.png");
+        auto* next=owner->mQueue->First();
+        Require(next && !next->mPending && next->Count()==1,"Unlocked shortcut simulation");
+        auto charged=stored;
+        p.PanelClick("buildqueue_1",true);
+        advance(10);
+        p.Render(true);
+        std::printf("Gantry cancel tick %d mass %.3f %.3f %.3f energy %.3f %.3f %.3f\n",sim.mTick,
+                    initial.mMass,charged.mMass,stored.mMass,initial.mEnergy,charged.mEnergy,stored.mEnergy);
+        Require(!owner->mQueue->First() && p.s.receiver.FindUnit({firstId}) &&
+                std::fabs(initial.mMass+10*income.mMass-charged.mMass-600)<.01f &&
+                std::fabs(initial.mEnergy+10*income.mEnergy-charged.mEnergy-2350)<.01f &&
+                std::fabs(initial.mMass+20*income.mMass-stored.mMass)<.01f &&
+                std::fabs(initial.mEnergy+20*income.mEnergy-stored.mEnergy)<.01f,
+                "Second Fatboy II charge and full cancellation refund");
     }
 
     void Queue(UserUnit& owner,bool batch) {

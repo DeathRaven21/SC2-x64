@@ -91,6 +91,7 @@ inline void Crossing(Sim& sim,freshproduction::LocalClient& client,Unit& plane) 
 }
 
 inline void Trip(Sim& sim,freshproduction::LocalClient& client) {
+    stockskirmish::PublishFrames(sim,client);
     auto& rider=stockskirmish::Actor(sim,1);
     auto start=rider.GetPosition();
     auto* L=sim.mLua;

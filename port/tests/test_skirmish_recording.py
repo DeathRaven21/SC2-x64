@@ -41,6 +41,22 @@ class RecordingTests(unittest.TestCase):
         self.assertEqual(data["x64_damage"], 618)
         self.assertEqual(data["pc_damage"], 3156)
 
+    def test_early_defeat(self):
+        prefix = self.data.split("\nREC E 8880 1")[0]
+        terminal = prefix + "\nREC STOP 8875 defeat\n"
+        data = compare(self.data, self.data, terminal)
+        self.assertEqual((data["active_samples"], data["active_stop"], data["after_stop"]), (919, 8875, 1))
+        self.assertEqual(data["active_roster"], dict(total=919, equal=919, first=None))
+        self.assertEqual(data["x64_loss"], 8871)
+        for bad in (prefix, terminal.replace("REC E 618 2", "SKIP"), terminal + "REC STOP 8875 defeat",
+                    terminal.replace("8875", "8881"), terminal.replace("defeat", "victory"),
+                    prefix.split("\nREC E 8871 1")[0] + "\nREC STOP 8866 defeat",
+                    terminal + "REC U 8880 1 0 acu 12 14 490 500 1", self.data + "\nREC STOP 8875 defeat"):
+            with self.assertRaises(ValueError):
+                compare(self.data, self.data, bad)
+        with self.assertRaises(ValueError):
+            compare(self.data, terminal, self.data)
+
     def test_malformed_records(self):
         for text in ("REC E 1", "REC U 1 2", "REC U 1 2 3", "REC E 1 2 3",
                      self.data + "\nREC E 609 1 1 2 3 4 5",

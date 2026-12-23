@@ -271,6 +271,16 @@ inline void CheckMatch(Sim& sim,const Match& match) {
         ActivePropInstances(),CDecalHandle::InstanceCount(),sim.mResources->Deposits().size());
 }
 
+// A local client without a frame consumer advances the simulation but
+// leaves the frame publisher idle. Live game tests need that publication
+// every beat, including deferred entity destruction and command cleanup.
+inline void PublishFrames(Sim& sim,freshproduction::LocalClient& client) {
+    Require(!client.onFrame,"frame receiver already bound");
+    client.onFrame=[&sim](const SimFrame& frame) {
+        Require(frame.mTick==sim.mTick,"published skirmish tick");
+    };
+}
+
 inline void Move(Sim& sim,freshproduction::LocalClient& client) {
     auto& actor=Actor(sim,0);
     auto goal=actor.GetPosition();

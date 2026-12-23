@@ -6,12 +6,28 @@ check uses an unshown window. All writable session files stay under build/.
 import ctypes
 import os
 import re
+import shutil
 import subprocess
 import tempfile
 from pathlib import Path
 
 from check_shaderbuild import BUILD, DATA, bundle
 from check_skirmish import stage
+
+
+def publish_capture(source, target):
+    """Give a finished PNG the destination folder's inherited permissions."""
+    # On Windows a rename from TemporaryDirectory keeps the private ACL.
+    # Write a sibling first so readers only see the complete capture.
+    temporary = target.with_name(target.name + f".{os.getpid()}.part")
+    with source.open("rb") as original:
+        pending = temporary.open("xb")
+        try:
+            with pending:
+                shutil.copyfileobj(original, pending)
+            temporary.replace(target)
+        finally:
+            temporary.unlink(missing_ok=True)
 
 
 def run_packages(root, name, args, timeout):
@@ -81,7 +97,7 @@ def check(root):
     with image.open("rb") as stream:
         if stream.read(8) != b"\x89PNG\r\n\x1a\n":
             raise SystemExit("Invalid frame image")
-    image.replace(output)
+    publish_capture(image, output)
     print(f"Stock skirmish frame saved to {output}")
 
 
