@@ -6,6 +6,20 @@ namespace objectivestore {
 struct Native {
     Moho::ui::ObjectiveHud hud;
     Moho::ui::Objective target;
+    explicit Native(U) {}
+    void Bounds(int key) const {
+        auto& tree=target.targets;
+        auto it=tree.lower_bound(key);
+        std::printf(" lower %d",it==tree.end()?9999:it->first);
+    }
+    void Trim(U offset) {
+        auto& queue=hud.notifications;
+        if (!queue.empty()) {
+            auto it=queue.erase(std::next(queue.begin(),offset));
+            std::printf(" next %d",it==queue.end()?-1:(*it)->timer);
+        }
+    }
+    void Clear() { target.targets.clear(); }
     void Insert(U pos,U id) {
         auto& v=hud.items;
         if (v.size()==v.capacity()) v.reserve(Moho::SimVectorAppendCapacity<4>(v.size()));
@@ -20,7 +34,8 @@ struct Native {
         value.tag=int(tag);
         value.active=tag%2!=0;
         auto& tree=target.targets;
-        auto it=tree.emplace_hint(tree.end(),key,value);
+        auto pair=std::make_pair(key,value);
+        auto it=tree.emplace_hint(tree.end(),pair);
         Target(it->first,it->second.name.c_str(),it->second.tag,it->second.active);
     }
     U Size() const { return U(target.targets.size()); }
@@ -38,6 +53,7 @@ struct Native {
         for (auto& [k,v]:target.targets) Target(k,v.name.c_str(),v.tag,v.active);
     }
     static void Limit() {
+        std::printf("maximum %u %u\n",0xffffffffu/4,0xffffffffu/88);
         try {
             Moho::SimVectorAppendCapacity<4>(0x3fffffffu);
             Check(false);

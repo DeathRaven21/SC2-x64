@@ -1,3 +1,4 @@
+#include "ConstructionController.h"
 #include "ConstructionCargo.h"
 #include "ConstructionBar.h"
 #include "UnitBlueprint.h"
@@ -9,12 +10,9 @@ extern "C" {
 }
 
 namespace Moho::ui {
-namespace construction {
-// 0xbd371b..0xbd40cd. Attachments are replicated entity IDs. Count each
-// occurrence for the label, but keep one weak selection link per passenger.
-std::vector<CargoGroup> Cargo(const UserOrderContext& client,const STIAttachments& attachments,
-                              unsigned offset) {
-    std::map<std::string,CargoGroup> byName;
+namespace {
+template<class Visit>
+void Passengers(const UserOrderContext& client,const STIAttachments& attachments,Visit visit) {
     for (const auto& item:attachments) {
         auto found=client.entities.find(item.mEntity.value);
         if (found==client.entities.end()) continue;
@@ -22,11 +20,32 @@ std::vector<CargoGroup> Cargo(const UserOrderContext& client,const STIAttachment
         if (!unit || unit->mDead || unit->mBeingBuilt || !unit->mBlueprint) continue;
         auto* bp=unit->mBlueprint->AsUnit();
         if (!bp) continue;
-        auto& group=byName[bp->mBlueprintId];
-        group.blueprint=bp;
+        visit(*bp,unit);
+    }
+}
+} // namespace
+
+void ConstructionController::RefreshCargo(const UserOrderContext& client,const STIAttachments& attachments) {
+    cargo.clear();
+    Passengers(client,attachments,[&](const RUnitBlueprint& bp,UserUnit* unit) {
+        auto& group=cargo[bp.mBlueprintId];
         ++group.count;
         group.passengers.try_emplace(unit,unit);
-    }
+    });
+}
+
+namespace construction {
+// 0xbd371b..0xbd40cd. Attachments are replicated entity IDs. Count each
+// occurrence for the label, but keep one weak selection link per passenger.
+std::vector<CargoGroup> Cargo(const UserOrderContext& client,const STIAttachments& attachments,
+                              unsigned offset) {
+    std::map<std::string,CargoGroup> byName;
+    Passengers(client,attachments,[&](RUnitBlueprint& bp,UserUnit* unit) {
+        auto& group=byName[bp.mBlueprintId];
+        group.blueprint=&bp;
+        ++group.count;
+        group.passengers.try_emplace(unit,unit);
+    });
     std::vector<CargoGroup> result;
     for (auto& entry:byName) {
         if (offset) { --offset; continue; }

@@ -93,6 +93,8 @@ struct Original {
         Call(0x108ee50);
         Call(0x10912b0);
         Word(0x18f42ac)=Word(0x18f42b4)=0;
+        Word(0x18f42d8)=Word(0x18f4308)=0;
+        Check(!(Call(0xbf2ed0)&255) && !(Call(0xbf2f10)&255));
         Byte(0x18ca540)=Byte(0x18f3b25)=0;
         Word(0x18ca63c)=P(session);
         Word(0x18ca654)=P(vm.wrapper);
@@ -124,6 +126,10 @@ struct Original {
         std::array<U,2> mask{};
         for (int k=0;k<Count;++k) mask[k/32]|=U(controls[k].Flag(0x78))<<(k%32);
         Controls(mask,Byte(0x18f4251));
+        auto popup=Call(0xbf2ed0)&255;
+        auto research=Call(0xbf2f00)&255;
+        auto details=Call(0xbf2f10)&255;
+        std::printf(" %u%u%u",popup,research,details);
         State(a.Visible(),Byte(0x18f4250),controls[Status].Flag(0x78),Word(0x18f42ac),
               Word(0x18f43d0),Byte(0x18f43c5),int(Word(0x18f42f0)),
               Timer(0x18f42b4),Timer(0x18f42b8),Timer(0x18f42bc));

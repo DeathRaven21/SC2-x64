@@ -35,6 +35,11 @@ def check_victory(report):
         ticks.append(int(match[1]))
     if ticks != sorted(set(ticks)) or "Sim stack tick " in report:
         raise SystemExit("Out-of-order mission sequence or unbalanced Lua stack")
+    # Regression baseline for the hidden Normal run with the same input
+    # sequence. The values are measured on the x64 development build.
+    expected = [2684, 3152, 3192, 3227, 3804, 4122, 4258, 4303, 5156, 6866, 6885, 7197]
+    if ticks != expected or not re.search(r"^Summary label_score 11533$", report, re.M):
+        raise SystemExit(f"Prime Target seed 1234 changed stage ticks or score. Ticks {ticks}")
     for marker in (
         "Defensive Position  complete",
         "Research Technology (1/1) complete",
@@ -67,7 +72,11 @@ def check_victory(report):
 
 def check_report(report, route):
     skip = route in ("skip", "combat", "wave")
-    loading(report, "UEF", 2 if route == "wave" else 1)
+    launches = 2 if route == "wave" else 1
+    loading(report, "UEF", launches)
+    seeds = re.findall(r"^Campaign test seed (\d+)$", report, re.M)
+    if seeds != ["1234"] * launches:
+        raise SystemExit(f"Unexpected test seeds for {route} {seeds}")
     if route == "wave":
         check_victory(report)
     for marker in (

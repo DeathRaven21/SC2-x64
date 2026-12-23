@@ -36,9 +36,11 @@ class ResearchScene {
     ResearchSceneHost& host;
     LuaObject definitions,layout,initial;
     bool initialized=false,ready=false,restoreSecondary=false;
+    std::vector<Element> cells,wires;
     void Read();
     bool Handle(unsigned,Element&,const MauiEvent&,const std::string&);
     void Switch(bool forward);
+    void Rollover(Element&);
 public:
     ResearchPanel panel;
     ResearchActions actions;
@@ -54,6 +56,8 @@ public:
     ~ResearchScene();
     bool Initialize();                                                         // 0xbf88b0
     void Shutdown();                                                           // 0xbfa710
+    void InitialTooltip();                                                      // 0xbfff80
+    void Rebuild(const std::string* forced=nullptr);                            // 0xbfb400
     void Refresh();                                                            // 0xbfaa30
     void Show(bool requested);                                                 // 0xbfa7c0
     void Open();                                                               // 0xbfaeb0

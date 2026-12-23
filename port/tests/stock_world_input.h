@@ -22,6 +22,7 @@
 #include "../src/moho/UnitPlacementLua.h"
 #include "../src/moho/BuildTemplate.h"
 #include "../src/moho/BuildTemplateLua.h"
+#include "../src/moho/ConstructionLua.h"
 #include "../src/moho/UserFrame.h"
 #include "../src/moho/ObjectiveHud.h"
 #include "../src/moho/UserCommandMode.h"
@@ -59,7 +60,8 @@ local function checkbox()
     }
 end
 local modules={
-    ['/lua/ui/uiutil.lua']={SkinnableFile=function(p) return p end},
+    ['/lua/ui/uiutil.lua']={SkinnableFile=function(p) return p end,
+        VK_ESCAPE=27,VK_TAB=9,VK_BACKSPACE=8,VK_PAUSE=310},
     ['/lua/maui/control.lua']={Control=Class{}},
     ['/lua/maui/layouthelpers.lua']={},
     ['/lua/maui/group.lua']={},
@@ -116,6 +118,17 @@ local modules={
         OnResume=function() playerSync.paused=false end,
     },
 }
+-- A rendered player supplies native controls before the first import. Let
+-- buildmode and construction import one another through the same module cache.
+if campaignGroup then
+    modules['/lua/system/lazyvar.lua']=stockLazy
+    modules['/lua/ui/game/borders.lua']={GetMapGroup=function() return campaignFrame end}
+    modules['/lua/ui/game/construction.lua']=nil
+    for _,path in {'ui/controls/specialgrid','maui/edit','maui/statusbar','maui/mauiutil',
+                   'ui/game/unitviewdetail'} do
+        modules['/lua/'..path..'.lua']={}
+    end
+end
 function import(name)
     name=string.lower(name)
     if name=='defaultkeymap.lua' or name=='keyactions.lua' then name='/lua/keymap/'..name end
@@ -129,12 +142,20 @@ function import(name)
             or name=='/lua/ui/game/zoomslider.lua' or name=='/lua/ui/game/transmissionlog.lua'
             or name=='/lua/ui/game/selection.lua' or name=='/lua/ui/game/research/research_layout.lua'
             or name=='/lua/ui/game/buildmodedata.lua' or name=='/lua/ui/game/buildmode.lua'
-            or name=='/lua/ui/game/tabs.lua'
+            or name=='/lua/ui/game/tabs.lua' or name=='/lua/ui/game/construction.lua'
+            or name=='/lua/ui/game/commands/orderstable.lua'
             or name=='/lua/ui/game/orders.lua' or name=='/lua/ui/controls/worldview.lua'
             or name=='/lua/ui/game/commandgraphparams.lua' or name=='/lua/sim/game.lua'
             or name=='/lua/ui/game/commandwaypoint.lua' or name=='/lua/ui/game/commandgraph.lua',name)
         local env=setmetatable({},{__index=_G})
         modules[name]=env
+        if campaignGroup and name=='/lua/ui/game/buildmode.lua' then
+            -- Tutorial marker groups have their own layout adapter.
+            function env.import(path)
+                if string.lower(path)=='/lua/maui/group.lua' then return campaignGroup end
+                return import(path)
+            end
+        end
         doscript(name,env)
     end
     return modules[name]
@@ -171,6 +192,7 @@ struct Session {
     Sim& sim;
     freshproduction::LocalClient& client;
     MauiKeyInput keyboard;
+    Moho::ui::ConstructionLuaHost construction;
     CDiskWatchHost luaWatch;
     UserLuaState state{&luaWatch};
     UserLuaConsole::Scope active{state};
@@ -268,7 +290,7 @@ struct Session {
         std::function<UserUnit*()> commander;
     };
     void Prepare(const char* setup,std::function<void(const SimFrame&)> receive={},
-                 const Mission* mission=nullptr) {
+                 const Mission* mission=nullptr,std::function<void(lua_State*)> beforeUI={}) {
         clock=receiver.Clock();
         services.buildTemplate=&buildTemplate;
         receiver.Player().clients=&client.clients;
@@ -279,6 +301,7 @@ struct Session {
                 Require(state.Get()==L && groups.core.Initialized() && groups.user.Initialized(),
                         "user script initialization");
             });
+            if (beforeUI) beforeUI(L);
             Script(L,ui);
         }
         Script(L,"assert(type(GetActiveBuildTemplate)=='function')");

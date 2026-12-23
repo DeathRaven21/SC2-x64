@@ -1,15 +1,13 @@
 #include "HoverInfo.h"
 #include "ConstructionCatalog.h"
 #include "Localization.h"
-#include "LuaTable.h"
+#include "HoverExperience.h"
+#include "LuaObject.h"
 #include "UserUnit.h"
 #include "UnitBlueprint.h"
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
-extern "C" {
-#include <lua.h>
-}
 
 namespace Moho::ui {
 namespace {
@@ -33,35 +31,19 @@ int Layout(bool shield,bool resources,bool veteran) {                         //
 }
 
 void Experience(HoverInfo& out,const LuaObject& module,const std::string& type,
-                unsigned points) {                                             // 0xc1c000
-    std::vector<unsigned> levels;
-    auto table=LuaRawField(module,"Experience");
-    auto spec=LuaRawField(table,type.c_str());
-    auto values=LuaRawField(spec,"ExperienceToLevel");
-    if (LuaIsTable(values)) {
-        for (LuaTableIterator i(values);i;++i) {
-            if (!i.Value().Push()) continue;
-            auto* L=i.Value().State();
-            levels.push_back(unsigned(lua_tointeger(L,-1)));
-            lua_pop(L,1);
-        }
-    }
-    std::sort(levels.begin(),levels.end());                                    // 0xc1c440
-    unsigned lo=0,hi=0;
-    for (auto level:levels) {
-        hi=level;
-        if (points<level) break;
-        lo=level;
-        ++out.rank;
-    }
-    out.rankFill=hi>lo?float(double(points-lo)/(hi-lo)):1.f;
-    if (points<=hi) out.rankText=Format("%d/%d",int(points),int(hi));
+                unsigned points) {
+    auto rank=hover::Experience(module,type,points);
+    out.rank=rank.level;
+    auto interval=rank.upper-rank.lower;
+    out.rankFill=interval?std::min(1.f,float(double(points-rank.lower)/interval)):1.f;
+    if (points<=rank.upper) out.rankText=Format("%d/%d",int(points),int(rank.upper));
 }
 } // namespace
 
 HoverInfo HoverInfo::Describe(const UserUnit* unit,bool thumbnail,bool owned,
                               const LuaObject& experience,
-                              const std::vector<const UserUnit*>& cargo) {    // PC branch of 0xc1ae20
+                              const std::vector<const UserUnit*>& cargo,
+                              const std::string& iconRoot) {                  // PC branch of 0xc1ae20
     HoverInfo info;
     if (!unit || !(unit->mFlags698&0x1c)) return info;
     auto* bp=unit->mBlueprint?unit->mBlueprint->AsUnit():nullptr;
@@ -73,7 +55,7 @@ HoverInfo HoverInfo::Describe(const UserUnit* unit,bool thumbnail,bool owned,
     };
     info.title=custom.empty()?local(bp->mDisplay.mDisplayName):custom;
     info.description=local(bp->mDescription);
-    info.icon="/textures/ui/common/icons/hud/units/"+bp->mBlueprintId+".dds";
+    info.icon=iconRoot+"/"+bp->mBlueprintId+".dds";
     info.health=!thumbnail;
     if (info.health) {
         info.healthText=Format("%0.0f/%0.0f",unit->mHealth,unit->mMaxHealth);

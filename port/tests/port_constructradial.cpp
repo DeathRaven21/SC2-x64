@@ -1,5 +1,5 @@
 #include "worldview_native.h"
-#include "../src/moho/ConstructionController.h"
+#include "../src/moho/ConstructionInput.h"
 #include "constructradial_fixture.h"
 
 namespace worldselect {
@@ -71,7 +71,15 @@ static void Case(Data& grid,RRuleGameRules* rules,U n) {
     if (n%9!=1) {
         panel.CycleRadial(driver.orders,n%2,&unit,view);
         report(false);
-        panel.CycleRadial(driver.orders,!(n%2),&unit,view);
+        if (n%2) {
+            panel.builders.try_emplace(&unit,&unit);
+            ui::ConstructionInput input(panel,driver.orders);
+            input.radial=view;
+            MauiEvent event;
+            event.type=MET_JoystickButtonRelease;
+            event.button=EMJB_Y;
+            if (!input.Dispatch(ui::ConstructionAction::Button,controls[0],event)) std::abort();
+        } else panel.CycleRadial(driver.orders,true,&unit,view);
         report(false);
     }
     std::puts("");

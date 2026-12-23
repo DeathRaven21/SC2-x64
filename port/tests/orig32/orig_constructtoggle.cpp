@@ -64,10 +64,19 @@ static void Case(Data& grid,U rules,U n) {
     }
     Word(panel)=scene.Address();
     std::printf("%u ",n);
+    auto toggle=[&](bool pause) {
+        if (n%5==0) { Call(pause?0xbd9ad0:0xbd9860);return; }
+        U event[16]{n%7 ? 16u : 15u};
+        event[0x18/4]=n%3 ? 1 : 3;
+        event[0x38/4]=pause?9:8;
+        U fn=plan.pad?0xbda810:(pause?0xbdbf10:0xbdbea0);
+        U handled=Call(fn,{},{controls[0].Address(),P(event),0,0,0,0,0,0,15});
+        std::printf(" h%u",handled&255);
+    };
     for (U pass=0;pass<3;++pass) {
         switch ((pass+n/5)%3) {
-        case 0: Call(0xbd9860);break;
-        case 1: Call(0xbd9ad0);break;
+        case 0: toggle(false);break;
+        case 1: toggle(true);break;
         case 2: Call(0xbd9db0,{},{(n>>3)&1});break;
         }
         for (auto& c:controls) Control(c.Flag(0x78),c.Flag(0x95));

@@ -1,5 +1,5 @@
 #include "worldview_native.h"
-#include "../src/moho/ConstructionController.h"
+#include "../src/moho/ConstructionInput.h"
 #include "../src/moho/SpatialTree.h"
 #include "../src/moho/UserWorldInput.h"
 #include "constructcycle_fixture.h"
@@ -79,7 +79,16 @@ static void Case(Data& grid,RRuleGameRules* rules,U n) {
         SelectOne(selection.begin()->second.Get()->mId.value,end);
         return false;
     };
-    panel.CycleBuilder(client,tree,plan.Previous(),view,&camera);
+    if (n%3) {
+        ui::ConstructionInput input(panel,client);
+        input.presentation=view;
+        input.radial.updates.world=&tree;
+        input.camera=&camera;
+        MauiEvent event;
+        event.type=MET_JoystickButtonRelease;
+        event.button=plan.Previous()?EMJB_LeftShoulder:EMJB_RightShoulder;
+        if (input.Dispatch(ui::ConstructionAction::Button,controls[0][0],event)) std::abort();
+    } else panel.CycleBuilder(client,tree,plan.Previous(),view,&camera);
     std::puts("");
 }
 } // namespace worldselect

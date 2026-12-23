@@ -10,6 +10,7 @@
 #include "UISceneTicks.h"
 #include "UISceneConsole.h"
 #include "ObjectiveTiming.h"
+#include "HudTooltipSettings.h"
 #include "MauiInputSettings.h"
 #include "ClientConsole.h"
 #include "SimDriverConsole.h"
@@ -196,6 +197,15 @@ auto& GetDefaults() {
         CConFunc toggleVoice{registry,"UIToggleVoice",
             "UIToggleVoice - Called on key bound request to activate voice recording.",
             [](const ConsoleArgs&) { CVoice::Get().ToggleRecording(); }};      // 0x108ed40, 0xb064f0
+        TConVar<float> tooltipTime{registry,"ui_ToolTipHoverTime",
+            "When tool tips are enabled, the amount of time (in seconds) before the tip is displayed.",
+            ui::HudTooltipSettings::hoverTime};                                 // 0x1090a00
+        TConVar<float> tooltipOffset{registry,"ui_ToolTipRenderOffset",
+            "Number of pixels to nudge the tool tip to tweak tool tip positioning.",
+            ui::HudTooltipSettings::renderOffset};                              // 0x1090a30
+        TConVar<float> tooltipCheck{registry,"ui_ToolTipScreenCheck",
+            "Number of pixels that a control is away from the screen edge to determine left/right positioning for tool tips.",
+            ui::HudTooltipSettings::screenCheck};                               // 0x1090a60
         TConVar<float> objectiveTime{registry,"ui_ObjectiveMsgTime",
             "time (seconds) that an objective message is visible before displaying the next objective",
             ui::ObjectiveTiming::messageTime};                                 // 0x1091220

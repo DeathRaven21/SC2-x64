@@ -3,6 +3,7 @@
 #include "DiskLua.h"
 #include "LuaBinder.h"
 #include "SpecialDirectories.h"
+#include "SpecialFileIndex.h"
 
 namespace Moho {
 struct SpecialFileSearch {
@@ -30,6 +31,9 @@ struct SpecialFileServices {
     DiskShellOperation remove=nullptr;
     bool (*copy)(const wchar_t* from,const wchar_t* to,bool failIfExists,std::string& error)=nullptr;
 };
+
+void FindSpecialFiles(SpecialFileServices&,const std::string& directory,const std::string& extension,
+                      SpecialFileIndex&);
 
 struct SpecialFileBindings {
     SpecialFileBindings(LuaInitGroups&,SpecialFileServices&);

@@ -358,11 +358,7 @@ bool ScenePainter::Load(Scene& scene,lua_State* L,const char* name,int w,int h) 
     for (auto* e:next.Layers()) {
         if (e->style.localize) {
             auto& s=e->style.text;
-            s=LOC(L,s.c_str());
-            if (s.compare(0,5,"<LOC ")==0) {
-                auto end=s.find('>');
-                if (end!=std::string::npos) s.erase(0,end+1);
-            }
+            s=LOC_Fallback(LOC(L,s.c_str()));
         }
         if (e->kind==Kind::Slider) e->style.widget.Slider().Initialize(*e,&g->device);
         if (e->kind==Kind::Scroll) e->style.widget.Scroll().Refresh(*e,&g->device,nullptr);

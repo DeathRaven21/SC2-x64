@@ -41,6 +41,36 @@ struct ProductionCheck {
         p.Render(true);
         Require(bar.SelectedTab()==1 && slots()==initial,"Return to basic units");
         std::printf("PC construction tabs basic %u advanced %u experimental 0\n",initial,advanced);
+        auto& panel=p.panels;
+        auto labels=[&] {
+            const auto* e=panel.hud.ProductionScene().Find("buildmode_tab1");
+            return e && e->visible && e->style.text=="1";
+        };
+        p.Key('B');
+        p.Render(true);
+        Require(panel.production.Focused() && labels(),"Build mode focus and labels");
+        p.Key('2');
+        p.Render(true);
+        Require(bar.SelectedTab()==2 && slots()==advanced,"Build mode advanced tab");
+        p.Key('1');
+        p.Key('E');
+        auto mode=GetUserCommandMode(p.s.L);
+        Require(bar.SelectedTab()==1 && mode.name=="build" && mode.data.Push(),"Keyboard placement");
+        lua_getfield(p.s.L,-1,"name");
+        const char* id=lua_tostring(p.s.L,-1);
+        Require(id && std::string(id)=="uub0702","Keyboard power generator");
+        lua_pop(p.s.L,2);
+        p.Key(VK_ESCAPE);
+        p.Render(true);
+        Require(!panel.production.Focused() && !labels() && !panel.Modal(),"Build mode escape");
+        if (!GetUserCommandMode(p.s.L).name.empty()) p.Key(VK_ESCAPE);
+        p.ModifiedKey(VK_SHIFT,'B');
+        Require(panel.production.Focused(),"Shift-B keyboard focus");
+        p.Key('B');
+        p.Render(true);
+        Require(!panel.production.Focused() && !labels() && !panel.Modal() &&
+                GetUserCommandMode(p.s.L).name.empty() && !lua_gettop(p.s.L),"Close build mode");
+        std::printf("Build mode B, 2, 1, E power generator, Escape and Shift-B passed\n");
     }
 
     void Queue(UserUnit& owner,bool batch) {
@@ -56,14 +86,20 @@ struct ProductionCheck {
         auto first=[&]() { return owner.mQueue->First(); };
         auto count=[&] { return first()?first()->Count():0; };
         Require(!first(),"Production queue already in use");
-        p.PanelClick("pause_queue");
+        if (batch) p.Key('L');
+        else p.PanelClick("pause_queue");
         p.PanelClick("repeat_queue");
         beat(6);
         auto& flags=owner.mUnitVariable.mFlags68;
         std::printf("Queue paused %d repeat %d\n",bool(flags[3]),bool(flags[8]));
         Require(flags[3] && flags[8],"Pause and repeat command");
         p.PanelClick("repeat_queue");
-        Select("uul0002",batch?MK_SHIFT:0);
+        if (batch) {
+            p.Key('B');
+            p.ModifiedKey(VK_SHIFT,'E');
+            p.Key('B');
+            Require(!p.panels.production.Focused(),"Factory keyboard release");
+        } else Select("uul0002");
         auto* job=first();
         Require(job && job->mPending && job->mConstant.mBlueprint &&
                 job->mConstant.mBlueprint->mBlueprintId=="uul0002","Engineer prediction");

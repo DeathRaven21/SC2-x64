@@ -62,7 +62,9 @@ void ActivateAbility(UserOrderContext& orders,const RAbilityBlueprint& bp) {
         lua_pushliteral(L,"RULEUCC_Ability");
         lua_setfield(L,-2,"name");
     }
-    lua_pushstring(L,bp.mBlueprintId.c_str());
+    // The command payload uses the reflected resource ID at +0x64.
+    // Matching against buttons uses the base blueprint ID at +0x08.
+    lua_pushstring(L,bp.mResourceId.mName.c_str());
     lua_setfield(L,-2,"AbilityId");
     LuaObject data(L,-1);
     lua_pop(L,1);

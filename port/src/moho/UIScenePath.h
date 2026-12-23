@@ -1,5 +1,6 @@
 #pragma once
 #include "gpg/Str.h"
+#include <cstring>
 #include <functional>
 #include <string>
 
@@ -11,6 +12,10 @@ inline std::string SceneWindowSuffix() { return ".win"; }                     //
 inline std::string ScenePath(const char* name,const char* suffix="",           // 0xb27830
                              bool controller=false,unsigned width=0,unsigned height=0,
                              const std::function<bool(const char*)>& exists={}) {
+    // Some HUD callers pass a complete virtual BDF path directly to
+    // 0xb26ad0. The file system checks that file before the .win variant.
+    if (name && std::strncmp(name,"/ui/scenes/",11)==0 && gpg::STR_EndsWithNoCase(name,".bdf"))
+        return name;
     if (!controller) return gpg::STR_Printf("/ui/scenes/%s/pc_%s%s.bdf",name,name,suffix);
     if (width>=1280 && height>=720) {
         auto hd=gpg::STR_Printf("/ui/scenes/%s/360_hd_%s%s.bdf",name,name,suffix);

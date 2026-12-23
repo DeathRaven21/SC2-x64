@@ -14,8 +14,8 @@
 namespace hoverview {
 using namespace terrainframe;
 constexpr const char* catalog=R"lua(
-RegisterUnitBlueprint{BlueprintId='uub0101',Categories={'STRUCTURE','FACTORY'}}
-RegisterUnitBlueprint{BlueprintId='uul0101',Categories={'LAND','MOBILE','UIBASICSORTCATEGORY'}}
+RegisterUnitBlueprint{BlueprintId='uub0101',Categories={'STRUCTURE','FACTORY','SELECTABLE'}}
+RegisterUnitBlueprint{BlueprintId='uul0101',Categories={'LAND','MOBILE','UIBASICSORTCATEGORY','SELECTABLE'}}
 )lua";
 struct Files {
     Files(const char* data,const char* effects) {
@@ -116,7 +116,8 @@ void Test(RRuleGameRules& rules,const char* base) {
     Publish(frame,rules);
     auto* u=frame.FindUnit({13});
     auto* builder=frame.FindUnit({12});
-    Require(u && builder,"Snapshot units");
+    Require(u && builder && u->IsSelectable(&rules) && builder->IsSelectable(&rules),
+            "Selectable snapshot units");
     auto& product=*u->mBlueprint->AsUnit();
     ui::GameHud hud(textures.device);
     ui::HoverView boxes(L,client.orders,frame,hud);
@@ -203,8 +204,14 @@ void Test(RRuleGameRules& rules,const char* base) {
     a.mCategories[1].mHelper.mRules=&rules;
     a.mCategories[1].mSet.Add(1);
     frame.Apply(update);
+    Require(client.orders.Selected().count(builder)==1,"Selected factory survives the budget frame");
     refresh();
     render(nullptr,hud.Production().Slots()[0].control);
+    auto* army=client.orders.armies.at(frame.FocusArmy());
+    std::printf("Hover refreshed visible %d hidden %d mass %.0f %s %08x energy %.0f %s %08x\n",
+                boxes.TipVisible(),frame.UIHidden(),army->mEconomy.mValues[0].mMass,
+                mass->style.text.c_str(),mass->style.color,army->mEconomy.mValues[0].mEnergy,
+                energy->style.text.c_str(),energy->style.color);
     Require(boxes.TipVisible() && mass->style.color!=0xffffffffu &&
             energy->style.color==0xffffffffu,"Current army budget");
     render(nullptr);

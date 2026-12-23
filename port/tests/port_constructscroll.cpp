@@ -1,5 +1,5 @@
 #include "worldview_native.h"
-#include "../src/moho/ConstructionController.h"
+#include "../src/moho/ConstructionInput.h"
 #include "constructscroll_fixture.h"
 
 namespace worldselect {
@@ -36,10 +36,25 @@ static void Case(Data& grid,RRuleGameRules* rules,U n) {
     SetCategory(bp->mEconomy.mBuildable,rules,65535);
     auto& client=driver.orders;
     std::printf("%u %u",n,panel.ChoiceCount(client));
+    ui::ConstructionInput input(panel,client);
+    input.presentation=view;
+    input.start=[] { std::printf(" start"); };
+    MauiEvent event;
+    event.type=n%2 ? MET_JoystickButtonRelease : MET_JoystickButtonPress;
+    using A=ui::ConstructionAction;
+    auto dispatch=[&](A action,EMauiJoystickButton button) {
+        event.button=button;
+        std::printf(" h%u",U(input.Dispatch(action,items[0],event)));
+    };
+    dispatch(A::Analog,EMJB_B);
+    dispatch(A::Button,EMJB_B);
+    dispatch(A::Button,EMJB_Start);
     panel.NextStrip(client,view);
-    panel.NextStrip(client,view);
-    panel.PreviousStrip(client,view);
-    panel.SelectTab(client,ui::ConstructionTab(n%7),view);
+    dispatch(A::Next,EMJB_None);
+    dispatch(A::Previous,EMJB_None);
+    items[0].userData=n%7;
+    if (n%5) dispatch(A::Tab,EMJB_None);
+    else panel.SelectTab(client,ui::ConstructionTab(n%7),view);
     panel.PreviousStrip(client,view);
     if (n&1) panel.ShowStrip(&unit,view);
     Report(panel.active,panel.offset,unsigned(panel.tab),

@@ -8,6 +8,15 @@ struct ClumpTest : Original {
     using Original::Original;
     script32::State ui;
     U front[16]{},back[16]{};
+    bool dispatched=false;
+    void CheckLinks(bool active) {
+        for (U i:{0u,1u}) {
+            U sentinel=view.Address()+0x10+16*i,link=0x18f4ef8+16*i;
+            U head=active?link:sentinel,owner=active?sentinel:link;
+            CheckClump(Word(sentinel)==head && Word(sentinel+4)==head);
+            CheckClump(Word(link)==owner && Word(link+4)==owner);
+        }
+    }
     static auto& Byte(U p) { return *reinterpret_cast<unsigned char*>(p); }
     static bool __cdecl Changing(U endMode) { Show(5000+(endMode&255));return false; }
     static void __thiscall Event(U widget,U event) {
@@ -49,6 +58,23 @@ struct ClumpTest : Original {
         Show(Call(0xc16410,{},{group}));
     }
     void Init(U i) {
+        dispatched=(i&1)!=0;
+        for (U offset:{0x10u,0x20u}) {
+            U head=view.Address()+offset;
+            Word(head)=Word(head+4)=head;
+        }
+        CheckClump(Call(0xa68420)==0x18f9694);
+        CheckClump(Call(0xc14c30)==0x18f4ef0 && Call(0xc14d60)==0x18f4f00);
+        U first=Word(0x18f9698);
+        CheckClump(Word(0x18f969c)==first+8 && Word(first)==0x18f4ef0 && Word(first+4)==0x18f4f00);
+        CheckLinks(false);
+        Call(0xa685b0);
+        Call(0xa685b0);
+        CheckLinks(true);
+        Call(0xa685c0);
+        CheckLinks(false);
+        Call(0xa685b0);
+        CheckLinks(true);
         Call(0xc17f10);
         Word(0x18f4e2c)=Word(0x18f4e30)=0;
         Word(0x18f4e34)=0x10100;Word(0x18f4e38)=1;
@@ -86,7 +112,13 @@ struct ClumpTest : Original {
         if (i%4==2) Call(0xc17a80);
         if (i%8==7) CheckClump(!ui.Run("UIEnableStrategicView(false)"));
     }
-    void Created(U index) { Call(0xc17510,{0,units[index].Address()}); }
+    void Created(U index) {
+        if (dispatched) {
+            U listener=Word(view.Address()+0x10)-4;
+            CheckClump(Word(Word(listener))==0xc14b10);
+            Call(0xc14b10,{0,listener},{units[index].Address()});
+        } else Call(0xc17510,{0,units[index].Address()});
+    }
     void Issue(U mask) { CheckClump(!ui.Run(issued[mask])); }
     void Expire(U index) {
         U& head=units[index].data[2];
@@ -96,7 +128,13 @@ struct ClumpTest : Original {
             Word(link)=Word(link+4)=0;
         }
     }
-    void Remove(U index) { Call(0xc17630,{},{units[index].Address()}); }
+    void Remove(U index) {
+        if (dispatched) {
+            U listener=Word(view.Address()+0x20)-4;
+            CheckClump(Word(Word(listener))==0xc14ba0);
+            Call(0xc14ba0,{0,listener},{units[index].Address()});
+        } else Call(0xc17630,{},{units[index].Address()});
+    }
     void Summary() {
         Show(Byte(0x18f4e34)+2*Byte(0x18f4e35)+4*Byte(0x18f4e36)+
              8*Byte(P(front)+0x24)+16*Byte(P(back)+0x24));
@@ -170,6 +208,13 @@ struct ClumpTest : Original {
         gamepad=0;
     }
     void End() {
+        if (!dispatched) Call(0xa685c0);
+        Call(0xc14e00);
+        Call(0xc14cd0);
+        CheckLinks(false);
+        CheckClump(Word(0x18f4ef4)==0x13ae4dc && Word(0x18f4f04)==0x13ae4e4);
+        Call(0xa68520);
+        CheckClump(!Word(0x18f9698) && !Word(0x18f969c) && !Word(0x18f96a0));
         CheckClump(!script32::Load(ui.Get(),"return false","@test"));
         CheckClump(!Call(0xececf0,{},{ui.Get(),0,1,0}));
         Call(0xc17df0,{P(ui.wrapper)});

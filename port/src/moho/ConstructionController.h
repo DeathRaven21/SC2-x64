@@ -70,6 +70,7 @@ public:
     void SelectionChanged(UserOrderContext&,const UserSelection&,const Presentation&); // 0xbd1920
 
     void ShowStrip(UserUnit*,const Presentation&);                             // 0xbd2990
+    void RefreshCargo(const UserOrderContext&,const STIAttachments&);           // 0xbd371b
     unsigned ChoiceCount(UserOrderContext&);                                    // 0xbd42b0
     void NextStrip(UserOrderContext&,const Presentation&);                     // 0xbd4250
     void PreviousStrip(UserOrderContext&,const Presentation&);                 // 0xbd4280

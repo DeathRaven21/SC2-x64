@@ -82,14 +82,26 @@ void HudCommandCost::Update(Scene* panel,bool controller,const SEconValue* store
     // Costs are read back from the integer prefix of the formatted labels.
     const float m=float(std::atoi(mass->style.text.c_str()));
     const float e=float(std::atoi(energy->style.text.c_str()));
+    Paint(*panel,m,e,stored,color);
+}
+
+void HudCommandCost::Present(Scene& panel,float m,float e,const SEconValue* stored,
+                             const std::function<unsigned(const char*)>& color) const {
+    if (auto* mass=panel.Find("label_mass_g2")) mass->style.text=gpg::STR_Printf("%0.0f",double(m));
+    if (auto* energy=panel.Find("label_energy_g2")) energy->style.text=gpg::STR_Printf("%0.0f",double(e));
+    Paint(panel,m,e,stored,color);
+}
+
+void HudCommandCost::Paint(Scene& panel,float m,float e,const SEconValue* stored,
+                           const std::function<unsigned(const char*)>& color) const {
     auto tint=[&](bool shortfall) {
         return shortfall && color?color("build_need_resources"):0xffffffffu;
     };
-    const unsigned energyTint=tint(e>stored->mEnergy);
-    mass->style.color=tint(m>stored->mMass);
-    energy->style.color=energyTint;
-    Element* labels[]={panel->Find("label_nuke_g2"),panel->Find("label_anti_nuke_g2"),
-                       panel->Find("label_emp_g2"),panel->Find("label_redirect_nuke_g2")};
+    const unsigned energyTint=tint(stored && e>stored->mEnergy);
+    if (auto* mass=panel.Find("label_mass_g2")) mass->style.color=tint(stored && m>stored->mMass);
+    if (auto* energy=panel.Find("label_energy_g2")) energy->style.color=energyTint;
+    Element* labels[]={panel.Find("label_nuke_g2"),panel.Find("label_anti_nuke_g2"),
+                       panel.Find("label_emp_g2"),panel.Find("label_redirect_nuke_g2")};
     for (auto* label:labels) if (label) label->SetVisible(false);
     int active=nuke?0:emp?2:antiNuke?1:redirect?3:-1;
     if (active<0 || !labels[active]) return;

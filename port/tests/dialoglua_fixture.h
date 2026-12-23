@@ -23,6 +23,17 @@ inline std::string Script(unsigned i) {
     out+=") result=seen..'='..(type(v)=='table' and 'table' or tostring(v))";
     return out;
 }
+inline std::string Message(U i) {
+    const char* values[]={"'waiting'","45","''","'line 1\\nline 2'","'one\\000two'","'long body with spaces'"};
+    const char* rest[]={"",",true",",nil",",434",",false,{}",",false,42,'result'"};
+    return std::string("seen='' local v=UIShowDialogMsg(")+values[i%6]+rest[i/6%6]+
+           ") result=seen..'='..(type(v)=='table' and 'table' or tostring(v))";
+}
+inline std::string Hide(U i) {
+    const char* args[]={"","nil","true","'last'","33","false,{}"};
+    return std::string("local v=UIHideDialog(")+args[i%6]+") result=type(v).."+
+           "((type(v)=='table' or type(v)=='function') and '' or tostring(v))";
+}
 template<class Probe> int Run(int argc,char** argv) {
     U count=argc>1?U(std::atoi(argv[1])):512;
     for (U i=0;i<count;++i) {

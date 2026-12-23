@@ -53,6 +53,10 @@ public:
     const RUnitBlueprint* UnlockUnit(const std::string& tech) const;
     bool Unlocked(unsigned id) const;                                          // 0xc00a90
     std::vector<Node> Nodes(const std::string& group) const;
+    bool HasLevels(const std::string& tech) const {
+        auto it=mDefinitions.find(tech);
+        return it!=mDefinitions.end() && it->second.hasBoosts;
+    }
     bool TryResearch(unsigned id);                                             // 0xc00e90
     bool TryResearch(const std::string& tech);
 

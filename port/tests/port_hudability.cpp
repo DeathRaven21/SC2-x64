@@ -3,6 +3,7 @@
 #include "../src/moho/ArmyVariableData.h"
 #include "../src/moho/ClientManager.h"
 #include "../src/moho/HudAbilityOrder.h"
+#include "../src/moho/HudAbilityCommand.h"
 #include "../src/moho/GameRules.h"
 #include "../src/moho/ScriptState.h"
 #include "../src/moho/UserOrder.h"
@@ -14,6 +15,11 @@ namespace hudability {
 using namespace Moho;
 struct Native {
     struct Rules : RRuleGameRules {
+        RAbilityBlueprint* ability=nullptr;
+        RAbilityBlueprint* FindAbility(const RResId& id) override {
+            if (ability) std::printf("lookup[%s] ",id.mName.c_str());
+            return ability;
+        }
         int NextBlueprintOrdinal() override { return 1; }
         LuaObject GetBlueprint(lua_State*,int) override { std::abort(); }
         bool ResolveName(std::string&) override { std::abort(); }
@@ -64,7 +70,8 @@ struct Native {
         entries.clear();
     }
     void Test(Trial t) {
-        RAbilityBlueprint bp(t.Id(),&rules);
+        RAbilityBlueprint bp("base_identifier",&rules);
+        bp.mResourceId.mName=t.Id();
         bp.mCommandType=EAbilityCommandType(t.Type());
         if (t.Button()) {
             if (!ui::CommandXtra(orders,t.Primary()?1:2,&bp,{},{})) std::abort();
@@ -76,6 +83,29 @@ struct Native {
         if (t.Button()) {
             if (!ui::CommandXtra(orders,t.Primary()?1:2,nullptr,t.Action(),t.Behavior())) std::abort();
         } else ui::ActivateOrder(orders,t.Action(),t.Behavior());
+        Result();
+    }
+    void Hotkey(Trial t) {
+        if (uiState.Run("result='-'","@hotkey")) std::abort();
+        Console console;
+        orders.rules=&rules;
+        {
+            ui::HudAbilityCommand ability(console,t.Detached()?nullptr:&orders);
+            auto* command=console.Find("UICommandSpecAbil");
+            if (!command || std::string(command->Help())!=
+                "UICommandSpecAbil - Called on key bound request to activate an ability.") std::abort();
+            // The native command also rejects absent arguments and a missing definition.
+            command->Execute({});
+            command->Execute({command->Name()});
+            command->Execute({command->Name(),"not_registered"});
+            RAbilityBlueprint bp("base_identifier",&rules);
+            bp.mResourceId.mName=t.Id();
+            bp.mCommandType=EAbilityCommandType(t.Type());
+            rules.ability=&bp;
+            command->Execute({command->Name(),t.KeyArgument(),"trailing"});
+            rules.ability=nullptr;
+        }
+        if (console.Find("UICommandSpecAbil")) std::abort();
         Result();
     }
     void FixedButton(Trial t) {

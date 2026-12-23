@@ -1,4 +1,5 @@
 #include "StrategicView.h"
+#include "StrategicClumps.h"
 #include "AniLuaInternal.h"
 #include "ArmyVariableData.h"
 #include "UserWorldView.h"
@@ -103,6 +104,30 @@ bool StrategicView::Eligible(const UserUnit& unit) const {
            !unit.HasCategory(session->rules,"STRUCTURE");
 }
 
+void StrategicClump::Prune() const { DropExpired(units); }
+
+StrategicClump::StrategicClump(const StrategicClump& source) {
+    source.Prune();
+    *this=source;
+}
+
+StrategicClump& StrategicClump::operator=(const StrategicClump& source) {
+    if (this!=&source) {
+        // Existing slots copy the entire tree after releasing their old
+        // links. Expired members still occupy keys until a live traversal.
+        units.clear();
+        units=source.units;
+        id=source.id;
+        builder=source.builder;
+        visible=source.visible;
+        highlighted=source.highlighted;
+        screenX=source.screenX;
+        screenY=source.screenY;
+        hover=source.hover;
+    }
+    return *this;
+}
+
 bool StrategicClump::Contains(const UserUnit& unit) const {
     // The indexed lookup sees the stored identity until a traversal removes it.
     return units.count(&unit)!=0;
@@ -171,7 +196,7 @@ bool StrategicView::Remove(StrategicClump& group,const UserUnit& unit) {
 void StrategicView::Split(const UserUnit& unit) {
     for (auto it=mClumps.begin();it!=mClumps.end();) {
         if (it->Contains(unit) && !Remove(*it,unit))
-            it=mClumps.erase(it);                                             // 0xc17fc0
+            it=EraseStrategicClumps(mClumps,it,it+1);                          // 0xc17fc0
         else ++it;
     }
 }
@@ -198,7 +223,7 @@ void StrategicView::Issued(UserSelection& incoming) {
     Merge(group,incoming);
     group.visible=showClumps;
     Notify(Change::Visibility,group);
-    mClumps.push_back(std::move(group));                                      // 0xc17f60
+    InsertStrategicClump(mClumps,mClumps.size(),group);                       // 0xc17f60
 }
 
 void StrategicView::Highlight(StrategicClump& group,bool enabled) {
@@ -315,7 +340,7 @@ void StrategicView::Created(UserUnit& unit) {
     Notify(Change::Create,group);
     group.builder=builder;
     Add(group,unit);
-    mClumps.push_back(std::move(group));
+    InsertStrategicClump(mClumps,mClumps.size(),group);
 }
 
 void StrategicView::Removed(UserUnit& unit) {

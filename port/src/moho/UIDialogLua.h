@@ -16,6 +16,6 @@ struct UIDialogLua {
 struct UIDialogBindings {
     UIDialogBindings(LuaInitGroups&,UIDialogLua&);
 private:
-    CScrLuaBinder mShow;
+    CScrLuaBinder mShow,mMessage,mHide;
 };
 } // namespace Moho

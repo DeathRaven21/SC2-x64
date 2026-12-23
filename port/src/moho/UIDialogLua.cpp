@@ -32,6 +32,26 @@ int ShowDialog(lua_State* L) {                                                 /
     // No explicit push. The original returns the top argument.
     return 1;
 }
+
+int ShowMessage(lua_State* L) {                                               // 0xc89010, 0xc89080
+    auto& context=*static_cast<UIDialogLua*>(LuaBindingContext(L));
+    const auto text=LOC(L,LuaArgument(L,1).ToString());
+    DialogRequest request;
+    request.text=text.c_str();
+    request.waiting=request.pause=true;
+    context.dialog.Show(request);
+    return 1;
+}
+
+int HideDialog(lua_State* L) {                                                // 0xc89150, 0xc891c0
+    static_cast<UIDialogLua*>(LuaBindingContext(L))->dialog.SetVisible(false);
+    return 1;
+}
+
+const LuaBinding message{"UIShowDialogMsg","UIShowDialogMsg - Allows you to pop-up a dialog from lua.",
+                         ani_lua::Invoke<ShowMessage>};
+const LuaBinding hide{"UIHideDialog","UIHideDialog - Allows you to pop-up a dialog from lua.",
+                      ani_lua::Invoke<HideDialog>};
 } // namespace
 
 const LuaBinding UIDialogLua::binding{                                         // 0xc88c60, 0xc88c70
@@ -39,7 +59,11 @@ const LuaBinding UIDialogLua::binding{                                         /
 };
 
 UIDialogBindings::UIDialogBindings(LuaInitGroups& groups,UIDialogLua& context)
-    : mShow(groups.user,UIDialogLua::binding,"<global>",nullptr,&context) {}
+    : mShow(groups.user,UIDialogLua::binding,"<global>",nullptr,&context),
+      mMessage(groups.user,message,"<global>",nullptr,&context),
+      mHide(groups.user,hide,"<global>",nullptr,&context) {}
 
-void UIDialogLua::Register(lua_State* L) { RegisterLuaBindings(L,&binding,1,this); }
+void UIDialogLua::Register(lua_State* L) {
+    for (auto* form:{&binding,&message,&hide}) RegisterLuaBindings(L,form,1,this);
+}
 } // namespace Moho

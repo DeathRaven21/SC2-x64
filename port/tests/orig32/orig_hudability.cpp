@@ -1,4 +1,5 @@
 #include "user_order.h"
+#include "console.h"
 #include "script_state.h"
 #include "spatial_entities.h"
 #include "ref_view.h"
@@ -102,6 +103,30 @@ struct Original {
         Call(0x41f710,{0,0x18f3528});
         Result();
     }
+    static U __thiscall LookupKey(const U* rules,const stats32::Text* id) {
+        std::printf("lookup[%s] ",id->c_str());
+        return rules[1];
+    }
+    void Hotkey(Trial t) {
+        if (ui.Run("result='-'")) std::abort();
+        U bp[0x300/4]{},vt[40]{},rules[]{P(vt),P(bp)};
+        vt[39]=P(reinterpret_cast<void*>(LookupKey));
+        view.data[0x30/4]=P(rules);
+        auto* id=new(bp+0x64/4) reftest::Text();
+        auto name=t.Id();
+        id->assign(name.data(),name.size());
+        bp[0x2a4/4]=t.Type();
+        console32::TempArgs args;
+        args.Push("UICommandSpecAbil");
+        args.Push(t.KeyArgument());
+        args.Push("trailing");
+        if (t.Detached()) Word(0x18ca63c)=0;
+        Call(0xbcf0b0,{},{P(&args)});
+        Word(0x18ca63c)=view.Address();
+        view.data[0x30/4]=0;
+        id->~Text();
+        Result();
+    }
     void FixedButton(Trial t) {
         if (ui.Run("result='-'")) std::abort();
         constexpr U actions[]={0xbce530,0xbce600,0xbce6f0,0xbce7c0,0xbce890};
@@ -130,5 +155,17 @@ int main(int argc,char** argv) {
     Call(0x10671e0);
     cmd32::RegisterCommand();
     HookJump(0xa3d350,reinterpret_cast<void*>(&hudability::Original::Observe));
-    return hudability::RunTrials<hudability::Original>(argc,argv);
+    HookJump(0xefdfec,reinterpret_cast<void*>(console32::IgnoreExit));
+    Call(0x417a30);
+    Call(0x420030);
+    Call(0x10906f0);
+    auto* command=console32::FindCommand("UICommandSpecAbil");
+    if (P(command)!=0x18f3774 || command->value!=0xbcf0b0 ||
+        std::strcmp(command->help,"UICommandSpecAbil - Called on key bound request to activate an ability."))
+        return 3;
+    int code=hudability::RunTrials<hudability::Original>(argc,argv);
+    Call(0x10bfc20);
+    if (console32::FindCommand("UICommandSpecAbil")) return 4;
+    console32::FinishCommands();
+    return code;
 }

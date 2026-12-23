@@ -118,7 +118,12 @@ static void Case(Data& grid,U rules,U n) {
         if (n%2) Call(0xbd2980,{obj,panel});
         else Call(0xbd2970,{obj});
         report(false);
-        Call(0xbd2470,{},{panel,1-n%2,obj});
+        if (n%2) {
+            U pair[3]{},event[16]{16};
+            Call(0x9c5d70,{0,0,0,0,P(pair)},{panel+8,obj});
+            event[0x38/4]=5;
+            if (!(Call(0xbda810,{},{0,P(event),0,0,0,0,0,0,15})&255)) std::abort();
+        } else Call(0xbd2470,{},{panel,1,obj});
         report(false);
     }
     Category(obj+0x5c8).Reset();

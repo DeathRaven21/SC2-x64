@@ -21,7 +21,14 @@ struct HudCommandCost {
     // Unknown commands and unused resource outputs leave the caller's values alone.
     static bool Quote(const std::string& command,const RAbilityBlueprint* ability,
                       const RUnitBlueprint* first,unsigned count,float& mass,float& energy); // 0xbca340
+    // Entry compares the exact quote. Subsequent HUD ticks use the
+    // integer prefix of each label, including its rounding.
+    void Present(Scene&,float mass,float energy,const SEconValue* stored,
+                 const std::function<unsigned(const char*)>& color) const;
     void Update(Scene*,bool controller,const SEconValue* stored,
                 const std::function<unsigned(const char*)>& color) const;        // 0xbc3ed0
+private:
+    void Paint(Scene&,float mass,float energy,const SEconValue* stored,
+               const std::function<unsigned(const char*)>& color) const;
 };
 } // namespace Moho::ui

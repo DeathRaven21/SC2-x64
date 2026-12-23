@@ -14,7 +14,6 @@ struct Controls {
     std::array<bool,256> keys{};
     bool middle=false,paused=false;
     int x=int(width)/2,y=int(height)/2;
-    const char* choice=nullptr;
     std::function<bool(Window::Input)> intercept{};
 
     void BindCamera() {

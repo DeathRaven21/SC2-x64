@@ -54,7 +54,7 @@ static void Finish() {
     reader.join();
     Check(!TaskCount(0) && !TaskCount(1));
 
-    for (unsigned i=0;i<22;++i) {
+    for (unsigned i=0;i<68;++i) {
         std::unique_ptr<EngineStats> owner;
         owner.reset();
         owner=std::make_unique<EngineStats>();

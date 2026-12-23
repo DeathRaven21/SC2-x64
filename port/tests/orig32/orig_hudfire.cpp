@@ -38,7 +38,11 @@ struct FireProbe : Original {
         switch (trial.Action()) {
         case 0: Call(0xbcbe20,{},{members.Address()});break;
         case 1: Call(0xbcbc80,{},{trial.Mode()});break;
-        case 2: Call(0xbcba90);break;
+        case 2:
+            if (trial.ViaLua()) {
+                Check(!ui.Run(cycleScript) && !ui.Top());
+            } else Call(0xbcba90);
+            break;
         }
         Word(0x18ca63c)=view.Address();
         trial.Report(group.Flag(0x78),stats32::Take(paths[0]),stats32::Take(paths[1]),
@@ -50,7 +54,11 @@ int main(int argc,char** argv) {
     if (!LoadOriginal(OriginalPath(argc,argv))) return 2;
     script32::Runtime runtime;
     HookJump(0xefecbe,reinterpret_cast<void*>(std::sprintf));
-    userlist::Prepare({0x106b8e0,0x106b900});
+    userlist::Prepare({0x106b8e0,0x106b900,0xbcf170});
+    using bvser32::Word;
+    userlist::Check(Word(0x1528298)==0x18f3784 && Word(0x18f3798)==0xbcf160 &&
+        !std::strcmp(reinterpret_cast<const char*>(Word(0x18f3788)),"UISetNextSelectionFireMode") &&
+        !std::strcmp(reinterpret_cast<const char*>(Word(0x18f3790)),userlist::cycleHelp));
     HookJump(0xb28260,reinterpret_cast<void*>(userlist::Ignore));
     HookJump(0xb10000,reinterpret_cast<void*>(userlist::Ignore));
     return userlist::Run<userlist::FireProbe>(argc,argv);

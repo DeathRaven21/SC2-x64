@@ -1,8 +1,11 @@
 #pragma once
 #include "stock_play_control.h"
 #include "stock_play_files.h"
+#include "stock_play_construction.h"
 #include "../src/moho/GameHud.h"
-#include "../src/moho/HudAbilityOrder.h"
+#include "../src/moho/HudFireLua.h"
+#include "../src/moho/HudAbilityCommand.h"
+#include "../src/moho/WorldViewFocus.h"
 #include "../src/moho/HoverView.h"
 #include "../src/moho/ConstructionOrders.h"
 #include "../src/moho/ResearchView.h"
@@ -18,7 +21,13 @@ namespace stockplay {
 struct PlayerUI {
     Controls& controls;
     stockworld::Session& s;
+    WorldViewFocus worldFocus;
+    std::function<bool(bool)> priorEnd;
+    bool installed=false;
     ui::GameHud hud;
+    ui::HudAbilityCommand abilityKey{Console::Get(),&s.orders};
+    ui::HudFireBinding fire{s.groups,[this] { hud.CycleFire(s.orders); }};
+    PlayerConstruction production{controls,hud};
     LocalFiles files;
     ui::HoverView info{s.L,s.orders,s.receiver,hud};
     draw::MiniMap map;
@@ -32,12 +41,21 @@ struct PlayerUI {
     explicit PlayerUI(Controls& c) : controls(c),s(c.s),hud(c.v.device) {
         Require(map.Load(c.v.device,c.v.base),"Minimap");
     }
-    void Bind(stocksave::Session* slot=nullptr,bool mission=false) {
+    void Bind(stocksave::Session* slot=nullptr,CMauiFrame* mission=nullptr) {
         files.session=slot;
+        hud.SetOrderInstaller([this] {
+            if (installed) return;
+            priorEnd=std::move(s.orders.allowEndMode);
+            installed=true;
+            s.orders.allowEndMode=[this](bool request) {
+                return worldFocus.AllowEndMode(s.L,request,false);
+            };
+        });
         if (!hud.Load(s.L,width,height,slot!=nullptr)) throw std::runtime_error(hud.Error());
         if (!info.Load(width,height)) throw std::runtime_error(info.Error());
         research=std::make_unique<ui::ResearchView>(s.L,s.orders,hud.Painter());
         if (!research->Load(width,height)) throw std::runtime_error(research->Error());
+        production.Bind(mission,[this] { info.TooltipScene().visible=false; });
         hud.Find("b_research")->enabled=true;
         if (mission) {
             objectives=std::make_unique<ui::ObjectiveView>(s.L,s.objectives,hud.Painter());
@@ -46,7 +64,10 @@ struct PlayerUI {
         }
         controls.intercept=[this](Window::Input m) { return Input(m); };
     }
-    ~PlayerUI() { controls.intercept={}; }
+    ~PlayerUI() {
+        controls.intercept={};
+        if (installed) s.orders.allowEndMode=std::move(priorEnd);
+    }
 
     const ui::Element* Find(const char* name) const {
         if (files.panel.Visible()) return files.panel.Find(name);
@@ -77,6 +98,7 @@ struct PlayerUI {
     void Draw(draw::UnitOverlay& overlay,draw::VisionPass& fog,float fraction,float elapsed) {
         if (!hud.Update(s.orders,s.receiver,controls.paused,fraction,elapsed,&s.services))
             throw std::runtime_error(hud.Error());
+        production.Sync();
         auto surface=[&](const ui::Element& e) {
             return e.name!="map_image" ||
                 map.Draw(overlay,s.receiver,s.orders,*s.sim.mMap,s.camera,fog,hud.MapRect(),fraction,
@@ -168,10 +190,7 @@ struct PlayerUI {
         else if (name=="MiniMapToggle") hud.ToggleMap();
         else if (name=="GotoBuilder") Builder(e);
         else if (s.sim.mStopped || s.view.selected.empty()) return;
-        else if (name=="ToggleFireModeOptions") hud.ToggleFireOptions();
-        else if (name=="CommandFireMode") hud.ChooseFire(a.argument,s.orders);
-        else if (name=="CommandXtra") hud.ExtraOrders().Activate(s.orders,e);
-        else ui::CommandButton(s.orders,name,1);
+        else hud.HandleCommand(e,a,s.orders);
     }
     void Click(const ui::Element& e,bool right,unsigned state) {
         if (!e.enabled || !e.visible) return;
@@ -203,15 +222,8 @@ struct PlayerUI {
                     throw std::runtime_error(hud.Error());
                 return;
             }
-            ui::construction::BuildFeedback feedback;
-            feedback.scene=&hud.ProductionScene();
-            feedback.device=&controls.v.device;
-            feedback.hideTip=[this] { info.TooltipScene().visible=false; };
-            feedback.sound=s.services.sound;
-            auto result=ui::construction::Activate(bar,a,s.orders,
-                       {right,bool(state&MK_SHIFT),bool(state&MK_CONTROL)},feedback);
-            if (result==ui::construction::Result::Placement)
-                controls.choice=a.blueprint->mBlueprintId.c_str();
+            ui::construction::Activate(bar,a,s.orders,
+                       {right,bool(state&MK_SHIFT),bool(state&MK_CONTROL)},production.input.feedback);
             return;
         }
         if (right) return;
@@ -241,6 +253,7 @@ struct PlayerUI {
                 files.twice=m.type==WM_LBUTTONDBLCLK;
         }
         if (m.type==WM_KEYDOWN || m.type==WM_KEYUP) {
+            if (!Modal() && production.Key(m)) return true;
             if (m.key==VK_TAB) {
                 if (m.type==WM_KEYDOWN && !(m.point&(1L<<30))) ToggleResearch(false);
                 return true;
@@ -260,6 +273,7 @@ struct PlayerUI {
             return Modal();
         }
         if (m.type==WM_CANCELMODE || m.type==WM_CAPTURECHANGED || m.type==WM_KILLFOCUS) {
+            if (m.type!=WM_CAPTURECHANGED) production.Release();
             pressed=rightPressed=nullptr;
             panelButtons=worldButtons=0;
             return false;
@@ -276,6 +290,7 @@ struct PlayerUI {
         case WM_RBUTTONUP: up=MK_RBUTTON;break;
         case WM_MBUTTONUP: up=MK_MBUTTON;break;
         }
+        if (down) production.Release();
         auto* e=At(p.x,p.y);
         if (down && hud.ShowingFireOptions() &&
             (!e || (e->name!="orders_firemode" && e->name.compare(0,9,"firemode_")!=0)))

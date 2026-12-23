@@ -2,6 +2,7 @@
 #include "UIControl.h"
 #include "UISceneImage.h"
 #include "UISceneEditStorage.h"
+#include <algorithm>
 #include <array>
 #include <map>
 #include <memory>
@@ -88,6 +89,10 @@ public:
     const auto& Layers() const { return layers; }
     void AddLayer(Element&);                                                     // 0xb210f0
     void RaiseLayer(Element*);                                                   // 0xb21160
+    void DetachLayer(Element* element) {                                         // 0xbfb400
+        auto it=std::find(layers.begin(),layers.end(),element);
+        if (it!=layers.end()) layers.erase(it);
+    }
     void RemoveLayer(std::unique_ptr<Element>&);                                 // 0xb211f0
 
     // Load the control tables in file order, attach children, then sort by

@@ -23,6 +23,12 @@ struct StrategicClump {
     int screenX=0,screenY=0;                                                   // +0x28, +0x2c
     int hover=0;                                                              // +0x10 widget, +0x9c
 
+    StrategicClump(UserSelection members={},unsigned number=0)
+        : units(std::move(members)),id(number) {}
+    StrategicClump(const StrategicClump&);                                    // 0xc18720
+    StrategicClump& operator=(const StrategicClump&);                         // 0xc18be0
+    void Prune() const;
+
     bool Contains(const UserUnit&) const;                                     // 0xc161f0
     unsigned ReadyCount() const;                                              // 0xc16410
     bool AllReadySelected(const UserSelection&) const;                        // 0xc16220
@@ -63,6 +69,7 @@ public:
     std::function<void(StrategicLayer&)> onHide;
     std::function<void(Change,const StrategicClump&)> onChange;
 private:
+    friend class StrategicScene;
     bool mActive=false,mRequested=true;                                        // 0x18f4e34,0x18f4e35
     unsigned mNext=1;                                                          // 0x18f4e38
     std::vector<StrategicClump> mClumps;                                        // 0x18f4e10

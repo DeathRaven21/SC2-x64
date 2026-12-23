@@ -1,6 +1,9 @@
 #include "worldview_native.h"
 #include "worldclump_fixture.h"
 #include "../src/moho/StrategicView.h"
+#include "../src/moho/StrategicUnitListeners.h"
+#include "../src/moho/UserFrame.h"
+#include "../src/moho/UserWorldInput.h"
 #include "../src/moho/MauiEvent.h"
 #include "../src/moho/ScriptState.h"
 extern "C" {
@@ -15,9 +18,39 @@ struct ClumpTest : UIState, Native {
     StrategicLayer foreground{},background{};
     StrategicView strategy{&orders};
     StrategicViewLuaBindings bindings{groups,strategy};
+    // Keep the frame receiver's entity index separate from the test's
+    // prepopulated unit table. Both use the same console view.
+    UserOrderContext events{driver,db,view};
+    std::unique_ptr<UserFrameReceiver> frames;
+    std::unique_ptr<StrategicUnitListeners> listeners;
+    bool dispatched=false;
+
+    void CheckLinks(bool active) {
+        for (auto* channel:{&frames->UnitCreated(),&frames->UnitRemoved()}) {
+            auto* first=channel->First();
+            CheckClump(bool(first)==active);
+            if (first) CheckClump(!channel->Next(*first));
+        }
+    }
 
     U refreshes=0;
     void Init(U i) {
+        dispatched=(i&1)!=0;
+        events.rules=orders.rules;
+        frames=std::make_unique<UserFrameReceiver>(events,16,16);
+        listeners=std::make_unique<StrategicUnitListeners>(strategy);
+        {
+            WorldOrderServices services;
+            UserWorldInput input(world,services,units[0]);
+            listeners->Attach(input);
+            listeners->Attach(input);
+            CheckLinks(true);
+            listeners->Detach(input);
+            CheckLinks(false);
+            if (dispatched) listeners->Attach(input);
+        }
+        if (!dispatched) listeners->Attach(*frames);
+        CheckLinks(true);
         auto* L=ui.Get();
         view.lua=L;
         view.army=0;
@@ -64,9 +97,15 @@ struct ClumpTest : UIState, Native {
         if (i%8==7) CheckClump(!ui.Run("UIEnableStrategicView(false)","@test"));
     }
     void Issue(U mask) { CheckClump(!ui.Run(issued[mask],"@test")); }
-    void Created(U index) { strategy.Created(units[index]); }
+    void Created(U index) {
+        if (dispatched) frames->UnitCreated().Notify(units+index);
+        else strategy.Created(units[index]);
+    }
     void Expire(U index) { WEAK_InvalidateAll(static_cast<UserEntity&>(units[index]).mWeakHead); }
-    void Remove(U index) { strategy.Removed(units[index]); }
+    void Remove(U index) {
+        if (dispatched) frames->UnitRemoved().Notify(units+index);
+        else strategy.Removed(units[index]);
+    }
     void Summary() {
         Show(strategy.Active()+2*strategy.Requested()+4*strategy.fading+
              8*foreground.visible+16*background.visible);
@@ -129,6 +168,9 @@ struct ClumpTest : UIState, Native {
         Show(polls);ReportPick();
     }
     void End() {
+        if (!dispatched) listeners->Detach();
+        listeners.reset();
+        CheckLinks(false);
         strategy.Enable(false);
         strategy.HideBackground();
         Summary();

@@ -25,9 +25,11 @@ public:
     std::function<std::shared_ptr<GameSessionManager>()> currentManager;
     bool Launch(const std::string& path,lua_State*,std::string& error,std::string& detail);
     int LoadLua(lua_State*);
+    // Command-line loading chooses the front-end entry point from the
+    // option and only queues the session after that choice has run.
+    std::unique_ptr<SessionLaunch> Read(const std::string&,lua_State*);
 
 private:
-    std::unique_ptr<SessionLaunch> Read(const std::string&,lua_State*);
     SessionLaunchQueue& mQueue;
 };
 

@@ -16,7 +16,9 @@ static void __stdcall Strip(U p) {
     if (p) Call(0xab4ff0,{panel+0x14,p});
     OnStrip(p?Word(p+0x1a8):0,Word(panel+0x20),Word(panel+0x78));
 }
+static void OnStart() { std::printf(" start"); }
 static void Observe() {
+    HookJump(0xbe0920,reinterpret_cast<void*>(OnStart));
     HookJump(0xb17f00,reinterpret_cast<void*>(Image));
     HookJump(0xbd2a90,reinterpret_cast<void*>(Strip));
     HookJump(0xbd5860,reinterpret_cast<void*>(OnKeys));
@@ -60,10 +62,21 @@ static void Case(Data& grid,U rules,U n) {
     Category(bp+0x578).Reset();
     SetCategory(bp+0x578,rules,65535);
     std::printf("%u %u",n,Call(0xbd42b0));
+    U event[16]{n%2 ? 16u : 13u};
+    auto dispatch=[&](U address,U button) {
+        event[0x38/4]=button;
+        U handled=Call(address,{},{items[0].Address(),P(event),0,0,0,0,0,0,15});
+        std::printf(" h%u",handled&255);
+    };
+    dispatch(0xbda950,3);
+    dispatch(0xbda810,3);
+    dispatch(0xbda810,0);
     Call(0xbd4250);
-    Call(0xbd4250);
-    Call(0xbd4280);
-    Call(0xbd4610,{},{n%7});
+    dispatch(0xbdb610,14);
+    dispatch(0xbdb5a0,14);
+    items[0].data[0x50/4]=n%7;
+    if (n%5) dispatch(0xbdbf80,14);
+    else Call(0xbd4610,{},{n%7});
     Call(0xbd4280);
     if (n&1) Call(0xbd2990,{},{obj});
     Report(Byte(panel+5),Word(panel+0x20),Word(panel+0x78),

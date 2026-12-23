@@ -2,6 +2,9 @@
 #include "LanguageSettings.h"
 #include "LuaTable.h"
 #include "ObjectivePanel.h"
+#include "ResearchControls.h"
+#include "ResearchRefresh.h"
+#include "ResearchRollover.h"
 #include "UISceneConsole.h"
 #include "UserFrame.h"
 extern "C" {
@@ -59,6 +62,28 @@ ResearchScene::ResearchScene(lua_State* state,UserOrderContext& client,ResearchS
     : L(state),orders(client),host(services),panel(state,orders),actions(state,panel),tips(state) {
     display.focus=[this]{return orders.player?orders.player->Army(orders.view.army):nullptr;};
     display.controls=&hover.controls;
+    display.refresh=[this](Element* target) {
+        if (!target) return;
+        auto slot=std::find_if(cells.begin(),cells.end(),[target](Element& e){return &e==target;});
+        if (slot==cells.end()) return;
+        auto index=std::size_t(slot-cells.begin())/ResearchControls::stride;
+        for (auto& node:panel.Nodes(tabs.Layout())) {
+            if (node.tech==target->name) {
+                ResearchControls::Style(cells,index,node,panel.Grid());
+                break;
+            }
+        }
+    };
+    navigation.focus=[this](Element* e) {
+        navigation.focused=e;
+        if (auto* input=host.input) {
+            input->current=e;
+            if (input->focus) input->focus(e);
+        }
+    };
+    navigation.tooltip=[this]{InitialTooltip();};
+    tabs.rebuild=navigation.rebuild=[this]{Rebuild();};
+    tabs.refreshTooltip=[this]{if (navigation.tooltip) navigation.tooltip();};
     navigation.switchFaction=[this](bool forward){Switch(forward);};
     navigation.purchase=[this](Element& button){actions.AttemptResearch(1,button.name);};
     navigation.close=[this] { Show(false); if (host.close) host.close(); };
@@ -137,7 +162,7 @@ bool ResearchScene::Initialize() {
 void ResearchScene::Shutdown() {
     if (!hover.tree) return;
     display.Unsubscribe();
-    hover.controls.clear();
+    ResearchControls(*hover.tree,cells,wires,hover.controls).Clear();
     lines.clear();
     if (initialized) for (unsigned i:{1,2,0,3,4,5,6,7,8}) host.actions->Unbind(names[i]);
     initialized=navigation.open=ready=restoreSecondary=false;
@@ -145,6 +170,33 @@ void ResearchScene::Shutdown() {
     display.tree=tabs.tree=navigation.tree=hover.tree=hover.tip=nullptr;
     hover.current=navigation.focused=gridFrame=tabs.background=nullptr;
     actions.Close();
+}
+
+void ResearchScene::Rollover(Element& node) {
+    if (host.rollover) {
+        host.rollover(node);
+        return;
+    }
+    ResearchRollover rollover(orders,panel,tips,hover,definitions);
+    if (auto* runtime=SceneRuntime::Current())
+        rollover.caption=[runtime](const char* table,const char* key){return runtime->scripts.Text(key,table);};
+    rollover.Show(node);
+}
+
+void ResearchScene::InitialTooltip() {
+    if (!hover.tree) return;
+    ResearchControls build(*hover.tree,cells,wires,hover.controls);
+    build.focus=navigation.focus;
+    build.Initial(panel.Grid(),tabs.Layout(),[this](Element& node){Rollover(node);});
+}
+
+void ResearchScene::Rebuild(const std::string* forced) {
+    if (!hover.tree || !navigation.open) return;
+    hover.current=nullptr;
+    ResearchControls build(*hover.tree,cells,wires,hover.controls);
+    build.lines=&lines;
+    build.focus=navigation.focus;
+    build.Build(panel,panel.Nodes(tabs.Layout(forced)),true,navigation.dirty);
 }
 
 void ResearchScene::Refresh() {
@@ -156,6 +208,12 @@ void ResearchScene::Refresh() {
     if (panel.Available()!=previous) {
         display.Points();
         if (host.prices) host.prices();
+        else if (navigation.open) {
+            auto nodes=panel.Nodes(tabs.Layout());
+            ResearchRefresh update(nodes,panel.Grid());
+            update.lookup=[this](const std::string& name){return hover.tree->Find(name.c_str());};
+            update.Prices(true);
+        }
     }
 }
 
@@ -239,7 +297,7 @@ bool ResearchScene::Handle(unsigned index,Element& node,const MauiEvent& event,c
         if (!host.controller && event.keyCode!=1) return false;
         return actions.AttemptResearch(1,arg);
     case 5:
-        if (host.rollover) host.rollover(node);
+        Rollover(node);
         return true;
     case 6: return hover.HideTooltip();
     case 7: case 8: return navigation.Faction(index==8,event.keyCode);

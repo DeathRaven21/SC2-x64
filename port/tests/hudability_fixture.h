@@ -67,6 +67,12 @@ struct Trial {
         if (!Behavior().empty()) command+="behavior='"+Behavior()+"'";
         return command+"}}";
     }
+    const char* KeyArgument() const {
+        constexpr const char* text[]={"ACU_HUNKER","EscapePod","Ability\\Long_Ability_Identifier",
+                                      "overcharge","RadaROverdriveXP","charge"};
+        return text[(i/13)%6];
+    }
+    bool Detached() const { return i%13==1; }
     std::string Id() const {
         constexpr const char* names[]={"acu_hunker","overcharge","radaroverdrivexp","point_defense_hunker",
                                        "escapepod","teleport","","charge"};
@@ -83,6 +89,7 @@ template<class Runner> int RunTrials(int argc,char** argv) {
         session.Test(t);
         session.Order(t);
         session.FixedButton(t);
+        session.Hotkey(t);
     }
     return 0;
 }

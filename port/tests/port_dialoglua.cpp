@@ -18,17 +18,29 @@ struct Native : uidialog::Native {
     void Run(U i,const std::string& code) {
         auto* L=vm.Get();
         auto* form=groups.user.First();
-        Check(form && !form->Next());
-        if (!i) std::printf(" %s %s %s",form->Name(),form->Category(),form->Help());
+        for (int j=0;j<3;++j) {
+            Check(form!=nullptr);
+            if (!i) std::printf(" %s %s %s",form->Name(),form->Category(),form->Help());
+            form=form->Next();
+        }
+        Check(!form);
         if (i&1) context.Register(L);
         else groups.user.Apply(L);
         Initialize();
-        Check(!vm.Run(code.c_str(),"@dialog") && !lua_gettop(L));
-        lua_getglobal(L,"result");
-        std::printf(" %s",lua_tostring(L,-1));
-        lua_pop(L,1);
-        Dump();
+        auto execute=[&](const std::string& source) {
+            Check(!vm.Run(source.c_str(),"@dialog") && !lua_gettop(L));
+            lua_getglobal(L,"result");
+            std::printf(" %s",lua_tostring(L,-1));
+            lua_pop(L,1);
+            Dump();
+        };
+        execute(code);
         Press(0);Press(1);Press(2);
+        execute(Message(i));
+        execute(Hide(i));
+        execute(Message(i+1));
+        dialog.SetVisible(false);
+        Dump();
         Shutdown();
     }
 };

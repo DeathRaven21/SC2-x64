@@ -19,6 +19,7 @@ struct Native {
     ui::ObjectivePanelHost host;
     ui::ObjectivePanel panel{hud,host};
     explicit Native(U i) {
+        Check(!panel.PopupVisible() && !panel.DetailsVisible());
         screen.visible=i%3!=0;
         screen.active=i%5!=0;
         for (int k=0;k<Count;++k) {
@@ -83,6 +84,7 @@ struct Native {
         std::array<U,2> mask{};
         for (int k=0;k<Count;++k) mask[k/32]|=U(controls[k].visible)<<(k%32);
         Controls(mask,panel.expanded);
+        std::printf(" %u%u%u",U(panel.PopupVisible()),U(panel.ResearchVisible()),U(panel.DetailsVisible()));
         State(screen.visible,panel.active,controls[Status].visible,panel.count,
               U(hud.notifications.size()),hud.added,panel.selected,panel.remaining,panel.gap,panel.flash);
         for (int k=0;k<4;++k) {
@@ -96,6 +98,7 @@ struct Native {
     }
     void Stop() {
         panel.Shutdown();
+        Check(!panel.PopupVisible() && !panel.ResearchVisible() && !panel.DetailsVisible());
         Check(!panel.scene && hud.items.empty() && !hud.refresh && !hud.completed);
     }
 };

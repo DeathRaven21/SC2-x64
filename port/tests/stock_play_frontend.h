@@ -39,7 +39,7 @@ struct MenuLaunchState {
         auto movies=std::filesystem::path(data).parent_path()/"movies";
         DISK_GetFileSystem()->AddSearchPath(movies.string().c_str(),"/movies",true);
     }
-    void Prepare(Launch& launch,bool& ai) {
+    void Prepare(Launch& launch,bool& ai,bool test=false) {
         pending=context.launches.Take();
         Require(pending && pending->mInfo && pending->mInfo->AsNew() && pending->mClients &&
                 pending->mLocalIndex==0,"Menu did not supply a local game");
@@ -53,6 +53,14 @@ struct MenuLaunchState {
             campaign=game.mUnknown48;
             Require(!campaign.empty() && pending->mName=="/maps/"+campaign+"/"+campaign+".scmap",
                     "Campaign map name");
+            // Campaign setup omits RandomSeed, so local launches normally
+            // sample their own clock. Only hidden comparisons replay the
+            // fixed clock supplied by the frontend test host.
+            if (test) {
+                Require(game.mUnknownBC==1234u,"Campaign test clock");
+                info.mRandomSeed=game.mUnknownBC;
+                std::printf("Campaign test seed %u\n",info.mRandomSeed);
+            }
             launch.match.id=campaign;
             launch.menuSpeed=false;
             ai=true;
@@ -639,7 +647,7 @@ struct FrontendWindow {
         result.noNis=skip;
         Require(result.LaunchNext(next) && ctx.launches.Pending(),"Next mission launch request");
         frontend.Shutdown();
-        session.Prepare(launch,ai);
+        session.Prepare(launch,ai,test);
         Require(session.campaign==next,"Next operation name");
         launch.inspect=test;
     }
@@ -662,7 +670,7 @@ struct FrontendWindow {
         frontend.Shutdown();
         if (host.quit) return false;
         if (campaignMode<0) return true;
-        if (load.file.empty()) session.Prepare(launch,ai);
+        if (load.file.empty()) session.Prepare(launch,ai,test);
         if (test) Require(ctx.prefs.ReadInt("profile.LoadingFaction",0)==faction,
                           "Loading faction persisted in the player profile");
         launch.inspect=test;

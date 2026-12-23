@@ -32,7 +32,7 @@ struct Original : camregion::Original {
     void Select(int j,int i) {
         Word(0x18f42f0)=j==1 && i%13==0?U(-1):0;
         if (j==0) Call(0xbf0920,{}, {P(button)});
-        else if (j==1) Call(0xbf2fb0);
+        else if (j==1) Call((i/10)%2?0xbf1750:0xbf2fb0);
         else {
             U event[16]{};
             event[6]=j==3?3:j==4 && i%5==0?2:1;

@@ -1,6 +1,7 @@
 #include "ConstructionBar.h"
 #include "ConstructionCargo.h"
 #include "ConstructionKeys.h"
+#include "SimVectorInsert.h"
 #include "UserLuaConsole.h"
 #include "UserFrame.h"
 #include "Localization.h"
@@ -136,12 +137,12 @@ std::vector<Group> ProductionGroups(UserUnit& unit) {
         auto* bp=cmd->mConstant.mBlueprint ? cmd->mConstant.mBlueprint->AsUnit() : nullptr;
         if (!bp) continue;
         if (!groups.empty() && groups.back().blueprint==bp) {
-            groups.back().count+=cmd->Count();
+            groups.back().count=int(unsigned(groups.back().count)+unsigned(cmd->Count()));
             groups.back().last=cmd->mConstant.mId;
         } else {
             auto& data=cmd->mVariable;
-            groups.push_back({bp,cmd->Count(),cmd->mConstant.mId,
-                              data.mUnknown68==0 && data.mUnknown6C==0});
+            SimVectorInsert<16>(groups,groups.size(),Group{bp,cmd->Count(),cmd->mConstant.mId,
+                data.mUnknown68==0 && data.mUnknown6C==0});
         }
     }
     return groups;
@@ -222,6 +223,7 @@ bool ConstructionBar::Update(Scene& scene,ScenePainter& painter,UserOrderContext
         const auto n=std::to_string(i+1);
         const bool checked=i+1==selected;
         if (auto* button=find("rb_tab_"+n,active)) {
+            button->userData=int(tabs[i]);
             button->checked=checked;
             if (active) controls[i]={Kind::ConstructionTabSelect,i+1,nullptr,-1,button};
         }

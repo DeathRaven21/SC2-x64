@@ -93,7 +93,11 @@ static void Case(Data& grid,U rules,U n) {
     for (auto& c:controls)
         DrawSlot(c[0].Flag(0x78),c[1].Flag(0x78),c[2].Flag(0x78),c[3].Flag(0x78),
                  c[4].data[0x80/4],Path(c[0].Address()));
-    Call(0xbd9370,{},{plan.Previous()});
+    if (n%3) {
+        U event[16]{16};
+        event[0x38/4]=plan.Previous()?6:7;
+        Check(!(Call(0xbda810,{},{0,P(event),0,0,0,0,0,0,15})&255));
+    } else Call(0xbd9370,{},{plan.Previous()});
     std::puts("");
 
     Word(view+0x51c)=0;

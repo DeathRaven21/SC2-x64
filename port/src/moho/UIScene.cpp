@@ -295,8 +295,7 @@ void Scene::RaiseLayer(Element* element) {
 }
 
 void Scene::RemoveLayer(std::unique_ptr<Element>& element) {
-    auto it=std::find(layers.begin(),layers.end(),element.get());
-    if (it!=layers.end()) layers.erase(it);
+    DetachLayer(element.get());
     element.reset();
 }
 

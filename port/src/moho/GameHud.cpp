@@ -1,5 +1,6 @@
 #include "GameHud.h"
 #include "HudFire.h"
+#include "HudAbilityOrder.h"
 #include "UserFrame.h"
 #include "UnitEnums.h"
 #include <algorithm>
@@ -26,13 +27,37 @@ void Label(Scene& scene,const char* name,const std::string& text,unsigned color=
 }
 } // namespace
 
+GameHud::~GameHud() {
+    if (commandLayout.panel.scene) commandLayout.Shutdown();
+}
+
+bool GameHud::LoadCommands(lua_State* L) {
+    if (commandLayout.panel.scene) commandLayout.Shutdown();
+    orderIcons.ClearPending();
+    commandHost.lua=L;
+    commandHost.load=[this,L](const char*,const char* name) {
+        return painter.Load(commands,L,name,width,height)?&commands:nullptr;
+    };
+    commandHost.bind=[this](const char* name,CommandAction action) { commandActions[name]=action; };
+    commandHost.unbind=[this](const char* name) { commandActions.erase(name); };
+    commandHost.prefetch=[this](const std::string& name) { orderIcons.Queue(name); };
+    try {
+        commandLayout.Initialize();
+    } catch (const LuaRuntimeError& failure) {
+        error=failure.what();
+        return false;
+    }
+    commandLayout.panel.requested=false;
+    return commandLayout.panel.scene && extras.Load(commandLayout);
+}
+
 bool GameHud::Load(lua_State* L,int w,int h) { return Load(L,w,h,false); }
 
 bool GameHud::Load(lua_State* L,int w,int h,bool localFiles) {
     width=w;
     height=h;
     if (!painter.Initialize(L) || !painter.Load(top,L,"hud",w,h) ||
-        !painter.Load(menu,L,"ingame_menu",w,h) || !painter.Load(commands,L,"hud_commands",w,h) ||
+        !painter.Load(menu,L,"ingame_menu",w,h) || !LoadCommands(L) ||
         !painter.Load(tray,L,"construction",w,h) || !painter.Load(selected,L,"hud_selection",w,h) ||
         !painter.Load(dialog,L,"ingame_dialog",w,h) || !painter.Load(builders,L,"hud_idle_builders",w,h)) return false;
     for (auto name:{"label_energy_val","label_mass_val","label_energy_rate","label_mass_rate",
@@ -75,10 +100,6 @@ bool GameHud::Load(lua_State* L,int w,int h,bool localFiles) {
         }
     }
     top.Find("b_research")->enabled=false;
-    if (!extras.Load(L,commands)) { error="PC HUD command table or controls";return false; }
-    commands.visible=false;
-    commandPanel.scene=&commands;
-    commandPanel.requested=false;
     for (auto* e:commands.Layers()) {
         e->visible=e->name=="orders_bg";
         for (auto& c:caps) if (e->name==c.name) e->visible=true;
@@ -149,7 +170,7 @@ void GameHud::Orders(const UserOrderContext& orders) {
     if (!any) available=0;
     HudCommandControls{commands}.SetCommon(available);
     if (changed) {
-        commandPanel.Selection(orders.view,SelectedUserUnits(orders.view));
+        commandLayout.panel.Selection(orders.view,SelectedUserUnits(orders.view));
         fireState=icon.state;
     } else if (icon.state!=fireState) {
         icon.Apply(*commands.Find("orders_firemode"));
@@ -199,7 +220,7 @@ void GameHud::Builders(const UserOrderContext& orders,UserFrameReceiver& receive
 bool GameHud::Update(UserOrderContext& orders,UserFrameReceiver& receiver,
                      bool paused,float fraction,float elapsed,WorldOrderServices* services) {
     Resources(orders,receiver,fraction,elapsed);
-    if (!extras.Update(painter,orders,receiver.tick,fraction)) return false;
+    if (!extras.Update(commands,painter,orders,receiver.tick,fraction)) return false;
     Orders(orders);
     Builders(orders,receiver);
     top.Find("paused_bg")->SetVisible(paused && !menu.visible);
@@ -220,6 +241,21 @@ void GameHud::ShowMenu(bool value) {
     commands.Find("g_firemode")->SetVisible(false);
 }
 void GameHud::ConfirmExit(bool value) { dialog.visible=menu.visible && value; }
+void GameHud::CycleFire(UserOrderContext& orders) {
+    HudFire{commands}.Cycle(&orders);
+    if (auto* options=commands.Find("g_firemode")) fireOptions=options->visible;
+}
+bool GameHud::HandleCommand(const Element& source,const Action& action,UserOrderContext& orders) {
+    auto it=commandActions.find(action.name);
+    if (it==commandActions.end()) return false;
+    switch (it->second) {
+    case CommandAction::Options: ToggleFireOptions();break;
+    case CommandAction::FireMode: ChooseFire(action.argument,orders);break;
+    case CommandAction::Extra: extras.Activate(orders,source);break;
+    default: return CommandButton(orders,action.name,1);
+    }
+    return true;
+}
 void GameHud::ToggleFireOptions() {
     HudCommandControls{commands}.ToggleFire(1);
     fireOptions=commands.Find("g_firemode")->visible;

@@ -101,6 +101,29 @@ void Play(Sim& sim,freshproduction::LocalClient& client) {
                 !path->style.textures[0].empty(),"research icon and prerequisite path");
         auto* over=tree.Find("over_ULB_REGENERATION");
         Require(over && over->visible,"research overlay");
+        tree.Hover(node);
+        auto* bg=tree.Find("ttip_bg");
+        auto* title=tree.Find("ttip_title");
+        auto* cost=tree.Find("ttip_cost");
+        auto* text=tree.Find("ttip_descript");
+        auto* prereq=tree.Find("g_prereq");
+        Require(title && !title->style.text.empty() && text && !text->style.text.empty() &&
+                cost && !cost->style.text.empty() && bg && bg->rect.y1==node->rect.y0 &&
+                bg->rect.x0==node->rect.x0+(node->rect.x1-node->rect.x0)/2-(bg->rect.x1-bg->rect.x0)/2 &&
+                over->visible && prereq && !prereq->visible,"research node tooltip");
+        const auto firstTitle=title->style.text;
+        tree.Hover(nullptr);
+        Require(!over->visible,"research rolloff");
+        auto* child=tree.Find("ULB_HEALTH");
+        Require(child!=nullptr,"research prerequisite target");
+        tree.Hover(child);
+        auto* condition=tree.Find("ttip_prerequisite");
+        Require(prereq->visible && condition && firstTitle=="Regeneration" &&
+                condition->style.text=="Prerequisites: Weapon Range or Regeneration" &&
+                title->style.text=="Health" && cost->style.text=="3","research prerequisite tooltip");
+        std::printf("tooltip %s cost %s %s\n",title->style.text.c_str(),cost->style.text.c_str(),
+                    condition->style.text.c_str());
+        tree.Hover(nullptr);
         std::printf("research %s %s nodes %u\n",tree.Group().c_str(),node->name.c_str(),tree.Nodes());
         auto* air=tree.Find("rb_air");
         auto* land=tree.Find("rb_land");

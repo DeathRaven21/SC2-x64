@@ -26,6 +26,10 @@ inline Plan Tray(U n) {
 }
 inline unsigned Product(U n,U i) { return (i/(1+n%3)+n)%8; }
 inline unsigned Command(U n,U i) { return ((i+n)%7==0) ? 2 : 9+(i&1); }
-inline int Number(U n,U i) { return int((n+i*53)%57)+1; }
+inline int Number(U n,U i) {
+    // Adjacent positive quantities can cross the signed display boundary.
+    if (n%43==42 && i%3==0) return 0x7fffffff;
+    return int((n+i*53)%57)+1;
+}
 inline float Price(U n,U i,U resource) { return ((n>>(i%5+resource))&1) ? 1.f : 0.f; }
 } // namespace worldselect

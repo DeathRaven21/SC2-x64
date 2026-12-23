@@ -1,5 +1,5 @@
 #include "worldview_native.h"
-#include "../src/moho/ConstructionCargo.h"
+#include "../src/moho/ConstructionInput.h"
 #include "../src/moho/ScriptState.h"
 #include "cargobar_fixture.h"
 extern "C" {
@@ -36,10 +36,20 @@ static void Case(Data& grid,RRuleGameRules* rules,U n,ScriptState& ui) {
             attachments.InsertRange(attachments.end(),&link,&link+1);
         }
     }
+    ui::ConstructionHost host;
+    ui::ConstructionController panel(host);
+    panel.builders.try_emplace(driver.units,driver.units);
+    panel.tab=ui::ConstructionTab::Storage;
+    ui::ConstructionInput input(panel,driver.orders);
+    input.services=&view;
     std::printf("%u ",n);
     for (U step=0;step<3;++step) {
+        panel.RefreshCargo(driver.orders,attachments);
         auto groups=ui::construction::Cargo(driver.orders,attachments,m.offset);
         for (const auto& g:groups) {
+            const auto& row=panel.cargo.at(g.blueprint->mBlueprintId);
+            if (row.count!=g.count || row.passengers.size()!=g.passengers.size()) std::abort();
+            for (auto& p:g.passengers) if (!row.passengers.count(p.first)) std::abort();
             auto* domain=ui::construction::Domain(*g.blueprint);
             auto texture=domain ? std::string(domain)+"_u.dds" : "empty.dds";
             std::printf("pc_units/%s.dds:%s:%u%c ",g.blueprint->mBlueprintId.c_str(),
@@ -49,7 +59,15 @@ static void Case(Data& grid,RRuleGameRules* rules,U n,ScriptState& ui) {
         for (U i=0;i<Manifest::capacity;++i) if (view.cargo.count(&passengers[i])) bits|=1u<<i;
         std::printf("%x|",bits);
         if (groups.empty() || step==2) break;
-        ui::construction::ToggleCargo(driver.orders,view,driver.units[0],groups[n%groups.size()]);
+        const auto& group=groups[n%groups.size()];
+        if (n%2) {
+            ui::Element button;
+            MauiEvent event;
+            event.keyCode=1;
+            input.Build(button,group.blueprint,event);
+        } else {
+            ui::construction::ToggleCargo(driver.orders,view,driver.units[0],group);
+        }
     }
     if (lua_gettop(L)) std::abort();
     lua_getglobal(L,"result");

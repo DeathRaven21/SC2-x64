@@ -135,7 +135,9 @@ struct Player final : draw::SceneGeometry {
             if (!s.frameServices.cameras) v.controller.shake.Apply(f);
             Require(effects.Apply(f),"Particle updates");
             Require(decals.Good(),"Map decal geometry");
-        },mission?&mission->setup:nullptr);
+        },mission?&mission->setup:nullptr,[this](lua_State* L) {
+            panels.production.layers.InitializeSkirmish(L);
+        });
         controls.BindKeys();
         s.frameServices.cameras=&CameraList::Get();
         user=std::make_unique<UserPanel>(s.L,s.orders);
@@ -149,7 +151,7 @@ struct Player final : draw::SceneGeometry {
         else v.Focus(s.initialFocus.x,s.initialFocus.z,55);
         user->AttachUnits();
         s.receiver.localArmy=s.view.army;
-        panels.Bind(slot,mission!=nullptr);
+        panels.Bind(slot,mission?mission->layers.frame.get():nullptr);
         if (mission) {
             auto next=controls.intercept;
             controls.intercept=[this,next](Window::Input event) {
@@ -314,8 +316,13 @@ struct Player final : draw::SceneGeometry {
         ++draws;
     }
     void Caption() {
-        auto mode=GetUserCommandMode(s.L).name;
-        auto* label=mode=="build" && controls.choice?controls.choice:mode.empty()?"Select":mode.c_str();
+        auto mode=GetUserCommandMode(s.L);
+        std::string label=mode.name.empty()?"Select":mode.name;
+        if (mode.name=="build" && mode.data.Push()) {
+            lua_getfield(s.L,-1,"name");
+            if (auto* name=lua_tostring(s.L,-1)) label=name;
+            lua_pop(s.L,2);
+        }
         auto speed=s.client.clients.GameSpeed();
         auto& match=launch.match;
         std::string opponent="Sandbox";
@@ -326,7 +333,7 @@ struct Player final : draw::SceneGeometry {
         std::snprintf(line,sizeof(line),"Supreme Commander 2  |  x64 test  |  %s  |  %s  |  tick %d"
                       "  |  %zu selected  |  %s  |  Home  Center    Pause  Pause/Resume    Esc  Cancel / Menu",
                       opponent.c_str(),s.sim.mStopped?"Finished":controls.paused?"Paused":"Running",
-                      s.sim.mTick,s.view.selected.size(),label);
+                      s.sim.mTick,s.view.selected.size(),label.c_str());
         SetWindowTextA(host.window,line);
     }
     void Play() {
@@ -834,6 +841,16 @@ struct Player final : draw::SceneGeometry {
         PanelClick("orders_firemode");
         Render(true);
         Require(panels.hud.ShowingFireOptions(),"Mixed fire choices on redraw");
+        Key(VK_OEM_4);
+        auto advanced=[&] {
+            return currentFire()==EFireState((int(next)+1)%3) &&
+                   commander->mUnitVariable.mAttributes.mFireState==EFireState((int(previous)+1)%3);
+        };
+        for (int i=0;i<20 && !advanced();++i) Update(.1);
+        Render(true);
+        Require(advanced() && !panels.hud.ShowingFireOptions(),"Left bracket cycles mixed fire modes");
+        std::puts("HUD LeftBracket cycled the commander and tank independently");
+        PanelClick("orders_firemode");
         PanelClick("firemode_holdground");
         auto both=[&] {
             return currentFire()==FIRESTATE_HoldGround &&
@@ -847,6 +864,7 @@ struct Player final : draw::SceneGeometry {
         selection.erase(commander);
         s.orders.Select(selection,true);
         Require(s.view.selected.size()==1 && s.driver.mSelection.Contains(tank.mId.value),"Tank reselection");
+        Require(s.orders.allowEndMode(false),"World view has no order to retain");
         std::puts("HUD mixed commander and tank switched to Hold Ground");
         auto p=tank.mPosition;
         auto goal=p+gpg::Vector3{-3,0,10};
@@ -854,6 +872,8 @@ struct Player final : draw::SceneGeometry {
         Render(true);
         PanelClick("orders_move");
         Require(GetUserCommandMode(s.L).name=="order","Move button");
+        Require(panels.installed && !s.orders.allowEndMode(false) &&
+                s.orders.allowEndMode(true),"World view retains a supported move command");
         auto pixel=s.camera.Project(goal);
         auto* covered=panels.At(int(std::lround(pixel.x)),int(std::lround(pixel.y)));
         if (covered) {
@@ -1054,6 +1074,17 @@ struct Player final : draw::SceneGeometry {
         host.Post(WM_CAPTURECHANGED);
         controls.Poll();
         Require(!ui.MenuVisible() && s.driver.mSelection.Contains(0),"Cancelled panel press");
+        auto checkTooltip=[&](const char* button,const char* expected) {
+            host.Post(WM_MOUSEMOVE,0,ControlPoint(button));
+            controls.Poll();
+            Render(true);
+            auto* caption=ui.Find("label_order_tooltip");
+            if (!caption->visible || caption->style.text!=expected)
+                throw std::runtime_error(std::string(button)+" tooltip expected "+expected+
+                                         " got "+caption->style.text);
+            Require(!ui.Find("grp_cmd_res_ttip")->visible,"Unexpected order price");
+        };
+        checkTooltip("orders_attack","[A] Attack");
         PanelClick("orders_attack");
         Require(GetUserCommandMode(s.L).name=="order","Attack button");
         Key(VK_ESCAPE);
@@ -1074,6 +1105,9 @@ struct Player final : draw::SceneGeometry {
             Key(VK_ESCAPE);
             Require(GetUserCommandMode(s.L).name.empty(),"Cancel commander order mode");
         };
+        checkTooltip("orders_abil_01","[E] Reclaim");
+        checkTooltip("orders_abil_05","[C] Capture");
+        checkTooltip("orders_abil_06","[R] Repair");
         checkExtra("orders_abil_01","RULEUCC_Reclaim");
         checkExtra("orders_abil_05","RULEUCC_Capture");
         checkExtra("orders_abil_06","RULEUCC_Repair");
@@ -1301,11 +1335,12 @@ struct Player final : draw::SceneGeometry {
         controls.Poll();
         CapturePanel(".hunker.png");
         Require(hud.Find("label_order_tooltip")->visible &&
-                hud.Find("label_order_tooltip")->style.text=="Hunker","Hunker tooltip");
-        PanelClick("orders_abil_08");
+                hud.Find("label_order_tooltip")->style.text=="[K] Hunker","Hunker tooltip");
+        Key('K');
         advance(12);
         Require(ability().mActivated && !button->enabled && !move->enabled &&
                 hud.CommandsVisible(),"Active Hunker button lock");
+        std::puts("HUD K activated Hunker from the ability keymap");
         int active=ability().mActivationTick;
         PanelClick("orders_abil_08");
         advance(24);
@@ -1314,7 +1349,8 @@ struct Player final : draw::SceneGeometry {
         PanelClick("orders_abil_08");
         advance(8);
         Require(ability().mState==EAST_InCooldown && !button->enabled && move->enabled &&
-                clock->visible && clock->style.barDirection==5 && clock->style.fill>0 && clock->style.fill<=1,"Hunker cooldown start");
+                clock->visible && clock->style.color==0xffff0000u && clock->style.barDirection==5 &&
+                clock->style.fill>0 && clock->style.fill<=1,"Hunker cooldown start");
         float before=clock->style.fill;
         advance(16);
         Require(clock->visible && clock->style.fill<before,"Hunker cooldown progress");

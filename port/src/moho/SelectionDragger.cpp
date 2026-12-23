@@ -1,4 +1,5 @@
 #include "SelectionDragger.h"
+#include "SelectionBuckets.h"
 #include "Camera.h"
 #include "DrawCull.h"
 #include "SpatialTree.h"
@@ -72,15 +73,14 @@ void SelectionDragger2D::End(UserWorldInput& world,const MauiEvent& event) {
 
     auto candidates=Candidates(world);
     UserSelection next;
+    SelectionBuckets buckets;
     if (event.modifiers&1) {
         next=world.CurrentSelection();
         if (Intersection(next,candidates)<candidates.size()) next.merge(candidates);
         else for (const auto& [entity,ref]:candidates) next.erase(entity);
     } else {
-        // Retain just the first nonempty priority bucket. Shift-drag uses
-        // the scene hits directly, without either of these visual checks.
+        // Shift-drag uses scene hits directly, without the visual checks.
         auto frustum=Frustum(world);
-        int best=0;
         for (const auto& [entity,ref]:candidates) {
             auto* unit=dynamic_cast<UserUnit*>(ref.Get());
             if (!unit || !unit->mBlueprint) continue;
@@ -94,13 +94,9 @@ void SelectionDragger2D::End(UserWorldInput& world,const MauiEvent& event) {
             box.extent.y*=bp->mSelectionMeshScaleY;
             box.extent.z*=bp->mSelectionMeshScaleZ;
             if (!draw::Visible(frustum,box)) continue;
-            int priority=std::max(1,bp->mGeneral.mSelectionPriority);
-            if (!best || priority<best) {
-                next.clear();
-                best=priority;
-            }
-            if (priority==best) next.emplace(entity,ref);
+            buckets.Add(bp->mGeneral.mSelectionPriority,*unit);
         }
+        next=buckets.First();
     }
     world.mOrders.Select(next,true);
 }

@@ -116,11 +116,14 @@ public:
     bool Initialize();                                                         // 0xbecbd0
     void Activate(bool);                                                       // 0xbed5a0
     void Shutdown();                                                           // 0xbed810
+    bool PopupVisible() const { return scene && popup && popup->visible; }       // 0xbf2ed0
+    bool ResearchVisible() const { return scene && research && research->visible; } // 0xbf2f00
+    bool DetailsVisible() const { return scene && details && details->visible; } // 0xbf2f10
     void ToggleText();                                                         // 0xbedab0
     void Tick(float delta);                                                    // 0xbeebf0
     void Refresh();                                                            // 0xbef080
     void MoveTo(Objective*);                                                   // 0xbf0920
-    void MoveToSelected();                                                     // 0xbf2fb0
+    void MoveToSelected();                                                     // 0xbf1750, 0xbf2fb0
     bool RequestMoveTo(Element*,int button);                                   // 0xbf3460
     void ShowDetail(Element* source,bool clicked);                              // 0xbf13a0
     bool Dispatch(ObjectiveAction,const MauiEvent&,Element*);

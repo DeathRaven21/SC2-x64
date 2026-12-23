@@ -27,7 +27,7 @@ struct CampaignPlayer {
     UIDialog dialog{tips};
     UIDialogLua feedback{dialog,{},{},{}};
     WindowMovie video;
-    CampaignLayers layers;
+    PlayerLayers layers;
     CampaignResults results{s,ctx};
     const ui::Element* hover=nullptr;
     const ui::Element* pressed=nullptr;

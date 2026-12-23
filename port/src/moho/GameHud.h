@@ -2,7 +2,8 @@
 #include "HudStatus.h"
 #include "HudCommandBar.h"
 #include "HudCommandControls.h"
-#include "HudCommandPanel.h"
+#include "HudCommandScene.h"
+#include "UISceneTextures.h"
 #include "ConstructionBar.h"
 #include "SelectionBar.h"
 #include "UISceneDraw.h"
@@ -30,13 +31,19 @@ class GameHud {
     int fireState=3;
     std::string error;
     HudCommandBar extras;
-    HudCommandPanel commandPanel;
+    HudCommandHost commandHost;
+    HudCommandScene commandLayout{commandHost};
+    std::map<std::string,CommandAction> commandActions;
+    SceneTextures orderIcons;
+    bool LoadCommands(lua_State*);
 
     void Orders(const UserOrderContext&);
     void Builders(const UserOrderContext&,UserFrameReceiver&);
     void Resources(const UserOrderContext&,const UserFrameReceiver&,float fraction,float elapsed);
 public:
     explicit GameHud(ID3DDeviceResources& r):painter(r) {}
+    ~GameHud();
+    void SetOrderInstaller(std::function<void()> fn) { commandHost.installOrderHandler=std::move(fn); }
     bool Load(lua_State*,int width,int height);
     bool Load(lua_State*,int width,int height,bool localFiles);
     bool Update(UserOrderContext&,UserFrameReceiver&,bool paused,float fraction,float elapsed,
@@ -45,6 +52,8 @@ public:
     void ShowMenu(bool);
     void ConfirmExit(bool);
     void ToggleFireOptions();
+    void CycleFire(UserOrderContext&);
+    bool HandleCommand(const Element&,const Action&,UserOrderContext&);
     void ChooseFire(const std::string&,UserOrderContext&);
     bool ShowingFireOptions() const { return fireOptions; }
     bool ConfirmingExit() const { return dialog.visible; }

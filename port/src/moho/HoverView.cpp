@@ -3,28 +3,19 @@
 #include "ConsoleVariables.h"
 #include "ConstructionTip.h"
 #include "Disk.h"
-#include "DoScript.h"
+#include "HoverBox.h"
 #include "GameHud.h"
 #include "HoverInfo.h"
+#include "HudTooltip.h"
 #include "LuaTable.h"
+#include "Localization.h"
 #include "UserFrame.h"
 #include "UserEntityInsert.h"
 #include "VirtualFileSystem.h"
-extern "C" {
-#include <lua.h>
-}
 
 namespace Moho::ui {
 namespace {
 bool showConstruction=true;
-std::string Display(std::string s) {
-    // Retain the authored fallback when the UI has no translation.
-    if (s.compare(0,5,"<LOC ")==0) {
-        auto i=s.find('>');
-        if (i!=std::string::npos) s.erase(0,i+1);
-    }
-    return s;
-}
 std::string Suffix(int n) { return "_g"+std::to_string(n); }
 } // namespace
 
@@ -32,8 +23,31 @@ void RegisterTooltipSettings() {                                             // 
     static TConVar<bool> variable{Console::Get(),"ui_showconstructionttip","",showConstruction};
 }
 
+struct HoverView::Panels {
+    HudTooltipHost host;
+    HudTooltip tooltip{host};
+    Element* slot=nullptr;
+    ObjectiveController controls;
+    HoverBoxHost boxHost;
+    HoverBox box;
+    explicit Panels(LuaObject& env):box(boxHost,controls,env) {}
+};
+
 HoverView::HoverView(lua_State* state,UserOrderContext& client,UserFrameReceiver& receiver,GameHud& owner)
-    : L(state),orders(client),frame(receiver),hud(owner) {}
+    : L(state),orders(client),frame(receiver),hud(owner),panels(std::make_unique<Panels>(experience)) {
+    panels->boxHost.lua=state;
+    panels->boxHost.frames=&receiver;
+    auto& host=panels->host;
+    host.lua=state;
+    host.frames=&receiver;
+    host.measure=[&owner](const Element& item,const char* text) {
+        return owner.Painter().Width(item.style.font,text);
+    };
+}
+
+HoverView::~HoverView()=default;
+HoverBox& HoverView::Boxes() { return panels->box; }
+HudTooltip& HoverView::Tooltip() { return panels->tooltip; }
 
 const std::string& HoverView::Error() const { return error.empty()?hud.Painter().Error():error; }
 
@@ -47,6 +61,9 @@ bool HoverView::Load(int w,int h) {
     width=w;
     height=h;
     auto& painter=hud.Painter();
+    Tooltip().Shutdown();
+    Boxes().Shutdown();
+    panels->slot=nullptr;
     if (!painter.Load(hover,L,"hover_box",w,h) || !painter.Load(tip,L,"hud_tip",w,h)) return false;
     hover.visible=tip.visible=false;
     group=0;
@@ -65,23 +82,23 @@ bool HoverView::Load(int w,int h) {
         error=std::string("Missing pc_hud_tip control ")+name;
         return false;
     }
-    lua_newtable(L);
-    LuaReference env(L,-1);
-    experience=LuaObject(L,-1);
-    lua_pop(L,1);
-    if (!DoScript(L,"/lua/sim/Experience.lua",&env) ||
-        !LuaIsTable(LuaRawField(experience,"Experience"))) {
+    Boxes().Attach(hover);
+    Boxes().Show(false);
+    if (!LuaIsTable(LuaRawField(experience,"Experience"))) {
         error="Missing Experience table for pc_hover_box";
         return false;
     }
+    Tooltip().Attach(tip);
     RegisterTooltipSettings();
     return true;
 }
 
 bool HoverView::Units(UserUnit* unit,bool thumbnail) {
-    hover.visible=false;
     group=0;
-    if (!unit) return true;
+    if (!unit) {
+        Boxes().Request(false);
+        return true;
+    }
     unsigned army=(unit->mId.value>>20)&255;
     bool owned=army==frame.FocusArmy() && army<orders.armies.size() && orders.armies[army];
     std::vector<const UserUnit*> cargo;
@@ -95,97 +112,61 @@ bool HoverView::Units(UserUnit* unit,bool thumbnail) {
             }
         }
     }
-    auto data=HoverInfo::Describe(unit,thumbnail,owned,experience,cargo);
-    if (!data.group) return true;
+    auto data=HoverInfo::Describe(unit,thumbnail,owned,experience,cargo,Boxes().iconRoot);
+    if (!data.group) {
+        Boxes().Request(false);
+        return true;
+    }
     group=data.group;
-    for (int i=1;i<=6;++i)
-        hover.Find(("hoverunit"+Suffix(i)).c_str())->SetVisible(i==group);
-
-    auto suffix=Suffix(group);
-    auto find=[&](const std::string& key) { return hover.Find((key+suffix).c_str()); };
-    auto visible=[&](const std::string& key,bool value) {
-        if (auto* item=find(key)) item->SetVisible(value);
-    };
-    auto text=[&](const char* key,const std::string& value) {
-        if (auto* item=find(key)) item->style.text=value;
-    };
-    auto bar=[&](const char* key,float value) {
-        if (auto* item=find(key)) item->style.fill=value;
-    };
-    visible("health",data.health);
-    visible("shield",data.shield);
-    visible("vet",data.veterancy);
-    visible("label_devname",false);
-    for (unsigned i=1;i<=5;++i) visible("vet_rank_"+std::to_string(i),i<=data.rank);
-    text("label_name",Display(data.title));
-    text("label_casual",Display(data.description));
-    text("label_health",data.healthText);
-    text("label_shield",data.shieldText);
-    text("label_rank",data.rankText);
-    text("label_mass",data.mass);
-    text("label_energy",data.energy);
-    text("label_research",data.research);
-    text("label_count",data.count);
-    bar("health_bar",data.healthFill);
-    bar("shield_bar",data.shieldFill);
-    bar("vet_bar",data.rankFill);
-
-    auto* icon=find("icon");
+    auto* icon=Boxes().SetDesktop(data);
+    if (!icon) return false;
     icon->visible=!DISK_GetFileSystem()->Resolve(data.icon.c_str()).empty();
     if (icon->visible) {
         icon->style.textures[0]=data.icon;
         if (!hud.Painter().Prepare(*icon)) return false;
     }
-    hover.visible=true;
+    Boxes().Request(true);
     return true;
 }
 
-void HoverView::Slot(int x,int y) {
-    tip.visible=false;
-    if (!showConstruction || !hud.ProductionVisible()) return;
+bool HoverView::Slot(int x,int y) {
+    auto& panel=Tooltip();
+    // A controller or objective can display another group in the same
+    // scene before this draw. Leave that request and its frame timer alone.
+    if (panel.requested && panel.group!=panels->slot) return true;
+    panels->slot=nullptr;
+    if (!showConstruction || !hud.ProductionVisible()) return false;
     auto slot=hud.Production().Hit(x,y);
     using Kind=ConstructionBar::Kind;
     if (!slot.control || !slot.blueprint ||
-        (slot.kind!=Kind::ConstructUnit && slot.kind!=Kind::SelectCargo)) return;
+        (slot.kind!=Kind::ConstructUnit && slot.kind!=Kind::SelectCargo)) return false;
     auto builders=construction::Builders(orders);
-    if (builders.empty()) return;
+    if (builders.empty()) return false;
     auto focus=frame.FocusArmy();
-    if (focus>=orders.armies.size() || !orders.armies[focus]) return;
+    if (focus>=orders.armies.size() || !orders.armies[focus]) return false;
     auto& stored=orders.armies[focus]->mEconomy.mValues[0];
     auto data=ConstructionTip::Describe(L,builders,*slot.blueprint,stored);
 
-    const auto* group=data.titleOnly?"ttip_bg":"ttip_build_simple";
-    auto* active=tip.Find(group);
-    for (const auto* key:{"ttip_bg","ttip_build_simple","ttip_simple","ttip_large","g_x_button"})
-        tip.Find(key)->SetVisible(tip.Find(key)==active);
-    if (data.titleOnly) {
-        tip.Find("ttip_label")->style.text=Display(data.title);
-    } else {
-        auto color=hud.Painter().Color("build_need_resources",0xffff0000);
-        auto& mass=tip.Find("ttip_build_simple_mass")->style;
-        auto& energy=tip.Find("ttip_build_simple_energy")->style;
-        mass.text=data.mass;
-        mass.color=data.shortMass?color:0xffffffffu;
-        energy.text=data.energy;
-        energy.color=data.shortEnergy?color:0xffffffffu;
-        tip.Find("ttip_build_simple_time")->style.text=data.time;
-        tip.Find("ttip_build_simple_title")->style.text=Display(data.title);
-        tip.Find("ttip_build_simple_role")->style.text=Display(data.role);
-    }
+    panel.SetBuild(data,hud.Painter().Color("build_need_resources",0xffff0000));
     auto* anchor=hud.Find("buildbar_bg");
-    active->SetRect(ConstructionTip::Position(slot.control->rect,anchor?&anchor->rect:nullptr,
-                                             active->rect),true);
-    tip.visible=true;
+    auto r=ConstructionTip::Position(slot.control->rect,anchor?&anchor->rect:nullptr,panel.current.bounds);
+    panel.Move(*slot.control,r.x0-slot.control->rect.x0,r.y0-slot.control->rect.y0);
+    panels->slot=panel.group;
+    panel.Show(true);
+    return true;
 }
 
 bool HoverView::Draw(PrimBatcher& batch,int x,int y,UserUnit* worldHover,float) {
-    hover.visible=tip.visible=false;
     group=0;
-    if (hud.MenuVisible() || hud.ConfirmingExit()) return true;
+    if (hud.MenuVisible() || hud.ConfirmingExit()) {
+        Boxes().Show(false);
+        Tooltip().Show(false);
+        return true;
+    }
     auto& groups=hud.Groups();
     groups.Hover(hud.SelectionVisible()?groups.Hit(x,y):SelectionBar::Action{});
     if (!Units(worldHover?worldHover:groups.Tooltip(),!worldHover)) return false;
-    Slot(x,y);
+    if (!Slot(x,y)) Tooltip().Show(false);
     ScenePainter::State state{width,height,nullptr,nullptr,{}};
     auto& painter=hud.Painter();
     return (!hover.visible || painter.Draw(batch,hover,state)) &&

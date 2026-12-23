@@ -8,8 +8,10 @@
 namespace Moho {
 
 IWinApp::IWinApp(const CommandLine& command,ResourceManager& resources,
-                 DiskBootstrapServices disk,OpenLog openLog)
-    : mCommand(command),mResources(resources),mDisk(disk),mOpenLog(openLog) {
+                 DiskBootstrapServices disk,OpenLog openLog,
+                 const char* programName,const char* className)
+    : mCommand(command),mResources(resources),mDisk(disk),mOpenLog(openLog),
+      mProgramName(programName),mClassName(className) {
     mDisk.search.commandLine=&mCommand;
 }
 

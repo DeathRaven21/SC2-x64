@@ -1,5 +1,5 @@
 #include "worldview_native.h"
-#include "../src/moho/ConstructionController.h"
+#include "../src/moho/ConstructionInput.h"
 #include "../src/moho/SpatialTree.h"
 #include "constructtick_fixture.h"
 
@@ -47,10 +47,25 @@ static void Case(Data& grid,RRuleGameRules* rules,U n) {
     host.radio.texture=[](ui::Element& item,unsigned image) { Texture(item.id,image); };
     host.radio.dispatch=[](ui::Element& item,const MauiEvent& e) { Radio(item.id,U(e.type));return true; };
     std::printf("%u ",n);
+    ui::ConstructionInput input(panel,client);
+    auto toggle=[&](bool pause) {
+        if (n%5==0) {
+            if (pause) panel.TogglePause(client);
+            else panel.ToggleRepeat(client);
+            return;
+        }
+        MauiEvent event;
+        event.type=n%7 ? MET_JoystickButtonRelease : MET_JoystickButtonHeld;
+        event.keyCode=n%3 ? 1 : 3;
+        event.button=pause?EMJB_DPadDown:EMJB_DPadUp;
+        using A=ui::ConstructionAction;
+        auto action=plan.pad ? A::Button : (pause ? A::Pause : A::Repeat);
+        std::printf(" h%u",U(input.Dispatch(action,controls[0],event)));
+    };
     for (U pass=0;pass<3;++pass) {
         switch ((pass+n/5)%3) {
-        case 0: panel.ToggleRepeat(client);break;
-        case 1: panel.TogglePause(client);break;
+        case 0: toggle(false);break;
+        case 1: toggle(true);break;
         case 2: panel.PauseAll(client,tree,(n>>3)&1);break;
         }
         for (auto& c:controls) Control(c.visible,c.checked);

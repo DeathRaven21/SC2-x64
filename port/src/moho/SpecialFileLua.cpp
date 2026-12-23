@@ -52,24 +52,27 @@ void Search(SpecialFileSearch& search,const std::string& pattern,
     } while (search.Next(handle,entry) || search.LastError()!=18);
 }
 
-void FindFiles(SpecialFileServices& host,const Location& location,SpecialFileIndex& files) { // 0xacc2c0
-    auto& root=location.directory;
+} // namespace
+
+void FindSpecialFiles(SpecialFileServices& host,const std::string& root,const std::string& extension,
+                      SpecialFileIndex& files) { // 0xacc2c0
     host.paths.directories.Create(gpg::STR_Utf8ToWide(root.c_str()));
     SpecialFileSearch::Entry entry;
     Search(host.search,root+"*",entry,[&] {
         if (!entry.directory) return;
         auto profile=gpg::STR_WideToUtf8(entry.name.c_str());
-        Search(host.search,root+profile+"\\*."+location.extension,entry,[&] {
+        Search(host.search,root+profile+"\\*."+extension,entry,[&] {
             AddSpecialFile(files,profile,gpg::STR_WideToUtf8(entry.name.c_str()));
         });
     });
 }
 
+namespace {
 int GetSpecialFiles(lua_State* L) {                                            // 0xa43200
     auto location=Locate(L,FileType(L,1),false);
     SpecialFileIndex files;
     lua_newtable(L);
-    FindFiles(Host(L),location,files);
+    FindSpecialFiles(Host(L),location.directory,location.extension,files);
     for (auto& row:files) {
         lua_createtable(L,int(row.second.size()),0);
         int n=0;

@@ -19,6 +19,7 @@ struct HoverInfo {
     std::string healthText,shieldText,rankText,mass,energy,research,count;
     static HoverInfo Describe(const UserUnit*,bool thumbnail,bool owned,
                               const LuaObject& experience,
-                              const std::vector<const UserUnit*>& cargo);
+                              const std::vector<const UserUnit*>& cargo,
+                              const std::string& iconRoot="/textures/ui/common/icons/hud/units");
 };
 } // namespace Moho::ui

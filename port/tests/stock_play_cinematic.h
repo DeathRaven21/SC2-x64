@@ -8,11 +8,27 @@
 #include "../src/moho/UISceneDisplay.h"
 
 namespace stockplay {
-// The player frame owns the bitmap controls created by the game's
-// gamemain.lua. The same callbacks drive letterboxing, flashes and swipes.
-struct CampaignLayers {
+// The player frame owns the build-mode keyboard group and the game's
+// cinematic bitmaps. Each user state has just one native control owner.
+struct PlayerLayers {
     std::unique_ptr<MauiControlLua> owner;
     std::shared_ptr<CMauiFrame> frame;
+
+    void InitializeSkirmish(lua_State* L) {
+        // Campaign initializes the same module loader in userInit.lua.
+        stockskirmish::Script(L,R"lua(
+            moho=moho or {}
+            __diskwatch={}
+            doscript('/lua/system/config.lua')
+            doscript('/lua/system/import.lua')
+            doscript('/lua/system/utils.lua')
+            doscript('/lua/system/repr.lua')
+            doscript('/lua/system/class.lua')
+            doscript('/lua/system/trashbag.lua')
+            stockLazy=import('/lua/system/lazyvar.lua')
+        )lua");
+        Initialize(L);
+    }
 
     void Initialize(lua_State* L) {
         owner=std::make_unique<MauiControlLua>(L);
@@ -29,11 +45,11 @@ struct CampaignLayers {
             campaignGroup=import('/lua/maui/group.lua')
         )lua");
         frame=MAUI_CreateFrame(L);
-        Require(frame && frame->Table().Push(),"Cinematic frame");
+        Require(frame && frame->Table().Push(),"Player frame");
         lua_setglobal(L,"campaignFrame");
         frame->mRenderPass=1;
         frame->SetSize(width,height);
-        Require(frame->mRight.Get()==width && frame->mBottom.Get()==height,"Cinematic frame size");
+        Require(frame->mRight.Get()==width && frame->mBottom.Get()==height,"Player frame size");
     }
 
     void Bind(lua_State* L) {

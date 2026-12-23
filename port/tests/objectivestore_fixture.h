@@ -20,7 +20,7 @@ template<class Store> int Run(int argc,char** argv) {
     U rng=0xf73c9901u;
     auto random=[&]() { rng=rng*1664525u+1013904223u;return rng; };
     for (U i=0;i<trials;++i) {
-        Store s;
+        Store s(i);
         U count=i%37;
         std::printf("%u",i);
         for (U j=0;j<count;++j) {
@@ -29,6 +29,9 @@ template<class Store> int Run(int argc,char** argv) {
             int key=i%4==0?int(j):i%4==1?-int(j):int(random()%23)-11;
             s.Emplace(key,j+1);
         }
+        s.Dump();
+        s.Bounds(i%2?int(i%61)-30:int(i%15)-7);
+        s.Trim(count?random()%count:0);
         s.Dump();
         U length=s.Size();
         if (length) {
@@ -40,6 +43,10 @@ template<class Store> int Run(int argc,char** argv) {
                 U index=random()%s.Size();
                 s.Erase(index,index+1);
             }
+            s.Dump();
+        }
+        if (i%3!=0) {
+            s.Clear();
             s.Dump();
         }
         std::puts("");
