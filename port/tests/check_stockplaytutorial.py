@@ -35,7 +35,8 @@ def check(root, complete=False, window=None, game=False):
     if complete:
         events += ("Tutorial battle tick", "Tutorial lesson 10 tick", "Tutorial built uub0001",
                    "Tutorial built uub0701", "Tutorial built uub0702", "Tutorial lesson 13 tick",
-                   "Tutorial UEF factory rally shown", "Tutorial lesson 14 tick", "Tutorial production complete",
+                   "Tutorial UEF factory exit", "Tutorial UEF factory rally shown", "inherited rally",
+                   "Tutorial lesson 14 tick", "Tutorial production complete",
                    "Tutorial victory SC2_CA_TUT_01", "objectives 15", "Tutorial next SC2_CA_TUT_02",
                    "Campaign launch /maps/SC2_CA_TUT_02/", "Tutorial lesson 1 tick",
                    "tutorial budget ULB_RANGE 10 to 7", "Tutorial researched ULB_RANGE",

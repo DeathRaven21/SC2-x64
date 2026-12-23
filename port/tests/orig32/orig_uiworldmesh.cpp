@@ -164,6 +164,15 @@ struct Original final : maui32::State {
         Call(0x9e0e30,{0,0,0,0,0,actor});
         Words(reinterpret_cast<void*>(actor+0xa0),28);
     }
+    void RenderStance(U frame,float expected) {
+        Word(0x18ca560)=trial+frame;
+        Word(0x18ca55c)=Bits(.5f);
+        Call(0x9e0e30,{0,0,0,0,0,actor});
+        Words(reinterpret_cast<void*>(actor+0xa0),28);
+        U xyz[3]{};
+        Call(0xa6a140,{P(xyz),item});
+        Check(xyz[0]==Bits(expected));
+    }
     void End() {
         Check(Word(manager+0x80)==manager+0x80);
         model.Drop();

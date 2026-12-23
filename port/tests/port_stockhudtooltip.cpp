@@ -1,5 +1,6 @@
 #include "stock_frontend_native.h"
 #include "HudTooltip.h"
+#include "HudCommandBar.h"
 #include "HudTipInput.h"
 #include "ConstructionTip.h"
 #include <cstring>
@@ -81,6 +82,54 @@ void CheckEvents(stockfrontend::Context& context,ui::HudTooltip& tip,bool direct
     std::printf("PC tooltip events 12 controls, %s launch\n",direct?"direct":"title");
 }
 
+void CheckFireModes(stockfrontend::Context& context) {
+    auto& runtime=context.ui;
+    auto* scene=runtime.stack.Load("test_orders","hud_commands");
+    Require(scene,"PC order scene");
+    scene->visible=true;
+    auto* list=scene->Find("g_firemode");
+    auto* group=scene->Find("grp_command_ttip");
+    auto* label=scene->Find("label_order_tooltip");
+    Require(list && group && label,"PC fire-mode tooltip controls");
+    list->SetVisible(true);
+    group->SetVisible(false);
+    ui::HudCommandBar bar;
+    unsigned entered=0;
+    auto localize=[&](const char* section,const char* key) {
+        Require(!std::strcmp(section,"commands_menu"),"Fire-mode string table");
+        ++entered;
+        return LOC_Fallback(runtime.scripts.Text(key,section));
+    };
+    auto hover=[&](const ui::Element* target) { bar.Hover(*scene,target,localize); };
+    struct Choice { const char* name;const char* key; };
+    const Choice items[]{
+        {"firemode_holdfire","firemode_hold_fire"},
+        {"firemode_holdground","firemode_hold_ground"},
+        {"firemode_returnfire","firemode_return_fire"}
+    };
+    unsigned visits=0;
+    for (auto& item:items) {
+        auto* button=scene->Find(item.name);
+        Require(button && button->visible,"Fire-mode menu item");
+        auto expected=LOC_Fallback(runtime.scripts.Text(item.key,"commands_menu"));
+        Require(!expected.empty() && expected!=item.key,"Localized fire-mode label");
+        hover(button);
+        Require(group->visible && label->style.text==expected,"PC fire-mode mouse enter");
+        hover(button);
+        Require(entered==++visits,"Stationary fire-mode tooltip");
+    }
+    hover(nullptr);
+    Require(!group->visible,"Fire-mode mouse exit");
+    auto* last=scene->Find(items[2].name);
+    hover(last);
+    Require(group->visible && entered==4,"Fire-mode re-entry");
+    list->SetVisible(false);
+    hover(last);
+    Require(!group->visible && entered==4,"Closed fire-mode menu");
+    runtime.stack.Remove("test_orders");
+    std::puts("PC fire-mode tooltips 3 choices, exit and re-entry");
+}
+
 void Test(stockfrontend::Context& context,bool controller) {
     auto& runtime=context.ui;
     const auto actions=runtime.actions.Size();
@@ -142,6 +191,7 @@ void Test(stockfrontend::Context& context,bool controller) {
                 !tip.requested && !scene->visible,"close request");
         CheckEvents(context,tip,false);
         CheckEvents(context,tip,true);
+        CheckFireModes(context);
         std::printf("hud_tip %zu layers\n",scene->Layers().size());
     }
     tip.Shutdown();

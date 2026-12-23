@@ -1,4 +1,5 @@
 """Open a local recording through Extras, watch, pause and return to the PC title."""
+import argparse
 import ctypes
 from pathlib import Path
 import re
@@ -22,13 +23,13 @@ def seed(folder):
     return data
 
 
-def check(root):
+def check(root, *, game=False):
     with tempfile.TemporaryDirectory(prefix="record-", dir=BUILD) as src:
         match = seed(Path(src))
     file = root / "Battle.SC2Replay"
     record.fixture(file, match)
     path = root / "replay.png"
-    log = launch(root, "stockplay", ["--test-replay-menu", path], timeout=1200).replace("\r", "")
+    log = launch(root, "stockplay", ["--test-replay-menu", path], timeout=1200, game=game).replace("\r", "")
     if file.read_bytes() != match or list(root.glob("*.SC2Replay*")) != [file] or list(root.glob("*.sav*")):
         raise SystemExit("Playback changed the recording or saved a game")
     if re.search(r"(?m)^callback |callback_errors [1-9]|fatal [1-9]", log):
@@ -55,6 +56,9 @@ def check(root):
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--game", action="store_true", help="read the PC packages directly without staging")
+    args = parser.parse_args()
     ctypes.windll.kernel32.SetErrorMode(0x8003)
     with tempfile.TemporaryDirectory(prefix="watch-", dir=BUILD) as work:
-        check(Path(work))
+        check(Path(work), game=args.game)

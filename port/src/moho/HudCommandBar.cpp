@@ -4,6 +4,7 @@
 #include "HudAbilityOrder.h"
 #include "HudCommandControls.h"
 #include "HudCommandScene.h"
+#include "MauiEvent.h"
 #include "UnitBlueprint.h"
 #include "WorldViewFocus.h"
 #include "LuaTable.h"
@@ -26,6 +27,12 @@ std::string String(lua_State* L,int item,const char* key) {
     std::string value=s?s:"";
     lua_pop(L,1);
     return value;
+}
+const Action* HoverAction(const Element& owner,EMauiEventType type,const char* name) {
+    auto it=owner.events.find(type);
+    if (it!=owner.events.end())
+        for (auto& action:it->second) if (action.name==name) return &action;
+    return nullptr;
 }
 } // namespace
 
@@ -146,22 +153,28 @@ bool HudCommandBar::Visible() const {
     return false;
 }
 
-void HudCommandBar::Hover(Scene& scene,const Element* hover) {
-    const Action* action=nullptr;
+void HudCommandBar::Hover(Scene& scene,const Element* hover,
+                          const std::function<std::string(const char*,const char*)>& text) {
     auto* sender=scene.visible && hover && hover->visible?scene.Find(hover->name.c_str()):nullptr;
-    if (sender && sender==hover) {
-        for (auto& events:hover->events)
-            for (auto& event:events.second)
-                if (event.name=="CommandEnter") action=&event;
-    }
-    if (!action) {
-        if (previous) {
+    if (sender!=hover) sender=nullptr;
+    if (previous && previous!=sender) {
+        if (HoverAction(*previous,MET_MouseExit,"HideRetaliateToolTip"))
+            HudCommandControls{scene}.HideTooltip();
+        else
             HudCommandControls::HideAbilityTooltip(previous,scene.Find("grp_command_ttip"),
                                                   scene.Find("grp_cmd_res_ttip"));
-            previous=nullptr;
-        }
+        previous=nullptr;
+    }
+    if (!sender) return;
+    // The three fire choices share the order label with their parent button
+    // but read a commands_menu key from their own mouse-enter action.
+    if (auto* tip=HoverAction(*sender,MET_MouseEnter,"ShowRetaliateToolTip")) {
+        if (previous!=sender) HudCommandControls{scene}.ShowTooltip(tip->argument,text);
+        previous=sender;
         return;
     }
+    auto* action=HoverAction(*sender,MET_MouseEnter,"CommandEnter");
+    if (!action) return;
     auto next=selection;
     if (action->argument=="xtra") {
         for (auto& slot:slots) if (slot.button==hover && slot.entry) {

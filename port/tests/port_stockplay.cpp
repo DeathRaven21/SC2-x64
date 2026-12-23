@@ -651,7 +651,10 @@ struct Player final : draw::SceneGeometry {
                 "Return to saved view");
         std::printf("HUD wide view %.2f restored %.2f\n",wide,zoom);
         Key('T');
-        Require(camera.TrackedEntity()==mobile,"Track selected tank");
+        auto* indicator=panels.hud.Find("tracking_bg");
+        auto* label=panels.hud.Find("label_tracking");
+        Require(camera.TrackedEntity()==mobile && indicator && indicator->visible && label && label->visible,
+                "Track selected tank with PC indicator");
         float travel=0;
         for (int i=0;i<180;++i) {
             Update(.1);
@@ -673,7 +676,9 @@ struct Player final : draw::SceneGeometry {
         Require(travel>5 && std::hypot(follow.x-current.x,follow.z-current.z)<1,"Moving tank camera");
         CapturePanel(".tracked.png");
         Key('T');
-        Require(!camera.TrackedEntity(),"Toggle off tank tracking");
+        Require(!camera.TrackedEntity() && !indicator->visible && !label->visible,
+                "Toggle off tank tracking and indicator");
+        std::puts("HUD tracking indicator followed T and cleared");
         // Restore the test viewpoint for the order occlusion check.
         v.Focus(base.x,base.z,zoom);
         CheckOrders(*mobile);
@@ -1620,6 +1625,10 @@ struct Player final : draw::SceneGeometry {
         PanelClick("orders_firemode");
         Require(ui.ShowingFireOptions(),"Fire options");
         Render(true);
+        checkTooltip("firemode_holdfire","Hold Fire");
+        checkTooltip("firemode_holdground","Ground Fire");
+        checkTooltip("firemode_returnfire","Return Fire");
+        std::puts("HUD fire options Hold Fire, Ground Fire, Return Fire passed");
         Key(VK_ESCAPE);
         Require(!ui.ShowingFireOptions() && !ui.MenuVisible(),"Close fire options");
         PanelClick("btn_eng");

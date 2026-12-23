@@ -168,7 +168,7 @@ function import(name)
             or name=='/lua/keymap/keydescriptions.lua' or name=='/lua/keymap/properkeynames.lua'
             or name=='/lua/keymap/defaultkeymap.lua' or name=='/lua/keymap/keyactions.lua'
             or name=='/lua/system/cameradefaults.lua'
-            or name=='/lua/ui/game/strategicsettings.lua'
+            or name=='/lua/ui/game/strategicsettings.lua' or name=='/lua/ui/game/tracking.lua'
             or name=='/lua/ui/game/zoomslider.lua' or name=='/lua/ui/game/transmissionlog.lua'
             or name=='/lua/ui/game/selection.lua' or name=='/lua/ui/game/research/research_layout.lua'
             or name=='/lua/ui/game/avatars.lua' or name=='/lua/common/factions.lua'
@@ -182,6 +182,11 @@ function import(name)
             or name=='/lua/ui/game/commandwaypoint.lua' or name=='/lua/ui/game/commandgraph.lua',name)
         local env=setmetatable({},{__index=_G})
         modules[name]=env
+        -- The direct PC HUD has no shell manager. Its BDF panels follow
+        -- the same UseNewUI result as CUIManager (0xa4d970).
+        if name=='/lua/ui/game/tracking.lua' and not UseNewUI then
+            function env.UseNewUI() return true end
+        end
         if campaignGroup and name=='/lua/ui/game/buildmode.lua' then
             -- Tutorial marker groups have their own layout adapter.
             function env.import(path)

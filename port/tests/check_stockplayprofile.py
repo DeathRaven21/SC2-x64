@@ -10,10 +10,10 @@ from check_stockframe import BUILD, launch
 from check_stockmenu import capture
 
 
-def check(root, campaign=False):
+def check(root, campaign=False, *, game=False):
     path = root / "profile.png"
     mode = "--test-profile-wave" if campaign else "--test-profile"
-    report = launch(root, "stockplay", [mode, path], timeout=6000 if campaign else 900).replace("\r", "")
+    report = launch(root, "stockplay", [mode, path], timeout=6000 if campaign else 900, game=game).replace("\r", "")
     folder = root / "x64-profile" / "Gas Powered Games" / "Supreme Commander 2"
     saved = folder / "Game.prefs"
     if (not saved.is_file() or list(folder.iterdir()) != [saved] or list(root.glob("*.sav*"))
@@ -45,7 +45,8 @@ def check(root, campaign=False):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--wave", action="store_true", help="Complete Prime Target and check the next operation")
+    parser.add_argument("--game", action="store_true", help="read the PC packages directly without staging")
     args = parser.parse_args()
     ctypes.windll.kernel32.SetErrorMode(0x8003)
     with tempfile.TemporaryDirectory(prefix="player-profile-", dir=BUILD) as work:
-        check(Path(work), args.wave)
+        check(Path(work), args.wave, game=args.game)

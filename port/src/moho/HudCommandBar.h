@@ -3,6 +3,7 @@
 #include "HudCommandSetup.h"
 #include <tuple>
 #include <array>
+#include <functional>
 #include <map>
 #include <string>
 
@@ -46,7 +47,8 @@ public:
     bool Load(HudCommandScene&);
     bool Update(Scene&,ScenePainter&,const UserOrderContext&,int tick,float fraction);
     bool Visible() const;
-    void Hover(Scene&,const Element*);
+    void Hover(Scene&,const Element*,
+               const std::function<std::string(const char*,const char*)>& text={});
     void Activate(UserOrderContext&,const Element&) const;
 };
 } // namespace ui

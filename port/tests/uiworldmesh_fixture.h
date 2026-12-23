@@ -88,6 +88,15 @@ template<class World> int Run(int argc,char** argv) {
         w.Sample();
         w.Script("info() info()");
         w.Methods();
+        // The rally script publishes the last factory order on each UI beat.
+        // Compare changing the destination before a draw with repeating a
+        // changed destination twice between draws on an already sampled mesh.
+        w.Script("M.SetStance(item,{49,36.015625,84})");
+        w.RenderStance(126,49);
+        w.Script("M.SetStance(item,{60,37.921875,87}) M.SetStance(item,{60,37.921875,87})");
+        w.RenderStance(127,49);
+        w.Script("M.SetStance(item,{61,38,87})");
+        w.RenderStance(128,61);
         w.Script("M.Destroy(item) say(IsDestroyed(item)) M.Destroy(item)");
         std::printf("%s\n",w.Result().c_str());
         w.End();

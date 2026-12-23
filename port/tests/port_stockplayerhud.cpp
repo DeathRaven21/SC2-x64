@@ -1,5 +1,6 @@
 #include "stock_play_control.h"
 #include "stock_play_pause.h"
+#include "stock_play_tracking.h"
 #include "stock_play_pad.h"
 #include "stock_objective.h"
 #include "../src/moho/GameHud.h"
@@ -428,6 +429,48 @@ void CameraKeys(stockworld::Session& s,ui::GameHud& hud) {
     UserSelection chosen;
     chosen.try_emplace(commander,commander);
     s.orders.Select(chosen,true);
+    auto* marker=hud.Find("tracking_bg");
+    auto* label=hud.Find("label_tracking");
+    Require(marker && label && label->parent==marker && !marker->visible && !label->visible,
+            "Tracking label initially hidden");
+    auto toggle=[&] { down('T');up('T'); };
+    {
+        stockplay::PlayerTracking tracking;
+        {
+            ui::Element oldMarker;
+            stockplay::PlayerTracking old;
+            old.Bind(camera,s.L,oldMarker);
+            tracking.Bind(camera,s.L,*marker);
+        }
+        toggle();
+        Require(camera.TrackedEntity()==commander && marker->visible && label->visible,
+                "T shows the PC tracking label");
+        toggle();
+        Require(!camera.TrackedEntity() && !marker->visible && !label->visible,
+                "T releases tracking and its label");
+        toggle();
+        camera.FocusPosition(base,0);
+        Require(!camera.TrackedEntity() && !marker->visible && !label->visible,
+                "Manual focus cancels tracking");
+        {
+            UserEntity transient;
+            UserSelection one;
+            one.try_emplace(&transient,&transient);
+            camera.FocusSelection(one,true,camera.Distance(),0);
+            Require(marker->visible && label->visible,"Tracking transient target");
+        }
+        camera.AdvanceTarget(0,.1f);
+        Require(!camera.TrackedEntity() && !marker->visible && !label->visible,
+                "Expired camera target clears tracking");
+        camera.StopTracking();
+    }
+    Require(!WorldViewTracking::Get().indicator && !camera.tracking.changes.First(),
+            "Tracking listener released before its HUD");
+    toggle();
+    Require(camera.TrackedEntity()==commander && !marker->visible && !label->visible,
+            "Detached HUD ignores later camera events");
+    camera.StopTracking();
+    std::puts("T tracking label, manual focus, expired target and listener release passed");
     Script(s.L,R"lua(
         local bindings=import('/lua/keymap/keymapper.lua').GetKeyMappings()
         assert(bindings.M and bindings.P and not bindings.Home and not bindings['Ctrl-Home'])

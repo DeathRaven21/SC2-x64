@@ -351,6 +351,74 @@ struct TutorialWindow {
                 order->mConstant.mBlueprint->mBlueprintId==id,"Tutorial factory queue");
         p.Render(true);
     }
+    void RallyPixels(UserMesh& marker) {
+        terrainframe::Snapshot visible,hidden,again;
+        p.CapturePanel(".rally.png",&visible);
+        marker.body->shown=false;
+        p.Render(true,nullptr,&hidden);
+        marker.body->shown=true;
+        p.Render(true,nullptr,&again);
+        Require(visible.size()==width*height && visible.size()==hidden.size() && visible.size()==again.size(),
+                "Tutorial rally frame size");
+        auto pixel=s.camera.Project(marker.transform.position);
+        unsigned changed=0;
+        for (size_t i=0;i<visible.size();++i)
+            if (visible[i]==again[i] && visible[i]!=hidden[i] &&
+                std::fabs(pixel.x-int(i%width))<55 && std::fabs(pixel.y-int(i/width))<55) ++changed;
+        Require(changed>0,"Tutorial rally did not reach the screen");
+        std::printf("Tutorial UEF factory rally shown with %u pixels at tick %d\n",changed,s.sim.mTick);
+    }
+    void Rally(UserUnit& factory,size_t before) {
+        gpg::Vector3 spot{160.f,s.sim.mMap->SurfaceHeight(160.f,537.f),537.f};
+        aim(spot,true);
+        move(cx+200,cy-120);
+        p.Render(true);
+        std::vector<unsigned> finished;
+        for (auto* u:own("uul0101")) if (!u->mBeingBuilt) finished.push_back(u->mId.value);
+        Require(finished.size()==before+1 && s.driver.mSelection.Contains(factory.mId.value),
+                "Tutorial rally between two tank deliveries");
+        auto last=[&] {
+            auto* queue=factory.FactoryQueue();
+            auto* order=queue?queue->Last():nullptr;
+            Require(order && order->Type()==UNITCOMMAND_Move,"Tutorial factory destination");
+            return order;
+        };
+        p.Click(spot,true);
+        auto* predicted=last();
+        Require(predicted->mPending,"Tutorial predicted rally");
+        auto id=predicted->mConstant.mId;
+        auto target=predicted->Target(s.orders.entities).Position();
+        Require(std::hypot(target.x-spot.x,target.z-spot.z)<.25f,"Tutorial right click on terrain");
+        auto matches=[&](gpg::Vector3 point) {
+            return point.x==target.x && point.y==target.y && point.z==target.z;
+        };
+        move(cx+200,cy-120);
+        // Draw each change. The PC skips an unsampled stance if a second
+        // identical one arrives between renders (see uiworldmesh).
+        for (int i=0;i<5;++i) {
+            step();
+            p.Render(true);
+        }
+        wait(15);
+        p.Render(true);
+        auto* confirmed=last();
+        Require(!confirmed->mPending && confirmed->mConstant.mId==id &&
+                matches(confirmed->Target(s.orders.entities).Position()),"Tutorial confirmed rally");
+        auto* marker=PlayerWorldMeshes::VisibleUEF(p.markers);
+        Require(marker && matches(marker->transform.position),"Tutorial rally followed the order");
+        RallyPixels(*marker);
+        waitFor([&] { return items[12]->complete=="complete"; },1200,"Tutorial reinforcements");
+        auto tanks=own("uul0101");
+        Require(tanks.size()==before+2,"Tutorial tank production");
+        auto next=std::find_if(tanks.begin(),tanks.end(),[&](UserUnit* u) {
+            return std::find(finished.begin(),finished.end(),u->mId.value)==finished.end();
+        });
+        auto* order=next!=tanks.end() && (*next)->mQueue?(*next)->mQueue->Last():nullptr;
+        Require(order && order->Type()==UNITCOMMAND_Move && matches(order->Target(s.orders.entities).Position()),
+                "Tutorial new tank inherited factory destination");
+        std::printf("Tutorial tank %u inherited rally %.3f %.3f %.3f at tick %d\n",
+                    (*next)->mId.value,target.x,target.y,target.z,s.sim.mTick);
+    }
     void Production() {
         place(*commander,"uub0001",149,524,10,"<LOC SCENARIO_0537>");
         auto engineers=own("uul0002");
@@ -368,21 +436,21 @@ struct TutorialWindow {
         Require(game.actors.meshes.Size()==targets+1 && p.markers.Visible().size()==1 &&
                 PlayerWorldMeshes::VisibleUEF(p.markers),"Tutorial land factory rally");
         const auto rally=p.markers.Visible().front().mesh->transform.position;
-        Require(rally.x==149.f && rally.z==534.f,"Tutorial rally point at the exit");
-        // The hover card can cover the base of the factory. Pan to the
-        // actual rally point before capturing this view.
+        // The default exit uses the factory's height, even on this slope.
+        Require(rally.x==149.f && rally.y==factory->mPosition.y && rally.z==534.f,
+                "Tutorial rally point at the exit");
         aim(rally,true);
         move(cx,cy);
-        p.CapturePanel(".rally.png");
+        p.Render(true);
         Require(PlayerWorldMeshes::VisibleUEF(p.markers),"Tutorial rally after camera drag");
-        std::printf("Tutorial UEF factory rally shown with %zu existing markers at tick %d\n",targets,s.sim.mTick);
+        std::printf("Tutorial UEF factory exit with %zu existing markers at tick %d\n",targets,s.sim.mTick);
         queue(*factory,"uul0101");
         queue(*factory,"uul0101");
         waitFor([&] { return game.dialog.IsOpen(); },1100,"Tutorial rally prompt");
         Require(items.size()==13,"Tutorial rally before upgrades");
         clickTip();
-        waitFor([&] { return items[12]->complete=="complete"; },1200,"Tutorial reinforcements");
-        Require(own("uul0101").size()==before+2,"Tutorial tank production");
+        wait(10);
+        Rally(*factory,before);
         lesson(14,"<LOC SCENARIO_0545>",".modules.png");
         p.Render(true);
         p.PanelClick("rb_tab_2");

@@ -1,6 +1,7 @@
 #pragma once
 #include "stock_play_control.h"
 #include "stock_play_pause.h"
+#include "stock_play_tracking.h"
 #include "stock_play_files.h"
 #include "stock_play_audio.h"
 #include "stock_modal_keys.h"
@@ -40,6 +41,7 @@ struct PlayerUI {
     std::function<bool(bool)> priorEnd;
     bool installed=false;
     ui::GameHud hud;
+    PlayerTracking tracking;
     ui::GamePauseBinding menuKey{s.groups,&hud.PauseMenu()};
     ModalKeys modalKeys;
     WorldViewPanel worldPanel;
@@ -98,6 +100,8 @@ struct PlayerUI {
             };
         });
         if (!hud.Load(s.L,width,height,slot!=nullptr)) throw std::runtime_error(hud.Error());
+        if (auto* marker=hud.Find("tracking_bg"); marker && !s.launch.replay)
+            tracking.Bind(controls.v.controller,s.L,*marker);
         if (!info.Load(width,height)) throw std::runtime_error(info.Error());
         tips=std::make_unique<ui::HudTipInput>(s.L,scenes,info.Tooltip(),int(width),int(height));
         displayTips=tooltips;

@@ -28,11 +28,16 @@ struct PlayerWorldMeshes {
         if (meshes.Size())
             markers.AppendStatic(renderer,ResourceManager::Get(),s.camera,frame,fraction);
     }
-    static bool VisibleUEF(const draw::CommandMarkers& markers) {
-        return std::count_if(markers.Visible().begin(),markers.Visible().end(),[](const auto& actor) {
-            return actor.mesh && actor.mesh->resource && !actor.animated && actor.mesh->effect==10.f &&
-                   actor.mesh->resource->mName.find("uef_rally")!=std::string::npos;
-        })==1;
+    static UserMesh* VisibleUEF(const draw::CommandMarkers& markers) {
+        UserMesh* result=nullptr;
+        for (auto& actor:markers.Visible()) {
+            auto* m=actor.mesh;
+            if (!m || !m->resource || actor.animated || m->effect!=10.f ||
+                m->resource->mName.find("uef_rally")==std::string::npos) continue;
+            if (result) return nullptr;
+            result=m;
+        }
+        return result;
     }
 };
 

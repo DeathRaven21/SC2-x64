@@ -125,6 +125,11 @@ struct Native final : maui64::State,ResourceFactoryHost {
         owner.Sample(trial+125,.5f);
         Words(&item->Instance()->model.transform,28);
     }
+    void RenderStance(U frame,float expected) {
+        owner.Sample(trial+frame,.5f);
+        Words(&item->Instance()->model.transform,28);
+        Check(item->GetInterpolatedPosition().x==expected);
+    }
     void End() {
         Check(!owner.Size() && renderer.Empty());
         model.reset();

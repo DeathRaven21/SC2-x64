@@ -280,7 +280,7 @@ python -B port/tests/check_stocksplash.py
 python -B port/tests/check_stockplaysplash.py
 python -B port/tests/check_stockmenu.py
 python -B port/tests/check_stocksummary.py
-python -B port/tests/check_stockplayprofile.py
+python -B port/tests/check_stockplayprofile.py --game
 python -B port/tests/check_stockplayprofile.py --wave
 python -B port/tests/check_stockunittext.py
 python -B port/tests/check_stockping.py
@@ -320,7 +320,7 @@ python -B port/tests/check_stockpauseframes.py
 python -B port/tests/check_stockreplay.py
 python -B port/tests/check_stockreplaycontinuity.py
 python -B port/tests/check_stockreplayparty.py
-python -B port/tests/check_stockplayreplay.py
+python -B port/tests/check_stockplayreplay.py --game
 python -B port/tests/check_stockplaystartup.py
 python -B port/tests/check_stockreplaypings.py
 python -B port/tests/check_stockloadedresults.py

@@ -56,7 +56,7 @@ struct GameHud::Panels {
     }
     void AttachMenu(lua_State* state,Scene& buttons,Scene& prompt) {
         // The painter already loaded fonts and both scenes. Copy just the
-        // game's confirmation strings before releasing the script table.
+        // confirmation and fire-mode strings before releasing the script table.
         SceneScriptHost host;
         host.state=state;
         host.loadFonts=[] {};
@@ -66,6 +66,8 @@ struct GameHud::Panels {
         for (auto* key:{"dialog_yes","dialog_no","dialog_ok","dialog_cancel"}) words[key]=LOC_Fallback(scripts.Text(key));
         for (auto* key:{"message","message_restart","endgame_sp","restart_sp"})
             words[key]=LOC_Fallback(scripts.Text(key,"exit_dialog"));
+        for (auto* key:{"firemode_hold_fire","firemode_hold_ground","firemode_return_fire"})
+            words[key]=LOC_Fallback(scripts.Text(key,"commands_menu"));
         response.load=[&prompt](const char* alias,const char*) {
             return std::string_view(alias)=="dialog"?&prompt:nullptr;
         };
@@ -396,7 +398,7 @@ bool GameHud::Draw(PrimBatcher& batch,const Element* hover,const Element* presse
 }
 
 bool GameHud::DrawMain(PrimBatcher& batch,const ScenePainter::State& state,bool padCommands) {
-    extras.Hover(commands,menu.visible?nullptr:state.hover);
+    extras.Hover(commands,menu.visible?nullptr:state.hover,panels->pause.localize);
     for (auto* scene:{&top,&builders,&commands,&tray,&selected}) {
         // The command wheel fills the same region as the mouse order and
         // production panels. Keep their state current beneath it.
