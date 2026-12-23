@@ -1,0 +1,27 @@
+# Changelog
+
+The Windows x64 port is in active development. Each preview has a separate download and matching source archive on [GitHub Releases](https://github.com/DeathRaven21/SC2-x64/releases).
+
+## [Preview 21](https://github.com/DeathRaven21/SC2-x64/releases/tag/preview-21) · December 23, 2026
+
+### Skirmish
+
+- Create and edit custom AI opponents in the lobby. The game uses the profile, type, build speed, income, veterancy, intel and target preference you choose.
+- Set unit restrictions through **Exclusions**. For example, **No Air** stops both sides from building air factories.
+- The map list now checks availability before showing optional maps. Live Steam ownership detection still needs testing.
+
+### Installation
+
+- Extract the Windows ZIP beside `toc.win.bdf` and open the numbered launcher. Each preview keeps its own settings, saves and replays.
+- The player reads two graphics effects from your local game when needed. The release packager checks that neither effect was bundled.
+- The launcher gives more detail when Windows can’t load a required library.
+
+### Still in progress
+
+Use multiple save slots. Unit motion can differ after loading. Sound requires [compatible local banks](docs/PLAYING.md#optional-audio). Campaign support is experimental and multiplayer is unavailable.
+
+## Preview 20 · Superseded
+
+Introduced installation directly in the game folder alongside the original launcher. Preview 21 replaces this download.
+
+[Return to the quick start](README.md) · [Send feedback](https://github.com/DeathRaven21/SC2-x64/issues/new?template=feedback.md)
