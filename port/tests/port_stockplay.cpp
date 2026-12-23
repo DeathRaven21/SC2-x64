@@ -3345,7 +3345,8 @@ int main(int argc,char** argv) {
     const bool frontend=testFrontend || mode=="--frontend";
     const bool setup=testLobby || mode=="--lobby";
     checkFiles=mode=="--check-load";
-    checkTeam=mode=="--check-team-load";
+    team.reopen=mode=="--check-team-reopen";
+    checkTeam=team.reopen || mode=="--check-team-load";
     exercise=fixed || testFrontend || testLobby || checkFiles || checkTeam;
     ai=checkTeam || mode=="--ai" || mode=="--exercise-ai";
     try {
@@ -3476,8 +3477,10 @@ int main(int argc,char** argv) {
             ai=true;
         }
         if (checkTeam) {
-            int rc=team.Create(argv[1]);
-            if (rc) return rc;
+            if (!team.reopen) {
+                int rc=team.Create(argv[1]);
+                if (rc) return rc;
+            }
             loadFile=team.File(0);
         }
         do {

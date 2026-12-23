@@ -10,7 +10,8 @@ from check_stockmenu import capture
 
 
 def check(root, *, game=False):
-    def display(name, sync=None, packed=0, *, skirmish=False, fallback=False):
+    def display(name, sync=None, packed=0, *, skirmish=False, fallback=False,
+                primary="windowed", window=False):
         work = root / name
         work.mkdir()
         image = work / "frame.png"
@@ -20,8 +21,10 @@ def check(root, *, game=False):
             (profile / "Game.prefs").write_text(
                 "version = {major=1,minor=0}\n"
                 "profile = {current=1,profiles={[1]={Name='Default',options={"
-                f"vsync={sync},antialiasing={packed}" + "}}}}\n", encoding="ascii")
+                f"vsync={sync},antialiasing={packed},primary_adapter='{primary}'" + "}}}}\n", encoding="ascii")
         args = ["--test-display", image]
+        if window:
+            args.extend(["/windowed", "1280", "720"])
         if skirmish:
             args.extend(["/map", "SC2_MP_001", "/seed", "73531", "/playerlimit", "2",
                          "/faction", "1", "/nofmv"])
@@ -31,6 +34,7 @@ def check(root, *, game=False):
         interval = 2147483648 if sync == 0 else 1
         swap = f"Physical swap interval {interval} samples {expected >> 5} quality {expected & 31}"
         if (log.splitlines().count(swap) != 1 or "PC display fullscreen" in log
+                or ("Invalid saved resolution" in log) != (primary == "invalid")
                 or ("retrying without AA" in log) != fallback
                 or re.search(r"^callback |callback_errors [1-9]|fatal [1-9]|Invalid local Game", log, re.M)):
             raise RuntimeError(f"Unexpected display startup for {name}, expected {swap}")
@@ -49,8 +53,8 @@ def check(root, *, game=False):
 
     frames = set()
     supported = display("defaults")
-    display("invalid", 0, 17 << 5, fallback=True)
-    display("off", 0, skirmish=True)
+    display("invalid", 0, 17 << 5, fallback=True, primary="invalid")
+    display("off", 0, skirmish=True, primary="1600,900,60", window=True)
     modes = [v for v in supported if 2 <= (v >> 5) <= 16]
     if modes:
         preferred = 4 << 5

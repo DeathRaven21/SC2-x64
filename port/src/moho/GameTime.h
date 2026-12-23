@@ -5,9 +5,9 @@
 
 namespace Moho {
 
-// One origin for the audio timestamps, profiler and game clocks (0x18f9c48).
+// The menus, audio, profiler and session seeds all start at 0x18f9c48.
 inline const gpg::time::Timer& GameTimer() {
-    static const gpg::time::Timer start{gpg::time::GetTicks()};
+    static const gpg::time::Timer start{*gpg::time::GetStartTicks()};
     return start;
 }
 inline int64_t GameTicks() { return GameTimer().ElapsedTicks(); }             // 0x519d60

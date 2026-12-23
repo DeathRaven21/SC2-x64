@@ -38,6 +38,17 @@ struct MenuLaunchState {
         :files(data,effects),context(&profile.Open()) {
         Movies(data);
         settings.Bind(context.L,dialog.playback);
+        // The PC profile creator supplies a fullscreen default. Start new
+        // preview profiles in a window, without replacing a saved selection.
+        if (LuaIsNil(context.prefs.Option("primary_adapter"))) {
+            EnsureUserProfile(context.L,"Default");
+            context.Script(R"lua(
+local prefs = import('/lua/user/prefs.lua')
+local video = prefs.GetFromCurrentProfile('options') or {}
+video.primary_adapter = 'windowed'
+prefs.SetToCurrentProfile('options', video)
+)lua");
+        }
     }
     void Remount(const char* data,const char* effects) {
         if (entered) {
@@ -156,7 +167,13 @@ struct FrontendWindow {
             return device.GetContext();
         };
         options.setup.settings.maxAnisotropy=[&w] { return w.MaxAnisotropy(); };
-        options.setup.allowAdapterOptions=false;
+        options.setup.settings.modes=[&device=w.renderer](unsigned head,GameDisplaySettings::Modes& modes) {
+            if (!head) device.GetDisplayModes(device.GetContext().adapter,modes);
+        };
+        options.setup.allowAdapterOptions=w.allowAdapterOptions;
+        // The PC has a restart prompt for changes the active view cannot
+        // apply in place. Preserve its menu and keep the live targets intact.
+        options.host.adapterRestricted=true;
         frontend.BindOptions(options);
     }
     ~FrontendWindow() {
@@ -679,6 +696,22 @@ struct FrontendWindow {
         // Use the actual device choices in the advanced menu and read
         // the result in a separate process after cancelling a second edit.
         Click(settings.menu,"btn_video");
+        auto primary=std::find_if(settings.values.begin(),settings.values.end(),
+                                  [](const auto& option) { return option.key=="primary_adapter"; });
+        Require(primary!=settings.values.end() && primary->HasValue() &&
+                primary->choices.front().key=="windowed","Primary adapter choices");
+        std::string resolution="windowed";
+        if (primary->choices.size()>1) {
+            resolution=primary->choices[1].key;
+            Require(primary->choices[primary->index].key==(read?resolution:"windowed"),
+                    "Primary adapter selected mode");
+            Click(settings.menu,"video_1_btn");
+            auto* modes=settings.list?frontend.List(*settings.list):nullptr;
+            Require(settings.dropdownOwner && modes && modes->Count()==int(primary->choices.size()),
+                    "Primary adapter list");
+            Pick(*modes,read?0:1);
+            Require(!settings.dropdownOwner && primary->index==(read?0:1),"Primary adapter edit");
+        }
         Click(settings.menu,"video_5_btn");
         auto toggle=[&](const char* key,const char* control,int before,int after) {
             auto value=std::find_if(settings.values.begin(),settings.values.end(),
@@ -708,6 +741,13 @@ struct FrontendWindow {
         Tick(1.f/60);
         Click(settings.menu,read?"b_cancel":"b_accept");
         Tick(1.f/60);
+        if (!read && resolution!="windowed") {
+            Require(dialog.IsOpen(),"Change resolution on restart");
+            Click(dialog.Current(),"b_1_1");
+        }
+        Require(ctx.prefs.ReadString("profile.profiles.1.options.primary_adapter","")==resolution,
+                "Saved primary display mode");
+        std::printf("Local profile retained primary adapter %s\n",resolution.c_str());
         Require(!settings.active && !dialog.IsOpen() && menu.active &&
                 ctx.prefs.ReadInt("profile.profiles.1.options.wheel_sensitivity",-1)==45 &&
                 std::fabs(CameraList::Get().Defaults().settings.zoomAmount-.45f)<.0001f &&

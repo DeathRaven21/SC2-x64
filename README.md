@@ -80,20 +80,28 @@ the game copy and use `port64_stockplay.exe --game "D:\SC2 Game Copy"`.
 Use the full path to the executable or place it and its x64 zlib DLL in
 the working folder. The PC launch switches can follow the game path.
 
-For a numbered offline package, `port/tools/preview_launcher.cpp` is the
-Windows launcher source. Compile it with the x64 compiler using
-`-std=c++17 -O2 -static -municode -mwindows -DPREVIEW_VERSION=17 -luser32`.
-The launcher lives beside the `SC2 Game Copy` and `engine` directories.
-For Preview 17 it starts `engine/port/build/play-preview-17/port64_stockplay_17.exe`
-with the adjacent zlib DLL and writes `last-launch.log` there. It accepts
-the optional local PCM banks under `sound/fsb` or via `SC2_PCM_BANKS`.
+To package the player, use a new output directory. With `SC2_TC` set to the
+llvm-mingw bin directory, run the following commands from the source root.
 
-When preparing a release, create files in a regular folder under the
-destination so they inherit its permissions. Windows can retain an
-owner-only access list when moving a Python temporary folder or its ZIP.
-Run `python -B port/tests/check_preview_package.py <folder> 17` to check
-the named files, checksums and access lists on Windows. Verify the
-extracted package from a normal player account too.
+```powershell
+python -B port/tools/pack_preview.py ../SC2-preview
+python -B port/tests/check_preview_package.py ../SC2-preview 19
+```
+
+The packager builds the native launcher, reads the existing player and
+zlib DLL, and creates an offline folder and matching ZIP. It checks the
+file list, hashes and Windows permissions. A normal player account should
+also test a complete extraction. The package excludes game data, local
+settings and saves. Place your copy in `SC2 Game Copy` next to the launchers
+and `engine`. Preview 19 stores its settings, saves and `last-launch.log` in
+`engine/port/build/play-preview-19`. Plain PCM banks can go under `sound/fsb`
+or at the path set by `SC2_PCM_BANKS`.
+
+Fresh profiles start windowed. The Video tab offers the primary display
+modes reported by Direct3D. Reopen the player after changing the primary
+adapter, VSync or anti-aliasing. To override a saved resolution, run the
+batch launcher with `--frontend /windowed 1280 768`. Only one display is
+supported. Exclusive mode and switching away still need a physical test.
 
 Choose **Skirmish** and **Create Game**. Open the second player slot and
 choose **AI Normal**, then select **Launch**. Use

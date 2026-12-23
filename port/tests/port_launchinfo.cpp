@@ -1,5 +1,6 @@
 #include "launchinfo_fixture.h"
 #include "../src/moho/LaunchInfo.h"
+#include "../src/moho/GameTime.h"
 #include "gpg/Platform.h"
 
 void PLAT_QueryPerformanceCounter(std::int64_t* p) { *p=launch::SampleTime(); }
@@ -15,6 +16,8 @@ struct Driver {
     RRef ref;
     using Construct=RRef*(*)(RRef*,void*);
     static void Init() {
+        // An earlier menu clock reading must contribute to the restart seed.
+        Check(GameTicks()==31);
         LAUNCH_RegisterReflection();
         SER_RunHelpers();
         session=RTYPE_Of<LaunchInfoNew>();

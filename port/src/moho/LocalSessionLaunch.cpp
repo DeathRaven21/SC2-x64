@@ -1,7 +1,7 @@
 #include "LocalSessionLaunch.h"
 #include "LuaTable.h"
 #include "LuaTransfer.h"
-#include "gpg/Time.h"
+#include "GameTime.h"
 extern "C" {
 #include <lua.h>
 }
@@ -21,11 +21,7 @@ std::string Text(const LuaObject& object) {
     return result;
 }
 unsigned Seed(const LuaObject& object) {
-    if (LuaIsNil(object)) {
-        // Independent origin for local scenarios, sampled on first use.
-        static const auto start=gpg::time::GetTicks();                          // 0x18f9c48
-        return unsigned(gpg::time::GetTicks())-unsigned(start);
-    }
+    if (LuaIsNil(object)) return unsigned(GameTicks());                         // 0xa823f0
     if (!object.Push()) return 0;
     auto* L=object.State();
     auto value=unsigned(lua_tointeger(L,-1));

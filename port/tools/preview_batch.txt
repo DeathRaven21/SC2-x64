@@ -1,0 +1,106 @@
+@echo off
+setlocal EnableExtensions DisableDelayedExpansion
+set "SC2_ROOT=%~dp0SC2 Game Copy"
+set "PREVIEW=%~dp0engine\port\build\play-preview-@VERSION@"
+set "MODE=%~1"
+if "%MODE%"=="" goto start
+if "%MODE%"=="--frontend" goto start
+if "%MODE%"=="--lobby" goto start
+if "%MODE%"=="--play" goto start
+if "%MODE%"=="--ai" goto start
+echo Use --frontend, --lobby, --play or --ai for this interactive preview.
+echo Run the automated checks in separate test folders.
+exit /b 2
+:start
+if defined SC2_PCM_BANKS goto bankcheck
+for %%B in (Extra SC2_AMB SC2_AMB_Important SC2_DLC1 SC2_Final_Sounds SC2_Final_Sounds_loops SC2_MUSIC SC2_VO WEAPONS) do if not exist "%~dp0sound\fsb\%%B.fsb" goto bankcheck
+set "SC2_PCM_BANKS=%~dp0sound\fsb"
+:bankcheck
+set "REQUIRED=%PREVIEW%\port64_stockplay_@VERSION@.exe"
+if not exist "%REQUIRED%" goto missing
+set "REQUIRED=%PREVIEW%\zlib1.dll"
+if not exist "%REQUIRED%" goto missing
+set "REQUIRED=%SC2_ROOT%\gamedata\maps.scd"
+if not exist "%REQUIRED%" goto missing
+set "REQUIRED=%SC2_ROOT%\toc.win.bdf"
+if not exist "%REQUIRED%" goto missing
+pushd "%PREVIEW%" || goto foldererror
+
+echo Supreme Commander 2   x64 campaign and skirmish preview @VERSION@
+echo.
+echo This offline build reads the original packages in the game copy.
+echo Press Escape to advance the opening clips and legal screen.
+echo Your settings, progress, saves and replays stay in the Preview @VERSION@ folder.
+echo   "%PREVIEW%"
+echo Older previews use separate folders. Use new saves with this build.
+echo.
+echo SKIRMISH
+echo   Select Skirmish and choose Create Game. Assign an AI to a slot, choose a map and click Launch.
+echo   Choose Infinite War for a game without opponents.
+echo   Click MINIMAP on the top bar to open it on a new profile.
+echo   Advanced video settings apply shadow and water quality, texture detail and filtering.
+echo   Restart the player to apply Primary Adapter, VSync or anti-aliasing.
+echo   If a saved resolution fails, launch this BAT with --frontend /windowed 1280 768.
+echo   Use Extras to watch local replays. New title matches record on normal exit.
+echo   Keep multiple saves. Combat and movement can change after loading.
+echo.
+echo CAMPAIGN
+echo   Start with the tutorials or Prime Target. Victory unlocks the next mission.
+echo   Skip Briefing skips the movie and keeps the scripted drop-off.
+echo   Click Menu to save a mission. Use Load or Continue to resume.
+echo   Campaign testing is deferred for this preview.
+echo.
+echo PC CONTROLS
+echo   F1  Key bindings     F2  Skirmish scoreboard     F10  Pause menu
+echo   Pause  Pause or resume    Esc  Cancel or deselect    Tab  Research
+echo   Ctrl-F  Save a bitmap of the displayed frame in the screenshots folder
+echo   Ctrl-U  Hide or show the interface    Ctrl-O  Strategic view
+echo   Ctrl-W  Weapon ranges    Ctrl-I  Intel ranges    Alt-L  Health bars
+echo   Ctrl-Y  Strategic icons     F5  Alert     F6  Move ping     F7  Attack ping
+echo   Wheel  Zoom     Arrows or middle drag  Pan     Home  Find commander
+echo   Left click or drag  Select     Right click  Context order
+echo   Comma  Commander    Period  Idle engineers    Ctrl-L  Land combat units
+echo   Ctrl + digit  Assign group    Digit  Recall    Shift + digit  Add group
+echo   Double tap digits to focus groups     T  Track unit and show the tracking indicator     V  Toggle map overview
+echo   A  Attack   P  Patrol   M  Move   S  Stop   R  Repair   E  Reclaim   C  Capture
+echo   Alt + right click on open ground  Attack move     B  Open construction
+echo   Select a factory, then right click open ground to set its rally point.
+echo   D  Dive or surface a selected submarine or submersible unit.
+echo   Hold Shift to queue orders or drag a waypoint.
+echo   On a controller hold the right trigger to see the selected unit's orders.
+echo   Shift + right click a queued move waypoint to convert moves into a patrol.
+echo   Ctrl-K  Self-destruct countdown. Repeat before expiry to cancel.
+echo.
+echo Other launch modes include --lobby, --play and --ai. For example
+echo   --ai --map SC2_MP_002 --faction cybran --opponent illuminate
+echo   --frontend /map SC2_MP_001 /playerlimit 2 /seed 73531
+echo   --frontend /scenario SC2_CA_U01 /diff 2 /nonis /nofmv
+echo Add /windowed 1280 768 after --frontend or your match choices to set a size.
+echo.
+if defined SC2_PCM_BANKS echo Audio uses local PCM banks. Output and mixing are still being tested.
+if not defined SC2_PCM_BANKS echo The local PCM bank set is incomplete. This session will run silently.
+echo Closing the window ends this session without saving.
+echo.
+if not "%MODE%"=="" goto arguments
+"port64_stockplay_@VERSION@.exe" --game "%SC2_ROOT%" --frontend
+goto checked
+:arguments
+"port64_stockplay_@VERSION@.exe" --game "%SC2_ROOT%" %*
+:checked
+if errorlevel 1 goto failed
+popd
+exit /b 0
+
+:missing
+echo Cannot find or read "%REQUIRED%".
+echo Extract the full preview beside SC2 Game Copy. Check the file and folder permissions.
+goto stop
+:foldererror
+echo Cannot enter "%PREVIEW%". Check folder permissions.
+goto stop
+:failed
+popd
+echo The preview stopped. See the error above.
+:stop
+pause
+exit /b 1

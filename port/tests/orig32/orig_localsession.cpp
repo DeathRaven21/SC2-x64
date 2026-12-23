@@ -6,6 +6,7 @@ namespace localsession {
 using bvser32::Word;
 struct Original {
     script32::State vm;
+    Original() { Check(Call64(0x519d60)==0); }
     static void __thiscall Speed(U,U client,int speed) {
         std::printf("s%u=%d ",Word(client+32),speed);
     }

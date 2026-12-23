@@ -2,6 +2,8 @@
 #include "terrain_frame_native.h"
 #include "../src/moho/CommandLine.h"
 #include "../src/moho/DisplayOptions.h"
+#include "../src/moho/Resolution.h"
+#include "../src/moho/UserOptions.h"
 #include "../src/moho/GameDisplaySetup.h"
 #include "../src/moho/D3DDeviceConsole.h"
 #include <algorithm>
@@ -19,7 +21,7 @@ struct Window {
     struct Input { UINT type; WPARAM key; LPARAM point; };
     std::vector<Input> events;
     bool quit=false,minimized=false,watching=false,overflow=false,nativeCursor=false;
-    bool returnToMenu=false;
+    bool returnToMenu=false,allowAdapterOptions=true;
     HWND window;
     Display display;
     gal::DeviceD3D9& renderer;
@@ -77,10 +79,21 @@ struct Window {
         // to GameDisplaySetup. It reads the active profile before device creation.
         primary.user=user;
         GameDisplaySetup setup(service);
-        // The preview keeps its normal window and separate local profile
-        // when only a monitor position or adapter was specified.
-        setup.text=[](const char* name) -> std::string {
-            return !std::strcmp(name,"primary_adapter")?"windowed":"disabled";
+        // Only the primary view has an HWND. Let the normal PC switch
+        // precedence override a saved resolution, including /windowed.
+        setup.text=[user](const char* name) -> std::string {
+            if (std::strcmp(name,"primary_adapter")) return "disabled";
+            if (!user) return "windowed";
+            auto value=GetUserOptionString(user,name);
+            if (value.empty() || value=="windowed" || value=="overridden") return "windowed";
+            Resolution saved(value);
+            const auto& m=saved.mode;
+            if (saved.Value()!=value || m.width<1024 || m.height<768 ||
+                m.width>16384 || m.height>16384 || !m.refresh) {
+                std::puts("Invalid saved resolution, using windowed mode");
+                return "windowed";
+            }
+            return value;
         };
         setup.nearestMonitor=[](WindowPoint p) {
             auto monitor=MonitorFromPoint({p.x,p.y},MONITOR_DEFAULTTONEAREST);
@@ -139,6 +152,7 @@ struct Window {
         // The options owner publishes the UI choices after the device is ready.
         setup.registerOptions=[](bool) {};
         Require(setup.Initialize(command) && device,"Player display startup");
+        allowAdapterOptions=setup.allowAdapterOptions && !explicitSize;
         const auto& context=device->GetContext();
         const auto& head=context.GetHead(0);
         std::printf("PC display sync %d samples %u quality %u\n",

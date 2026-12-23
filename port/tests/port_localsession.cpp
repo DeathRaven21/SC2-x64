@@ -1,4 +1,5 @@
 #include "LocalSessionLaunch.h"
+#include "GameTime.h"
 #include "LuaTable.h"
 #include "ScriptState.h"
 #include "gpg/Platform.h"
@@ -19,6 +20,8 @@ struct Native : IClientEvents {
     }
     ScriptState vm;
     Native() {
+        // The menus read the game clock before the first local match.
+        Check(GameTicks()==0);
         auto* L=vm.Get();
         for (auto bad:{"scenarioInfo={}","scenarioInfo={map='m'},playerName=false"}) {
             Check(!vm.Run(std::string("setup={teamInfo={},RandomSeed=0,")+bad+"}","@fixture"));
@@ -33,6 +36,7 @@ struct Native : IClientEvents {
     }
     void Test(U i) {
         ticks=Ticks(i);
+        Check(*gpg::time::GetStartTicks()==GameTimer().mStart);
         auto* L=vm.Get();
         Check(!vm.Run(Script(i),"@fixture"));
         lua_getglobal(L,"setup");

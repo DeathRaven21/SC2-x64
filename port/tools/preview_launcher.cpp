@@ -6,7 +6,7 @@
 #include <string>
 
 #ifndef PREVIEW_VERSION
-#define PREVIEW_VERSION 18
+#define PREVIEW_VERSION 19
 #endif
 
 namespace {

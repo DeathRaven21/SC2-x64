@@ -27,6 +27,7 @@ struct Driver {
         bvser32::Redirect();
         SetImport(0x10c5464,reinterpret_cast<void*>(Counter));
         SetImport(0x10c5468,reinterpret_cast<void*>(Frequency));
+        Check(Call64(0x519d60)==31);
         for (U a:{0xb5ea60,0x1068a30,0x106a780,0x106a7a0,0x106a7e0,0x106a800,
                   0x106a840,0x106a860,0x106a8a0,0xb661b0}) Call(a);
         auto describe=[](U type,U size) {

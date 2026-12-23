@@ -41,6 +41,9 @@ def check(root, campaign=False, *, game=False):
         samples = re.findall(r"^Local profile retained VSync 0 sampling (\d+)$", report, re.M)
         if len(samples) != 2 or samples[0] != samples[1]:
             raise SystemExit("Display options did not survive acceptance and cancellation")
+        primary = re.findall(r"^Local profile retained primary adapter (.+)$", report, re.M)
+        if len(primary) != 2 or primary[0] != primary[1]:
+            raise SystemExit("Resolution did not survive acceptance and cancellation")
         # Transfer just Game.prefs. The new window must get its swap interval
         # and sample mode from the saved menu selection before drawing a title.
         with tempfile.TemporaryDirectory(prefix="profile-device-", dir=BUILD) as work:
@@ -54,6 +57,15 @@ def check(root, campaign=False, *, game=False):
             swap = f"Physical swap interval 2147483648 samples {packed >> 5} quality {packed & 31}"
             if restored.splitlines().count(swap) != 1 or "Title movie " not in restored:
                 raise SystemExit("Player did not apply the saved video options on the next launch")
+            if primary[0] == "windowed":
+                if "PC display windowed " not in restored:
+                    raise SystemExit("Player did not restore a windowed profile")
+            else:
+                w, h, hz = map(int, primary[0].split(","))
+                expected = f"PC display fullscreen {w}x{h} refresh {hz} "
+                if expected not in restored or "exclusive 0" not in restored:
+                    raise SystemExit(f"Player did not request the saved resolution {primary[0]}")
+                capture(new / "screen.display.png", "profile-resolution", set(), size=(w, h))
             report += restored
     (BUILD / ("profile-wave.txt" if campaign else "profile-options.txt")).write_text(report, encoding="utf-8")
     print("Local campaign profile passed" if campaign else "Local options profile passed")

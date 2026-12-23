@@ -1,6 +1,6 @@
 #include "LaunchInfo.h"
 #include "gpg/RVectorType.h"
-#include "gpg/Time.h"
+#include "GameTime.h"
 #include <new>
 
 namespace Moho {
@@ -16,9 +16,8 @@ std::shared_ptr<LaunchInfoNew> LaunchInfoNew::Restart() const {
     result->mUnknown6c=mUnknown6c;
     result->mUnknown88=mUnknown88;
     result->mTeamInfo=mTeamInfo;
-    // Independent epoch for this call site. The saved seed isn't reused.
-    static const auto start=time::GetTicks();
-    result->mRandomSeed=unsigned(std::uint64_t(time::GetTicks())-std::uint64_t(start));
+    // Restart samples elapsed game ticks again (0x5e53d0).
+    result->mRandomSeed=unsigned(GameTicks());
     return result;
 }
 
