@@ -10,6 +10,12 @@ The normal player build supports a hidden skirmish check. Run it after building 
 python -B port/tests/check_stockplay.py --game
 ```
 
+The display check simulates focus loss, retries a failed reset and resets the actual hidden Direct3D device. It checks movie playback and compares the skirmish before and after the reset. It leaves your desktop display mode alone. Exclusive fullscreen still needs a manual Alt+Tab check.
+
+```powershell
+python -B port/tests/check_stockplaydisplay.py --game
+```
+
 Build all comparison programs using `python -B build.py --tests` before running the standalone frontend tests. To check the lobby and game rules, choose one of the following commands.
 
 ```powershell

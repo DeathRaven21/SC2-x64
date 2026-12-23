@@ -70,6 +70,56 @@ static void Apply(const DeviceContext& initial,const DeviceContext& replacement)
         Inspect(d);
     }
 }
+// The PC comparison above intentionally observes the behavior of Reset
+// even on failure. The interactive window also needs a checked retry path.
+namespace {
+unsigned retries=0;
+D3DPRESENT_PARAMETERS original{};
+HRESULT STDMETHODCALLTYPE LoseFirst(Driver9* d,D3DPRESENT_PARAMETERS* p) {
+    Check(d==&device);
+    if (!retries++) {
+        original=*p;
+        p->BackBufferWidth=p->BackBufferHeight=p->BackBufferCount=0;
+        return D3DERR_DEVICELOST;
+    }
+    Check(original.BackBufferWidth==p->BackBufferWidth && original.BackBufferHeight==p->BackBufferHeight &&
+          original.BackBufferCount==p->BackBufferCount && original.hDeviceWindow==p->hDeviceWindow &&
+          original.MultiSampleType==p->MultiSampleType && original.PresentationInterval==p->PresentationInterval);
+    return S_OK;
+}
+HRESULT STDMETHODCALLTYPE MissingDepth(Driver9*,UINT,UINT,D3DFORMAT,D3DMULTISAMPLE_TYPE,DWORD,BOOL,
+                                        Surface9** out,HANDLE*) {
+    *out=nullptr;
+    return E_FAIL;
+}
+void CheckRecovery(const DeviceContext& initial,const DeviceContext&) {
+    DeviceD3D9 d(Calls());
+    Check(d.TryReset()==D3DERR_INVALIDCALL);
+    d.Initialize(initial);
+    Check(d.Native()==&device && d.GetPipelineState());
+    dv.Reset=LoseFirst;
+    auto counts=sampleCalls;
+    seed^=2;
+    Check(d.TryReset()==D3DERR_INVALIDCALL && !retries && d.GetPipelineState());
+    seed^=2;
+    Check(d.TryReset()==D3DERR_DEVICELOST && retries==1 && !d.GetPipelineState() && sampleCalls==counts);
+    Check(d.TryReset()==S_OK && retries==2 && d.GetPipelineState() && sampleCalls>counts);
+    d.BeginScene();
+    d.EndScene();
+    d.Present(0);
+    dv.CreateDepthStencilSurface=MissingDepth;
+    Check(d.TryReset()==E_FAIL);
+    dv.CreateDepthStencilSurface=Depth9;
+    Check(d.TryReset()==S_OK);
+    scenario=10; // No event query for EndScene.
+    Check(d.TryReset()==E_FAIL);
+    scenario=0;
+    Check(d.TryReset()==S_OK && retries==6);
+    dv.Reset=Reset9;
+    std::puts("Checked reset handled wrong thread, lost device, changed parameters, depth and query failures");
+}
+}
 int main(int argc,char** argv) {
+    if (argc==2 && std::strcmp(argv[1],"--check-reset")==0) return ExerciseDevice9(1,CheckRecovery);
     return ExerciseDevice9(argc>1 ? std::atoi(argv[1]) : 2000,Apply);
 }

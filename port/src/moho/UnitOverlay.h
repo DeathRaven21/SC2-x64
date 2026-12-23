@@ -29,6 +29,8 @@ public:
     ResourceFactoryHost& ResourceHost();
     BatchTextureCache& Textures();
     PrimBatcher& Primitives();
+    void LoseResources();
+    void RestoreResources();
     const StrategicIconState& LoadIcons(const LuaObject& colors,lua_State* ui);
     bool DrawBuildOrders(const Camera&,const UserOrderContext&,const STIMap&);
     bool DrawIcons(UserFrameReceiver&,const UserOrderContext&,const StrategicIconFrame&,

@@ -44,6 +44,7 @@ struct MatchLoading {
     CD3DDeviceResources& device;
     Library library;
     draw::UnitOverlay overlay{library};
+    ViewResources viewResources{overlay,device};
     ui::ScenePainter painter;
     WindowMovie video;
     std::unique_ptr<ui::SceneMovie> movie;

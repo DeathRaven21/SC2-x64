@@ -26,6 +26,14 @@ public:
     bool Ready() const;
     bool Draw(TerrainTargets&);                                             // 0xa0f040
     bool DrawInScene(TerrainTargets&);
+    void ReleaseTargets() {
+        order.clear();
+        groups.clear();
+        queue.groups.clear();
+        color.reset();
+        depth.reset();
+        prepared=false;
+    }
     const Statistics& Counts() const { return stats; }
     const shadow::MapLayout& Layout() const { return layout; }
     const shadow::Projection& Projection() const { return projection; }

@@ -155,6 +155,7 @@ inline bool Setup(Window& host,Launch& next,bool& ai,const char* data,const char
     MenuImages textures;
     Library library;
     draw::UnitOverlay overlay(library);
+    ViewResources viewResources(overlay,textures.device);
     ui::ScenePainter painter(textures.device);
     ui::SkirmishLobby lobby(painter,setup);
     if (!painter.Initialize(L) || !lobby.Load(L,width,height,next.match.id,true))

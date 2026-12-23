@@ -129,10 +129,32 @@ void DeviceD3D9::Reset(const DeviceContext& requested) { // 0xb9cfc0
     // The original proceeds through capability and output creation even if
     // Reset reports a lost device.
     device_->Reset(parameters_.data());
+    RebuildOutputs(requested);
+}
+
+void DeviceD3D9::RebuildOutputs(const DeviceContext& requested) {
     context_ = QueryDeviceCaps9(api_,device_,adapters_,requested,messages_,calls_.profiles);
     outputs_.Initialize(device_,context_.HeadCount(),draw_);
     StartPipeline();
     device_->CreateQuery(D3DQUERYTYPE_EVENT,&query_);
+}
+
+// The interactive player can lose focus again while Reset dispatches
+// window messages. Do not create surfaces or submit work until it succeeds.
+// A retry uses fresh parameters because Reset may overwrite them.
+HRESULT DeviceD3D9::TryReset() {
+    if (!device_ || context_.heads.empty() || calls_.thread()!=threadId_) return D3DERR_INVALIDCALL;
+    if (pipeline_) ReleaseOutputs(true);
+    parameters_=PresentParameters(context_);
+    auto hr=device_->Reset(parameters_.data());
+    if (FAILED(hr)) return hr;
+    RebuildOutputs(context_);
+    auto& head=outputs_.Get(0);
+    if (!query_ || !head.colors[0] || !head.depth) return E_FAIL;
+    auto surfaces=ResolveSurfaces9(head);
+    if (!surfaces.first.value_or(nullptr) || !surfaces.depth.value_or(nullptr)) return E_FAIL;
+    SetOutput(head);
+    return S_OK;
 }
 
 void DeviceD3D9::GetDisplayModes(unsigned i,std::vector<DisplayMode>& out) const {

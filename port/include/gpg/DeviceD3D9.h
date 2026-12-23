@@ -43,11 +43,13 @@ class DeviceD3D9 final : public Renderer {
 
     void StartPipeline();
     void ReleaseOutputs(bool resetting);
+    void RebuildOutputs(const DeviceContext&);
 public:
     explicit DeviceD3D9(DeviceCalls9 calls = {});
     ~DeviceD3D9() override;
     void Initialize(const DeviceContext&);
     void Reset(const DeviceContext&) override;
+    HRESULT TryReset();
     void Reset() override { Reset(context_); }                                       // 0xb9d190
     void Shutdown();
     IDirect3DDevice9* Native() const { return device_; }

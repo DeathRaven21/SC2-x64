@@ -256,7 +256,10 @@ struct PlayerControls {
         pending.swap(host.events);
         for (auto m:pending) {
             if (host.quit) break;
-            if (!intercept || !intercept(m)) Handle(m);
+            // A dialog can open between a world key press and focus loss.
+            // Cancel the gesture in both layers even when the UI owns input.
+            const bool consumed=intercept && intercept(m);
+            if (!consumed || m.type==WM_KILLFOCUS || m.type==WM_CANCELMODE) Handle(m);
         }
     }
 };

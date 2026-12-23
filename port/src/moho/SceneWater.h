@@ -24,6 +24,12 @@ public:
                      SkyDome&,const TerrainTargets&,const shadow::MapLayout*,
                      const std::shared_ptr<Target>& source,const std::shared_ptr<Target>& destination,
                      const std::shared_ptr<gpg::gal::DepthStencilTarget>& z);
+    void ReleaseTargets() {
+        raw.reset();
+        filtered.reset();
+        depth.reset();
+        prepared=active=false;
+    }
     int Quality() const { return quality.value; }
     bool Reflecting() const { return active; }
     const auto& Filtered() const { return filtered; }

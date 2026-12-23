@@ -55,6 +55,15 @@ struct UnitOverlay::Graphics {
 UnitOverlay::UnitOverlay(ShaderBindings& library) : graphics(std::make_unique<Graphics>(library)) {}
 UnitOverlay::~UnitOverlay()=default;
 
+void UnitOverlay::LoseResources() {
+    // A completed HUD batch can still own the previous frame's fog mask.
+    graphics->batch->ReleaseTextures();
+    graphics->device.GetResources()->LoseResources();
+}
+void UnitOverlay::RestoreResources() {
+    graphics->device.GetResources()->RestoreResources(false);
+}
+
 namespace {
 class ResourceSubmission final : public ResourceIconTarget {
     PrimBatcher& batch;

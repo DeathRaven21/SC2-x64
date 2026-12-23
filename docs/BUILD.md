@@ -6,7 +6,7 @@ Use this guide to compile the x64 player. To play a prebuilt version, use the [r
 
 Use 64-bit Python 3.12, the llvm-mingw 20261117 UCRT toolchain with both x86
 and x64 targets, and a compatible x64 `zlib1.dll`. You can use the DLL
-in the preview ZIP under `engine/port/build/play-preview-21`. The player also needs the
+in the preview ZIP under `engine/port/build/play-preview-22`. The player also needs the
 DirectX runtimes used by the game, including D3DX9_42 and XInput 1.3.
 
 Place a **separate local copy** of the game in a sibling directory named
@@ -79,7 +79,7 @@ llvm-mingw bin directory, run the following commands from the source root.
 
 ```powershell
 python -B port/tools/pack_preview.py ../SC2-preview
-python -B port/tests/check_preview_package.py ../SC2-preview 21
+python -B port/tests/check_preview_package.py ../SC2-preview 22
 ```
 
 The packager builds the Windows launcher, reads the existing player and
@@ -89,7 +89,7 @@ also test a complete extraction. The package excludes game data, local
 settings and saves. Extract the entire ZIP beside `toc.win.bdf` and `gamedata`
 in the matching game directory. No files in the original installation need
 replacing. Both launchers keep player data, including the native launch log,
-in `%LOCALAPPDATA%\SC2-x64\Preview-21` for this layout.
+in `%LOCALAPPDATA%\SC2-x64\Preview-22` for this layout.
 
 ## Source layout
 

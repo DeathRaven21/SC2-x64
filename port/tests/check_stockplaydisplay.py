@@ -33,20 +33,23 @@ def check(root, *, game=False):
         expected = 0 if fallback else packed
         interval = 2147483648 if sync == 0 else 1
         swap = f"Physical swap interval {interval} samples {expected >> 5} quality {expected & 31}"
+        if log.splitlines().count("Display loss, retry, native reset and restore passed") != 1:
+            raise RuntimeError(f"Missing device reset for {name}")
         if (log.splitlines().count(swap) != 1 or "PC display fullscreen" in log
                 or ("Invalid saved resolution" in log) != (primary == "invalid")
                 or ("retrying without AA" in log) != fallback
                 or re.search(r"^callback |callback_errors [1-9]|fatal [1-9]|Invalid local Game", log, re.M)):
             raise RuntimeError(f"Unexpected display startup for {name}, expected {swap}")
         if skirmish:
-            if ("armies 2 seed 73531" not in log or "PC saved sc2_mp_001 tick 30" not in log
+            if ("Display restored tick 30 same pixels " not in log
+                    or "armies 2 seed 73531" not in log or "PC saved sc2_mp_001 tick 30" not in log
                     or "Title movie " in log):
                 raise RuntimeError(f"Expected the seeded skirmish for {name}")
             # The player has already compared the resolved RGB scene and
             # the actual swap-chain image. Check for a visible change too.
             capture(image, f"display-{name}", frames)
         else:
-            if "Title movie " not in log:
+            if "Title movie 1280x720 " not in log or "Title movie resumed after reset" not in log:
                 raise RuntimeError(f"Expected the PC title for {name}")
             capture(Path(f"{image}.display.png"), f"display-{name}", set())
         return [int(v) for v in re.findall(r"^Supported sampling (\d+)$", log, re.M)]

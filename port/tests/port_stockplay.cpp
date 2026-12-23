@@ -57,7 +57,7 @@ bool exercise=false,ai=false,escapeMovie=false,checkCombat=false,checkWave=false
 bool completeTutorial=false;
 const char* output=nullptr;
 SessionChange nextSession;
-bool checkGantry=false;
+bool checkGantry=false,checkDisplay=false;
 bool checkFiles=false,checkTeam=false,checkCampaignFiles=false,checkController=false,checkStartup=false;
 std::array<std::string,2> campaignFiles;
 TeamSaveCheck team;
@@ -133,6 +133,7 @@ struct Player final : draw::SceneGeometry {
     float fraction=1,elapsed=0;
     unsigned draws=0,worldIcons=0,worldResources=0;
     ProductionCheck<Player> construction{*this};
+    ViewResources viewResources{hud,v.device};
 
     Player(Window& w,stockworld::Session& session,stocksave::Session* slot,CampaignPlayer* campaign=nullptr,
            stockreplay::Playback* playback=nullptr,MenuLaunchState* retained=nullptr,
@@ -141,6 +142,25 @@ struct Player final : draw::SceneGeometry {
              Require(fog.ReadInfo(file),"Visibility settings");
              Require(sky.ReadInfo(file),"Map sky");
          },launch.match.id,&post),controls{host,s,v},hud(v.library) {
+        // Match WRenViewport::OnDeviceLost without destroying the camera,
+        // map, unit models, pending orders or the session's Lua state.
+        viewResources.releaseScene=[this] {
+            draw::MeshRenderer::Get().Reset(false);
+            sky.Release();
+            decals.ReleaseTargets();
+            panels.ranges.renderer.Reset();
+            panels.ranges.masks.ReleaseVisibility();
+            fog.Reset();
+            shadows.ReleaseTargets();
+            activeShadowQuality=-1;
+            water.ReleaseTargets();
+            effects.ReleaseTargets();
+            post.Reset();
+            v.target={};
+        };
+        viewResources.restoreScene=[this] {
+            Require(v.target.Resize(host.renderer,width,height,true),"Restore scene targets");
+        };
         v.frame.width=width;
         v.frame.height=height;
         sky.SetBounds(*v.world.map);
@@ -2758,6 +2778,25 @@ struct Player final : draw::SceneGeometry {
             Key(VK_ESCAPE);
             Require(!dialog.Visible() && panels.hud.MenuVisible(),"Escape to pause menu");
             show("b_save");
+            auto edit=ControlPoint("edit_name");
+            host.Post(WM_KEYDOWN,VK_CONTROL);
+            host.Post(WM_KEYDOWN,VK_SHIFT);
+            host.Post(WM_MOUSEMOVE,MK_CONTROL|MK_SHIFT,edit);
+            host.Post(WM_LBUTTONDOWN,MK_LBUTTON|MK_CONTROL|MK_SHIFT,edit);
+            controls.Poll();
+            Require(files.modifiers==3 && panels.panelButtons==MK_LBUTTON,"Save name mouse capture");
+            host.Post(WM_KEYUP,VK_CONTROL);
+            host.Post(WM_KEYUP,VK_SHIFT);
+            host.Post(WM_KEYDOWN,VK_RETURN);
+            host.Post(WM_KEYUP,VK_RETURN);
+            controls.Poll();
+            Require(!files.modifiers && dialog.Visible() && !dialog.DialogOpen() &&
+                    panels.panelButtons==MK_LBUTTON,"Save name modifiers during click");
+            host.Post(WM_LBUTTONUP,0,edit);
+            host.Post(WM_CAPTURECHANGED);
+            controls.Poll();
+            Require(!panels.panelButtons && !files.modifiers,"Save name release");
+            std::puts("Save name released Ctrl and Shift while holding the mouse");
             type(stem);
             CapturePanel(".save.png");
             PanelClick("b_01");
@@ -3033,7 +3072,22 @@ struct MenuSessionCheck {
         Require(!player.controls.paused && !scores.Visible() && !scores.ChatActive(),"Scoreboard start");
         auto& options=player.panels.options;
         for (int attempt=0;attempt<2;++attempt) {
-            player.Key(VK_F1);
+            if (attempt) {
+                // Release the camera key in another window. Losing only
+                // mouse capture, as on an ordinary click, must not do this.
+                player.host.Post(WM_KEYDOWN,VK_RIGHT);
+                player.host.Post(WM_KEYDOWN,VK_F1);
+                player.controls.Poll();
+                player.host.Post(WM_CAPTURECHANGED);
+                player.controls.Poll();
+                auto& keys=player.controls.keys;
+                Require(options.Visible() && keys[VK_RIGHT] && keys[VK_F1],"F1 held camera chord");
+                player.host.Post(loaded?WM_CANCELMODE:WM_KILLFOCUS);
+                player.controls.Poll();
+                Require(options.Visible() && !keys[VK_RIGHT] && !keys[VK_F1] && !player.panels.worldButtons &&
+                        !player.panels.panelButtons && player.s.sim.mTick==tick,"F1 world focus cleanup");
+                std::printf("F1 %s cleared held world keys at tick %d\n",loaded?"cancel":"focus loss",tick);
+            } else player.Key(VK_F1);
             Require(options.Visible() && options.Find("scrollbar_down") && !options.Find("btn_controls") &&
                     !player.controls.keys[VK_F1] && !player.controls.paused && !hud.MenuVisible(),
                     "F1 first-use bindings and key release");
@@ -3297,6 +3351,32 @@ void Observe(Sim& sim,freshproduction::LocalClient& client,stocksave::Session& s
     else if (launch.inspect) CheckMap(p,launch,output,checkStartup);
     else if (exercise) p.Exercise();
     else p.Play();
+    if (checkDisplay && !checkPhase) {
+        const int tick=sim.mTick;
+        const auto before=s.receiver.FindUnit({0});
+        const auto count=s.view.selected.size();
+        Require(count && s.driver.mSelection.Contains(0) && p.panels.hud.MapVisible() &&
+                p.panels.map.IconCount(),"Commander and minimap before reset");
+        Snapshot a,b;
+        p.elapsed=0;
+        p.Render(true,nullptr,&a);
+        window->ExerciseReset();
+        p.Render(true,nullptr,&b);
+        Require(sim.mTick==tick && s.receiver.FindUnit({0})==before && before &&
+                s.view.selected.size()==count && s.driver.mSelection.Contains(0) && !sim.mStopped &&
+                !window->quit && p.panels.hud.MapVisible() && p.panels.map.IconCount(),"Session after reset");
+        Require(a.size()==width*height && a.size()==b.size(),"Same display geometry after reset");
+        unsigned same=0;
+        for (size_t i=0;i<a.size();++i) same+=a[i]==b[i];
+        std::printf("Display restored tick %d same pixels %u of %zu\n",tick,same,a.size());
+        // MSAA edge samples can vary even on successive draws of one tick.
+        // Render(true) also checks every presented RGB value against its scene.
+        Require(same>=a.size()*995/1000,"Unexpected change after display reset");
+        p.Key(VK_TAB);
+        Require(p.panels.research->Open(),"Research controls after display reset");
+        p.Key(VK_ESCAPE);
+        Require(!p.panels.research->Open() && !window->quit,"Return to world after display reset");
+    }
     if (checkStartup && !checkPhase) {
         if (!slot.Save("Command.sav",s)) throw std::runtime_error(slot.LastError());
         std::printf("PC saved %s tick %d\n",launch.match.id.c_str(),sim.mTick);
@@ -3350,6 +3430,7 @@ int main(int argc,char** argv) {
     escapeMovie=mode=="--test-campaign-escape" || completeTutorial;
     const bool testSplash=mode=="--test-splash";
     const bool testDisplay=mode=="--test-display";
+    checkDisplay=testDisplay;
     checkStartup=mode=="--test-startup" || (testDisplay && argc>5);
     const bool testProfile=mode=="--test-profile";
     const bool profileWave=mode=="--test-profile-wave";
@@ -3422,7 +3503,15 @@ int main(int argc,char** argv) {
                 FrontendWindow screens(host,*menu,output);
                 screens.Open(true);
                 screens.Tick(1.f/60);
+                screens.Draw();
+                host.ExerciseReset();
+                screens.background.TestFrames(3);
+                screens.Tick(1.f/60);
                 screens.Draw(".display.png");
+                auto& movie=*screens.background.control->player;
+                Require(movie.IsLoaded() && movie.Plane(0) && movie.Plane(1) && movie.Plane(2) &&
+                        screens.background.draws==2,"Title movie after display reset");
+                std::puts("Title movie resumed after reset");
                 return 0;
             }
         }

@@ -1,5 +1,7 @@
 #pragma once
 #include "terrain_frame_native.h"
+#include "../src/moho/D3DDevice.h"
+#include "../src/moho/UnitOverlay.h"
 #include "../src/moho/CommandLine.h"
 #include "../src/moho/DisplayOptions.h"
 #include "../src/moho/Resolution.h"
@@ -16,6 +18,30 @@
 // The automated path posts messages to this HWND alone.
 namespace stockplay {
 using namespace terrainframe;
+
+// Title, loading and play can overlap during a transition. Each live view
+// owns its own sheets and HUD batch. Keep them on the engine's existing
+// device listener list alongside the movie players.
+struct ViewResources final : D3DDeviceListener {
+    draw::UnitOverlay& overlay;
+    CD3DDeviceResources& pool;
+    std::function<void()> releaseScene,restoreScene;
+    ViewResources(draw::UnitOverlay& hud,CD3DDeviceResources& resources)
+        :overlay(hud),pool(resources) {
+        CD3DDevice::Get().Subscribe(*this);
+    }
+    void OnDeviceEvent(const SD3DDeviceEvent& event) override {
+        if (event.type==SD3DDeviceEvent::Lost) {
+            overlay.LoseResources();
+            if (releaseScene) releaseScene();
+            pool.LoseResources();
+        } else {
+            pool.RestoreResources(false);
+            overlay.RestoreResources();
+            if (restoreScene) restoreScene();
+        }
+    }
+};
 
 struct Window {
     struct Input { UINT type; WPARAM key; LPARAM point; };
@@ -245,7 +271,7 @@ struct Window {
         }
         return DefWindowProcW(hwnd,msg,w,l);
     }
-    void Poll() {
+    void PumpMessages() {
         MSG message{};
         while (PeekMessageW(&message,nullptr,0,0,PM_REMOVE)) {
             if (message.message==WM_QUIT) { quit=true; break; }
@@ -253,6 +279,70 @@ struct Window {
             DispatchMessageW(&message);
         }
         Require(!overflow,"Input queue allocation");
+    }
+    // As in CD3DDevice::RenderFrame, don't draw while the device is lost.
+    // Reset may dispatch messages or lose focus again. Keep the suspended
+    // scene alive until the driver accepts the reset or the window closes.
+    template<class Probe,class Reset,class Wait>
+    void RecoverDisplay(Probe probe,Reset reset,Wait wait) {
+        bool released=false;
+        for (;;) {
+            auto state=probe();
+            if (state==gal::DeviceStatus::Ready && !released) return;
+            if (state!=gal::DeviceStatus::Lost) {
+                if (!released) {
+                    CD3DDevice::Get().Broadcast({SD3DDeviceEvent::Lost,false});
+                    released=true;
+                }
+                auto rc=reset();
+                if (SUCCEEDED(rc)) {
+                    CD3DDevice::Get().Broadcast({SD3DDeviceEvent::Created,false});
+                    break;
+                }
+                if (rc!=D3DERR_DEVICELOST && rc!=D3DERR_DEVICENOTRESET) {
+                    char message[80];
+                    std::snprintf(message,sizeof(message),"Direct3D reset failed (0x%08x)",unsigned(rc));
+                    throw std::runtime_error(message);
+                }
+            }
+            if (!wait()) return;
+        }
+    }
+    void Poll() {
+        PumpMessages();
+        if (quit || minimized) return;
+        RecoverDisplay([this] { return renderer.Test(); },
+                       [this] { return renderer.TryReset(); },
+                       [this] {
+                           MsgWaitForMultipleObjects(0,nullptr,FALSE,50,QS_ALLINPUT);
+                           PumpMessages();
+                           return !quit;
+                       });
+    }
+    void ExerciseReset() {
+        Require(!IsWindowVisible(window) && renderer.Test()==gal::DeviceStatus::Ready,
+                "Reset requires a hidden, ready player");
+        struct Observer final : D3DDeviceListener {
+            std::string order;
+            void OnDeviceEvent(const SD3DDeviceEvent& e) override {
+                Require(!e.initialOrFinal,"Nonterminal reset");
+                order+=e.type==SD3DDeviceEvent::Lost?'L':'C';
+            }
+        } observer;
+        CD3DDevice::Get().Subscribe(observer);
+        // An initial loss and a second focus change before reset succeeds.
+        // The last attempt resets the actual hidden D3D9 swap chain.
+        unsigned probes=0,attempts=0,waits=0;
+        RecoverDisplay([&] {
+            Require(probes<4,"Extra recovery poll");
+            return (++probes&1)?gal::DeviceStatus::Lost:gal::DeviceStatus::NeedsReset;
+        },[&]() -> HRESULT {
+            Require(observer.order=="L","Release once before reset");
+            return ++attempts==1?D3DERR_DEVICELOST:renderer.TryReset();
+        },[&] { ++waits;return true; });
+        Require(probes==4 && attempts==2 && waits==3 && observer.order=="LC" &&
+                renderer.Test()==gal::DeviceStatus::Ready,"Reset retry and restore");
+        std::puts("Display loss, retry, native reset and restore passed");
     }
     void Post(UINT type,WPARAM key=0,LPARAM point=0) {
         Require(!IsWindowVisible(window),"Exercise window must remain hidden");

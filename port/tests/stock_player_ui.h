@@ -389,7 +389,9 @@ struct PlayerUI {
         if (m.type==WM_CHAR) {
             if (m.key==8 || (m.key>=32 && m.key!=127)) panel.Character(int(m.key),files.modifiers);
         } else if (m.type==WM_KEYDOWN || m.type==WM_KEYUP) {
-            if (!panelButtons) files.Key(unsigned(m.key),m.type==WM_KEYDOWN,bool(m.point&(1L<<30)));
+            // Ctrl and Shift may change while dragging inside the name field.
+            if (!panelButtons || m.key==VK_SHIFT || m.key==VK_CONTROL)
+                files.Key(unsigned(m.key),m.type==WM_KEYDOWN,bool(m.point&(1L<<30)));
         } else {
             if (m.type==WM_KILLFOCUS || m.type==WM_CANCELMODE) files.modifiers=0;
             if (!ModalPointer(panel,m,files.wheel)) return false;
@@ -476,7 +478,13 @@ struct PlayerUI {
     }
     bool Input(Window::Input m) {
         modalKeys.Track(m.type,m.key);
-        if (m.type==WM_CANCELMODE || m.type==WM_CAPTURECHANGED || m.type==WM_KILLFOCUS || Modal()) {
+        const bool cancelled=m.type==WM_CANCELMODE || m.type==WM_CAPTURECHANGED || m.type==WM_KILLFOCUS;
+        if (cancelled) {
+            if (m.type!=WM_CAPTURECHANGED) production.Release();
+            pressed=rightPressed=nullptr;
+            panelButtons=worldButtons=0;
+        }
+        if (cancelled || Modal()) {
             pings.Cancel();
             strategic.Cancel();
         }
@@ -512,12 +520,7 @@ struct PlayerUI {
             }
             return Modal();
         }
-        if (m.type==WM_CANCELMODE || m.type==WM_CAPTURECHANGED || m.type==WM_KILLFOCUS) {
-            if (m.type!=WM_CAPTURECHANGED) production.Release();
-            pressed=rightPressed=nullptr;
-            panelButtons=worldButtons=0;
-            return false;
-        }
+        if (cancelled) return false;
         if (m.type==WM_MOUSELEAVE) {
             strategic.Pointer(m,false);
             return pings.Pointer(m,false);

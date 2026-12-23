@@ -21,7 +21,8 @@ def check(root, game=False):
         raise SystemExit("Unexpected save slots")
     if list(root.glob("*.sav.writing")):
         raise SystemExit("Incomplete save publication")
-    for event in ("Open Palms saving tick 45 queued 2", "MissingLaunch kept pause menu at tick 65",
+    for event in ("Save name released Ctrl and Shift while holding the mouse",
+                  "Open Palms saving tick 45 queued 2", "MissingLaunch kept pause menu at tick 65",
                   "MissingMap kept pause menu at tick 65",
                   "Load requested tick 65", "Open Palms restored tick 45 queued 2",
                   "Resumed tick 135 move waypoints", "Resumed tick 225 move", "Restarted sc2_mp_002 tick 30"):

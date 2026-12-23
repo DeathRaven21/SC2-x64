@@ -142,6 +142,7 @@ struct FrontendWindow {
     Library library;
     D3DCommandScope graphics{library,session.textures.device};
     draw::UnitOverlay overlay{library};
+    ViewResources viewResources{overlay,session.textures.device};
     ui::ScenePainter painter;
     DialogHost prompts;
     UIDialog dialog{prompts};

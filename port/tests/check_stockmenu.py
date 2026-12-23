@@ -91,6 +91,8 @@ def check(root, window=None, game=False):
         "Map player sc2_mp_105 uub0702 builds 8 land 24 tabs 5 icons 3 tick 30",
         "AI active 1 land 1 amphibious 1 research 1",
         "Menu restarted tick 20",
+        "F1 focus loss cleared held world keys at tick 20",
+        "F1 cancel cleared held world keys at tick 120",
         "Scoreboard restart tick 20 Assassination",
         "Scoreboard loaded tick 120 Assassination",
         "Advanced accepted shadows 2048 water 3 texture skip 2 filter ",
