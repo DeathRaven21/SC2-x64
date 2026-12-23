@@ -2,10 +2,12 @@
 #include "stock_frontend_native.h"
 #include "stock_play_loading.h"
 #include "stock_play_load.h"
+#include "stock_play_skirmish_results.h"
 #include <filesystem>
 #include "stock_play_lobby.h"
 #include "stock_replay_session.h"
 #include "../src/moho/UIDialog.h"
+#include "../src/moho/FrontendOptions.h"
 #include "../src/moho/CampaignMenu.h"
 #include "../src/moho/CampaignSummary.h"
 #include "../src/moho/UISceneScrollBar.h"
@@ -17,8 +19,11 @@ namespace stockplay {
 struct MenuLaunchState {
     MenuFiles files;
     MenuImages textures;
+    // The title VM holds closures pointing at this menu until it closes.
+    FrontendOptions options{Console::Get()};
     stockfrontend::Context context;
     LoadingDialog dialog{context};
+    SkirmishResultsLaunch results;
     bool entered=false;
     std::string campaign;
     std::unique_ptr<SessionLaunch> pending;
@@ -96,10 +101,11 @@ struct FrontendWindow {
     UIDialog dialog{prompts};
     CampaignHost campaignHost;
     CampaignMenu campaign{ctx.command,campaignHost};
+    MenuLoad load{ctx.ui,ctx.L,ctx.launches,dialog};
+    FrontendOptions& options=session.options;
     FrontendSkirmish frontend;
     MenuBackground background;
     std::unique_ptr<ui::SceneMovie> preview;
-    MenuLoad load;
     MainMenu& menu=frontend.main;
     SkirmishMenu& setup=frontend.setup;
     ui::Element* hover=nullptr;
@@ -113,12 +119,27 @@ struct FrontendWindow {
         ctx.ui.host.width=width;
         ctx.ui.host.height=height;
         ctx.ui.host.device=&f.textures.device;
-        frontend.host.reverb=[](const char*) {};
-        frontend.host.play=[](const char*,SoundHandle&) {};
+        if (!PlayerAudio::Enabled()) {
+            frontend.host.reverb=[](const char*) {};
+            frontend.host.play=[](const char*,SoundHandle&) {};
+        }
+        session.results.Prepare(frontend);
         BindDialog();
         BindMenus();
+        load.panel.Bind(frontend);
+        load.panel.BindReplays(frontend);
+        options.display.context=[&device=w.renderer]() -> const GameDisplayHost::Context& {
+            return device.GetContext();
+        };
+        options.setup.allowAdapterOptions=false;
+        frontend.BindOptions(options);
     }
-    bool Ready() const { return ctx.launches.Pending() || !load.file.empty(); }
+    ~FrontendWindow() {
+        frontend.Shutdown();
+        if (ctx.ui.stack.Find("tutorial_dialog")) ctx.ui.stack.Remove("tutorial_dialog");
+        options.prepareList={};
+    }
+    bool Ready() const { return ctx.launches.Pending() || !load.file.empty() || load.replay; }
 
     void Unavailable(const char* text) {
         if (!menu.active && !(campaign.menu && campaign.menu->visible)) menu.Activate(true);
@@ -136,9 +157,13 @@ struct FrontendWindow {
             Unavailable("Online services are unavailable in this local preview.");
             return true;
         };
-        main.resume=[this] { Unavailable("No campaign autosave is available in this session."); };
+        main.resume=[this] {
+            if (load.panel.ContinueCampaign()) load.Collect();
+            else if (!load.panel.LastError().empty()) Unavailable(load.panel.LastError().c_str());
+            else Unavailable(frontend.mainHost.localize("save_load_menu","no_saves").c_str());
+        };
         frontend.BindCampaign(campaignHost,campaign);
-        campaignHost.play=campaignHost.backSound=[](const char*) {};
+        campaignHost.play=campaignHost.backSound=PlayerAudio::Play;
         campaignHost.mainMenu=[this](bool show) {
             if (show && preview) preview->Stop();
             menu.Activate(show);
@@ -163,16 +188,11 @@ struct FrontendWindow {
         campaignHost.launch=[this] {
             if (!campaign.Launch()) Unavailable("The selected campaign mission could not start.");
         };
-        main.options=[this](bool active) {
-            if (active) Unavailable("Options are unavailable in this preview.");
-        };
-        main.replays=[this](int,bool active) {
-            if (active) Unavailable("The replay browser is unavailable in this preview.");
-        };
-        main.savedGames=[this](int,bool campaign,bool show) {
-            if (!show) return;
-            if (campaign) Unavailable("Campaign saves are unavailable in this preview.");
-            else if (!load.Open(painter,ctx.L)) Unavailable(load.panel.LastError().c_str());
+        main.savedGames=[this](int mode,bool campaign,bool show) {
+            if (mode==1 && campaign) {
+                if (!show) load.panel.Close();
+                else if (!load.panel.OpenLoad(true)) Unavailable(load.panel.LastError().c_str());
+            } else if (show) Unavailable("That save mode is unavailable in this session.");
         };
         main.showCredits=[this](bool show) {
             if (show && !background.credits) {
@@ -219,6 +239,9 @@ struct FrontendWindow {
             frontend.services.elapsedTicks=[] { return 1234u; };
         }
         if (!painter.Initialize(ctx.L)) throw std::runtime_error(painter.Error());
+        options.prepareList=[this](ui::ListBox& list) {
+            if (!painter.PrepareList(list)) throw std::runtime_error(painter.Error());
+        };
         Require(frontend.Initialize(),"Opening the stock frontend");
         if (!background.Open(frontend,session.textures.device,ctx.command,test)) {
             if (test) throw std::runtime_error("Title movie unavailable");
@@ -249,6 +272,7 @@ struct FrontendWindow {
         event.wheelRotation=steps;
         event.wheelDelta=WHEEL_DELTA;
         frontend.Dispatch(*target,event);
+        load.Collect();
     }
     void Motion() {
         if (hover!=Hit()) {
@@ -258,8 +282,23 @@ struct FrontendWindow {
         }
         Send(hover,MET_MouseMotion);
     }
+    void FileButton(const char* name) {
+        auto* item=load.Control(name);
+        if (!item || !item->enabled || !item->visible) return;
+        MauiEvent event;
+        event.keyCode=1;
+        event.x=float(item->rect.x0+item->rect.x1)*.5f;
+        event.y=float(item->rect.y0+item->rect.y1)*.5f;
+        for (auto type:{MET_ButtonPress,MET_ButtonRelease}) {
+            event.type=type;
+            frontend.Dispatch(*item,event);
+        }
+        load.Collect();
+    }
     void Escape() {
         if (dialog.IsOpen()) dialog.SetVisible(false);
+        else if (options.Escape()) return;
+        else if (load.panel.Visible()) FileButton("b_03");
         else if (campaign.menu && campaign.menu->visible) {
             MauiEvent event;
             event.keyCode=1;
@@ -279,10 +318,6 @@ struct FrontendWindow {
         if (background.credits) {
             if (e.type==WM_KEYDOWN && (e.key==VK_ESCAPE || e.key==VK_SPACE || e.key==VK_RETURN) &&
                 !(e.point&(1<<30))) background.EndCredits();
-            return;
-        }
-        if (load.panel.Visible()) {
-            load.Input(e);
             return;
         }
         auto location=[&] { x=short(LOWORD(e.point));y=short(HIWORD(e.point));Motion(); };
@@ -323,7 +358,9 @@ struct FrontendWindow {
             break;
         case WM_KEYDOWN:
             if (e.key==VK_ESCAPE && !(e.point&(1<<30))) Escape();
-            else if (auto* hit=Hit();hit && frontend.List(*hit)) {
+            else if (load.panel.Visible() && !dialog.IsOpen() && e.key==VK_RETURN && !(e.point&(1<<30))) {
+                FileButton("b_01");
+            } else if (auto* hit=Hit();hit && frontend.List(*hit)) {
                 int code=0;
                 switch (e.key) {
                 case VK_UP:code=0x13d;break;
@@ -348,6 +385,8 @@ struct FrontendWindow {
     }
     void Tick(float elapsed) {
         frontend.Update(elapsed);
+        session.dialog.sounds.Tick();
+        PlayerAudio::Pump("title",elapsed);
         dialog.Update(elapsed);
         background.Update();
         if (preview && campaign.menu && campaign.menu->visible) preview->Update();
@@ -358,7 +397,7 @@ struct FrontendWindow {
         r.SetViewport({0,0,width,height,0,1});
         r.Clear(true,false,false,0xff08101c,1,0);
         r.BeginScene();
-        ui::ScenePainter::State state{width,height,hover,pressed,{},{}};
+        ui::ScenePainter::State state{int(width),int(height),hover,pressed,{},{}};
         state.list=[this](const ui::Element& e) { return frontend.List(e); };
         state.surface=[this](const ui::Element& e) {
             if (preview && &preview->node==&e) {
@@ -368,7 +407,6 @@ struct FrontendWindow {
             return background.Draw(overlay.Primitives(),e);
         };
         bool ok=painter.Draw(overlay.Primitives(),ctx.display,0,state);
-        if (ok && load.panel.Visible()) ok=load.Draw(overlay.Primitives(),painter);
         r.EndScene();
         r.GetPipelineState()->ClearTextures();
         if (!ok) throw std::runtime_error(painter.Error());
@@ -448,31 +486,49 @@ struct FrontendWindow {
         Require(!list.first,"Menu page up");
         std::printf("Menu wheel, drag and page passed %u of %u visible\n",visible,count);
     }
-    void ClickLoad(const char* name) {
-        auto* item=load.panel.Find(name);
-        Require(item && item->visible && item->enabled,"File manager button");
-        auto& r=item->rect;
-        auto point=MAKELPARAM((r.x0+r.x1)/2,(r.y0+r.y1)/2);
-        Require(load.panel.Pick(short(LOWORD(point)),short(HIWORD(point)))==item,"File manager hit");
-        host.Post(WM_MOUSEMOVE,0,point);
-        host.Post(WM_LBUTTONDOWN,MK_LBUTTON,point);
-        host.Post(WM_LBUTTONUP,0,point);
-        host.Post(WM_CAPTURECHANGED);
-        Poll();
+    void ExerciseReplay() {
+        Require(menu.active && !setup.active && !host.quit,"Replay title");
         Tick(1.f/60);
+        Draw(".main.png");
+        Click(menu.menu,"rb_extras");
+        Click(menu.menu,"rb_replays");
+        Require(load.panel.Visible() && !dialog.IsOpen(),"Replay browser");
+        auto* items=load.Control("lb_manager");
+        auto* rows=items?frontend.List(*items):nullptr;
+        Require(rows && rows->Count()>=1,"Replay list");
+        auto row=std::find(rows->items.begin(),rows->items.end(),"Battle");
+        Require(row!=rows->items.end(),"Battle recording missing");
+        Pick(*rows,int(row-rows->items.begin()));
+        Draw(".browser.png");
+        Click(load.panel.Current(),"b_01");
+        Require(!load.panel.Visible() && load.replay && load.replay->beats==485 &&
+                load.file.empty() && !ctx.launches.Pending() && !IsWindowVisible(host.window),
+                "Title replay selection");
+        std::printf("Title replay %u ticks\n",load.replay->beats);
     }
-    void ExerciseLoad(const std::string& expected) {
+    void ExerciseLoad(const std::string& expected,bool mission=false,bool resume=false) {
         Require(menu.active && !setup.active && !host.quit,"Return to title");
         Tick(1.f/60);
         Draw(".return.png");
-        Click(menu.menu,"rb_skirmish");
-        Click(menu.menu,"rb_loadsavedgame");
+        Click(menu.menu,mission?"rb_campaign":"rb_skirmish");
+        if (resume) {
+            Click(menu.menu,"rb_continue");
+            Require(!load.panel.Visible() && !dialog.IsOpen() && load.file==expected,"Continue latest operation");
+            std::printf("Title continued %s\n",load.file.c_str());
+            return;
+        }
+        Click(menu.menu,mission?"rb_loadsavedcampaign":"rb_loadsavedgame");
         Require(load.panel.Visible() && !dialog.IsOpen(),"Title Load Game");
-        ClickLoad("save_row_0");
+        auto* items=load.Control("lb_manager");
+        auto* rows=items?frontend.List(*items):nullptr;
+        Require(rows && rows->Count()==(mission?2:1),"Title save list");
+        int row=mission?1:0;
+        Require(rows->items[row]+".sav"==expected,"Save list order");
+        Pick(*rows,row);
         Draw(".load.png");
-        ClickLoad("b_01");
+        Click(load.panel.Current(),"b_01");
         Require(!load.panel.Visible() && load.file==expected && !IsWindowVisible(host.window),
-                "Local skirmish selected in title menu");
+                "Local save selected in title menu");
         std::printf("Title selected %s\n",load.file.c_str());
     }
     void ClickAction(ui::Scene& scene,const char* action,const char* arg=nullptr) {
@@ -521,6 +577,46 @@ struct FrontendWindow {
                 "Campaign launch queue");
         library.Verify();
     }
+    void CheckOptions() {
+        auto& settings=options.menu;
+        auto key=[&] { host.Post(WM_KEYDOWN,VK_ESCAPE);Poll();Tick(1.f/60); };
+        Click(menu.menu,"rb_options");
+        Require(menu.active && !dialog.IsOpen() && settings.active && settings.values.size()==51,
+                "Title options catalog");
+        Click(settings.menu,"btn_controls");
+        Click(settings.menu,"controls_1_rightarr");
+        Draw(".controls.png");
+        Click(settings.menu,"controls_2_btn");
+        Require(settings.dropdownOwner && settings.list && settings.list->visible,"Control choices");
+        Draw(".choices.png");
+        key();
+        Require(!settings.dropdownOwner && settings.active,"Close options dropdown");
+        Click(settings.menu,"controls_4_btn");
+        Require(settings.BindingsVisible() && settings.keyCount>12,"Key bindings");
+        Draw(".bindings.png");
+        Click(settings.layout,"scrollbar_down");
+        Require(settings.keyOffset==1,"Scroll key bindings");
+        key();
+        Require(!settings.BindingsVisible() && settings.active,"Close key bindings");
+        Click(settings.menu,"btn_interface");
+        Require(settings.tabs[1]->visible,"Interface options");
+        Draw(".interface.png");
+        Click(settings.menu,"btn_sound");
+        Require(settings.tabs[2]->visible,"Sound options");
+        Draw(".sound.png");
+        Click(settings.menu,"btn_video");
+        Require(settings.tabs[3]->visible,"Video options");
+        Draw(".video.png");
+        Click(settings.menu,"video_5_btn");
+        Require(settings.advanced->visible && !settings.menu->visible,"Advanced video");
+        Draw(".advanced.png");
+        key();
+        Require(settings.menu->visible && !settings.advanced->visible,"Exit advanced video");
+        Click(settings.menu,"b_cancel");
+        Require(!settings.active && menu.active && !dialog.IsOpen(),"Cancel options");
+        std::printf("Title options %zu values %d key bindings and all tabs passed\n",
+                    settings.values.size(),settings.keyCount);
+    }
     void CheckExtras() {
         background.TestFrames(15);
         Draw(".motion.png");
@@ -532,9 +628,7 @@ struct FrontendWindow {
         Click(menu.menu,quick && quick->visible && quick->enabled?"rb_quickmatch":"rb_joingame");
         Require(menu.active && dialog.IsOpen(),"Offline callback");
         Click(dialog.Current(),"b_1_1");
-        Click(menu.menu,"rb_options");
-        Require(menu.active && dialog.IsOpen(),"Options fallback");
-        Click(dialog.Current(),"b_1_1");
+        CheckOptions();
         Click(menu.menu,"rb_extras");
         Click(menu.menu,"rb_credits");
         Require(background.credits && !menu.active,"Credits playback");
@@ -651,17 +745,19 @@ struct FrontendWindow {
         Require(session.campaign==next,"Next operation name");
         launch.inspect=test;
     }
-    bool Run(Launch& launch,bool& ai,bool test,const std::string& expected={},int faction=1,int campaignMode=0) {
+    bool Run(Launch& launch,bool& ai,bool test,const std::string& expected={},int faction=1,int campaignMode=0,
+             bool replayTest=false) {
         Open(test);
-        if (campaignMode<0) {
+        if (replayTest && campaignMode>=0) ExerciseReplay();
+        else if (test && !expected.empty()) ExerciseLoad(expected,campaignMode!=0,campaignMode==3);
+        else if (campaignMode<0) {
             Require(test && menu.active && !Ready() && !IsWindowVisible(host.window),"Campaign return to title");
             Tick(1.f/60);
             background.TestFrames(8);
             Draw(".returned.png");
             library.Verify();
-            std::printf("Campaign returned to title\n");
+            std::printf("%s returned to title\n",replayTest?"Replay":"Campaign");
         } else if (campaignMode) ExerciseCampaign(campaignMode==1);
-        else if (test && !expected.empty()) ExerciseLoad(expected);
         else if (test) Exercise(faction);
         else Interactive();
         campaignHost.preview=nullptr;
@@ -670,6 +766,7 @@ struct FrontendWindow {
         frontend.Shutdown();
         if (host.quit) return false;
         if (campaignMode<0) return true;
+        if (load.replay) return true;
         if (load.file.empty()) session.Prepare(launch,ai,test);
         if (test) Require(ctx.prefs.ReadInt("profile.LoadingFaction",0)==faction,
                           "Loading faction persisted in the player profile");

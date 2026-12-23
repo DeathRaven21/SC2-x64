@@ -1,4 +1,6 @@
 #include "GameApplication.h"
+#include "GameApplicationFrame.h"
+#include "GameApplicationLifecycle.h"
 #include "CallTracker.h"
 #include "GameDisplay.h"
 #include "GameSort.h"
@@ -32,6 +34,20 @@ CScApp::CScApp(const CommandLine& command,ResourceManager& resources,DiskBootstr
 }
 
 CScApp::~CScApp()=default;
+
+void CScApp::Frame() {
+    if (host.frame) host.frame();
+    else if (host.frames) host.frames->Update(*this,host);
+}
+
+bool CScApp::CreateInput() {
+    return host.lifecycle && host.lifecycle->CreateInput();
+}
+
+void CScApp::Shutdown() {
+    if (host.shutdown) host.shutdown();
+    else if (host.lifecycle) host.lifecycle->Shutdown(*this,host.display);
+}
 
 bool CScApp::BlockSystemKeys() const {
     if (!host.display || !host.display->context) return false;

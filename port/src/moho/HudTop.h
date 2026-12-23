@@ -8,6 +8,10 @@ class CameraImpl;
 class CUserPrefs;
 class ResearchActions;
 class WorldViewTracking;
+class STIMap;
+class UserWorldInput;
+class UserFrameReceiver;
+struct WorldController;
 
 namespace ui {
 class ObjectiveHud;
@@ -31,6 +35,15 @@ struct HudTopHost {
     SceneWidgetStorage::Draw draw=nullptr;
 };
 
+struct HudTopFrame {
+    const STIMap* terrain=nullptr;
+    UserArmy* army=nullptr;
+    const WorldController* input=nullptr;
+    int tick=0;
+    float fraction=0;
+    bool recording=false;
+};
+
 class HudTop {
 public:
     explicit HudTop(HudTopHost&);                                              // 0xbe37f0
@@ -44,6 +57,10 @@ public:
     void Attach(Scene&); // the main HUD already owns the packed scene
     void Resize();                                                             // 0xbe3e20
     void Shutdown();                                                           // 0xbe3eb0
+    void Update(const HudTopFrame&);                                           // 0xbe3fa0
+    void Update(const UserFrameReceiver&,const STIMap*,const UserWorldInput&,bool recording=false);
+    void NetworkLost();                                                        // 0xbe4be0
+    void Message(const std::string&);                                          // 0xbe4dd0
     HudMap map;
 private:
     enum Id { OpenMenu,OpenResearch,ToggleMap };
@@ -57,6 +74,12 @@ private:
     SceneWidgetStorage::Draw previousDraw=nullptr,installedDraw=nullptr;
     Element *image=nullptr,*idle=nullptr,*objective=nullptr,*cap=nullptr;
     Element *paused=nullptr,*tracking=nullptr,*voice=nullptr;
+    gpg::Rect2i area{};
+    bool alert=false;
+    float duration=0,elapsed=0;
+    void SetInfo(const std::string&);                                          // 0xbe4df0
+    void UpdateMap(const STIMap&);
+    void UpdateInfo();
     void Register(Id);
     void Bind(Scene&,bool);
     void Unregister();

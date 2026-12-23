@@ -51,7 +51,7 @@ struct HudCommandScene {
     Scene* commands=nullptr;
     LuaObject orders,keys;
     std::vector<RResId> controllerAbilities;                                    // 0x18f33ec
-    std::array<std::map<std::string,unsigned>,2> controllerGroups;
+    std::array<std::map<std::string,float>,2> controllerGroups;                    // progress, availability
     std::array<std::string,8> buttons;
     std::vector<UnitAbilityInfo> abilities;                                    // 0x18f34f8
     std::vector<std::string> names;

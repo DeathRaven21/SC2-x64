@@ -510,6 +510,13 @@ static const luaL_Reg base_funcs[] = {
   {"type", luaB_type},
   {"unpack", luaB_unpack},
   {"xpcall", luaB_xpcall},
+#if defined(SC2_GAME_NUMBERS)
+  /* saveload.lua enumerates _G for native closure names. The archive
+     resolves suspended iterators to these independent closures. */
+  {"__kore_intern_next", luaB_next},
+  {"__kore_intern_inext", ipairsaux},
+  {"__kore_next_placeholder", kpairsaux},
+#endif
   {NULL, NULL}
 };
 

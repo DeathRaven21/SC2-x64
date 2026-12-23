@@ -23,6 +23,17 @@ struct Original {
             Word(0x18f355c+48*k)=t.Cap(k);
             stats32::Init(Name(k),t.Id(k).c_str());
         }
+        U unit[0x720/4]{};
+        unit[0x69c/4]=0x80000000u;
+        auto& id=*reinterpret_cast<Text*>(unit+0x6a0/4);
+        stats32::Init(id,t.UnitOrder().c_str());
+        Text copy{};
+        Check(Call(0xbc2820,{},{P(unit),P(&copy)})==P(&copy));
+        Check(stats32::Take(id)==t.UnitOrder());
+        stats32::Init(id,"changed");
+        auto valueId=stats32::Take(copy);
+        Check(stats32::Take(id)=="changed" && valueId==t.UnitOrder());
+        Trial::Report('U',unit[0x69c/4],valueId.c_str());
         U e[28]{};
         e[0]=t.Type();
         e[0x38/4]=t.Button();

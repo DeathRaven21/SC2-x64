@@ -9,7 +9,7 @@ template<class Host> int Run(int argc,char** argv) {
     floats::Random r{0x85c617fa};
     U count=argc>1?std::atoi(argv[1]):512;
     for (U i=0;i<count;++i) {
-        Host v(i%3);
+        Host v(i%4);
         auto trace=[&] {
             std::printf(" %u/%u:",v.Size(),v.Capacity());
             v.Trace();

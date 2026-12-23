@@ -1,6 +1,7 @@
 #pragma once
 #include "AudioMixer.h"
 #include "gpg/Geometry.h"
+#include <memory>
 #include <string>
 
 namespace Moho {
@@ -17,6 +18,9 @@ struct Parameter {
 struct Event {
     using Callback=void(*)(Event*,unsigned type,unsigned id);
     virtual ~Event()=default;
+    // Device middleware owns borrowed event objects. The native mixer can
+    // instead retain each completed object only while a handle still exists.
+    virtual std::shared_ptr<Event> Retain() { return {}; }
     virtual unsigned State() const=0;
     virtual Category* GetCategory()=0;
     virtual bool IntProperty(const char*,int&)=0;
@@ -39,6 +43,7 @@ struct Event {
 struct SoundHandle {
     audio::Event* event=nullptr;                                             // 0x5126a0
     std::string name;
+    std::shared_ptr<audio::Event> owner{};
     bool IsPlaying() const;                                                 // 0x5126c0
     void SetPosition(const gpg::Vector3&);                                   // 0x5126e0
     void SetParameter(const std::string&,float);                             // 0x512700

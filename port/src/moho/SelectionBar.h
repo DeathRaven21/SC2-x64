@@ -12,6 +12,10 @@ struct Element;
 // before inspecting actions or dispatching another click.
 class SelectionBar {
 public:
+    struct Group {
+        RUnitBlueprint* blueprint;
+        UserSelection units;
+    };
     enum class Kind { None,SelUnitButton,SelScrollLeft,SelScrollRight };
     struct Action {
         Kind kind=Kind::None;
@@ -26,6 +30,7 @@ public:
     void Hover(const Action&);
     UserUnit* Tooltip() const { return dynamic_cast<UserUnit*>(hover.Get()); }
     const auto& Slots() const { return slots; }
+    unsigned GroupCount() const { return unsigned(groups.size()); }               // 0xbe5150
     unsigned Offset() const { return offset; }
     bool CanScrollLeft() const { return offset!=0; }
     bool CanScrollRight() const { return offset+slots.size()<groups.size(); }
@@ -36,10 +41,9 @@ public:
     UserSelection Members(const Action&,bool exclude) const;
     static const char* Background(const RUnitBlueprint&);
 private:
-    struct Group {
-        RUnitBlueprint* blueprint;
-        UserSelection units;
-    };
+    friend class HudSelection;
+    bool Rebuild(const UserSelection&,bool show);
+    bool Paint(Scene&,ScenePainter*);
     std::vector<Group> groups;
     unsigned offset=0;
     std::array<Action,10> slots{};

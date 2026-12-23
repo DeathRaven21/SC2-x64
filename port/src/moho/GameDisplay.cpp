@@ -14,6 +14,10 @@ void GameDisplayHost::Attach(gpg::gal::Renderer& renderer,CD3DDevice& device) {
 void GameDisplayHost::UpdateCursor() const {
     if (!context) return;
     auto mode=context();
+    UpdateCursor(mode);
+}
+
+void GameDisplayHost::UpdateCursor(const Context& mode) const {
     if (mode.heads.empty()) return;
     if (mode.heads.size()==1 && mode.heads[0].fullscreen) {
         constexpr auto key="lock_fullscreen_cursor_to_window";

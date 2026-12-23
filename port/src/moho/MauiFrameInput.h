@@ -42,6 +42,8 @@ struct MauiKeyEvent {
     bool shift=false,control=false,alt=false;
     bool skipped=false;
 };
+// Both frame focus and the in-match HUD consume the same mapped sample.
+bool MAUI_MakeJoystickEvent(MauiEvent&,const JoystickEvent&);
 class MauiFrameInput {
 public:
     explicit MauiFrameInput(CMauiFrame& frame) : mFrame(frame) {}

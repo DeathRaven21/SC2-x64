@@ -21,7 +21,9 @@ public:
     bool BlockSystemKeys() const override { return false; }                      // 0xca5030
     virtual bool Bootstrap();                                                  // 0x522ca0
     virtual bool DefaultHook04(std::uintptr_t,std::uintptr_t) const { return false; } // 0xca5020
+    int exitCode=0;                                                            // +3c
     bool LoggingToStream() const { return mLog!=nullptr; }
+    const CommandLine& Arguments() const { return mCommand; }
     const std::string& ProgramName() const { return mProgramName; }
     const std::string& ClassName() const { return mClassName; }
 private:

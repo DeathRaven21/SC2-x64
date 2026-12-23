@@ -3,6 +3,9 @@
 #include "../src/moho/ArmyVariableData.h"
 #include "../src/moho/ClientManager.h"
 #include "../src/moho/HudAbilityOrder.h"
+#include "../src/moho/HudCommandAction.h"
+#include "../src/moho/HudCommandScene.h"
+#include "../src/moho/UIDialog.h"
 #include "../src/moho/HudAbilityCommand.h"
 #include "../src/moho/GameRules.h"
 #include "../src/moho/ScriptState.h"
@@ -83,6 +86,46 @@ struct Native {
         if (t.Button()) {
             if (!ui::CommandXtra(orders,t.Primary()?1:2,nullptr,t.Action(),t.Behavior())) std::abort();
         } else ui::ActivateOrder(orders,t.Action(),t.Behavior());
+        Result();
+    }
+    void Controller(Trial t) {
+        if (uiState.Run(t.ControllerTable().c_str(),"@controller")) std::abort();
+        ui::HudCommandHost host;
+        ui::HudCommandScene layout(host);
+        auto* L=uiState.Get();
+        lua_getglobal(L,"UIOrdersTable");
+        layout.orders=LuaObject(L,-1);
+        lua_pop(L,1);
+        RAbilityBlueprint bp("controller_base_id",&rules);
+        bp.mResourceId.mName=t.Id();
+        bp.mCommandType=EAbilityCommandType(t.Type());
+        rules.ability=&bp;
+        orders.rules=&rules;
+        layout.activeAbility="previous";
+        layout.hovered=0x10;
+        std::function<void()> response;
+        {
+            ui::HudCommandAction action(layout,orders);
+            action.localize=Caption;
+            action.dialog=[&](const DialogRequest& r) {
+                if (!r.pause || r.waiting || r.tutorial || r.labels[2] || !r.callbacks[0] ||
+                    r.callbacks[1] || r.callbacks[2] || response) std::abort();
+                Dialog(r.text,r.labels[0],r.labels[1]);
+                response=r.callbacks[0];
+            };
+            action.Release(t.ControllerCommand(),t.KeyArgument());
+            State(layout.hovered,layout.activeAbility.c_str());
+            if (response && t.DoConfirm()) {
+                layout.hovered=t.OnConfirm(layout.hovered);
+                response();
+            }
+            if (t.CheckDirect()) {
+                layout.hovered=t.ControllerCommand();
+                action.Confirm();
+            }
+        }
+        if (response) response(); // A closed command panel drops a late answer.
+        rules.ability=nullptr;
         Result();
     }
     void Hotkey(Trial t) {

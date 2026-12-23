@@ -371,6 +371,19 @@ bool ScenePainter::Load(Scene& scene,lua_State* L,const char* name,int w,int h) 
     scene=std::move(next);
     return true;
 }
+// A scene on the UI stack already owns its live widget state. Resolve
+// any new script captions and fonts without reinitializing those widgets.
+bool ScenePainter::PrepareLayers(Scene& scene,lua_State* L) {
+    for (auto* e:scene.Layers()) {
+        if (e->style.localize) {
+            auto& text=e->style.text;
+            text=LOC_Fallback(LOC(L,text.c_str()));
+        }
+        if (!Prepare(*e)) return false;
+    }
+    return true;
+}
+
 bool ScenePainter::PrepareList(ListBox& list) { return g->BindList(list); }
 
 bool ScenePainter::Prepare(Element& e) {

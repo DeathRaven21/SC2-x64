@@ -8,15 +8,15 @@
 
 namespace Moho {
 namespace {
-struct Entry { const char* name;SummaryAction action; };
+struct Entry { const char* name;CampaignSummaryAction action; };
 constexpr Entry callbacks[]{
-    {"StartNextOp",SummaryAction::Next},
-    {"ScrollObjectivesUp",SummaryAction::Up},
-    {"ScrollObjectivesDown",SummaryAction::Down},
-    {"QuitToMainMenu",SummaryAction::MainMenu},
-    {"RestartOp",SummaryAction::Restart},
-    {"SummaryJoystickAnalogHandler",SummaryAction::Analog},
-    {"SummaryJoystickButtonHandler",SummaryAction::Button}
+    {"StartNextOp",CampaignSummaryAction::Next},
+    {"ScrollObjectivesUp",CampaignSummaryAction::Up},
+    {"ScrollObjectivesDown",CampaignSummaryAction::Down},
+    {"QuitToMainMenu",CampaignSummaryAction::MainMenu},
+    {"RestartOp",CampaignSummaryAction::Restart},
+    {"SummaryJoystickAnalogHandler",CampaignSummaryAction::Analog},
+    {"SummaryJoystickButtonHandler",CampaignSummaryAction::Button}
 };
 constexpr auto alias="campaign_summary";
 int ShowSummary(lua_State* L) {
@@ -158,21 +158,21 @@ bool CampaignSummary::LaunchNext(const std::string& next) {
     return services.start?services.start(*mission.session,false):mission.session->Launch(false);
 }
 
-bool CampaignSummary::Dispatch(SummaryAction which,const MauiEvent& event) {
+bool CampaignSummary::Dispatch(CampaignSummaryAction which,const MauiEvent& event) {
     switch (which) {
-    case SummaryAction::Next:
+    case CampaignSummaryAction::Next:
         if (!pad && event.keyCode!=1) return false;
         Start();
         break;
-    case SummaryAction::Up: if (event.keyCode==1) Step(1); break;
-    case SummaryAction::Down: if (event.keyCode==1) Step(-1); break;
-    case SummaryAction::MainMenu: if (event.keyCode==1) Quit(); break;
-    case SummaryAction::Restart: if (event.keyCode==1) Restart(); break;
-    case SummaryAction::Analog:
+    case CampaignSummaryAction::Up: if (event.keyCode==1) Step(1); break;
+    case CampaignSummaryAction::Down: if (event.keyCode==1) Step(-1); break;
+    case CampaignSummaryAction::MainMenu: if (event.keyCode==1) Quit(); break;
+    case CampaignSummaryAction::Restart: if (event.keyCode==1) Restart(); break;
+    case CampaignSummaryAction::Analog:
         if (event.sampleY>0x1ea9) Step(-1);
         else if (event.sampleY< -0x1ea9) Step(1);
         break;
-    case SummaryAction::Button:
+    case CampaignSummaryAction::Button:
         if (event.type==MET_JoystickButtonRelease) {
             if (event.button==EMJB_B) Quit();
             else if (event.button==EMJB_Y) Restart();

@@ -1,5 +1,6 @@
 #include "SelectionBar.h"
 #include "ConstructionCatalog.h"
+#include "SimVectorInsert.h"
 #include "UISceneDraw.h"
 #include "UnitBlueprint.h"
 #include "UserOrder.h"
@@ -20,12 +21,15 @@ const char* SelectionBar::Background(const RUnitBlueprint& bp) {
 }
 
 bool SelectionBar::Refresh(UserOrderContext& client) {
+    auto selection=client.Selected();
+    return Rebuild(selection,construction::Builders(client).empty());
+}
+bool SelectionBar::Rebuild(const UserSelection& selection,bool show) {
     // 0xbe5ae0 groups in first appearance order, using the blueprint name.
     groups.clear();
-    auto selection=client.Selected();
     if (offset+slots.size()>selection.size()) offset=0;
     if (auto* unit=hover.Get(); unit && !selection.count(unit)) hover.Set(nullptr);
-    if (construction::Builders(client).empty()) {
+    if (show) {
         for (const auto& entry:selection) {
             auto* unit=dynamic_cast<UserUnit*>(entry.second.Get());
             auto* bp=unit && unit->mBlueprint ? unit->mBlueprint->AsUnit() : nullptr;
@@ -34,8 +38,8 @@ bool SelectionBar::Refresh(UserOrderContext& client) {
                 return g.blueprint->mBlueprintId==bp->mBlueprintId;
             });
             if (group==groups.end()) {
-                groups.push_back({bp,{}});
-                group=groups.end()-1;
+                // 0xbe8090, 0xbe83f0 use the original 160-byte slot limit.
+                group=SimVectorInsert<160>(groups,groups.size(),Group{bp,{}});
             }
             group->units.try_emplace(unit,unit);
         }
@@ -110,7 +114,10 @@ SelectionBar::Action SelectionBar::Hit(int x,int y) const {
 
 bool SelectionBar::Update(Scene& scene,ScenePainter& painter,UserOrderContext& client) {
     scene.visible=Refresh(client);
-    if (!scene.visible) return true;
+    return !scene.visible || Paint(scene,&painter);
+}
+
+bool SelectionBar::Paint(Scene& scene,ScenePainter* painter) {
     auto arrow=[&](unsigned i,const char* name,Kind kind,bool visible) {
         if (auto* control=scene.Find(name)) {
             control->SetVisible(visible);
@@ -147,7 +154,7 @@ bool SelectionBar::Update(Scene& scene,ScenePainter& painter,UserOrderContext& c
             label->style.text.clear();
             icon->style.textures[0]=empty;
         }
-        if (!painter.Prepare(*slot) || !painter.Prepare(*icon)) return false;
+        if (painter && (!painter->Prepare(*slot) || !painter->Prepare(*icon))) return false;
     }
     return true;
 }

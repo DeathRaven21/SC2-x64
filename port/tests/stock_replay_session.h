@@ -125,24 +125,26 @@ public:
         if (current!=controls.speed) Speed(controls.speed);
         return true;
     }
-    bool Step() {
+    bool Step(const InputSnapshot* input=nullptr) {
         if (Finished() || mPaused) return false;
-        mClient.Advance();
+        mClient.Advance(input);
         return true;
     }
 };
 
 using Observer=std::function<void(Sim&,Client&,Playback&)>;
-inline int Run(const char* name,Observer observe,const char* gameData=nullptr,
-               const char* shaders=nullptr,CD3DDeviceResources* devices=nullptr) {
-    LocalReplay stream;
-    Require(stream.Open(name?name:"") && stream.beats>=10,"invalid local replay");
+inline int Run(LocalReplay& stream,Observer observe,const char* gameData=nullptr,
+               const char* shaders=nullptr,CD3DDeviceResources* devices=nullptr,
+               const stockskirmish::Loading& loading={}) {
+    Require(stream.header.mInfo && stream.beats>=10,"invalid local replay");
     auto resume=[&](RRuleGameRulesImpl& rules,CDiskWatchHost& watch) {
         auto& launch=*stream.header.mInfo;
         bool ai=false;
         auto choice=detail::Describe(launch,ai);
         auto path=choice.Base()+".scmap";
-        launch.mMap=STIMap::LoadTerrain(path.c_str());
+        loading.Run("Preload Terrain",[&](CBackgroundTaskControl*) {
+            launch.mMap=STIMap::LoadTerrain(path.c_str());
+        });
         Require(bool(launch.mMap),"missing replay map");
         launch.mUnknown6c="us";
         SimInit init;
@@ -164,6 +166,7 @@ inline int Run(const char* name,Observer observe,const char* gameData=nullptr,
             Client client(sim,stream.MakeClients());
             // A replay starts at zero. It has a prebuilt client manager but
             // no restored frame and no command authority of its own.
+            client.launch=&launch;
             client.initialFrame=false;
             Playback control(client,choice,stream.beats);
             observe(sim,client,control);
@@ -173,6 +176,13 @@ inline int Run(const char* name,Observer observe,const char* gameData=nullptr,
         std::printf("replay finished %d beats %u commands %u\n",sim.mTick,stream.beats,stream.commands);
         return 0;
     };
-    return stockskirmish::Run(false,{},gameData,shaders,devices,false,nullptr,{},resume);
+    return stockskirmish::Run(false,{},gameData,shaders,devices,false,nullptr,{},resume,{},loading);
+}
+
+inline int Run(const char* name,Observer observe,const char* gameData=nullptr,
+               const char* shaders=nullptr,CD3DDeviceResources* devices=nullptr) {
+    LocalReplay stream;
+    Require(stream.Open(name?name:""),"invalid local replay");
+    return Run(stream,std::move(observe),gameData,shaders,devices);
 }
 } // namespace stockreplay

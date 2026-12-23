@@ -37,7 +37,12 @@ struct SmallTable {
     static unsigned SizeFromHint(unsigned hint);                              // 0xed5330
 };
 
-struct UpValue { Value value; };
+struct UpValue {
+    Value value;
+    // A reflected task inside this value can already reference its cell.
+    // Installed only while the archive is reading the contained value.
+    std::function<void()>* onRead=nullptr;
+};
 struct Method {
     struct Local { InternString* name=nullptr; int first=0,last=0; };
     unsigned char nups=0,parameters=0,vararg=0,maxStack=0;
@@ -55,6 +60,9 @@ struct KoreClosure {
     Value environment;
     unsigned char flags=0;
     std::vector<UpValue*> upvalues;
+    // Re-entrant reads may ask for the closure while its environment or
+    // captured cells are still being loaded. This pointer stays off disk.
+    std::function<void()>* onRead=nullptr;
 };
 
 struct UserData {
@@ -75,6 +83,9 @@ struct ThreadData {
     Value globals;
     std::vector<CallFrame> frames;
     std::vector<std::pair<int,UpValue*>> open;
+    // A suspended frame can hold a reflected reference to its own thread.
+    // This read callback is transient and never serialized.
+    std::function<void()>* onRead=nullptr;
 };
 struct State {
     State()=default;

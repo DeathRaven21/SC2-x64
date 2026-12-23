@@ -25,7 +25,7 @@ def check(root):
     if len(re.findall(r"finished \d+ callback_errors 0 fatal 0", report)) != 2:
         raise SystemExit("Unexpected script callbacks")
     captures = []
-    for suffix in ("save", "load", "loaded", "restart", "restarted"):
+    for suffix in ("save", "duplicate", "load", "loaded", "restart", "restarted"):
         data = Path(f"{image}.{suffix}.png").read_bytes()
         if not data.startswith(b"\x89PNG\r\n\x1a\n") or data in captures:
             raise SystemExit(f"Missing or repeated frame {suffix}")

@@ -58,7 +58,7 @@ static LONG CALLBACK OnFault(EXCEPTION_POINTERS* e) {
     ExitProcess(9);
 }
 
-bool LoadOriginal(const char* exePath) {
+static bool LoadTestImage(const char* exePath,bool originalAllocator) {
     // A failed differential test must exit unattended, including an accidental
     // call into the INT3 padding between two original functions.
     SetErrorMode(GetErrorMode() | SEM_FAILCRITICALERRORS | SEM_NOGPFAULTERRORBOX);
@@ -122,10 +122,12 @@ bool LoadOriginal(const char* exePath) {
     HookJump(0xefa0e2, reinterpret_cast<void*>(h_new));       // operator new[]
     HookJump(0xefe00e, reinterpret_cast<void*>(h_new));       // operator new
     HookJump(0xefe003, reinterpret_cast<void*>(h_delete));    // operator delete[]
-    HookJump(0xbbc7a0, reinterpret_cast<void*>(h_new));       // the allocator's malloc (called directly by gpg::MemBuffer)
-    HookJump(0xbbb780, reinterpret_cast<void*>(h_new));
-    HookJump(0xbbb770, reinterpret_cast<void*>(h_delete));    // the allocator's free behind operator delete
-    HookJump(0xbbc8a0, reinterpret_cast<void*>(h_delete));    // small-block free used directly by inlined destructors
+    if (!originalAllocator) {
+        HookJump(0xbbc7a0, reinterpret_cast<void*>(h_new));       // the allocator's malloc (called directly by gpg::MemBuffer)
+        HookJump(0xbbb780, reinterpret_cast<void*>(h_new));
+        HookJump(0xbbb770, reinterpret_cast<void*>(h_delete));    // the allocator's free behind operator delete
+        HookJump(0xbbc8a0, reinterpret_cast<void*>(h_delete));    // small-block free used directly by inlined destructors
+    }
     // Thread-local storage of the original image, for the thread that loads it (tests are single-threaded).
     // Original code reads fs:[0x2c][0] (the exe's TLS index is always 0, and the compiler relied on that), which in
     // this process is the test program's own TLS block. call_orig therefore swaps entry 0 to a copy of the
@@ -158,3 +160,5 @@ bool LoadOriginal(const char* exePath) {
     return true;
 }
 
+bool LoadOriginal(const char* exePath) { return LoadTestImage(exePath,false); }
+bool LoadOriginalAllocator(const char* exePath) { return LoadTestImage(exePath,true); }

@@ -1,0 +1,374 @@
+#include "stock_campaign_native.h"
+#include "stock_campaign_user.h"
+#include "stock_campaign_opening.h"
+#include "../src/moho/WorldCursorLua.h"
+#include "stock_save_session.h"
+#include "stock_objective.h"
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <vector>
+
+namespace {
+using namespace Moho;
+using namespace stockcampaign;
+using stockskirmish::Script;
+
+unsigned VerifyCommander(Sim& sim,const stockworld::Session& view,const Mission& mission) {
+    auto* L=sim.mLua;
+    const char* expr="return ScenarioInfo.PLAYER_CDR:GetEntityId()";
+    Require(!gpg::LoadLuaChunk(L,expr,"@commander") && !lua_pcall(L,0,1,0) && lua_isnumber(L,-1),
+            "missing campaign commander");
+    EntId id{unsigned(lua_tointeger(L,-1))};
+    lua_pop(L,1);
+    auto& unit=stockskirmish::Actor(sim,id.value);
+    auto& name=unit.GetUnitBlueprint()->mBlueprintId;
+    std::printf("commander %s entity %u bones %d\n",name.c_str(),id.value,int(unit.BoneCount()));
+    Require(name==mission.commander && unit.mVariable.mScmResource && unit.BoneCount()>0,
+            "wrong faction or missing commander model");
+    auto* user=view.receiver.FindUnit(id);
+    Require(user && !user->mDead && user->mQueue,"missing commander on player side");
+    Script(view.L,("assert(GetUnitById('"+std::to_string(id.value)+"'):GetArmy()==GetFocusArmy())").c_str());
+    return id.value;
+}
+
+// Expected army counts come from each _scenario.lua. The primary title
+// keys come from the matching M1_obj10_NAME in _OpStrings.lua.
+const Mission& Operation(const std::string& id) {
+    static constexpr Mission ops[]{
+        {"SC2_CA_U01","UEF","uul0001","<LOC SCENARIO_0413>",4,0,0,0,0,0,0},
+        {"SC2_CA_U02","UEF","uul0001","<LOC SCENARIO_0426>",3,0,0,0,0,0,0},
+        {"SC2_CA_U03","UEF","uul0001","<LOC SCENARIO_0441>",2,0,0,0,0,0,0},
+        {"SC2_CA_U04","UEF","uul0001","<LOC SCENARIO_0456>",5,0,0,0,0,0,0},
+        {"SC2_CA_U05","UEF","uul0001","<LOC SCENARIO_0471>",3,0,0,0,0,0,0},
+        {"SC2_CA_U06","UEF","uul0001","<LOC SCENARIO_0484>",4,0,0,0,0,0,0},
+        {"SC2_CA_I01","Illuminate","uil0001","<LOC SCENARIO_0227>",4,0,0,0,0,0,0},
+        {"SC2_CA_I02","Illuminate","uil0001","<LOC SCENARIO_0238>",3,0,0,0,0,0,0},
+        {"SC2_CA_I03","Illuminate","uil0001","<LOC SCENARIO_0251>",4,0,0,0,0,0,0},
+        {"SC2_CA_I04","Illuminate","uil0001","<LOC SCENARIO_0268>",4,0,0,0,0,0,0},
+        {"SC2_CA_I05","Illuminate","uil0001","<LOC SCENARIO_0277>",4,0,0,0,0,0,0},
+        {"SC2_CA_I06","Illuminate","uil0001","<LOC SCENARIO_0290>",6,0,0,0,0,0,0},
+        {"SC2_CA_C01","Cybran","ucl0001","<LOC SCENARIO_0155>",3,0,0,0,0,0,0},
+        {"SC2_CA_C02","Cybran","ucl0001","<LOC SCENARIO_0168>",3,0,0,0,0,0,0},
+        {"SC2_CA_C03","Cybran","ucl0001","<LOC SCENARIO_0179>",6,0,0,0,0,0,0},
+        {"SC2_CA_C04","Cybran","ucl0001","<LOC SCENARIO_0192>",4,0,0,0,0,0,0},
+        {"SC2_CA_C05","Cybran","ucl0001","<LOC SCENARIO_0203>",2,0,0,0,0,0,0},
+        {"SC2_CA_C06","Cybran","ucl0001","<LOC SCENARIO_0214>",3,0,0,0,0,0,0},
+    };
+    for (const auto& op:ops) if (id==op.id) return op;
+    throw std::runtime_error("unknown campaign operation");
+}
+
+struct Sample {
+    int tick=0;
+    unsigned commander=0;
+    std::array<float,3> position{};
+    std::vector<unsigned> units;
+    std::vector<std::string> objectives;
+};
+
+struct Comparison {
+    Sample before,after,resumed;
+    bool repeat=false;
+};
+
+Sample Observe(const char* phase,const Mission& mission,Sim& sim,stockworld::Session& view) {
+    Require(view.receiver.tick==sim.mTick && !sim.mStopped,"unpublished campaign frame");
+    Sample sample;
+    sample.tick=sim.mTick;
+    sample.commander=VerifyCommander(sim,view,mission);
+    auto p=stockskirmish::Actor(sim,sample.commander).GetPosition();
+    sample.position={p.x,p.y,p.z};
+    for (auto& unit:sim.mEntities->Units()) sample.units.push_back(unit.first);
+    std::sort(sample.units.begin(),sample.units.end());
+    std::printf("%s tick %d units %zu commander %u position %.5f %.5f %.5f objectives %zu\n",
+                phase,sim.mTick,sample.units.size(),sample.commander,p.x,p.y,p.z,view.objectives.items.size());
+    for (auto& item:view.objectives.items) {
+        std::string value=item->tag+" "+item->type+" "+item->title+" "+item->progress+" "+item->complete;
+        sample.objectives.push_back(value);
+        std::printf("objective %s\n",value.c_str());
+    }
+    std::sort(sample.objectives.begin(),sample.objectives.end());
+    Require(!sample.objectives.empty(),"missing campaign objectives");
+    return sample;
+}
+
+bool Matches(const Sample& a,const Sample& b) {
+    Require(a.tick==b.tick && a.commander==b.commander,"campaign timing or commander identity");
+    bool position=true;
+    for (unsigned i=0;i<3;++i)
+        position&=std::fabs(a.position[i]-b.position[i])<.001f;
+    if (position && a.objectives==b.objectives && a.units==b.units) return true;
+    std::printf("difference tick %d unit IDs %d position %d objectives %d\n",
+                a.tick,int(a.units!=b.units),int(!position),int(a.objectives!=b.objectives));
+    return false;
+}
+
+int PanelSlot(stockworld::Session& view,const Mission& mission) {
+    int n=0;
+    for (auto& item:view.objectives.items) {
+        if (item->complete=="complete") continue;
+        ++n;
+        if (item->type=="primary" && item->title.find(mission.objective)==0) return n;
+    }
+    return 0;
+}
+
+void OpenPrimary(ui::ObjectiveView& panel,stockworld::Session& view,const Mission& mission) {
+    auto n=PanelSlot(view,mission);
+    Require(n>0 && n<=4,"primary objective missing from HUD");
+    auto* icon=panel.Find(("b_obj_icon_"+std::to_string(n)).c_str());
+    auto* popup=panel.Find("g_objective_popup");
+    auto* close=panel.Find("btn_close");
+    auto* name=panel.Find("label_objective_name");
+    auto* progress=panel.Find("label_objective_status");
+    Require(icon && popup && !popup->visible && name && progress && close,"objective popup controls");
+    auto r=icon->rect;
+    Require(panel.At((r.x0+r.x1)/2,(r.y0+r.y1)/2)==icon,"primary objective hit test");
+    panel.Tick(icon,.1f);
+    Require(panel.Click(*icon,false) && popup->visible,"open primary objective");
+    for (auto& item:view.objectives.items) if (item->title.find(mission.objective)==0) {
+        auto localized=LOC(view.L,item->title.c_str());
+        Require(!localized.empty() && name->style.text.find(localized)!=std::string::npos &&
+                name->style.text.find("<LOC ")==std::string::npos,"primary title localization");
+        Require(progress->style.text==item->progress,"primary progress value");
+    }
+    std::printf("panel %s progress %s\n",name->style.text.c_str(),progress->style.text.c_str());
+    Require(panel.Click(*close,false) && !popup->visible && panel.Error().empty() && !lua_gettop(view.L),
+            "close primary objective");
+}
+
+void Exercise(LaunchHost& host,const Mission& mission,Sim& sim,freshproduction::LocalClient& client,
+              stocksave::Session& slot,Comparison& saved,bool intro) {
+    const bool restored=slot.Loaded();
+    const auto& game=slot.Manager().mGame;
+    const std::string id=mission.id;
+    Require(slot.Campaign() && game.mUnknown48==id && game.mUnknown158==2 && bool(game.mUnknown15C)==!intro &&
+            game.mUnknown64=="/maps/"+id+"/"+id+"_scenario.lua","mission metadata");
+    Require(sim.mArmies.size()==mission.armies,"campaign armies");
+    std::printf("%s %s tick %d armies %zu difficulty %d skip %d\n",restored?"loaded":"new",
+                id.c_str(),sim.mTick,sim.mArmies.size(),game.mUnknown158,int(game.mUnknown15C));
+    stockworld::Session view(sim,client,&host.prefs);
+    CTaskStage tasks;
+    CampaignUnits units(view);
+    UIWorldMeshBindings meshes(view.groups);
+    meshes.context.rules=sim.mRules;
+    stockobjective::Assets sheets;
+    ui::ScenePainter painter(sheets);
+    std::unique_ptr<ui::ObjectiveView> panel;
+    std::unique_ptr<Opening> opening;
+    if (intro) opening=std::make_unique<Opening>(view);
+    int ready=0,first=0,active=0,foreign=0;
+    stockworld::Session::Mission setup;
+    setup.initialize=[&] {
+        if (opening) opening->Configure(host,tasks);
+        else ConfigurePlayer(host,view,tasks);
+        units.Bind(true);
+        if (!painter.Initialize(view.L)) throw std::runtime_error(painter.Error());
+        panel=std::make_unique<ui::ObjectiveView>(view.L,view.objectives,painter);
+        if (!panel->Load(1366,768,nullptr,nullptr)) throw std::runtime_error(panel->Error());
+        if (opening) opening->Load(painter);
+    };
+    setup.tick=[&] {
+        if (auto request=units.TakeForeignSelectionError()) {
+            auto& pod=stockskirmish::Actor(sim,request->value);
+            Require(!restored && id=="SC2_CA_C06" && !active && !foreign &&
+                    pod.GetUnitBlueprint()->mBlueprintId=="uim0001" && view.orders.Selected().empty(),
+                    "unexpected foreign selection");
+            ++foreign;
+            std::printf("unavailable enemy escape pod %u tick %d\n",request->value,sim.mTick);
+        }
+        Require(!lua_gettop(view.L),"campaign user script error");
+        tasks.Tick();
+        if (host.screen.enabled && host.screen.ready && !host.screen.completed) {
+            Require(!restored && !ready,"repeated loading screen");
+            host.Click(*host.screen.panel,"PlayerReady");
+            Require(host.screen.completed,"continue prompt ignored");
+            ready=sim.mTick;
+            host.screen.Shutdown();
+        }
+        if (!restored && !active) {
+            lua_getglobal(view.L,"playerSync");
+            lua_getfield(view.L,-1,"inactive");
+            if (lua_isboolean(view.L,-1) && !lua_toboolean(view.L,-1)) active=sim.mTick;
+            lua_pop(view.L,2);
+        }
+        if (!first && PanelSlot(view,mission)) first=sim.mTick;
+        panel->Tick(nullptr,.1f,!active && !restored);
+        if (opening) opening->Tick();
+        host.movie.Update();
+    };
+    setup.commander=[]() -> UserUnit* { return nullptr; };
+    view.Prepare("",{},&setup);
+    // The rendered player attaches this cursor when its viewport is ready.
+    // UseGamepad in gamemain.lua reads the current platform from the cursor.
+    std::unique_ptr<WorldCursorLua> cursor;
+    if (intro || id=="SC2_CA_U06")
+        cursor=std::make_unique<WorldCursorLua>(view.widget,view.input,view.world,view.services,
+                                                view.cursorState,&view.orders);
+    slot.Restore(view);
+    auto advance=[&](int tick) {
+        while (sim.mTick<tick) {
+            auto before=sim.mTick;
+            client.Advance();
+            Require(sim.mTick==before+1 && !sim.mStopped && !lua_gettop(sim.mLua) && !lua_gettop(view.L),
+                    "campaign tick");
+        }
+    };
+    if (!restored) {
+        if (!opening) advance(170);
+        const int limit=opening?2100:600;
+        while (sim.mTick<limit && (!ready || !first || !active)) advance(sim.mTick+1);
+        std::printf("startup ready %d objective %d active %d\n",ready,first,active);
+        if (!first) for (auto& item:view.objectives.items)
+            std::printf("available %s %s %s\n",item->tag.c_str(),item->type.c_str(),item->title.c_str());
+        Require(ready>0 && first>=ready && active>=ready,"first playable objective");
+        Require(foreign==int(id=="SC2_CA_C06"),"missing enemy escape pod selection");
+        if (opening) {
+            advance(std::max(first,active)+80);
+            const int deadline=sim.mTick+600;
+            while (sim.mTick<deadline && opening->Pending()) advance(sim.mTick+1);
+            opening->Verify(host,ready);
+        } else advance(std::max(first,active)+30);
+        Script(view.L,"assert(not playerSync.inactive and not playerSync.locked and not playerSync.nis)");
+    } else {
+        Require(!ready && sim.mTick==saved.before.tick && first,"restored publication");
+    }
+    Script(sim.mLua,intro?"assert(not ScenarioInfo.Options.NoNIS)":"assert(ScenarioInfo.Options.NoNIS)");
+    Script(sim.mLua,R"lua(
+        assert(ScenarioInfo.type=='campaign')
+        assert(ScenarioInfo.PLAYER_CDR and not ScenarioInfo.PLAYER_CDR:IsDead())
+        assert(Scenario and Scenario.Armies and Scenario.MasterChain._MASTERCHAIN_.Markers)
+    )lua");
+    OpenPrimary(*panel,view,mission);
+    auto selectCommander=[&](unsigned commander) {
+        auto* target=view.receiver.FindUnit({commander});
+        bool received=false;
+        auto select=[&] {
+            received=false;
+            units.hudHost.selection=[&](const UserSelection& selected) {
+                received=selected.size()==1 && selected.count(target);
+            };
+            Script(view.L,("SelectUnits({GetUnitById('"+std::to_string(commander)+"')})").c_str());
+            units.hudHost.selection={};
+            Require(received && view.driver.mSelection.Contains(commander),"campaign commander selection");
+            advance(sim.mTick+5);
+        };
+        if (id=="SC2_CA_U06") {
+            // SpecialPlayerSetup_Step2 installs an OnSelected trigger on the
+            // player's ACU. Only the first selection in part one opens the tip.
+            Script(sim.mLua,R"lua(
+                assert(ScenarioInfo.PartNumber==1 and ScenarioInfo.OnSelectCallbacksAllowed)
+                assert(not ScenarioInfo.OnSelect_CDR_Selected)
+            )lua");
+            select();
+            Script(sim.mLua,"assert(ScenarioInfo.OnSelect_CDR_Selected)");
+            auto* scene=host.dialog.Current();
+            auto* text=scene?scene->Find("t_dialog"):nullptr;
+            auto* L=sim.mLua;
+            const char* expr="return import('/maps/SC2_CA_U06/SC2_CA_U06_OpStrings.lua').ONSELECT_CDR";
+            Require(!gpg::LoadLuaChunk(L,expr,"@selection") && !lua_pcall(L,0,1,0) && lua_isstring(L,-1),
+                    "missing U06 commander message");
+            std::string label=lua_tostring(L,-1);
+            lua_pop(L,1);
+            Require(host.dialog.IsOpen() && text && !text->style.text.empty(),"missing U06 commander dialog");
+            std::printf("commander dialog %s\n",text->style.text.c_str());
+            Require(label.find("<LOC SCENARIO_0496>")==0 && text->style.text==LOC(view.L,label.c_str()),
+                    "U06 commander message");
+            auto* ok=scene->Find("b_1_1");
+            Require(ok && ok->enabled && ok->visible,"U06 dialog OK button");
+            // UIDialog dispatch returns false after processing the button.
+            // Observe the actual scene state after releasing it.
+            MauiEvent release;
+            release.type=MET_ButtonRelease;
+            release.keyCode=1;
+            release.x=float((ok->rect.x0+ok->rect.x1)/2);
+            release.y=float((ok->rect.y0+ok->rect.y1)/2);
+            host.ui.ticks.Dispatch(*ok,release);
+            Require(!host.dialog.IsOpen(),"U06 dialog did not close");
+            Script(view.L,"SelectUnits({})");
+            const bool controller=view.services.controller;
+            view.services.controller=true;
+            select();
+            view.services.controller=controller;
+            Require(!host.dialog.IsOpen(),"U06 dialog repeated");
+        } else select();
+    };
+    if (opening) {
+        selectCommander(VerifyCommander(sim,view,mission));
+        std::printf("intro complete tick %d objectives %zu\n",sim.mTick,view.objectives.items.size());
+        return;
+    }
+    if (!restored) {
+        saved.before=Observe("save",mission,sim,view);
+        if (!slot.Save("mission.sav",view)) throw std::runtime_error(slot.LastError());
+        advance(saved.before.tick+70);
+        saved.after=Observe("continuous",mission,sim,view);
+    } else {
+        Require(Matches(saved.before,Observe("restore",mission,sim,view)),"checkpoint state changed");
+        advance(saved.after.tick);
+        if (!saved.repeat) {
+            saved.resumed=Observe("resumed",mission,sim,view);
+            // Navigation agents rebuild their steering state at load. See
+            // motionrestart for the paired measurements of the first beat.
+            // Compare any differing continuation to an independent reload.
+            saved.repeat=!Matches(saved.after,saved.resumed);
+        } else {
+            Require(Matches(saved.resumed,Observe("repeated",mission,sim,view)),
+                    "the same checkpoint produced different continuations");
+        }
+    }
+    if (id=="SC2_CA_U06") selectCommander(saved.before.commander);
+}
+
+void Mount(const char* data) {
+    auto fs=DISK_CreateFileSystem({},".");
+    for (auto* key:{"bp.scd","lua.old","loc_US.scd"}) fs->AddSearchPath(key,"/",false);
+    for (auto* key:{"ui.scd","fonts.scd","maps.scd"})
+        fs->AddSearchPath((std::string(data)+"/"+key).c_str(),"/",false);
+    DISK_SetFileSystem(std::move(fs));
+}
+}
+
+int main(int argc,char** argv) {
+    const bool intro=argc==4 && std::string(argv[3])=="--intro";
+    if (argc!=3 && !intro) return 2;
+    std::setvbuf(stdout,nullptr,_IONBF,0);
+    try {
+        const auto& mission=Operation(argv[2]);
+        UserUnit::RegisterReflection();
+        Mount(argv[1]);
+        LaunchHost host;
+        std::unique_ptr<OpeningQueries> cameraQueries;
+        if (intro) cameraQueries=std::make_unique<OpeningQueries>(host.groups.sim);
+        auto pending=host.Start(mission,!intro,unsigned(std::string(mission.id).back()-'1'));
+        Comparison saved;
+        pending->mInfo->AsNew()->mRandomSeed=73531;
+        stockskirmish::Loading loading;
+        loading.groups=&host.groups;
+        loading.mountMission=[&] {
+            for (auto* key:{"projectiles.scd","effects.scd"})
+                DISK_GetFileSystem()->AddSearchPath((std::string(argv[1])+"/"+key).c_str(),"/",false);
+        };
+        auto play=[&](Sim& sim,freshproduction::LocalClient& client,stocksave::Session& slot) {
+            Exercise(host,mission,sim,client,slot,saved,intro);
+        };
+        if (stocksave::Run(true,play,argv[1],nullptr,nullptr,nullptr,nullptr,{},pending.get(),loading)) return 1;
+        if (intro) {
+            std::puts("stockmissions intro passed");
+            return 0;
+        }
+        pending.reset();
+        auto resume=[&] {
+            return stocksave::Run(true,play,argv[1],nullptr,nullptr,"mission.sav",nullptr,{},nullptr,loading);
+        };
+        if (resume()) return 1;
+        if (saved.repeat && resume()) return 1;
+        std::puts(saved.repeat?"continuation differs, repeated load matched":"continuation matched");
+        std::puts("stockmissions passed");
+        return 0;
+    } catch (const std::exception& error) {
+        std::fprintf(stderr,"stockmissions: %s\n",error.what());
+        return 1;
+    }
+}

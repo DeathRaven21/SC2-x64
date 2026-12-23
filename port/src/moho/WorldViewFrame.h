@@ -27,24 +27,10 @@ struct WorldViewFrame {
     std::function<void()> refreshHover,updateCursor;
     std::function<bool(gpg::Rect2i&)> scrollBounds;
 
+    // The standalone PC view shares the keyboard and edge input stage.
+    // It has no Maui viewport to receive the later frame notifications.
     template<class Camera>
-    void Advance(CMauiControl& control,Camera& camera,float elapsed) {            // 0xc27940
-        auto* L=control.Table().State();
-        pointer.Update();
-        if (mouse.inside && !pointer.active && !pad.cursorBlocked) {
-            if (updateCursor) updateCursor();
-            std::vector<LuaObject> result;
-            control.Call("OnUpdateCursor",result);
-        }
-        if (!controller && primary) {
-            if (focus.refresh) {
-                if (refreshHover) refreshHover();
-                focus.refresh=false;
-            }
-            if (worldFocused && !worldFocused()) focus.Lose(L,pointer);
-            else focus.Gain(L,controller);
-        }
-
+    float AdvanceKeyboard(Camera& camera,float elapsed) {
         float pan=WorldViewSettings::keyboardPanSpeed;
         float rotation=WorldViewSettings::keyboardRotateSpeed;
         if (Down(MKEY_CONTROL)) {
@@ -89,11 +75,38 @@ struct WorldViewFrame {
                 else if (Down(MKEY_END)) direction={};
             }
         }
+        return frame;
+    }
+
+    template<class Camera>
+    void AdvanceControls(Camera& camera,float elapsed,lua_State* L) {
+        const float frame=AdvanceKeyboard(camera,elapsed);
         if (controller) {
             pad.Pan(camera,frame);
             pad.Rotate(camera,frame);
             pad.Zoom(camera,frame,L);
         }
+    }
+
+    template<class Camera>
+    void Advance(CMauiControl& control,Camera& camera,float elapsed) {            // 0xc27940
+        auto* L=control.Table().State();
+        pointer.Update();
+        if (mouse.inside && !pointer.active && !pad.cursorBlocked) {
+            if (updateCursor) updateCursor();
+            std::vector<LuaObject> result;
+            control.Call("OnUpdateCursor",result);
+        }
+        if (!controller && primary) {
+            if (focus.refresh) {
+                if (refreshHover) refreshHover();
+                focus.refresh=false;
+            }
+            if (worldFocused && !worldFocused()) focus.Lose(L,pointer);
+            else focus.Gain(L,controller);
+        }
+
+        AdvanceControls(camera,elapsed,L);
         const bool visible=!mouse.turning && !draw::defaultIndicators.freeCamera;
         if (visible!=iconsVisible) {
             iconsVisible=visible;

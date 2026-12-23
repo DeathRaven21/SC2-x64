@@ -16,7 +16,7 @@ class UserArmy;
 class UserFrameReceiver;
 namespace ui { class SceneRuntime; class ObjectiveHud; class SceneMovie; class SceneTextures; }
 
-enum class SummaryAction { Next,Up,Down,MainMenu,Restart,Analog,Button };
+enum class CampaignSummaryAction { Next,Up,Down,MainMenu,Restart,Analog,Button };
 
 struct CampaignSummaryHost {
     bool controller=false;
@@ -87,6 +87,6 @@ public:
     void RenderObjectives();                                                   // 0xbbf3e0
     bool NextOperation(std::string& next) const;                               // 0xbbf990
     bool LaunchNext(const std::string& next);                                 // 0xbc08a0
-    bool Dispatch(SummaryAction,const MauiEvent&);                             // 0xbc0c50..0xbc1090
+    bool Dispatch(CampaignSummaryAction,const MauiEvent&);                             // 0xbc0c50..0xbc1090
 };
 } // namespace Moho

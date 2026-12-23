@@ -1,5 +1,10 @@
 #include "GameHud.h"
 #include "HudFire.h"
+#include "HudIdleBuilders.h"
+#include "HudSelection.h"
+#include "GamePauseMenu.h"
+#include "Localization.h"
+#include "UISceneScripts.h"
 #include "HudAbilityOrder.h"
 #include "UserFrame.h"
 #include "UnitEnums.h"
@@ -20,12 +25,64 @@ Element* Button(const Scene& scene,int x,int y) {
     }
     return nullptr;
 }
-void Label(Scene& scene,const char* name,const std::string& text,unsigned color=~0u) {
-    auto& value=scene.Find(name)->style;
-    value.text=text;
-    value.color=color;
-}
 } // namespace
+
+struct GameHud::Panels {
+    HudIdleHost builders;
+    HudIdleBuilders idle{builders};
+    HudSelectionHost selection;
+    HudSelection units;
+
+    SceneActions actions;
+    GamePauseHost pause{actions};
+    GamePauseMenu menu{pause};
+    DialogHost response;
+    UIDialog dialog{response};
+    std::map<std::string,std::string> words;
+
+    Panels(SelectionBar& bar,ScenePainter& painter):units(selection,bar) {
+        selection.painter=&painter;
+        response.bind=[this](const char* name,DialogAction action) {
+            actions.Bind(name,[this,action](Element&,const MauiEvent& event,const std::string&) {
+                return dialog.Dispatch(action,event);
+            });
+        };
+        response.unbind=[this](const char* name) { actions.Unbind(name); };
+        pause.dialog=[this](const DialogRequest& request) { dialog.Show(request); };
+        pause.localize=[this](const char*,const char* key) {
+            auto it=words.find(key);
+            return it==words.end()?std::string(key):it->second;
+        };
+    }
+    void AttachMenu(lua_State* state,Scene& buttons,Scene& prompt) {
+        // The painter already loaded fonts and both scenes. Copy just the
+        // game's confirmation strings before releasing the script table.
+        SceneScriptHost host;
+        host.state=state;
+        host.loadFonts=[] {};
+        host.exists=[](const char* file) { return std::string_view(file)=="/lua/ui/ui_strings.lua"; };
+        SceneScripts scripts;
+        scripts.Initialize(host);
+        for (auto* key:{"dialog_yes","dialog_no","dialog_ok","dialog_cancel"}) words[key]=LOC_Fallback(scripts.Text(key));
+        for (auto* key:{"message","message_restart","endgame_sp","restart_sp"})
+            words[key]=LOC_Fallback(scripts.Text(key,"exit_dialog"));
+        response.load=[&prompt](const char* alias,const char*) {
+            return std::string_view(alias)=="dialog"?&prompt:nullptr;
+        };
+        dialog.Initialize();
+        pause.hasSession=true;
+        menu.Attach(buttons);
+    }
+    void DetachMenu() {
+        menu.Shutdown();
+        if (dialog.Initialized()) dialog.Shutdown();
+        response.load={};
+    }
+    ~Panels() { DetachMenu(); }
+};
+
+GameHud::GameHud(ID3DDeviceResources& device)
+    :painter(device),panels(std::make_unique<Panels>(groups,painter)) {}
 
 GameHud::~GameHud() {
     if (commandLayout.panel.scene) commandLayout.Shutdown();
@@ -54,6 +111,9 @@ bool GameHud::LoadCommands(lua_State* L) {
 bool GameHud::Load(lua_State* L,int w,int h) { return Load(L,w,h,false); }
 
 bool GameHud::Load(lua_State* L,int w,int h,bool localFiles) {
+    panels->DetachMenu();
+    panels->units.Shutdown();
+    panels->idle.Shutdown();
     width=w;
     height=h;
     if (!painter.Initialize(L) || !painter.Load(top,L,"hud",w,h) ||
@@ -74,7 +134,7 @@ bool GameHud::Load(lua_State* L,int w,int h,bool localFiles) {
     for (auto& c:caps) if (!required(commands,c.name)) return false;
     for (auto* name:fireModes) if (!required(commands,name)) return false;
     for (auto* name:{"orders_bg","g_firemode"}) if (!required(commands,name)) return false;
-    for (auto* name:{"btn_acu","idle_acu","g_idlebuilders"})
+    for (auto* name:{"btn_acu","idle_acu","g_acu","g_idlebuilders"})
         if (!required(builders,name)) return false;
     for (unsigned i=0;i<idle.size();++i) {
         std::string slot=slots[i];
@@ -90,10 +150,10 @@ bool GameHud::Load(lua_State* L,int w,int h,bool localFiles) {
     tray.visible=selected.visible=false;
     menu.visible=false;
     dialog.visible=false;
-    dialog.Find("t_dialog")->style.text="End this skirmish without saving?";
-    // Only offline skirmishes can replace the running session.
+    // The stock Options control keeps its enabled state and original
+    // colors only when this player can open the panel.
     for (auto name:{"b_restart","b_save","b_load","b_options"}) {
-        if (localFiles && std::string_view(name)!="b_options") continue;
+        if (std::string_view(name)=="b_options"?bool(panels->pause.openOptions):localFiles) continue;
         if (auto* b=menu.Find(name)) {
             b->enabled=false;
             for (auto* child:b->children) static_cast<Element*>(child)->style.color=0xff8b96a3;
@@ -113,6 +173,9 @@ bool GameHud::Load(lua_State* L,int w,int h,bool localFiles) {
     fire.style.textures=std::move(original);
     fireSelection.clear();
     fireState=3;
+    panels->idle.Attach(builders);
+    panels->units.Attach(selected);
+    panels->AttachMenu(L,menu,dialog);
     return true;
 }
 
@@ -127,17 +190,10 @@ void GameHud::Resources(const UserOrderContext& orders,const UserFrameReceiver& 
     status.Update(receiver.tick,fraction,a?&a->mEconomy:nullptr,
                   a?a->mValues17C[3]:0,a?a->mValues17C[2]:0,
                   painter.Color("units_maxed_out",0xffff0000),refresh);
-    Label(top,"label_clock",status.clock);
+    status.PaintClock(top);
     if (!a) return;
-    if (refresh) {
-        Label(top,"label_energy_val",status.energy);
-        Label(top,"label_mass_val",status.mass);
-        Label(top,"label_energy_rate",status.energyRate,status.energyColor);
-        Label(top,"label_mass_rate",status.massRate,status.massColor);
-        Label(top,"label_unitcap_val",status.units,status.unitColor);
-    }
-    Label(top,"label_research_val",status.research);
-    top.Find("sb_research_bar")->style.fill=status.progress;
+    if (refresh) status.PaintResources(top,top.Find("label_unitcap_val"));
+    status.PaintResearch(top);
 }
 
 void GameHud::Orders(const UserOrderContext& orders) {
@@ -182,39 +238,27 @@ void GameHud::Orders(const UserOrderContext& orders) {
     commands.Find("g_firemode")->SetVisible(fireOptions);
 }
 
-void GameHud::Builders(const UserOrderContext& orders,UserFrameReceiver& receiver) {
+bool GameHud::Builders(UserOrderContext& orders,UserFrameReceiver& receiver) {
+    auto& controls=panels->idle;
+    panels->builders.client=&orders;
     auto* army=receiver.Player().Army(focus);
-    builders.visible=army!=nullptr;
+    controls.Update(army,orders.rules);
     for (auto& list:idle) list.clear();
-    if (!army) return;
-    auto* commander=receiver.FindUnit({focus<<20});
-    if (commander && commander->HasCategory(orders.rules,"COMMAND")) idle[0].push_back(commander->mId.value);
-    for (auto& item:army->GetIdleEngineers()) {
-        auto* unit=dynamic_cast<UserUnit*>(item.second.Get());
-        if (unit && unit!=commander) idle[1].push_back(unit->mId.value);
+    if (!army) return true;
+    if (auto* commander=controls.QuickSelect(); commander && builders.Find("btn_acu")->enabled)
+        idle[0].push_back(commander->mId.value);
+    for (unsigned i=0;i<HudIdleBuilders::Commander;++i)
+        for (auto& entry:controls.Group(i)) if (auto* unit=entry.second.Get())
+            idle[i+1].push_back(unit->mId.value);
+    for (auto* slot:slots) {
+        auto* icon=builders.Find((std::string("icon_")+slot).c_str());
+        if (!painter.Prepare(*icon)) return false;
     }
-    for (auto& item:army->GetIdleFactories()) {
-        auto* unit=dynamic_cast<UserUnit*>(item.second.Get());
-        if (!unit) continue;
-        auto slot=unit->HasCategory(orders.rules,"AIR")?3:
-                  unit->HasCategory(orders.rules,"NAVAL")?4:2;
-        idle[slot].push_back(unit->mId.value);
-    }
-    for (auto& item:army->GetIdleExperimentals())
-        if (auto* unit=item.second.Get()) idle[5].push_back(unit->mId.value);
-    builders.Find("idle_acu")->visible=commander && commander->IsQueueIdle();
-    for (unsigned i=0;i<idle.size();++i) {
-        auto& list=idle[i];
-        std::sort(list.begin(),list.end());
-        builders.Find((std::string("btn_")+slots[i]).c_str())->enabled=!list.empty();
-        auto& icon=builders.Find((std::string("icon_")+slots[i]).c_str())->style;
-        icon.color=list.empty()?0xff818181:0xffffffff;
-        if (i) {
-            auto* count=builders.Find((std::string("idlecount_")+slots[i]).c_str());
-            count->visible=!list.empty();
-            count->style.text=std::to_string(list.size());
-        }
-    }
+    return true;
+}
+
+void GameHud::GoToBuilder(const Element& source,WorldCamera& camera) {
+    if (builders.visible) panels->idle.Invoke(source,&camera);
 }
 
 bool GameHud::Update(UserOrderContext& orders,UserFrameReceiver& receiver,
@@ -222,10 +266,11 @@ bool GameHud::Update(UserOrderContext& orders,UserFrameReceiver& receiver,
     Resources(orders,receiver,fraction,elapsed);
     if (!extras.Update(commands,painter,orders,receiver.tick,fraction)) return false;
     Orders(orders);
-    Builders(orders,receiver);
+    if (!Builders(orders,receiver)) return false;
     top.Find("paused_bg")->SetVisible(paused && !menu.visible);
     if (!production.Update(tray,painter,orders,&receiver,services,elapsed,&top)) return false;
-    if (!groups.Update(selected,painter,orders)) return false;
+    panels->selection.client=&orders;
+    if (!panels->units.Refresh()) return false;
     return !selected.visible || !tray.visible;
 }
 void GameHud::ToggleMap() {
@@ -234,13 +279,28 @@ void GameHud::ToggleMap() {
     top.Find("bg_maximized")->SetVisible(mapOpen);
     top.Find("minimap_minmax_arrow")->SetRotation(mapOpen?0.f:3.14159265f);
 }
+GamePauseHost& GameHud::PauseHost() { return panels->pause; }
+GamePauseMenu& GameHud::PauseMenu() { return panels->menu; }
+UIDialog& GameHud::PauseDialog() { return panels->dialog; }
+bool GameHud::HandleMenu(const Element& source,const Action& action,int keyCode) {
+    if ((!menu.visible && !dialog.visible) || !source.enabled || !source.visible) return false;
+    auto* item=(dialog.visible?dialog:menu).Find(source.name.c_str());
+    if (!item || item!=&source) return false;
+    MauiEvent event{};
+    event.type=MET_ButtonRelease;
+    event.keyCode=keyCode;
+    return panels->actions.Dispatch(*item,event,action.name.c_str(),action.argument.c_str());
+}
 void GameHud::ShowMenu(bool value) {
-    dialog.visible=false;
-    menu.visible=value;
+    ConfirmExit(false);
+    panels->menu.Show(value);
     fireOptions=false;
     commands.Find("g_firemode")->SetVisible(false);
 }
-void GameHud::ConfirmExit(bool value) { dialog.visible=menu.visible && value; }
+void GameHud::ConfirmExit(bool value) {
+    if (!value && panels->dialog.IsOpen()) panels->dialog.SetVisible(false);
+    dialog.visible=menu.visible && value;
+}
 void GameHud::CycleFire(UserOrderContext& orders) {
     HudFire{commands}.Cycle(&orders);
     if (auto* options=commands.Find("g_firemode")) fireOptions=options->visible;
@@ -274,6 +334,10 @@ Element* GameHud::Find(const char* name) const {
     for (auto* scene:{&top,&commands,&builders,&tray,&selected,&menu,&dialog}) if (auto* e=scene->Find(name)) return e;
     return nullptr;
 }
+bool GameHud::SelectGroup(const SelectionBar::Action& action,bool rightClick) {
+    return !menu.visible && panels->units.Activate(action,rightClick);
+}
+
 bool GameHud::OnSelection(int x,int y) const {
     return selected.visible && !menu.visible && (groups.Hit(x,y).control ||
            selected.Find("selectbar_bg")->Hit(x,y));
@@ -317,10 +381,13 @@ const std::vector<unsigned>& GameHud::BuildersFor(const Element& button) const {
     return empty;
 }
 bool GameHud::Draw(PrimBatcher& batch,const Element* hover,const Element* pressed,
-                   const std::function<bool(const Element&)>& surface) {
+                   const std::function<bool(const Element&)>& surface,bool padCommands) {
     extras.Hover(commands,menu.visible?nullptr:hover);
     ScenePainter::State state{width,height,hover,pressed,surface};
     for (auto* scene:{&top,&builders,&commands,&tray,&selected,&menu,&dialog}) {
+        // The command wheel fills the same region as the mouse order and
+        // production panels. Keep their state current beneath it.
+        if (padCommands && (scene==&commands || scene==&tray || scene==&selected)) continue;
         if (scene->visible && !painter.Draw(batch,*scene,state)) return false;
     }
     return true;

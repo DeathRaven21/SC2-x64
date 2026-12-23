@@ -96,7 +96,9 @@ struct World {
         std::printf("%zu texture requests, %zu unique DDS, %zu bytes\n",paths.size(),keys.size(),bytes);
     }
 };
-constexpr unsigned width=1280,height=720;
+// Set once before creating the device. Standalone and hidden fixtures
+// retain their original dimensions unless a player window requests a size.
+inline unsigned width=1280,height=720;
 constexpr unsigned backdrop=0xff263342;
 
 struct Display {
@@ -189,7 +191,8 @@ inline Snapshot Readback(gal::DeviceD3D9& renderer,const std::shared_ptr<gal::Re
     Require(SUCCEEDED(native->Surface()->GetDesc(&desc)),"Render surface description");
     Require(desc.Width==width && desc.Height==height && desc.MultiSampleType==D3DMULTISAMPLE_NONE &&
             (desc.Format==D3DFMT_X8R8G8B8 || desc.Format==D3DFMT_A8R8G8B8),
-            "Readback expects single-sample RGB at 1280x720, got "+std::to_string(desc.Width)+"x"+
+            "Readback expects single-sample RGB at "+std::to_string(width)+"x"+std::to_string(height)+
+            ", got "+std::to_string(desc.Width)+"x"+
             std::to_string(desc.Height)+" format "+std::to_string(desc.Format)+
             " samples "+std::to_string(desc.MultiSampleType));
     IDirect3DSurface9* surface=nullptr;

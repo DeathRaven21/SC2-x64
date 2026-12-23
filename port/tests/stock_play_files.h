@@ -1,6 +1,7 @@
 #pragma once
 #include "stock_save_session.h"
-#include "../src/moho/SaveLoadPanel.h"
+#include "../src/moho/LocalSaveView.h"
+#include "../src/moho/UISceneScrollBar.h"
 
 namespace stockplay {
 // A session change must run after the event loop returns and its frame
@@ -15,38 +16,50 @@ struct SessionChange {
 };
 
 struct LocalFiles {
-    using Dialog=ui::SaveLoadPanel;
-    using Mode=Dialog::Mode;
-    using Action=Dialog::Action;
     stocksave::Session* session=nullptr;
     SessionChange change;
-    Dialog panel;
-    bool ready=false,restarting=false,twice=false;
+    ui::LocalSaveView panel;
+    unsigned modifiers=0;
+    int wheel=0;
     std::string lastSaved;
 
-    void Open(Mode mode,ui::ScenePainter& painter,stockworld::Session& s,int w,int h) {
+    void Open(bool load,ui::ScenePainter& painter,ID3DDeviceResources& device,
+              stockworld::Session& s,int w,int h) {
         if (!session || change) return;
-        if (!ready) {
-            if (!panel.Initialize(painter,s.L,w,h)) throw std::runtime_error(panel.LastError());
-            ready=true;
-        }
-        twice=false;
-        if (!panel.Open(mode)) throw std::runtime_error(panel.LastError());
-    }
-    void Accept(Dialog::Result r,stockworld::Session& view) {
-        if (!session || change || r.action==Action::None) return;
-        if (r.action==Action::Save) {
-            if (!session->Save(r.name.c_str(),view)) {
-                panel.Error(session->LastError());
-                return;
+        panel.Initialize(s.L,s.launches,device,painter,w,h);
+        modifiers=0;
+        wheel=0;
+        LocalSaveMenus::Write save;
+        if (!load) save=[this,&s](const std::string& file,std::string& error) {
+            if (!session->Save(file.c_str(),s)) {
+                error=session->LastError();
+                return false;
             }
-            lastSaved=r.name;
-            std::printf("Saved %s tick %d\n",lastSaved.c_str(),view.sim.mTick);
-        } else if (r.action==Action::Load) {
-            change={SessionChange::Kind::Load,std::move(r.name)};
+            std::printf("Saved %s tick %d\n",file.c_str(),s.sim.mTick);
+            return true;
+        };
+        if (!panel.Open(std::move(save),session->Campaign())) throw std::runtime_error(panel.LastError());
+    }
+    void Collect() {
+        auto file=panel.TakeLoad();
+        if (!file.empty()) change={SessionChange::Kind::Load,std::move(file)};
+        lastSaved=panel.LastSaved();
+    }
+    void Key(unsigned code,bool down,bool repeat) {
+        if (code==VK_SHIFT || code==VK_CONTROL) {
+            unsigned bit=code==VK_SHIFT?1u:2u;
+            if (down) modifiers|=bit;
+            else modifiers&=~bit;
+            return;
         }
-        twice=false;
-        panel.Close();
+        if (!down) return;
+        if (code==VK_ESCAPE || code==VK_RETURN) {
+            if (!repeat) panel.Confirm(code==VK_RETURN);
+        } else if (code==VK_LEFT || code==VK_RIGHT || code==VK_HOME || code==VK_END ||
+                   code==VK_DELETE || code==VK_UP || code==VK_DOWN || code==VK_PRIOR ||
+                   code==VK_NEXT || code==VK_INSERT) {
+            panel.Character(KeycodeMSWToMaui(int(code)),modifiers);
+        }
     }
 };
 } // namespace stockplay

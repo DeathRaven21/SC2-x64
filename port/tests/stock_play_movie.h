@@ -1,4 +1,5 @@
 #pragma once
+#include "stock_play_audio.h"
 #include "../src/moho/D3DDevice.h"
 #include "../src/moho/FrontendSkirmish.h"
 #include "../src/moho/LuaTable.h"
@@ -27,6 +28,7 @@ struct WindowMovie {
         system.device=device.mDevice;
         system.resources=&device;
         if (test) system.runtime.clock=&clock;
+        else PlayerAudio::BindMovie(system.runtime);
         system.runtime.Initialize(*codec);
         player=system.Maui(&command);
     }

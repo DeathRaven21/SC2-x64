@@ -3,11 +3,15 @@
 #include "ClientManager.h"
 #include <memory>
 #include <string>
+#include <vector>
 
 namespace Moho {
 class CDecoder;
 
 bool ValidReplayName(const std::string&);
+// Return plain local filenames, newest first, with the original extension.
+// Decode and retain the selected file only when the player opens it.
+bool ListLocalReplays(std::vector<std::string>&);
 
 // The decoder records complete dispatched messages, including the source
 // switches and advances. No state from the rendering thread is serialized.

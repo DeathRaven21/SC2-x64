@@ -24,6 +24,7 @@ public:
     ScenePainter& operator=(const ScenePainter&)=delete;
     bool Initialize(lua_State*);
     bool Load(Scene&,lua_State*,const char* name,int w,int h);
+    bool PrepareLayers(Scene&,lua_State*);
     bool Prepare(Element&);
     // List metrics borrow the painter's font cache until the painter dies.
     bool PrepareList(ListBox&);

@@ -303,8 +303,13 @@ void UserWorldInput::Shortcut(EMauiJoystickButton button) {
         {1,"RULEUCC_Reclaim",RULEUCC_Reclaim},{2,"RULEUCC_Capture",RULEUCC_Capture}
     };
     const auto& key=keys[int(button)-int(EMJB_DPadUp)];
-    auto selected=mOrders.Selected();
-    if (selected.empty()) return;
+    if (pad.UseShortcut(key.slot,key.name,key.cap,mOrders.Selected()))
+        mView.StartControllerOrder(mServices,key.name,button==EMJB_DPadDown);
+}
+
+bool WorldController::UseShortcut(unsigned slot,const char* name,ERuleBPUnitCommandCaps cap,
+                                  const UserSelection& selected) const {
+    if (selected.empty()) return false;
     unsigned caps=unsigned(RULEUCC_Invalid);
     for (auto& item:selected) {
         auto* unit=static_cast<UserUnit*>(item.second.Get());
@@ -312,8 +317,7 @@ void UserWorldInput::Shortcut(EMauiJoystickButton button) {
         caps=caps==unsigned(RULEUCC_Invalid)?value:caps&value;
     }
     // The HUD receives the common mask to refresh icons and confirm availability.
-    bool available=pad.shortcut?pad.shortcut(key.slot,key.name,caps):(caps&key.cap)!=0;
-    if (available) mView.StartControllerOrder(mServices,key.name,button==EMJB_DPadDown);
+    return shortcut?shortcut(slot,name,caps):(caps&cap)!=0;
 }
 
 bool UserWorldInput::PressPad(const MauiEvent& event,const WorldCursor& cursor) {

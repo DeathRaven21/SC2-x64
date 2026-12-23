@@ -8,11 +8,17 @@
 #include "SelectionBar.h"
 #include "UISceneDraw.h"
 #include <array>
+#include <memory>
 
 namespace Moho {
+class UIDialog;
+struct WorldCamera;
 class UserFrameReceiver;
 class UserOrderContext;
 namespace ui {
+
+struct GamePauseHost;
+class GamePauseMenu;
 
 // The widgets come from the PC scene files. A host supplies the active
 // camera image and routes script actions into its local player session.
@@ -35,13 +41,15 @@ class GameHud {
     HudCommandScene commandLayout{commandHost};
     std::map<std::string,CommandAction> commandActions;
     SceneTextures orderIcons;
+    struct Panels;
+    std::unique_ptr<Panels> panels;
     bool LoadCommands(lua_State*);
 
     void Orders(const UserOrderContext&);
-    void Builders(const UserOrderContext&,UserFrameReceiver&);
+    bool Builders(UserOrderContext&,UserFrameReceiver&);
     void Resources(const UserOrderContext&,const UserFrameReceiver&,float fraction,float elapsed);
 public:
-    explicit GameHud(ID3DDeviceResources& r):painter(r) {}
+    explicit GameHud(ID3DDeviceResources&);
     ~GameHud();
     void SetOrderInstaller(std::function<void()> fn) { commandHost.installOrderHandler=std::move(fn); }
     bool Load(lua_State*,int width,int height);
@@ -49,6 +57,10 @@ public:
     bool Update(UserOrderContext&,UserFrameReceiver&,bool paused,float fraction,float elapsed,
                 WorldOrderServices* services=nullptr);
     void ToggleMap();
+    GamePauseHost& PauseHost();
+    GamePauseMenu& PauseMenu();
+    UIDialog& PauseDialog();
+    bool HandleMenu(const Element&,const Action&,int keyCode=1);
     void ShowMenu(bool);
     void ConfirmExit(bool);
     void ToggleFireOptions();
@@ -69,15 +81,17 @@ public:
     Scene& ProductionScene() { return tray; }
     const HudCommandBar& ExtraOrders() const { return extras; }
     SelectionBar& Groups() { return groups; }
+    bool SelectGroup(const SelectionBar::Action&,bool rightClick=false);
     bool SelectionVisible() const { return selected.visible; }
     bool OnSelection(int x,int y) const;
     bool ProductionVisible() const { return tray.visible; }
     bool OnProduction(int x,int y) const;
     const Element* At(int x,int y) const;
     Element* Find(const char* name) const;
+    void GoToBuilder(const Element&,WorldCamera&);
     const std::vector<unsigned>& BuildersFor(const Element&) const;
     bool Draw(PrimBatcher&,const Element* hover,const Element* pressed,
-              const std::function<bool(const Element&)>& surface);
+              const std::function<bool(const Element&)>& surface,bool padCommands=false);
 };
 } // namespace ui
 } // namespace Moho

@@ -98,6 +98,7 @@ struct WorldController {
     std::function<void(const char*)> command;
     std::function<bool()> cycleGroup;
     std::function<bool(unsigned slot,const char* order,unsigned commonCaps)> shortcut;
+    bool UseShortcut(unsigned slot,const char* name,ERuleBPUnitCommandCaps,const UserSelection&) const;
     bool OverlayActive() const;                                               // 0xc17880
     bool BlocksCancel() const;                                                // 0xa89d60
 };

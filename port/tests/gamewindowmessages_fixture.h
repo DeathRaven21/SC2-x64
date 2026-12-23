@@ -1,5 +1,5 @@
 #pragma once
-#include "gpg/Display.h"
+#include "../include/gpg/Display.h"
 #include <array>
 #include <cstdint>
 #include <cstdio>

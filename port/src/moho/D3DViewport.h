@@ -7,6 +7,7 @@
 namespace Moho {
 
 class PrimitiveBatch;
+struct GamePaintEvent;
 
 // wxPaintDC and wxEraseEvent supply the same drawing operations.
 struct D3DPaintContext {
@@ -36,6 +37,7 @@ public:
     WD3DViewport& operator=(const WD3DViewport&) = delete;
     static const EventEntry* GetEventTable();                                   // 0x433a80
     void OnPaint();                                                            // 0x433bd0
+    void OnPaint(const GamePaintEvent&) { OnPaint(); }
     void OnEraseBackground(D3DPaintContext&);                                   // 0x433c80
     std::intptr_t WindowProc(unsigned message, std::uintptr_t wParam, std::intptr_t lParam);
     void Refresh(bool erase, const WindowRect* rect) override;                    // 0xcd1510

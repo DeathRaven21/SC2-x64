@@ -37,6 +37,10 @@ struct GamePauseHost {
     std::function<std::string(const char*,const char*)> localize;
     std::function<void(const DialogRequest&)> dialog;
     std::function<void()> stopRecording,quit,eject,summary;
+    // Hosts without the frontend manager and phase can consume the same
+    // confirmed requests through their local session switcher.
+    bool campaign=false;
+    std::function<void()> confirmedExit,confirmedRestart;
     void BindPlayer(UserWorldInput&,CSimDriver&);
 };
 

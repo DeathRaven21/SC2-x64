@@ -70,14 +70,36 @@ static unsigned CheckAI(Sim& sim) {
     return count;
 }
 
-static void CheckGroups(stockworld::Session& s,UserUnit& commander,UserUnit& factory) {
-    Require(commander.mSelectionSets.count("primary") && factory.mSelectionSets.count("primary") &&
-            factory.mSelectionSets.count("factories"),"named groups");
-    Require(s.orders.Selected().empty(),"named sets are not an active selection");
-    Script(s.L,R"lua(
-        local groups=import('/lua/ui/game/selection.lua').selectionSets
-        assert(groups and table.getn(groups.primary)==2 and groups.factories[1]==factory)
-    )lua");
+// The factory's first product already exists on the player side while its
+// production order is active. It inherits both named sets from its builder.
+static unsigned CheckGroups(stockworld::Session& s,UserUnit& factory,bool restored) {
+    auto* commander=s.receiver.FindUnit({0});
+    UserUnit* product=nullptr;
+    for (auto& [id,record]:s.receiver.Entries()) {
+        auto* unit=dynamic_cast<UserUnit*>(record.object.get());
+        if (!unit || unit->mDead || !unit->mBeingBuilt || unit->mBuilder.Get()!=&factory) continue;
+        Require(!product && unit->mBlueprint && unit->mBlueprint->mBlueprintId=="uul0101",
+                "factory product");
+        product=unit;
+    }
+    Require(commander && commander->HasSelectionSet("primary") &&
+            factory.HasSelectionSet("primary") && factory.HasSelectionSet("factories") &&
+            product && product->HasSelectionSet("primary") && product->HasSelectionSet("factories"),
+            "inherited named groups");
+    if (restored) {
+        Require(s.orders.Selected().empty(),"named sets are not an active selection");
+        Require(product->Table().PushArgument(s.L).State(),"factory product binding");
+        lua_setglobal(s.L,"factoryProduct");
+        Script(s.L,R"lua(
+            local groups=import('/lua/ui/game/selection.lua').selectionSets
+            local product=factoryProduct
+            factoryProduct=nil
+            assert(groups and table.getn(groups.primary)==3 and table.getn(groups.factories)==2)
+            assert(groups.primary[1]==commander and groups.primary[2]==factory and groups.primary[3]==product)
+            assert(groups.factories[1]==factory and groups.factories[2]==product)
+        )lua");
+    }
+    return product->mId.value;
 }
 
 static void FactoryState(stockworld::Session& s,UserUnit& factory,ResearchPanel& tree,const char* when) {
@@ -100,8 +122,9 @@ static void FactoryState(stockworld::Session& s,UserUnit& factory,ResearchPanel&
     auto* shown=s.receiver.Player().Army(0)->FindResearch(id);
     auto* tech=s.sim.mArmies[0]->FindResearch(id);
     Require(tech && shown,"research definition");
-    std::printf("%s tick %d factory %u sequence %u orders %zu ids %d %d research %u %u %u %u flags %u AI %u products %s\n",
-        when,s.sim.mTick,factory.mId.value,s.sim.mCommandSequence,commands.size(),
+    auto product=CheckGroups(s,factory,!std::strcmp(when,"read"));
+    std::printf("%s tick %d factory %u building %u sequence %u orders %zu ids %d %d research %u %u %u %u flags %u AI %u products %s\n",
+        when,s.sim.mTick,factory.mId.value,product,s.sim.mCommandSequence,commands.size(),
         first->mConstant.mId,last->mConstant.mId,id,tech->mLevel,shown->completed,shown->count,
         shown->flags,CheckAI(s.sim),production.c_str());
     Require(tech->mLevel==1 && shown->completed==1 && shown->count==1 && (shown->flags&2),
@@ -111,6 +134,7 @@ static void FactoryState(stockworld::Session& s,UserUnit& factory,ResearchPanel&
 
 static void Observe(Sim& sim,freshproduction::LocalClient& client,stocksave::Session& slot) {
     int first=sim.mTick;
+    Require(!slot.Campaign() && !slot.Manager().mPresent,"skirmish save metadata");
     stockworld::Session s(sim,client);
     s.Prepare("factory={}");
     Require(!slot.Loaded() || (sim.mTick==first && s.receiver.tick==first && !client.beat),
@@ -177,10 +201,7 @@ static void Observe(Sim& sim,freshproduction::LocalClient& client,stocksave::Ses
             FactoryState(s,*factory,tree,"write");
         }
         if (slot.Loaded() || baseline) {
-            if (slot.Loaded()) {
-                CheckGroups(s,*commander,*factory);
-                FactoryState(s,*factory,tree,"read");
-            }
+            if (slot.Loaded()) FactoryState(s,*factory,tree,"read");
             auto* queue=factory->mQueue.get();
             unsigned previous=queue->Last()->mConstant.mId;
             if (!verify) {

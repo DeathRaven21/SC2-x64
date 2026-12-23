@@ -1,6 +1,7 @@
 """Record complete local command streams and play each in a fresh process."""
 
 import ctypes
+import os
 from pathlib import Path
 import re
 import struct
@@ -12,12 +13,17 @@ from check_skirmish import BUILD, GAME, stage
 
 def launch(root, mode, name):
     exe = BUILD / "port64_stockreplay.exe"
-    process = subprocess.run([exe, GAME / "gamedata", mode, name], cwd=root,
+    env = os.environ.copy()
+    for key in ("USERPROFILE", "APPDATA", "LOCALAPPDATA", "HOME", "TEMP", "TMP"):
+        env[key] = str((root / "profile").resolve())
+    process = subprocess.run([exe, GAME / "gamedata", mode, name], cwd=root, env=env,
                              stderr=subprocess.STDOUT, stdout=subprocess.PIPE, timeout=540)
     log = process.stdout.decode("utf-8", errors="replace")
     print("\n".join(line for line in log.splitlines() if not line.startswith("frame ")))
     if process.returncode or "released" not in log or re.search(r"(?m)^callback |callback_errors [1-9]", log):
         raise SystemExit(f"{mode} failed with 0x{process.returncode & 0xffffffff:08x}")
+    if mode=="browse" and name and "observer pause speed focus commands and end passed" not in log:
+        raise SystemExit("Observer playback checks did not complete")
     return [line for line in log.splitlines() if line.startswith("frame ")]
 
 
@@ -83,8 +89,37 @@ def fixture(path, value):
         stream.write(value)
 
 
+def check_menu(root):
+    marker = root / "Taken.SC2Replay"
+    before = set(root.iterdir())
+    name = "Menu.SC2Replay"
+    fresh = launch(root, "menu", name)
+    if len(fresh) != 100:
+        raise SystemExit("Incomplete menu recording")
+    data = (root / name).read_bytes()
+    if (root / "MenuCopy.SC2Replay").read_bytes() != data:
+        raise SystemExit("Save Replay changed the menu stream")
+    compare(fresh, launch(root, "play", name))
+    compare(fresh, launch(root, "menufail", marker.name))
+    if marker.read_bytes() != b"unrelated" or (root / name).read_bytes() != data:
+        raise SystemExit("Existing replay replaced")
+    memory = launch(root, "menu", "")
+    compare(fresh, memory)
+    compare(memory, launch(root, "play", "Manual.SC2Replay"))
+    expected = before | {root / entry for entry in (name, "MenuCopy.SC2Replay", "Manual.SC2Replay")}
+    if set(root.iterdir()) != expected:
+        raise SystemExit("Unexpected replay or profile output")
+    print("Menu skirmish, collision and memory-only recording matched all 100 ticks")
+
+
 def check(root, multi):
     stage(root)
+    (root / "profile").mkdir()
+    (root / "Folder.SC2Replay").mkdir()
+    fixture(root / "Invalid name.SC2Replay", b"space")
+    fixture(root / "Empty.SC2Replay", b"")
+    fixture(root / "profile" / "Private.SC2Replay", b"nested")
+    launch(root, "browse", "")
     name = "Teams.SC2ReplayDLC" if multi else "Battle.SC2Replay"
     marker = root / "Taken.SC2Replay"
     fixture(marker, b"unrelated")
@@ -94,6 +129,15 @@ def check(root, multi):
     if marker.read_bytes() != b"unrelated" or len(baseline) != 485:
         raise SystemExit("Reserved file changed or incomplete recording")
     compare(baseline, launch(root, "play", name))
+    # Ambiguous stems must use the exact filename, including its extension.
+    duplicate = root / ("Teams.SC2Replay" if multi else "Battle.SC2ReplayDLC")
+    fixture(duplicate, b"unrelated")
+    before = set(root.iterdir())
+    compare(baseline, launch(root, "browse", name))
+    if set(root.iterdir()) != before or duplicate.read_bytes() != b"unrelated" or marker.read_bytes() != b"unrelated":
+        raise SystemExit("Replay browser changed the local files")
+    if list((root / "profile").iterdir()) != [root / "profile" / "Private.SC2Replay"]:
+        raise SystemExit("Replay browser accessed a profile")
     if (root / name).read_bytes() != data:
         raise SystemExit("Replay changed on read")
     partial = "Midpoint.SC2Replay"
@@ -105,6 +149,7 @@ def check(root, multi):
         fixture(root / "Foreign.SC2Replay", b"?" + data[1:])
         fixture(root / "BadFrame.SC2Replay", data[:-7] + b"\x00\x02\x00")
         launch(root, "reject", name)
+        check_menu(root)
     print(f"{name} matched all {len(baseline)} ticks")
 
 

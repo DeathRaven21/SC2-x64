@@ -4,9 +4,7 @@
 #include <utility>
 
 namespace Moho {
-namespace {
-bool CheckPreamble(FILE* file) {
-    SavedGamePreamble block;
+bool ReadSavedGamePreamble(FILE* file,SavedGamePreamble& block) {
     if (!file || std::fread(&block,sizeof(block),1,file)!=1) return false;
     // 0xa76c90 compares the complete product GUID. The reader consumes
     // exactly 0x2028 bytes, independently of the offset and lengths on disk.
@@ -14,7 +12,6 @@ bool CheckPreamble(FILE* file) {
     return block.mSignature==expected.mSignature && block.mVersion==expected.mVersion &&
            block.mProduct==expected.mProduct;
 }
-} // namespace
 
 void SESSION_RegisterSavedGame() {
     SESSION_RegisterSavedGameHeader();
@@ -24,7 +21,8 @@ void SESSION_RegisterSavedGame() {
 
 bool IsSavedGame(const std::string& path) {
     std::unique_ptr<FILE,decltype(&std::fclose)> file(std::fopen(path.c_str(),"rb"),&std::fclose);
-    return CheckPreamble(file.get());
+    SavedGamePreamble block;
+    return ReadSavedGamePreamble(file.get(),block);
 }
 
 SavedGameReader::SavedGameReader(std::string path) : mPath(std::move(path)) {}
@@ -32,7 +30,8 @@ SavedGameReader::SavedGameReader(std::string path) : mPath(std::move(path)) {}
 bool SavedGameReader::Open() {
     auto path=gpg::STR_Utf8ToWide(mPath.c_str());
     std::shared_ptr<FILE> file(_wfopen(path.c_str(),L"rb"),SFileStarCloser{});
-    if (!CheckPreamble(file.get())) return false;
+    SavedGamePreamble block;
+    if (!ReadSavedGamePreamble(file.get(),block)) return false;
     mArchive=std::make_unique<gpg::BinaryReadArchive>(file);
     gpg::RRef owner{};
     mArchive->Read(gpg::RTYPE_Of<SSavedGameHeader>(),&mHeader,&owner);

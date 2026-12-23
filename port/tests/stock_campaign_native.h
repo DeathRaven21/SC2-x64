@@ -85,7 +85,7 @@ struct LaunchHost : stockfrontend::Context {
             }
         throw std::runtime_error(std::string("missing scene action ")+command);
     }
-    std::unique_ptr<SessionLaunch> Start(const Mission& mission,bool skip) {
+    std::unique_ptr<SessionLaunch> Start(const Mission& mission,bool skip,unsigned previous=0) {
         const std::string id=mission.id;
         groups.core.Apply(L);
         groups.user.Apply(L);
@@ -138,7 +138,30 @@ struct LaunchHost : stockfrontend::Context {
             if (!s.CanLaunch(reason)) throw std::runtime_error(reason);
             return s.Launch(force);
         };
-        if (id=="SC2_CA_I01" || id=="SC2_CA_C01") {
+        if (previous) {
+            Require(previous<6 && id.size()==10 && id.back()==char('1'+previous),"operation index");
+            // Seed only the victories preceding this operation, using the PC
+            // campaign order and the private in-memory profile created above.
+            lua_pushstring(L,mission.id);
+            lua_setglobal(L,"requestedOperation");
+            Script(R"lua(
+                local target=requestedOperation
+                requestedOperation=nil
+                local sequence=import('/lua/ui/campaign/campaignmanager.lua').campaignSequence
+                local campaign={}
+                local found=false
+                for _,faction in ipairs({'UEF','Illuminate','Cybran'}) do
+                    campaign[faction]={}
+                    for _,op in ipairs(sequence[faction]) do
+                        if op==target then found=true break end
+                        campaign[faction][op]={allPrimary=true}
+                    end
+                    if found then break end
+                end
+                assert(found)
+                import('/lua/user/prefs.lua').SetToCurrentProfile('campaign',campaign)
+            )lua");
+        } else if (id=="SC2_CA_I01" || id=="SC2_CA_C01") {
             // For isolated test use only. A temporary profile records the prerequisite final victories
             // so that the normal PC progression rules enable these buttons.
             Script(R"lua(
@@ -151,6 +174,7 @@ struct LaunchHost : stockfrontend::Context {
         catalog.Activate(true);
         Require(catalog.menu && catalog.menu->visible,"campaign scene");
         Click(*catalog.menu,"SelectFaction",mission.faction);
+        for (unsigned i=0;i<previous;++i) Click(*catalog.menu,"ButtonSelectNextOp");
         Require(catalog.operation==id,"faction operation");
         auto* title=catalog.menu->Find("t_op_title");
         Require(title && !title->style.text.empty(),"missing operation title");

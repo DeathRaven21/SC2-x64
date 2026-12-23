@@ -161,7 +161,7 @@ bool GamePauseMenu::Dispatch(Action id,const MauiEvent& event) {
         // Controller Save opens the overlay without closing the wheel.
         if (id!=Save || !host.controller) Show(false);
         auto* manager=host.current?host.current():nullptr;
-        if (host.files) host.files(id==Load,manager && manager->IsCampaign());
+        if (host.files) host.files(id==Load,manager?manager->IsCampaign():host.campaign);
         return false;
     }
     case End: case Restart:                                                    // 0xbe2470, 0xbe2760
@@ -182,7 +182,7 @@ bool GamePauseMenu::Dispatch(Action id,const MauiEvent& event) {
 void GamePauseMenu::Confirm(bool restart) {
     if (!host.dialog) return;
     auto* manager=host.current?host.current():nullptr;
-    bool campaign=manager && manager->IsCampaign();
+    bool campaign=manager?manager->IsCampaign():host.campaign;
     auto text=[&](const char* table,const char* key) {
         return host.localize?host.localize(table,key):std::string(key);
     };
@@ -207,6 +207,7 @@ void GamePauseMenu::EndGame() {
     auto* manager=host.current?host.current():nullptr;
     if (!manager || manager->IsCampaign()) {
         if (host.exit) host.exit->Request(7,false);
+        else if (host.confirmedExit) host.confirmedExit();
         return;
     }
     if (host.hasArmy) {
@@ -222,5 +223,6 @@ void GamePauseMenu::RestartGame() {
         if (manager->ReadGame(game) && game.mUnknownD1) return;
     }
     if (host.phase) host.phase->RequestRestart();
+    else if (host.confirmedRestart) host.confirmedRestart();
 }
 } // namespace Moho::ui

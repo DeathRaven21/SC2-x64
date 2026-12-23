@@ -1,0 +1,147 @@
+#pragma once
+#include "gpg/Input.h"
+#include <cstdint>
+
+namespace stockplay {
+// An isolated processed sample for deterministic hidden-window checks. The
+// production joystick detects changes from the raw fields, so mirror both
+// pairs when advancing the sample. Never ask XInput for a device.
+struct ControllerFixture final : gpg::ial::Device {
+    using State=gpg::ial::Controller::CONTROLLER_STATE;
+    State state{};
+    std::uint64_t clock=0;
+    unsigned polls=0;
+    ControllerFixture() {
+        state.connected=true;
+        context.AddController(new Pad(state));
+    }
+    std::uint64_t Step(unsigned milliseconds=8) { return clock+=milliseconds; }
+    gpg::ial::DeviceContext& GetContext() override { return context; }
+    std::uint32_t Status() const override { return 0; }
+    std::uint32_t Poll() override { ++polls;return context.GetController(0).Poll(); }
+    void Refresh() override { Poll();Poll(); }
+private:
+    struct Pad final : gpg::ial::Controller {
+        const State& sample;
+        explicit Pad(const State& s):sample(s) {}
+        bool Poll() override {
+            CopyCurrentStateToPreviousState();
+            current_.connected=sample.connected;
+            if (!current_.connected) return false;
+            current_=sample;
+            current_.rawLeft=current_.left;
+            current_.rawRight=current_.right;
+            current_.rawLeftTrigger=current_.leftTrigger;
+            current_.rawRightTrigger=current_.rightTrigger;
+            return WasAnyButtonPressed() || WasAnyButtonReleased() ||
+                   LeftThumbstickChanged() || RightThumbstickChanged() ||
+                   LeftTriggerChanged() || RightTriggerChanged();
+        }
+        void UpdateVibration() override { current_.vibrationPending=false; }
+    };
+    gpg::ial::DeviceContext context;
+};
+
+// The device is injected only in the hidden test, before the first update.
+template<class Player>
+void CheckController(Player& p) {
+    using namespace Moho;
+    using Pad=gpg::ial::Controller;
+    using stockskirmish::Require;
+    auto& s=p.s;
+    auto& pad=p.controller;
+    auto& hud=p.panels.hud;
+    Require(!IsWindowVisible(p.host.window) && p.padFixture && !pad.Active(),"Hidden pad host");
+    auto& device=*p.padFixture;
+    auto& state=device.state;
+    s.orders.Select({},true);
+    s.input.mouse.inside=false;
+    auto frame=[&] { p.Update(.008); };
+    auto press=[&](unsigned button,bool value) { state.buttons[button]=value;frame(); };
+    auto trigger=[&](unsigned pressure) { state.leftTrigger.value=pressure;frame(); };
+    frame();
+    frame();
+    Require(device.polls==1 && !pad.Active() && !pad.Layout(),"Connected neutral pad");
+    trigger(50);
+    Require(!pad.Active(),"Trigger threshold");
+    trigger(0);
+    press(Pad::A,true);
+    auto& point=s.cursorState.current;
+    Require(pad.Active() && point.feedback.x==width/2 && point.feedback.y==height/2 &&
+            point.target.Get()==s.receiver.FindUnit({0}),"Centered commander target");
+    press(Pad::A,false);
+    Require(s.driver.mSelection.Contains(0) && !s.input.SelectionDrag(),"Controller selected commander");
+    p.CapturePanel(".center.png");
+    trigger(51);
+    Require(pad.Focused() && pad.Layout() && pad.Layout()->panel.scene,"Controller ability focus");
+    auto* scene=pad.Layout()->panel.scene;
+    auto* icon=scene->Find("l_up_icon");
+    auto* flash=scene->Find("l_up_flash");
+    auto* label=scene->Find("label_abil_name");
+    Require(scene->visible && scene->Find("l_abils") && icon && flash && label,"Controller scene");
+    p.CapturePanel(".commands.png");
+    press(Pad::Up,true);
+    Require(label->visible && label->style.text=="Guard/Assist" && icon->buttonState==2 &&
+            flash->visible,"Controller Guard/Assist");
+    p.CapturePanel(".guard.png");
+    press(Pad::Up,false);
+    Require(icon->buttonState==0 && !flash->visible && GetUserCommandMode(s.L).name=="order",
+            "Controller Guard order");
+    trigger(1);
+    Require(pad.Focused() && scene->visible,"Hold command layer at low pressure");
+    trigger(0);
+    Require(!pad.Focused() && !scene->visible,"Release controller command layer");
+    press(Pad::B,true);
+    press(Pad::B,false);
+    Require(GetUserCommandMode(s.L).name.empty(),"Cancel controller guard");
+    std::puts("Controller center, Guard/Assist and cancel passed");
+
+    // Exercise the same paused warning owner used by an authored ability.
+    auto ok=pad.localize(nullptr,"dialog_ok"),cancel=pad.localize(nullptr,"dialog_cancel");
+    Require(!ok.empty() && !cancel.empty() && ok!="dialog_ok" && cancel!="dialog_cancel",
+            "Localized warning buttons");
+    int answer=-1;
+    DialogRequest request;
+    request.text="Confirm controller action?";
+    request.labels={ok.c_str(),cancel.c_str(),nullptr};
+    request.callbacks[0]=[&] { answer=0; };
+    request.callbacks[1]=[&] { answer=1; };
+    request.pause=true;
+    press(Pad::A,true);
+    pad.dialog(request);
+    auto tick=s.sim.mTick;
+    press(Pad::A,false);
+    for (int i=0;i<14;++i) frame();
+    Require(answer==-1 && p.panels.Warning() && s.sim.mTick==tick,"Do not accept on opening release");
+    p.CapturePanel(".warning.png");
+    press(Pad::B,true);
+    press(Pad::B,false);
+    Require(answer==1 && !hud.ConfirmingExit() && !pad.Active(),"Controller warning cancelled");
+    pad.dialog(request);
+    p.PanelClick("b_1_2");
+    Require(answer==0 && !p.panels.Modal(),"PC warning confirmation");
+    frame();
+    state.left.x=19000;
+    frame();
+    Require(pad.Active() && s.input.stick.leftX==19000,"Controller camera");
+    p.host.Post(WM_MOUSEMOVE,0,MAKELPARAM(490,310));
+    p.controls.Poll();
+    Require(!pad.Active() && !s.services.controller && !s.input.stick.leftX &&
+            p.controls.x==490 && p.controls.y==310,"Return to PC");
+    frame();
+    Require(!pad.Active(),"Ignore held stick after mouse");
+    state.left.x=0;
+    frame();
+    state.left.x=16000;
+    frame();
+    Require(pad.Active(),"Fresh stick input");
+    state.connected=false;
+    frame();
+    Require(!pad.Active() && !s.services.controller && !s.input.stick.leftX,"Controller disconnect");
+    p.PanelClick("btn_acu");
+    frame();
+    Require(s.driver.mSelection.Contains(0) && !p.panels.Modal(),"Mouse selection after disconnect");
+    p.CapturePanel(".pc.png");
+    std::printf("Controller warning, mouse, reconnect latch and disconnect passed %u polls\n",device.polls);
+}
+} // namespace stockplay

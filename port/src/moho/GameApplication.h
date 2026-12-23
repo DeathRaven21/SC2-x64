@@ -7,6 +7,8 @@ namespace Moho {
 class WSupComFrame;
 class CallTracker;
 struct GameDisplayHost;
+struct GameApplicationLifecycle;
+struct GameApplicationFrame;
 
 // One slot is reserved to distinguish empty and full. Frame() adds a
 // sample before looking up the upper middle element in sorted order.
@@ -28,6 +30,8 @@ struct GameApplicationHost {
     std::function<std::int64_t()> ticks;
     std::function<bool()> initialize;
     std::function<void()> frame,shutdown;
+    GameApplicationLifecycle* lifecycle=nullptr;
+    GameApplicationFrame* frames=nullptr;
 };
 
 // The launcher owns the platform services. Windows outlive the calls that
@@ -39,8 +43,9 @@ public:
            GameApplicationHost&);                                              // 0xc9a1b0
     ~CScApp() override;                                                         // 0xc9e9c0 / 0xc9e8f0
     bool Initialize() override { return host.initialize && host.initialize(); }
-    void Frame() override { if (host.frame) host.frame(); }
-    void Shutdown() override { if (host.shutdown) host.shutdown(); }
+    void Frame() override;                                                      // 0xc9e030
+    void Shutdown() override;                                                   // 0xc9da60
+    bool CreateInput();                                                         // 0xc9d9d0
     bool BlockSystemKeys() const override;                                       // 0xc9a2e0
 
     unsigned screenSaver=0;                                                     // +44

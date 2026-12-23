@@ -31,6 +31,7 @@ workspace/
     SC2 Game Copy/
         bin/SupremeCommander2.exe
         gamedata/
+        sounds/win/fmod/    (optional audio project files)
         movies/FMV_FRONTEND.win.usm
         movies/FMV_CREDITS.win.usm
         movies/    (keep the complete movie collection for campaign play)
@@ -56,7 +57,7 @@ python -B build.py -j 2
 The default target builds `port/build/port64_stockplay.exe` from source.
 Use these commands to run a hidden check and then open the main menu.
 They stage local resources under the ignored build directory. The interactive
-preview keeps its saves in `port/build/play-preview`. Back them up separately
+preview keeps its saves and replays in `port/build/play-preview`. Back them up separately
 before removing any build directories.
 
 ```powershell
@@ -77,9 +78,55 @@ launch **Prime Target**. Click to continue when loading finishes. Skip Briefing
 bypasses the intro. During the second attack, Ctrl-L selects land combat units
 and M starts a move order. After victory, choose **Next Operation** to enter
 **Look to the Skies**. The campaign checks cover this route through the first
-playable frames of the second mission. Campaign progress stays in memory for
-this session. Campaign save and resume, audio output, and online play remain
-under development.
+playable frames of the second mission.
+
+## Local sessions
+
+The preview keeps the active profile in memory. Campaign saves, local
+skirmish saves and replay files survive closing the window. The preview
+leaves the installed game's profile alone.
+
+* Open **Menu** and **Options** in a local game to change controls and
+  sound levels, view the keyboard map or inspect graphics settings.
+  Closing the panel returns you to the previous pause state. The display
+  adapter and window size are fixed for the current session.
+* Open **Menu** during a mission and use **Save**. Choose a new name.
+  **Load** lets you resume an earlier save. The campaign menu also has
+  **Continue**. The first UEF operation has been exercised from the title
+  through a save, a second launch and **Restart**. Scripted opening and
+  checkpoint tests cover all 18 missions. Complete playthroughs are still
+  pending, and movement after loading can differ from uninterrupted play.
+* A fresh local match launched through the title records a replay. Use
+  **Save Replay** on its summary to name another copy. **Extras** opens
+  the replay browser. A resumed match has no complete recording, so its
+  **Save Replay** button stays disabled. The tests use x64 saves and
+  replays. Compatibility with existing 32-bit files is unverified.
+* Connect an XInput controller for gameplay. The player reads it only
+  while its window has focus. Tests inject controller input into a hidden
+  window. Physical hardware and full controller menu navigation still
+  need testing.
+* The player prefers a 1280 by 768 client area when the desktop has
+  room for its height. Add `--windowed 1280 720` or another pair of
+  dimensions to select a size at launch. At 720 pixels tall the bottom
+  edge of the stock results buttons can be cut off.
+
+### Optional audio
+
+The player reads project metadata in `SC2 Game Copy/sounds/win/fmod`.
+For audio, point `--banks` at a separate directory of plain PCM16 FSB4
+banks. You can also set `SC2_PCM_BANKS` to an absolute directory.
+The player starts silently without this input. Keep all audio assets
+outside the source repository.
+
+```powershell
+python -B port/tests/play_skirmish.py --frontend --banks "D:\Local audio\fsb"
+python -B port/tests/check_stockplayeraudio.py --banks "D:\Local audio\fsb"
+```
+
+The hidden test verifies decoded and mixed stereo frames without an audio
+device. The interactive player requests XAudio. Slow frames can interrupt
+audio. The mix, event effects and physical output still need comparison.
+Online play is unavailable in the preview.
 
 ## Test against the original
 
@@ -87,7 +134,14 @@ under development.
 python -B build.py --tests
 python -B port/tests/check_stockmovie.py
 python -B port/tests/check_stockmenu.py
+python -B port/tests/check_pauseoptions.py
 python -B port/tests/check_stockcampaignplay.py
+python -B port/tests/check_stockcampaignfiles.py
+python -B port/tests/check_stockmissions.py --intro --all
+python -B port/tests/check_stockmissions.py --all
+python -B port/tests/check_stockplaycontroller.py
+python -B port/tests/check_stockplayreplay.py
+python -B port/tests/check_stockloadedresults.py
 .\port\tests\run_diff.bat
 ```
 

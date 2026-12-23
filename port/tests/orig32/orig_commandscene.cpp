@@ -7,6 +7,12 @@ using frontend32::Byte;
 using frontend32::Word;
 using Text=stats32::Text;
 static frontend32::Scene* pages;
+static U cleanup;
+static int __cdecl AtExit(U f) {
+    Check(f==0x10bfc10 && !cleanup);
+    cleanup=f;
+    return 0;
+}
 static U __stdcall Open(const char* alias,const char* file) {
     Opened(alias,file);
     return pages[std::strcmp(alias,"ingame_commands")==0].Address();
@@ -65,7 +71,8 @@ struct Original {
         Word(0x18ca648)=0;
         for (U p:{0x18f3550,0x18f3610}) std::memset(reinterpret_cast<void*>(p),0x5a,0xc0);
         std::memset(reinterpret_cast<void*>(0x18f3730),0x6d,64);
-        Check(Call(0xbc29d0)==base);
+        Call(0x10906d0);
+        Check(cleanup==0x10bfc10);
         Check(!Word(base) && !Word(base+4) && !Byte(base+8) && !Byte(0x18f3770) &&
               Word(0x18f3414)==0x80000000u);
         for (U v:{0x18f33ec,0x18f34f8,0x18f3508,0x18f3518})
@@ -106,7 +113,8 @@ struct Original {
         stats32::Init(*reinterpret_cast<Text*>(0x18f36d4),"another_active_command_identifier");
         Call(0xbc3b50);
         Check(!Word(base) && !Word(base+4));
-        Call(0xbc2c90);
+        Call(cleanup);
+        cleanup=0;
         Check(!Word(0x18f3528) && !Word(0x18f353c) && !vm.Run(t.Verify()) && !vm.Top());
     }
 };
@@ -117,6 +125,7 @@ int main(int argc,char** argv) {
     script32::Runtime runtime;
     bvser32::Redirect();
     stats32::PrepareValues(true);
+    HookJump(0xefdfec,reinterpret_cast<void*>(commandscene::AtExit));
     HookJump(0xb27830,reinterpret_cast<void*>(frontend32::Resolve));
     HookJump(0xb26ad0,reinterpret_cast<void*>(commandscene::Open));
     HookJump(0xb26c20,reinterpret_cast<void*>(commandscene::Remove));

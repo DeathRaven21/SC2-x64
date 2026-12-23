@@ -42,6 +42,13 @@ struct Native : Listener<const UserSelectionChange&> {
         };
         auto* L=ui.Get();
         groups.user.Apply(L);
+        for (auto* name:{"SessionIsActive","DebugFacilitiesEnabled"}) {
+            lua_getglobal(L,name);
+            UserOrderLuaBindings::RegisterMenu(L);
+            lua_getglobal(L,name);
+            Verify(lua_isfunction(L,-1) && lua_rawequal(L,-1,-2));
+            lua_pop(L,2);
+        }
         Verify(!ui.Run(script,"@ui"));
         for (U j=0;j<3;++j) {
             auto& unit=units[j];
@@ -97,6 +104,12 @@ struct Native : Listener<const UserSelectionChange&> {
 } // namespace userselection
 
 int main(int argc,char** argv) {
+    {
+        Moho::ScriptState menu;
+        Moho::UserOrderLuaBindings::RegisterMenu(menu.Get());
+        if (menu.Run("assert(SessionIsActive()==false and DebugFacilitiesEnabled()==false "
+                     "and GetSelectedUnits==nil)","@menu") || lua_gettop(menu.Get())) return 1;
+    }
     Moho::UNITCOMMAND_RegisterEnums();
     Moho::UserUnit::RegisterReflection();
     bindtest::Entities host;

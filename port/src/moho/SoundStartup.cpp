@@ -84,11 +84,23 @@ bool SoundManager::Configure(const CommandLine& args) {
     return true;
 }
 
+bool SoundManager::AttachMixer(audio::Mixer& mixer) {
+    if (system || host) return false;
+    system=&mixer;
+    reverb=audio::ReverbOff;
+    banksLoaded=true;
+    baseVolume.clear();
+    for (const auto& v:pendingVolume) SetCategoryVolume(v.first,v.second);
+    pendingVolume.clear();
+    return true;
+}
+
 void SoundManager::Shutdown() {
-    if (system && host) {
-        host->Release();
+    if (system) {
+        if (host) host->Release();
+        else StopAllSounds();
         system=nullptr;
-        if (profileAudio) host->StopProfiling();
+        if (host && profileAudio) host->StopProfiling();
         // The old executable assumes shutdown is final. No borrowed pointer
         // may be reused after the host has released its mixer.
         waiting.clear();

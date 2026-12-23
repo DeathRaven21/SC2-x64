@@ -5,7 +5,11 @@
 #include "stock_map_check.h"
 #include "stock_play_frontend.h"
 #include "stock_play_campaign.h"
-#include "stock_replay_session.h"
+#include "stock_play_replay.h"
+#include "stock_play_end.h"
+#include "stock_play_record.h"
+#include "stock_play_controller.h"
+#include "stock_play_controller_fixture.h"
 #include "../src/moho/SimulationTime.h"
 #include "../src/moho/GameTime.h"
 #include "../src/moho/UserPanel.h"
@@ -41,9 +45,11 @@ Launch launch;
 bool exercise=false,ai=false,escapeMovie=false,checkCombat=false,checkWave=false;
 const char* output=nullptr;
 SessionChange nextSession;
-bool checkFiles=false,checkTeam=false;
+bool checkFiles=false,checkTeam=false,checkCampaignFiles=false,checkController=false;
+std::array<std::string,2> campaignFiles;
 TeamSaveCheck team;
 unsigned checkPhase=0;
+int checkOutcome=0;
 
 // The view's batched icons belong to its atlas. Restore the rule data's
 // original textures before destroying the overlay or unloading the session.
@@ -89,10 +95,16 @@ struct Player final : draw::SceneGeometry {
     draw::UnitOverlay hud;
     CommandFeedback feedback{ResourceManager::Get()};
     CommandFeedbackLuaBindings feedbackBindings{s.groups,feedback};
+    AudioScripts sounds{s.groups};
+    std::optional<UserSessionLuaBindings> soundClock;
     IconBindings icons{hud};
-    std::unique_ptr<UserPanel> user;
+    std::shared_ptr<UserPanel> user;
     MauiCursorUI pointer{v.device,hud};
     PlayerUI panels{controls};
+    std::unique_ptr<ControllerFixture> padFixture;
+    PlayerController<Controls> controller{controls};
+    std::unique_ptr<ReplayPlayer> replay;
+    std::unique_ptr<PlayerResults> results;
     draw::PlacementOverlay placement{host.renderer,v.library,v.device,hud};
     draw::CommandOverlay orders{s.input,host.renderer,v.library,v.device,hud};
     draw::GroundDecals decals{host.renderer,v.library,v.device,*v.world.terrain};
@@ -107,7 +119,9 @@ struct Player final : draw::SceneGeometry {
     unsigned draws=0,worldIcons=0,worldResources=0;
     ProductionCheck<Player> construction{*this};
 
-    Player(Window& w,stockworld::Session& session,stocksave::Session* slot,CampaignPlayer* campaign=nullptr)
+    Player(Window& w,stockworld::Session& session,stocksave::Session* slot,CampaignPlayer* campaign=nullptr,
+           stockreplay::Playback* playback=nullptr,MenuLaunchState* retained=nullptr,
+           MatchRecording* recording=nullptr)
         :host(w),s(session),mission(campaign),v(s,host.renderer,*device,[this](const gpg::Bdf& file) {
              Require(fog.ReadInfo(file),"Visibility settings");
              Require(sky.ReadInfo(file),"Map sky");
@@ -129,7 +143,13 @@ struct Player final : draw::SceneGeometry {
         s.frameServices.lights=&lights;
         s.frameServices.decals=&decals;
         if (mission) mission->controls=&controls;
+        else soundClock.emplace(s.groups,s.orders);
+        if (playback) replay=std::make_unique<ReplayPlayer>(s,*playback,panels);
+        if (retained && slot && !mission && (slot->Loaded()?bool(slot->SkirmishManager()):bool(retained->pending)))
+            results=std::make_unique<PlayerResults>(panels,*retained,*slot,recording);
         s.Prepare("",[this](const SimFrame& f) {
+            if (replay) replay->watch.Observe(f);
+            if (!mission && exercise) sounds.Tick();
             feedback.tick=f.mTick;
             // The initial frames precede WorldCamera registration in BindKeys.
             if (!s.frameServices.cameras) v.controller.shake.Apply(f);
@@ -137,13 +157,15 @@ struct Player final : draw::SceneGeometry {
             Require(decals.Good(),"Map decal geometry");
         },mission?&mission->setup:nullptr,[this](lua_State* L) {
             panels.production.layers.InitializeSkirmish(L);
+            if (results) ResultNotice::Prepare(L);
+            sounds.Install(L,false,exercise);
         });
         controls.BindKeys();
         s.frameServices.cameras=&CameraList::Get();
-        user=std::make_unique<UserPanel>(s.L,s.orders);
+        user=mission ? mission->units.panel : std::make_shared<UserPanel>(s.L,s.orders);
         // UserPanel installs its session wall clock. Keep the hidden movie
         // and dialogue checks on a single reproducible simulation clock.
-        if (mission && mission->test)
+        if ((mission && mission->test) || exercise)
             stockskirmish::Script(s.L,"function CurrentTime() return GetGameTimeSeconds() end");
         if (!pointer.Attach(s.widget,s.input,s.world,s.services,s.cursorState,stockcursor::setup,&s.orders))
             throw std::runtime_error(pointer.Error());
@@ -151,18 +173,37 @@ struct Player final : draw::SceneGeometry {
         else v.Focus(s.initialFocus.x,s.initialFocus.z,55);
         user->AttachUnits();
         s.receiver.localArmy=s.view.army;
-        panels.Bind(slot,mission?mission->layers.frame.get():nullptr);
+        panels.Bind(slot,mission?mission->layers.frame.get():nullptr,retained?&retained->options:nullptr);
+        if (replay) replay->Bind();
         if (mission) {
             auto next=controls.intercept;
             controls.intercept=[this,next](Window::Input event) {
-                return mission->Input(event) || (next && next(event));
+                return mission->Input(event,panels.Modal()) || (next && next(event));
             };
         }
+        if (!replay) {
+            if (checkController) padFixture=std::make_unique<ControllerFixture>();
+            controller.Bind(panels.hud,!exercise,padFixture.get());
+            controller.localize=panels.hud.PauseHost().localize;
+            controller.dialog=[this](const DialogRequest& r) { panels.hud.PauseDialog().Show(r); };
+            controller.blocked=[this] { return InputLocked() || panels.worldButtons || panels.panelButtons; };
+            controller.modeChanged=[this](bool active) {
+                if (active) s.input.mouse.inside=false;
+            };
+            auto next=std::move(controls.intercept);
+            controls.intercept=[this,next](Window::Input event) {
+                controller.Observe(event);
+                return next && next(event);
+            };
+        }
+        if (results) results->Bind();
         if (slot) slot->Restore(s);
         v.Prepare();
     }
 
     ~Player() {
+        if (results) results->view.Shutdown();
+        PlayerAudio::EndSession();
         s.client.onFrame={};
         s.frameServices.cameras=nullptr;
         s.frameServices.lights=nullptr;
@@ -216,33 +257,60 @@ struct Player final : draw::SceneGeometry {
         r.SetOutput({v.target.Color(),v.target.DepthStencil(),~0u,~0u});
         r.SetViewport({0,0,width,height,0,1});
         r.BeginScene();
-        if (!mission || (!mission->nis && !mission->movie.Active())) {
-            DrawWorldIndicators(camera);
-        }
-        if (!mission || (!mission->inactive && !mission->movie.Active()) || panels.hud.MenuVisible())
-            panels.Draw(hud,fog,fraction,elapsed);
-        if (mission) mission->Draw(hud.Primitives());
-        if (!mission || (!mission->movie.Active() && !mission->nis))
-            Require(pointer.Draw(camera,{float(controls.x),float(controls.y)}),"Player cursor");
+        if (ShowingResults()) {
+            results->Draw(hud.Primitives(),elapsed);
+            Require(pointer.Draw(camera,{float(controls.x),float(controls.y)}),"Result cursor");
+        } else DrawHud(camera);
         r.EndScene();
         r.GetPipelineState()->ClearTextures();
         r.SetOutput(previous);
         r.SetViewport(viewport);
     }
+    bool ShowingResults() const { return results && results->Visible(); }
+    void DrawHud(const draw::Camera& camera) {
+        if (!mission || (!mission->nis && !mission->movie.Active())) {
+            DrawWorldIndicators(camera);
+        }
+        if (!mission || (!mission->inactive && !mission->movie.Active()) ||
+            panels.hud.MenuVisible() || panels.options.Visible())
+            panels.Draw(hud,fog,fraction,elapsed,controller.Focused());
+        if (replay) replay->Draw(hud.Primitives());
+        else controller.Draw(hud.Primitives());
+        if (mission) mission->Draw(hud.Primitives());
+        if (results) results->Draw(hud.Primitives(),elapsed);
+        if (!controller.Focused() && (!mission || (!mission->movie.Active() && !mission->nis)))
+            Require(pointer.Draw(camera,{float(controls.x),float(controls.y)}),"Player cursor");
+    }
     void Beat() {
-        if (s.sim.mStopped) return;
+        if (s.sim.mStopped || ShowingResults()) return;
         SIM_Control(s.sim).mCameras={s.camera};
         s.client.Advance();
-        if (checkWave && lua_gettop(s.sim.mLua)) {
+        if (results) results->Beat();
+        if (exercise) PlayerAudio::Pump(mission?"campaign":"match",.1f);
+        if ((checkWave || checkCampaignFiles) && lua_gettop(s.sim.mLua)) {
             std::printf("Sim stack tick %d depth %d\n",s.sim.mTick,lua_gettop(s.sim.mLua));
             throw std::runtime_error("Unbalanced campaign script stack");
         }
         v.SyncArea();
         user->AttachUnits();
     }
+    bool InputLocked() const {
+        // A warning keeps receiving controller input until its answer.
+        return ShowingResults() || (panels.Modal() && !panels.Warning()) ||
+            (mission && (mission->Modal() || mission->inactive || mission->locked || mission->movie.Active()));
+    }
     void Update(double dt) {
         if (mission) mission->Advance(float(dt));
-        if (!controls.paused && !s.sim.mStopped && !(mission && (mission->movie.Active() ||
+        if (replay) {
+            auto tick=s.sim.mTick;
+            replay->watch.Update(controls.paused?0:dt);
+            fraction=replay->watch.Fraction();
+            if (tick!=s.sim.mTick) {
+                v.SyncArea();
+                user->AttachUnits();
+            }
+        } else if (!ShowingResults() && !controls.paused && !panels.Warning() && !s.sim.mStopped &&
+                   !(mission && (mission->movie.Active() ||
             mission->results.paused || mission->dialog.IsOpen()))) {
             accumulator+=dt*GameSpeedMultiplier(s.client.clients.GameSpeed());
             while (accumulator>=.1) { Beat();accumulator-=.1; }
@@ -250,21 +318,30 @@ struct Player final : draw::SceneGeometry {
         }
         if (s.sim.mStopped) fraction=1;
         elapsed=float(dt);
+        if (ShowingResults()) {
+            controls.SuspendWorld(true);
+            if (!pointer.Advance(elapsed,false)) throw std::runtime_error(pointer.Error());
+            return;
+        }
         feedback.Advance(elapsed);
-        if (!panels.Modal() && !(mission && (mission->inactive || mission->locked))) controls.Scroll(elapsed);
+        bool locked=InputLocked();
+        if (padFixture) controller.Begin(locked,padFixture->Step());
+        else if (!replay) controller.Begin(locked);
+        if (!locked && !panels.Warning() && !controller.Focused()) controls.Scroll(elapsed);
         s.receiver.fraction=s.cursorState.fraction=fraction;
         v.controller.Advance(*s.sim.mMap,fraction,elapsed);
         v.controller.RefreshView(mission && mission->nis,&visual);
         v.SyncCamera();
-        bool worldInput=!panels.Over() && !(mission && mission->Modal());
-        if (worldInput && s.input.mouse.inside && !s.input.mouse.captured)
-            s.input.UpdateCursor(s.cursorState,{float(controls.x),float(controls.y)});
+        bool worldInput=controller.Advance(panels.Over() || (replay && replay->Over()),locked,elapsed);
         if (!pointer.Advance(elapsed,worldInput)) throw std::runtime_error(pointer.Error());
     }
     void Render(bool check=false,const char* file=nullptr) {
         UserMeshSight sight{s.receiver.Player(),s.receiver.FocusArmy(),s.receiver.localArmy,
                             s.receiver.fogOfWar};
         CUserSoundManagerImpl::Get().Update(sight,fraction);
+        if (!mission && !exercise) sounds.Tick();
+        if (!exercise || replay)
+            PlayerAudio::Pump(mission?"campaign":replay?"replay":"match",elapsed);
         icons.Prepare(s.receiver);
         lights.Prepare(s.receiver,s.camera,fraction);
         markers.Prepare(feedback,ResourceManager::Get(),s.camera,s.receiver.tick,fraction);
@@ -274,7 +351,9 @@ struct Player final : draw::SceneGeometry {
         Require(water.Prepare(s.receiver,ResourceManager::Get(),s.camera,fraction,
                               *v.world.environment,*v.world.terrain),"Reflection geometry");
         auto cursor=s.cursorState.current;
-        if (!s.input.mouse.inside || panels.Over()) cursor.valid=false;
+        auto hover=controls.WorldHover(panels.Over() || (replay && replay->Over()),
+                                       InputLocked() || controller.Focused() || panels.Warning());
+        if (!controls.HasCursor(hover)) cursor.valid=false;
         placement.SetShiftDown(controls.keys[VK_SHIFT]);
         Require(placement.Prepare(s.input,s.orders,s.world,s.services,cursor,s.camera),"Preview geometry");
         draw::OrderVisibility visibility;
@@ -316,6 +395,15 @@ struct Player final : draw::SceneGeometry {
         ++draws;
     }
     void Caption() {
+        if (replay) {
+            auto& watch=replay->watch;
+            char line[180];
+            std::snprintf(line,sizeof(line),"Supreme Commander 2  |  Replay  |  %s  |  tick %d  |  speed %+d",
+                          watch.Finished()?"Finished":watch.Paused()||controls.paused?"Paused":"Playing",
+                          s.sim.mTick,watch.Speed());
+            SetWindowTextA(host.window,line);
+            return;
+        }
         auto mode=GetUserCommandMode(s.L);
         std::string label=mode.name.empty()?"Select":mode.name;
         if (mode.name=="build" && mode.data.Push()) {
@@ -346,6 +434,7 @@ struct Player final : draw::SceneGeometry {
         while (!host.quit) {
             controls.Poll();
             if (mission) mission->results.Change(panels.files.change);
+            if (results) results->view.Change(panels.files.change);
             if (host.quit || panels.files.change) break;
             if (host.minimized) {
                 WaitMessage();
@@ -804,6 +893,7 @@ struct Player final : draw::SceneGeometry {
         std::printf("Campaign move %.2f remaining %.2f tick %d\n",distance,remaining,s.sim.mTick);
         Require(distance>6 && remaining<2,"Mission commander movement");
         CapturePanel(".moved.png");
+        if (checkCampaignFiles) return;
         if (checkCombat) CheckCourtyard();
         if (checkWave) { CheckReinforcements();return; }
         PanelClick("menu");
@@ -911,7 +1001,16 @@ struct Player final : draw::SceneGeometry {
         auto* e=panels.Find(name);
         if (!e) throw std::runtime_error(std::string("Unknown panel button ")+name);
         int x=(e->rect.x0+e->rect.x1)/2,y=(e->rect.y0+e->rect.y1)/2;
+        if (panels.files.panel.Visible() && e->name=="lb_manager") {
+            auto* list=panels.files.panel.Rows();
+            Require(list && list->font && list->Count(),"File list row");
+            x=e->rect.x0+6;
+            y=e->rect.y0+(list->font->height+list->Leading())/2;
+            Require(list->Row(float(y))==0,"First save position");
+        }
         auto* hit=panels.At(x,y);
+        if (panels.files.panel.Visible() || panels.options.Visible())
+            while (hit && hit!=e) hit=static_cast<const ui::Element*>(hit->parent);
         if (hit!=e || x<0 || x>=int(width) || y<0 || y>=int(height)) {
             std::printf("Button %s at %d %d visible %d enabled %d hit %s\n",
                         name,x,y,e->visible,e->enabled,hit?hit->name.c_str():"world");
@@ -931,6 +1030,84 @@ struct Player final : draw::SceneGeometry {
         auto path=output?std::string(output)+suffix:std::string{};
         Render(true,output?path.c_str():nullptr);
     }
+    void CheckPauseOptions(bool accept,bool verifySliders=false) {
+        Require(exercise && !IsWindowVisible(host.window) && !controls.paused &&
+                !s.sim.mStopped && !panels.Modal(),"Pause options preconditions");
+        auto& profile=s.profile.data;
+        std::string prefix="profile.profiles."+std::to_string(profile.ReadInt("profile.current",-1))+".options.";
+        int before=profile.ReadInt(prefix+"wheel_sensitivity",40);
+        const auto tick=s.sim.mTick;
+        PanelClick("menu");
+        PanelClick("b_options");
+        auto& view=panels.options;
+        Require(view.Visible() && controls.paused && !panels.hud.MenuVisible() && InputLocked(),
+                "Open PC options from pause");
+        Update(.2);
+        Require(tick==s.sim.mTick,"Options pause time");
+        PanelClick("btn_controls");
+        PanelClick("controls_1_rightarr");
+        PanelClick("controls_2_btn");
+        Require(view.Find("dropdown_listbox") && view.Find("dropdown_listbox")->visible,"Pause dropdown");
+        Key(VK_ESCAPE);
+        Require(view.Visible() && !view.Find("dropdown_listbox")->visible,"Pause dropdown close");
+        PanelClick("controls_4_btn");
+        Require(view.Find("scrollbar_down"),"Pause bindings page");
+        PanelClick("scrollbar_down");
+        if (accept || mission) CapturePanel(".pause_bindings.png");
+        Key(VK_ESCAPE);
+        PanelClick("btn_video");
+        PanelClick("video_5_btn");
+        Require(view.Find("videoadv_6_btn"),"Pause advanced page");
+        auto label=[&](const char* key) {
+            auto* e=view.Find(key);
+            if (!e || e->style.text.empty() || e->style.text.find("<LOC ")!=std::string::npos)
+                throw std::runtime_error(std::string("Unlocalized pause option ")+key);
+            return e->style.text;
+        };
+        for (int i=1;i<=8;++i) label(("videoadv_"+std::to_string(i)+"_value").c_str());
+        if (accept || mission) CapturePanel(".pause_advanced.png");
+        Key(VK_ESCAPE);
+        PanelClick("btn_sound");
+        Require(label("sound_6_value")=="Medium","Default PC audio fidelity");
+        std::array<const char*,5> names{"master","SoundFX","UI","music","VO"};
+        std::array<float,5> volumes{};
+        auto& sound=SoundManager::Get();
+        const bool mixing=verifySliders && PlayerAudio::Enabled();
+        auto checkVolumes=[&] {
+            for (size_t i=0;i<names.size();++i) {
+                float value=sound.CategoryVolume(names[i]);
+                if (!(volumes[i]>0 && std::fabs(value-volumes[i]*.9f)<.0001f)) {
+                    std::printf("Volume %s started %.4f now %.4f\n",names[i],volumes[i],value);
+                    throw std::runtime_error("Pause option mixer volume");
+                }
+            }
+        };
+        if (verifySliders) {
+            stockskirmish::Script(s.L,R"lua(
+                assert(type(SetVolume)=='function' and type(GetVolume)=='function')
+                assert(type(PlayVoice)=='function' and type(ForkThread)=='function')
+            )lua");
+            if (mixing) for (size_t i=0;i<names.size();++i) volumes[i]=sound.CategoryVolume(names[i]);
+            for (auto* name:{"sound_1_leftarr","sound_2_leftarr","sound_3_leftarr","sound_4_leftarr"})
+                PanelClick(name);
+            if (mixing) checkVolumes();
+        }
+        if (accept || mission) CapturePanel(".pause_sound.png");
+        PanelClick(accept?"b_accept":"b_cancel");
+        int after=profile.ReadInt(prefix+"wheel_sensitivity",40);
+        Require(!view.Visible() && !panels.Modal() && !controls.paused && !panels.files.change &&
+                s.sim.mTick==tick && after==before+(accept?5:0) && !lua_gettop(s.L),"Exit PC options");
+        if (verifySliders) {
+            if (mixing) checkVolumes();
+            for (auto* key:{"master_volume","fx_volume","music_volume","vo_volume"})
+                Require(profile.ReadInt(prefix+key,-1)==90,"Saved volume option");
+            if (mixing) std::puts("Pause mixer verified five categories at 90 percent");
+            else std::puts("Pause volume settings stored without an audio device");
+        }
+        std::printf("Paused options %s tick %d wheel %d to %d\n",accept?"accepted":"cancelled",
+                    tick,before,after);
+    }
+
     void CheckRoute(UserUnit& commander) {
         const auto start=commander.mPosition;
         auto target=start;
@@ -1119,6 +1296,17 @@ struct Player final : draw::SceneGeometry {
         Require(!ui.ShowingFireOptions() && !ui.MenuVisible(),"Close fire options");
         PanelClick("btn_eng");
         Require(!s.driver.mSelection.Contains(0) && s.view.selected.size()==1,"Idle engineer button");
+        auto* engineer=ui.Find("btn_eng");
+        Require(engineer && ui.BuildersFor(*engineer).size()==2,"Two idle engineers");
+        auto ids=ui.BuildersFor(*engineer);
+        Require(s.driver.mSelection.Contains(ids[0]),"First idle engineer");
+        Render(true);
+        PanelClick("btn_eng");
+        Require(s.view.selected.size()==1 && s.driver.mSelection.Contains(ids[1]),"Next idle engineer");
+        Render(true);
+        PanelClick("btn_eng");
+        Require(s.view.selected.size()==1 && s.driver.mSelection.Contains(ids[0]),"Wrap idle engineers");
+        std::printf("HUD idle engineers %u, %u, %u before resuming commander\n",ids[0],ids[1],ids[0]);
         Render(true);
         PanelClick("btn_acu");
         Require(s.driver.mSelection.Contains(0) && s.view.selected.size()==1,"Commander button");
@@ -1364,6 +1552,269 @@ struct Player final : draw::SceneGeometry {
                 button->enabled && move->enabled,"Hunker ready again");
         std::printf("HUD Hunker slot 8 active %d cooldown %d ready %d\n",active,cooldown,s.receiver.tick);
     }
+    void CheckOutcome(bool won) {
+        Require(exercise && !IsWindowVisible(host.window) && results && s.sim.mTick==10,
+                "Hidden skirmish outcome setup");
+        // The test-only commander death is not a recorded player command.
+        // Victory rules, focus changes, notices and the end delay are live.
+        stockskirmish::Script(s.sim.mLua,won?
+            "ArmyBrains[2]:GetListOfUnits(categories.COMMAND,false)[1]:Kill()":
+            "ArmyBrains[1]:GetListOfUnits(categories.COMMAND,false)[1]:Kill()");
+        while (s.sim.mTick<200 && !s.sim.mStopped && results->notices.lastMusic.empty()) Beat();
+        int first=s.sim.mTick;
+        auto cue=std::string("SC2/MUSIC/MP/")+(won?"Win":"Lose");
+        Require(!s.sim.mStopped && !ShowingResults() && results->notices.lastMusic==cue,
+                "Skirmish notice precedes summary");
+        auto& layers=panels.production.layers;
+        unsigned labels=0;
+        for (auto* child:layers.frame->mChildren)
+            if (auto* text=dynamic_cast<CMauiText*>(child);text && !text->mHidden) {
+                ++labels;
+                std::printf("Result label %s\n",text->GetText().c_str());
+            }
+        Require(labels==2,"Skirmish result labels");
+        Update(0);
+        CapturePanel(".notice.png");
+        while (!s.sim.mStopped && s.sim.mTick-first<250) {
+            Beat();
+            if (!ShowingResults()) layers.frame->OnFrame(.1f);
+        }
+        Require(s.sim.mStopped && s.receiver.stopped && s.sim.mTick-first>=150 &&
+                ShowingResults() && results->view.Summary().localWon==won,"Final skirmish beat");
+        stockskirmish::Script(s.L,won?"assert(SessionGetScenarioInfo().MapVictory==true)":
+                                        "assert(SessionGetScenarioInfo().MapVictory==false)");
+        std::printf("Skirmish notices %d end %d cue %s\n",first,s.sim.mTick,cue.c_str());
+        CheckResults(false);
+        Require(panels.files.change.kind==SessionChange::Kind::Lobby && !lua_gettop(s.L) &&
+                !lua_gettop(s.sim.mLua),"Result menu exit and stack balance");
+        host.quit=true;
+    }
+
+    // The title test enters through the same pause confirmation as a
+    // normal player, then drives the summary and its replay name editor.
+    void CheckResults(bool saving=true,bool loaded=false) {
+        Require(results && results->Visible(),"Missing skirmish result");
+        auto& view=results->view;
+        auto click=[&](const char* key) {
+            auto* target=view.Find(key);
+            if (!target || !target->visible || !target->enabled)
+                throw std::runtime_error(std::string("Missing result button ")+key);
+            int x=(target->rect.x0+target->rect.x1)/2,y=(target->rect.y0+target->rect.y1)/2;
+            auto* hit=view.Current()->Pick(x,y,false);
+            while (hit && hit!=target) hit=static_cast<ui::Element*>(hit->parent);
+            Require(hit==target,"Blocked result button");
+            auto pos=MAKELPARAM(x,y);
+            host.Post(WM_MOUSEMOVE,0,pos);
+            host.Post(WM_LBUTTONDOWN,MK_LBUTTON,pos);
+            host.Post(WM_LBUTTONUP,0,pos);
+            controls.Poll();
+            view.Update();
+        };
+        auto tick=s.sim.mTick;
+        Update(.2);
+        Require(s.sim.mTick==tick && view.Summary().populated && view.Summary().players.size()==2 &&
+                view.Summary().scores.size()==2 && view.Find("btn_quit"),"Summary scores and stopped game");
+        CapturePanel(loaded?".loaded.summary.png":".summary.png");
+        if (height>=768) for (auto* key:{"btn_quit","btn_savereplay"}) {
+            auto* control=view.Find(key);
+            Require(control && control->rect.y0>=0 && control->rect.y1<=int(height) &&
+                    control->rect.x0>=0 && control->rect.x1<=int(width),"Summary button outside viewport");
+        }
+        auto* tag=view.Find("label_gamertag");
+        Require(tag && !tag->style.text.empty() && tag->style.text!="GamerTag" &&
+                tag->style.text==view.ActiveManager().LocalPlayer().mUnknown40,"Local player summary label");
+        for (const auto* tab:{"units","resources","research","summary"}) {
+            click((std::string("rb_")+tab).c_str());
+            auto* group=view.Find((std::string("g_")+tab).c_str());
+            Require(group && group->visible,"Wrong results tab");
+            if (std::string(tab)=="units") CapturePanel(loaded?".loaded.statistics.png":".statistics.png");
+        }
+        if (saving) {
+            click("btn_savereplay");
+            auto* edit=view.Find("edit_name");
+            Require(edit && edit->visible,"Replay name edit");
+            auto name="MenuCopy_"+std::to_string(GetCurrentProcessId());
+            for (char c:name) host.Post(WM_CHAR,c,0);
+            controls.Poll();
+            Require(edit->style.text==name,"Typed replay name");
+            CapturePanel(".savereplay.png");
+            click("b_01");
+            Require(view.LastSaved()==name+".SC2Replay" && view.Find("btn_quit"),"Save replay from results");
+            LocalReplay replayCopy;
+            Require(replayCopy.Open(view.LastSaved()) && replayCopy.beats==unsigned(tick),
+                    "Manual replay stream");
+            std::printf("Menu results players %zu saved %s beats %u\n",view.Summary().players.size(),
+                        view.LastSaved().c_str(),replayCopy.beats);
+        } else {
+            auto* save=view.Find("btn_savereplay");
+            Require(save && !save->enabled,"Save Replay requires a recording");
+        }
+        click("btn_quit");
+        Require(!view.Visible() && s.sim.mTick==tick && view.Change(panels.files.change),
+                "Close summary without advancing world");
+    }
+
+    void CheckReplay() {
+        Require(replay && !IsWindowVisible(host.window) && s.launch.replay &&
+                s.db.mSource==255 && s.receiver.FocusArmy()==~0u,"Hidden replay observer");
+        auto& watch=replay->watch;
+        auto& bar=watch.hud;
+        auto click=[&](const char* name,bool cancel=false) {
+            auto* control=bar.Find(name);
+            Require(control && control->visible && control->enabled,"Replay button");
+            auto r=control->rect;
+            int x=(r.x0+r.x1)/2,y=(r.y0+r.y1)/2;
+            Require(bar.Pick(x,y)==control,"Replay button hit");
+            auto point=MAKELPARAM(x,y);
+            auto release=cancel?MAKELPARAM(width/2,height/2):point;
+            host.Post(WM_MOUSEMOVE,0,point);
+            host.Post(WM_LBUTTONDOWN,MK_LBUTTON,point);
+            host.Post(WM_MOUSEMOVE,MK_LBUTTON,release);
+            host.Post(WM_LBUTTONUP,0,release);
+            host.Post(WM_CAPTURECHANGED);
+            controls.Poll();
+            Require(!watch.Pressed() && !s.input.mouse.captured,"Replay pointer released");
+        };
+        Update(0);
+        Require(s.sim.mTick==10 && bar.Find("label_clock")->style.text=="00:00:01" &&
+                !watch.Paused() && !watch.Finished(),"Initial replay clock");
+        CapturePanel(".observer.png");
+        click("b_pause",true);
+        Require(!watch.Paused(),"Replay cancelled click");
+        click("b_pause");
+        Update(.25);
+        Require(watch.Paused() && s.sim.mTick==10 && bar.Find("b_play")->visible,"Replay paused");
+        CapturePanel(".held.png");
+        click("b_speed_plus");
+        Require(watch.Speed()==1,"Replay faster");
+        click("b_speed_minus");
+        Require(watch.Speed()==0 && watch.Paused(),"Replay normal rate");
+        click("b_play");
+        Update(.05);
+        Require(!watch.Paused() && s.sim.mTick==10 && fraction==.5f,"Replay resumed");
+        Require(watch.Focus(0),"Replay focus");
+        Update(.05);
+        Require(s.sim.mTick==11 && s.receiver.FocusArmy()==0 && s.db.mSource==255,"Watch first army");
+        Key(VK_PAUSE);
+        Key(VK_ADD);
+        Require(watch.Paused() && watch.Speed()==1 && !controls.paused,"Replay keyboard hold");
+        Key(VK_MULTIPLY);
+        Key(VK_PAUSE);
+        Require(watch.Speed()==0 && !watch.Paused(),"Replay keyboard resume");
+        for (int i=0;i<10;++i) click("b_speed_plus");
+        Require(watch.Speed()==10 && bar.DisplayedSpeed()==10,"Replay speed limit");
+        Update(.25);
+        Require(s.sim.mTick==36,"Replay tenfold time");
+        CapturePanel(".fast.png");
+        for (int i=0;i<40 && !watch.Finished();++i) Update(.25);
+        Update(.25);
+        Require(watch.Finished() && !watch.ReturnToTitle() && s.sim.mTick==485 &&
+                bar.Find("b_end_lit")->visible && bar.Find("label_clock")->style.text=="00:00:48" &&
+                !bar.Find("b_speed_plus")->enabled,"Replay last frame held");
+        CapturePanel(".finished.png");
+        click("b_end_lit");
+        Require(watch.ReturnToTitle() && panels.files.change.kind==SessionChange::Kind::Lobby &&
+                !host.quit && !lua_gettop(s.L) && !lua_gettop(s.sim.mLua),"Replay exit to title");
+        std::printf("Replay player tick %d speed %d focus %u observer %u\n",s.sim.mTick,watch.Speed(),
+                    s.receiver.FocusArmy(),s.db.mSource);
+        v.library.Verify();
+    }
+
+    void CheckCampaignFiles(stocksave::Session& slot) {
+        Require(mission && mission->test && !IsWindowVisible(host.window) && slot.Campaign() &&
+                mission->menu.campaign=="SC2_CA_U01","Hidden Prime Target file test");
+        const auto& game=slot.Manager().mGame;
+        Require(game.mUnknown158==2 && game.mUnknown15C,"Saved mission settings");
+        stockskirmish::Script(s.sim.mLua,R"lua(
+            for _,key in ipairs({'GetMovieDuration','GetCameraPositionAndZoom','GetCameraRotationAngle'}) do
+                local fn=rawget(_G,key)
+                local name=__serialize_name_for_object[fn]
+                assert(type(fn)=='function' and name and __serialize_object_for_name[name]==fn,key)
+            end
+        )lua");
+        auto& files=panels.files;
+        auto& dialog=files.panel;
+        auto advance=[&](int target) {
+            for (int i=0;i<500 && s.sim.mTick<target;++i) Update(.1);
+            Require(!s.sim.mStopped && s.sim.mTick==target && s.receiver.tick==target &&
+                    !lua_gettop(s.sim.mLua) && !lua_gettop(s.L),"Campaign save timeline");
+            Require(mission->Commander() && !mission->locked && !mission->inactive &&
+                    !s.objectives.items.empty() && s.objectives.items.front()->tag=="Objective0",
+                    "Campaign commander and objective");
+        };
+        auto save=[&](const std::string& file,const char* image) {
+            PanelClick("menu");
+            PanelClick("b_save");
+            Require(controls.paused && dialog.Visible(),"Campaign save panel");
+            auto label=file.substr(0,file.size()-4);
+            for (unsigned char c:label) host.Post(WM_CHAR,c);
+            controls.Poll();
+            CapturePanel(image);
+            PanelClick("b_01");
+            if (dialog.Visible()) throw std::runtime_error("Campaign save failed "+dialog.LastError());
+            Require(files.lastSaved==file && !files.change && controls.paused &&
+                    LocalSaveSlots::Inspect(file)==LocalSaveSlots::Kind::Campaign,"Campaign file published");
+            PanelClick("b_resume");
+        };
+        if (!checkPhase) {
+            Require(!slot.Loaded(),"New campaign");
+            CheckCampaign();
+            advance(170);
+            mission->Commander()->AddSelectionSet("checkpoint");
+            save(campaignFiles[0],".save.png");
+            advance(190);
+            PanelClick("menu");
+            PanelClick("b_load");
+            Require(dialog.Visible(),"Campaign pause load");
+            PanelClick("lb_manager");
+            CapturePanel(".pause_load.png");
+            PanelClick("b_01");
+            Require(files.change.kind==SessionChange::Kind::Load && files.change.file==campaignFiles[0],
+                    "Campaign load selection");
+            std::printf("Campaign pause load tick %d\n",s.sim.mTick);
+        } else if (checkPhase<=3) {
+            const int tick=checkPhase==3?240:170;
+            Require(slot.Loaded() && mission->readyTick==tick && !mission->loading &&
+                    !mission->movie.Active() && !controls.paused && s.sim.mTick==tick,
+                    "Campaign resumed without an opening prompt");
+            advance(tick);
+            auto* commander=mission->Commander();
+            Require(commander->mSelectionSets.count("checkpoint"),"Restored mission group");
+            Render(true);
+            if (checkPhase==1) CheckPauseOptions(false);
+            PanelClick("b_obj_icon_1");
+            auto* title=panels.Find("label_objective_name");
+            auto* popup=panels.Find("g_objective_popup");
+            Require(popup && popup->visible && title && title->style.text=="Primary - Sneak Attack",
+                    "Restored mission objective");
+            if (checkPhase==1) CapturePanel(".restored_objective.png");
+            PanelClick("btn_close");
+            PanelClick("btn_acu");
+            Require(s.driver.mSelection.Contains(commander->mId.value),"Resumed commander input");
+            advance(checkPhase==3?260:240);
+            std::printf("Campaign file phase %u tick %d to %d commander %u\n",checkPhase,tick,s.sim.mTick,
+                        commander->mId.value);
+            if (checkPhase==1) save(campaignFiles[1],".resave.png");
+            PanelClick("menu");
+            bool restart=checkPhase==3;
+            PanelClick(restart?"b_restart":"b_quit");
+            Require(panels.hud.ConfirmingExit(),"Mission confirmation after load");
+            if (restart) CapturePanel(".mission_restart.png");
+            PanelClick("b_1_2");
+            Require(files.change.kind==(restart?SessionChange::Kind::Restart:SessionChange::Kind::Lobby),
+                    "Mission exit after load");
+        } else {
+            Require(checkPhase==4 && !slot.Loaded() && s.sim.mTick==10 &&
+                    mission->readyTick==1 && mission->Commander() &&
+                    !mission->Commander()->mSelectionSets.count("checkpoint"),"Restarted the saved operation");
+            advance(60);
+            CapturePanel(".mission_fresh.png");
+            std::printf("Campaign restarted %s at tick %d\n",mission->menu.campaign.c_str(),s.sim.mTick);
+            host.quit=true;
+        }
+        ++checkPhase;
+    }
+
     void CheckFiles(stocksave::Session& slot) {
         auto* commander=s.receiver.FindUnit({0});
         Require(commander && commander->mBlueprint->mBlueprintId=="ucl0001","Open Palms Cybran commander");
@@ -1373,6 +1824,11 @@ struct Player final : draw::SceneGeometry {
         auto show=[&](const char* name) {
             PanelClick(name);
             if (!dialog.Visible()) throw std::runtime_error(std::string("File panel ")+name);
+            for (auto* key:{"label_title","label_b01","label_b02","label_b03"}) {
+                auto* label=dialog.Find(key);
+                Require(label && !label->style.text.empty() &&
+                        label->style.text.find("<LOC ")==std::string::npos,"File panel caption");
+            }
         };
         auto type=[&](const std::string& name) {
             for (unsigned char c:name) host.Post(WM_CHAR,c);
@@ -1399,14 +1855,18 @@ struct Player final : draw::SceneGeometry {
             show("b_save");
             type(stem);
             Key(VK_RETURN);
-            Require(dialog.Visible() && !dialog.Find("b_01")->enabled,"Duplicate save blocked");
+            Require(dialog.Visible() && dialog.DialogOpen() &&
+                    dialog.LastError()=="Choose a new name.","Duplicate save blocked");
+            CapturePanel(".duplicate.png");
+            PanelClick("b_1_1");
+            Require(dialog.Visible() && !dialog.DialogOpen(),"Dismiss duplicate warning");
             PanelClick("b_03");
             PanelClick("b_resume");
             for (int i=0;i<20;++i) Beat();
             Update(0);
             PanelClick("menu");
             show("b_load");
-            PanelClick("save_row_0");
+            PanelClick("lb_manager");
             CapturePanel(".load.png");
             PanelClick("b_01");
             Require(files.change.kind==SessionChange::Kind::Load && files.change.file==stem+".sav" &&
@@ -1621,10 +2081,12 @@ struct MenuSessionCheck {
                 for (int i=0;i<10;++i) player.Beat();
                 player.Update(0);
                 std::printf("Menu restarted tick %d\n",session.sim.mTick);
+                player.CheckPauseOptions(true,true);
                 player.PanelClick("menu");
                 player.PanelClick("b_quit");
                 Require(player.panels.hud.ConfirmingExit(),"Menu end confirmation");
                 player.PanelClick("b_1_2");
+                player.CheckResults();
                 Require(change.kind==SessionChange::Kind::Lobby && !player.host.quit,"Return to title");
             } else {
                 Require(phase==2 && slot.Loaded() && data.mRandomSeed==1234 && session.sim.mTick==30 &&
@@ -1640,7 +2102,16 @@ struct MenuSessionCheck {
                 Require(session.sim.mTick==120 && std::hypot(position.x-goal.x,position.z-goal.z)<1.f,
                         "Resumed commander movement");
                 player.CapturePanel(".resumed.png");
+                player.CheckPauseOptions(false);
                 std::printf("Menu resumed tick 30 to %d move %.2f %.2f\n",session.sim.mTick,position.x,position.z);
+                player.PanelClick("menu");
+                player.PanelClick("b_quit");
+                Require(player.panels.hud.ConfirmingExit(),"Loaded menu end confirmation");
+                player.PanelClick("b_1_2");
+                player.CheckResults(false,true);
+                Require(change.kind==SessionChange::Kind::Lobby && !player.host.quit && session.sim.mTick==120,
+                        "Loaded summary exit");
+                std::printf("Loaded results players 2 tick %d replay disabled\n",session.sim.mTick);
                 player.host.quit=true;
             }
         }
@@ -1648,32 +2119,83 @@ struct MenuSessionCheck {
     }
 } menuCheck;
 
-void Observe(Sim& sim,freshproduction::LocalClient& client,stocksave::Session& slot,
-             std::unique_ptr<MatchLoading>& loading,MenuLaunchState* campaign) {
-    if (loading) SetLoadingTransition(sim.mLua,loading->screen.Transition());
-    if (slot.Loaded()) launch.Recover(stockreplay::detail::Describe(slot.Original(),ai));
+void ObserveReplay(Sim& sim,freshproduction::LocalClient& client,stockreplay::Playback& playback,
+                   std::unique_ptr<MatchLoading>& loading) {
+    Require(bool(loading),"Replay launch requires a title selection");
+    SetLoadingTransition(sim.mLua,loading->screen.Transition());
+    launch.Recover(playback.Match());
+    launch.menuSpeed=false;
     VisionDB vision(float(sim.mMap->Width()),float(sim.mMap->Height()));
-    stockworld::Session s(sim,client,campaign?&campaign->context.prefs:nullptr);
+    stockworld::Session s(sim,client);
+    s.receiver.vision=&vision;
+    loading->Update();
+    Player p(*window,s,nullptr,nullptr,&playback);
+    loading->Finish();
+    loading.reset();
+    if (!window->quit) {
+        if (exercise) p.CheckReplay();
+        else p.Play();
+    }
+    nextSession=std::move(p.panels.files.change);
+    client.onFrame={};
+}
+
+void Observe(Sim& sim,freshproduction::LocalClient& client,stocksave::Session& slot,
+             std::unique_ptr<MatchLoading>& loading,CampaignServices* services,MatchRecording& recording,
+             MenuLaunchState* retained) {
+    auto* campaign=services?&services->menu:nullptr;
+    if (loading) SetLoadingTransition(sim.mLua,loading->screen.Transition());
+    Require(bool(campaign)==slot.Campaign(),"Saved game type does not match the selected menu");
+    if (slot.Loaded()) {
+        if (campaign) {
+            Require(bool(loading),"Campaign loading scene");
+            const auto& game=slot.Manager().mGame;
+            campaign->campaign=game.mUnknown48;
+            launch.match.id=campaign->campaign;
+            launch.menuSpeed=false;
+            ai=true;
+            std::printf("Campaign restore %s tick %d difficulty %d skip %d\n",campaign->campaign.c_str(),
+                        sim.mTick,int(game.mUnknown158),int(game.mUnknown15C));
+        } else launch.Recover(stockreplay::detail::Describe(slot.Original(),ai));
+    }
+    VisionDB vision(float(sim.mMap->Width()),float(sim.mMap->Height()));
+    stockworld::Session s(sim,client,retained?&retained->context.prefs:nullptr);
+    if (!recording.Attach(s)) std::printf("Replay unavailable %s\n",recording.LastError().c_str());
     s.receiver.vision=&vision;
     if (loading) loading->Update();
     std::unique_ptr<CampaignPlayer> mission;
-    if (campaign) mission=std::make_unique<CampaignPlayer>(s,*campaign,loading);
-    Player p(*window,s,mission?nullptr:&slot,mission.get());
-    if (loading && !mission) {
+    if (campaign) mission=std::make_unique<CampaignPlayer>(s,*services,loading,slot.Loaded());
+    Player p(*window,s,&slot,mission.get(),nullptr,retained,&recording);
+    if (loading && (!mission || slot.Loaded())) {
+        if (mission) mission->readyTick=sim.mTick;
         loading->Finish();
         if (loading->test) stockskirmish::Script(sim.mLua,"assert(UIGetTransitionToGame())");
         loading.reset();
     }
     if (window->quit) return;
-    if (mission && exercise) p.CheckCampaign();
+    if (checkCampaignFiles) p.CheckCampaignFiles(slot);
+    else if (mission && exercise) p.CheckCampaign();
     else if (mission) p.Play();
-    else if (menuCheck.enabled) menuCheck.Run(p,slot);
+    else if (checkOutcome) p.CheckOutcome(checkOutcome>0);
+    else if (menuCheck.enabled) {
+        Require(recording.Recording()!=slot.Loaded(),"Menu recording ownership");
+        stockskirmish::Script(s.L,slot.Loaded()?"assert(not SessionIsBeingRecorded())":
+                                                   "assert(SessionIsBeingRecorded())");
+        menuCheck.Run(p,slot);
+    }
+    else if (checkController) CheckController(p);
     else if (checkTeam) team.Verify(p);
     else if (checkFiles) p.CheckFiles(slot);
     else if (launch.inspect) CheckMap(p,launch,output);
     else if (exercise) p.Exercise();
     else p.Play();
     nextSession=std::move(p.panels.files.change);
+    // A restore has no pending lobby launch. Rebuild the operation from its
+    // own manager so Restart cannot pick up the last game played at the title.
+    if (slot.Loaded() && campaign && nextSession.kind==SessionChange::Kind::Restart) {
+        const auto& game=slot.Manager().mGame;
+        nextSession={SessionChange::Kind::Campaign,game.mUnknown48,int(game.mUnknown158),bool(game.mUnknown15C)};
+    }
     if (checkTeam && team.index<team.times.size())
         nextSession={SessionChange::Kind::Load,team.File(team.index)};
     client.onFrame={};
@@ -1684,21 +2206,36 @@ int main(int argc,char** argv) {
     using namespace stockplay;
     if (argc<4) return 2;
     std::string mode=argv[3];
-    const bool fixed=mode=="--exercise" || mode=="--exercise-ai";
+    checkController=mode=="--test-controller";
+    checkOutcome=mode=="--test-skirmish-victory"?1:mode=="--test-skirmish-defeat"?-1:0;
+    const bool fixed=checkController || mode=="--exercise" || mode=="--exercise-ai";
     const bool testLobby=mode=="--test-lobby" || mode=="--test-team" || mode=="--test-solo";
     menuCheck.enabled=mode=="--test-frontend-files";
     const int testFaction=mode=="--test-frontend-cybran"?2:mode=="--test-frontend-illuminate"?3:1;
     escapeMovie=mode=="--test-campaign-escape";
     checkWave=mode=="--test-campaign-wave";
     checkCombat=mode=="--test-campaign-combat" || checkWave;
-    const int campaignMode=mode=="--test-campaign" || checkCombat?1:mode=="--test-campaign-intro" || escapeMovie?2:0;
-    const bool testFrontend=campaignMode || menuCheck.enabled || mode=="--test-frontend" || testFaction!=1;
+    checkCampaignFiles=mode=="--test-campaign-files";
+    if (checkCampaignFiles) {
+        auto id=std::to_string(GetCurrentProcessId())+".sav";
+        campaignFiles={"First_"+id,"Later_"+id};
+    }
+    const int campaignMode=mode=="--test-campaign" || checkCampaignFiles || checkCombat?1:mode=="--test-campaign-intro" || escapeMovie?2:0;
+    const bool testReplay=mode=="--test-replay-menu";
+    const bool testFrontend=testReplay || campaignMode || checkOutcome || menuCheck.enabled ||
+                            mode=="--test-frontend" || testFaction!=1;
     const bool frontend=testFrontend || mode=="--frontend";
     const bool setup=testLobby || mode=="--lobby";
     checkFiles=mode=="--check-load";
     checkTeam=mode=="--check-team-load";
     exercise=fixed || testFrontend || testLobby || checkFiles || checkTeam;
     ai=checkTeam || mode=="--ai" || mode=="--exercise-ai";
+    try {
+        Window::ReadSize(argc,argv);
+    } catch (const std::exception& e) {
+        std::fprintf(stderr,"Invalid display request %s\n",e.what());
+        return 2;
+    }
     if ((exercise && argc>5) || ((mode=="--lobby" || mode=="--frontend") && argc!=4)) return 2;
     if (argc==5 && exercise) output=argv[4];
     std::setvbuf(stdout,nullptr,_IONBF,0);
@@ -1710,9 +2247,11 @@ int main(int argc,char** argv) {
         exercise=exercise || launch.inspect;
         Window host(!exercise);
         window=&host;
+        PlayerAudio audio(argv[1],exercise);
         std::unique_ptr<CUserPrefs> profile;
         std::unique_ptr<MenuLaunchState> menu;
         std::string loadFile;
+        std::unique_ptr<LocalReplay> replay;
         host.returnToMenu=frontend;
         auto showMenu=[&]() {
             menu.reset();
@@ -1721,12 +2260,16 @@ int main(int argc,char** argv) {
             menu=std::make_unique<MenuLaunchState>(argv[1],argv[2],*profile);
             {
                 FrontendWindow screens(host,*menu,output);
-                int operation=campaignMode && nextSession.kind==SessionChange::Kind::Lobby?-1:campaignMode;
+                int operation=(testReplay || campaignMode) && nextSession.kind==SessionChange::Kind::Lobby?-1:campaignMode;
                 if (nextSession.kind==SessionChange::Kind::Campaign) {
                     screens.ContinueCampaign(launch,ai,nextSession.file,nextSession.difficulty,nextSession.skipNIS,
                                               testFrontend);
-                } else if (!screens.Run(launch,ai,testFrontend,menuCheck.saved,testFaction,operation)) return false;
+                } else if (checkCampaignFiles && nextSession.kind==SessionChange::Kind::Lobby) {
+                    Require(checkPhase==2 || checkPhase==3,"Return to campaign files");
+                    if (!screens.Run(launch,ai,true,campaignFiles[checkPhase-2],1,int(checkPhase))) return false;
+                } else if (!screens.Run(launch,ai,testFrontend,menuCheck.saved,testFaction,operation,testReplay)) return false;
                 loadFile=std::move(screens.load.file);
+                replay=std::move(screens.load.replay);
             }
             return true;
         };
@@ -1767,7 +2310,8 @@ int main(int argc,char** argv) {
                 std::string capture;
                 if (testFrontend && output) {
                     capture=output;
-                    if (!loadFile.empty()) capture+=".resume";
+                    if (checkCampaignFiles && checkPhase) capture+=".phase"+std::to_string(checkPhase);
+                    else if (!loadFile.empty()) capture+=".resume";
                     else if (menu->entered) capture+=".restart";
                     else if (checkWave && menu->campaign=="SC2_CA_U02") capture+=".next";
                 }
@@ -1775,13 +2319,20 @@ int main(int argc,char** argv) {
                 loading=std::make_unique<MatchLoading>(host,menu->dialog,menu->textures);
                 loading->Open(testFrontend,capture.empty()?nullptr:capture.c_str());
             }
-            bool mission=menu && !menu->campaign.empty();
+            bool mission=menu && (loadFile.empty()?!menu->campaign.empty():
+                                   LocalSaveSlots::Inspect(loadFile)==LocalSaveSlots::Kind::Campaign);
+            std::unique_ptr<CampaignServices> services;
+            auto* pending=menu && !replay && loadFile.empty()?menu->pending.get():nullptr;
+            if (checkOutcome && pending) pending->mFlag24=false;
+            const bool record=MatchRecording::Eligible(pending);
+            MatchRecording recording(pending);
             auto play=[&](Sim& sim,freshproduction::LocalClient& client,stocksave::Session& slot) {
-                Observe(sim,client,slot,loading,mission?menu.get():nullptr);
+                Observe(sim,client,slot,loading,services.get(),recording,menu.get());
             };
             stockskirmish::Loading progress;
             if (loading) progress.wait=[&](unsigned ms) { if (loading) loading->Wait(ms); };
             if (mission) {
+                services=std::make_unique<CampaignServices>(*menu,testFrontend);
                 progress.groups=&menu->dialog.groups;
                 progress.mountMission=[&] {
                     for (auto* name:{"projectiles.scd","effects.scd"}) {
@@ -1791,11 +2342,41 @@ int main(int argc,char** argv) {
                     menu->Movies(argv[1]);
                 };
             }
-            int rc=stocksave::Run(ai,play,argv[1],argv[2],device,
+            int rc;
+            if (replay) {
+                auto watch=[&](Sim& sim,freshproduction::LocalClient& client,stockreplay::Playback& stream) {
+                    ObserveReplay(sim,client,stream,loading);
+                };
+                rc=stockreplay::Run(*replay,watch,argv[1],argv[2],device,progress);
+                replay.reset();
+            } else {
+                rc=stocksave::Run(ai,play,argv[1],argv[2],device,
                                   loadFile.empty()?nullptr:loadFile.c_str(),choice,{},
                                   menu?menu->pending.get():nullptr,progress);
+            }
+            services.reset();
             device=nullptr;
             if (rc) return rc;
+            if (record) {
+                // Boot consumes the launch. The last complete beat remains
+                // available after the decoder and simulation shut down.
+                bool finished=recording.Finish();
+                menu->restart.createReplay=pending->mFlag24;
+                if (!finished) std::printf("Replay incomplete %s\n",recording.LastError().c_str());
+                if (finished && recording.Beats() && (!exercise || menuCheck.enabled)) {
+                    auto name=recording.SaveLast();
+                    if (name.empty()) std::printf("Replay save failed %s\n",recording.LastError().c_str());
+                    else std::printf("Recorded %s beats %u\n",name.c_str(),recording.Beats());
+                    if (menuCheck.enabled) {
+                        LocalReplay saved;
+                        Require(saved.Open(name) && saved.beats==recording.Beats() &&
+                                saved.header.mName==pending->mName && saved.header.mInfo &&
+                                saved.header.mInfo->mTeamInfo.size()==2 &&
+                                saved.header.mInfo->mRandomSeed==pending->mInfo->AsNew()->mRandomSeed,
+                                "Recorded menu replay header and stream");
+                    }
+                }
+            }
             if (menu && menu->pending) {
                 menu->pending.reset();
                 if (nextSession.kind==SessionChange::Kind::Restart && !host.quit) {
@@ -1808,11 +2389,12 @@ int main(int argc,char** argv) {
                 if (!showMenu()) return testFrontend?1:0;
             } else if (nextSession.kind==SessionChange::Kind::Lobby && !host.quit) {
                 if (!showMenu()) return testFrontend?1:0;
-                if (campaignMode) return 0;
+                if (testReplay || (campaignMode && !checkCampaignFiles)) return 0;
             }
         } while (nextSession && !host.quit);
         if (checkTeam) Require(team.index==team.times.size(),"Incomplete team save checks");
         if (checkFiles) Require(checkPhase==3,"Missing save transitions");
+        if (checkCampaignFiles) Require(checkPhase==5,"Missing campaign transitions");
         if (menuCheck.enabled) Require(menuCheck.phase==3,"Missing menu game transitions");
         return 0;
     } catch (const MatchLoading::Closed&) {

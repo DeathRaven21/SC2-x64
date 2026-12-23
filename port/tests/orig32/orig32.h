@@ -2,7 +2,7 @@
 // The runner links at 0x100000 and reserves zero-initialized storage across the
 // original image range at 0x400000. Only the supplied sections are read. The
 // game entry point and static initializers never run. Tests supply their own
-// imports and redirect allocations to this process's heap.
+// imports. Only the allocator fixture retains the original page heap.
 // Purpose: differential tests - the same script runs against the 64-bit port and against the original code, and
 // the two transcripts must be identical.
 #pragma once
@@ -22,6 +22,9 @@ static_assert(sizeof(Regs) == 48);
 
 // Copy the original exe's sections to their own addresses inside this process. Returns false on error.
 bool LoadOriginal(const char* exePath);
+// Only for the isolated page heap fixture. Retain the four page allocator
+// methods so the test can supply their virtual memory and lock imports.
+bool LoadOriginalAllocator(const char* exePath);
 // The loading thread's copy of the original image's thread-local block (null when the image has none).
 uint8_t* OrigTlsBlock();
 

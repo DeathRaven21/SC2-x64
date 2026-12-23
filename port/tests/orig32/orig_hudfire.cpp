@@ -54,7 +54,7 @@ int main(int argc,char** argv) {
     if (!LoadOriginal(OriginalPath(argc,argv))) return 2;
     script32::Runtime runtime;
     HookJump(0xefecbe,reinterpret_cast<void*>(std::sprintf));
-    userlist::Prepare({0x106b8e0,0x106b900,0xbcf170});
+    userlist::Prepare({0x106b8e0,0x106b900,0x1090720});
     using bvser32::Word;
     userlist::Check(Word(0x1528298)==0x18f3784 && Word(0x18f3798)==0xbcf160 &&
         !std::strcmp(reinterpret_cast<const char*>(Word(0x18f3788)),"UISetNextSelectionFireMode") &&

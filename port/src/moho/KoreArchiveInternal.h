@@ -15,6 +15,22 @@ inline State& Context(RRef* ref) {                                            //
         throw std::runtime_error("Lua archive needs a state");
     return *static_cast<State*>(ref->mObj);
 }
+// A nested reflected payload can materialize a Lua object before this
+// archive read has set all of its fields. Complete the object once, after
+// the read succeeds. Do not leave a stack callback installed on failure.
+template<class T,class F> void CompleteAfterRead(T& value,F read) {
+    std::function<void()> complete;
+    {
+        struct Reading {
+            T& value;
+            ~Reading() { value.onRead=nullptr; }
+        } reading{value};
+        value.onRead=&complete;
+        read();
+    }
+    if (complete) complete();
+}
+
 template<class T> struct TypeInfo final : RType {
     const char* name;
     TypeInfo(const char* n,const char* descriptor) : name(n) {

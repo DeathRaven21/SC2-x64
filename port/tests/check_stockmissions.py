@@ -1,0 +1,208 @@
+"""Check campaign operation launches, playable objectives, saves and full openings."""
+import argparse
+import ctypes
+import io
+import os
+from pathlib import Path
+import re
+import subprocess
+import tempfile
+import zipfile
+
+from check_dds_archives import BUILD, GAME
+from stock_scripts import stock
+
+LEVELS = tuple(f"SC2_CA_{side}0{n}" for side in "UIC" for n in range(1, 7))
+
+
+def opening_lines(script, catalog, mission_text):
+    # The scenario selects dialogue blocks. Each block sends one or
+    # more transmissions, with the duration set by ScenarioDialogue.lua.
+    section = script.partition("function NIS_OPENING()")[2].partition("\nfunction ")[0]
+    section = re.sub(r"--[^\n]*", "", section)
+    # The first return ends the NoNIS branch in each stock opening.
+    parts = re.split(r"(?m)^[ \t]*return[ \t]*$", section, maxsplit=1)
+    if len(parts) != 2:
+        raise RuntimeError("Missing cinematic branch")
+    section = parts[1]
+    blocks = re.findall(r"NIS\.Dialog(?:NoWait)?\(\s*OpDialog\.(\w+)", section)
+    # The shipped missiontext.lua substitutes a different movie for one
+    # speaker. This override also applies when the original clip exists.
+    override = re.search(r"if speakerName == '([^']+)' then\s*"
+                         r"movieInfo = '/movies/' \.\. '([^']+)'", mission_text)
+    if not blocks or not override:
+        raise RuntimeError("Missing opening dialogue or movie override")
+    item = re.compile(r"\bspeaker\s*=\s*'([^']+)'.*?\bvid\s*=\s*'([^']+)'\s*,\s*"
+                      r"bank\s*=\s*'([^']+)'\s*,\s*cue\s*=\s*'([^']+)'\s*,\s*"
+                      r"forced_duration\s*=\s*([\d.]+)", re.DOTALL)
+    lines = []
+    for name in blocks:
+        block = catalog.partition(name + " = {")[2].partition("\n}")[0]
+        transmissions = item.findall(block)
+        if not transmissions or len(transmissions) != block.count("forced_duration"):
+            raise RuntimeError(f"Incomplete dialogue evidence for {name}")
+        for speaker, movie, bank, cue, duration in transmissions:
+            if speaker == override[1]:
+                movie = override[2]
+            lines.append((bank + cue, "/movies/" + movie, float(duration)))
+    movies = re.findall(r"NIS\.PlayMovie\(\s*'([^']+)'\s*\)", section)
+    return lines, movies
+
+
+def check_intro(level, log, commander, expected):
+    opening, paths = expected
+    startup = re.search(r"(?m)^startup ready (\d+) objective (\d+) active (\d+)$", log)
+    activity = re.search(r"(?m)^opening dialogue (\d+) camera (\d+) movies (\d+) voices (\d+) ", log)
+    complete = re.search(r"(?m)^intro complete tick (\d+) objectives (\d+)$", log)
+    if not startup or not activity or not complete or "stockmissions intro passed" not in log:
+        raise RuntimeError(f"Missing opening for {level}")
+    ready, objective, active = map(int, startup.groups())
+    first, requests, movies, voices = map(int, activity.groups())
+    tick, objectives = map(int, complete.groups())
+    if not (0 < ready < first <= active and requests and objectives and tick >= max(objective, active) + 80):
+        raise RuntimeError(f"Incomplete transition to play for {level}")
+    actual = re.findall(r"(?m)^cinematic (.+)$", log)
+    if paths != actual or len(actual) != movies or f"commander {commander} entity " not in log:
+        raise RuntimeError(f"Missing commander or unexpected movie state for {level}")
+    if not re.search(r"(?m)^panel Primary - .+$", log):
+        raise RuntimeError(f"Missing objective panel for {level}")
+    # The next gameplay conversation can start before the sample ends.
+    dialog = re.findall(r"(?m)^dialogue (\d+) ([\d.]+) (\S+) (.+)$", log)
+    if len(dialog) != voices or voices < len(opening) or int(dialog[0][0]) != first:
+        raise RuntimeError(f"Unexpected transmission count for {level}")
+    for n, ((cue, path, seconds), (_, duration, key, clip)) in enumerate(zip(opening, dialog), 1):
+        if cue != key or path != clip or abs(seconds - float(duration)) > .001:
+            raise RuntimeError(f"{level} line {n} expected {cue} {path} {seconds}, got {key} {clip} {duration}")
+    print(f"Verified {level} intro through tick {tick}, {len(opening)} opening lines", flush=True)
+
+
+def evidence(level, intro=False):
+    with zipfile.ZipFile(io.BytesIO(stock("uncompiled_lua.old"))) as archive:
+        entries = {name.lower(): name for name in archive.namelist()}
+        def source(suffix):
+            name = f"uncompiled/maps/{level}/{level}_{suffix}.lua"
+            return archive.read(entries[name.lower()]).decode("utf-8", "replace").replace("\r", "")
+        scenario = source("scenario")
+        strings = source("OpStrings")
+        mission = source("script")
+        units = source("save")
+        expected = None
+        if intro:
+            mission_text = archive.read(entries["uncompiled/lua/ui/game/missiontext.lua"])
+            expected = opening_lines(source("OpNIS"), source("OpDialog"), mission_text.decode("utf-8", "replace"))
+        if level == "SC2_CA_C06":
+            opening = source("OpNIS")
+            ability = archive.read(entries["uncompiled/abilities/escapepod_ability.lua"])
+            sync = archive.read(entries["uncompiled/lua/usersync.lua"])
+            if ('platoon:UseAbility("escapepod")' not in opening or
+                    "ScenarioInfo.GuardianACUs" not in opening or
+                    b"Sync.SetSelection = {headUnit:GetEntityId()}" not in ability or
+                    b"local unit = GetUnitById(id)" not in sync or b"unit:GetArmy()" not in sync):
+                raise RuntimeError("Changed C06 escape pod scripts")
+    path = f"/maps/{level}/{level}.scmap"
+    roster = re.search(r"armies\s*=\s*\{([^}]+)\}", scenario)
+    key = f"{level[-3:]}_M1_obj10_NAME"
+    title = re.search(rf"{key}\s*=\s*['\"](<LOC SCENARIO_\d+>)", strings)
+    commander = re.search(r"'PLAYER_CDR'\]\s*=\s*\{\s*type\s*=\s*'(\w+)'", units)
+    if path not in scenario or not roster or not title or key not in mission or not commander:
+        raise RuntimeError(f"Missing scenario evidence for {level}")
+    return len(re.findall(r"ARMY_", roster[1])), title[1], commander[1], expected
+
+
+def check(executable, level, strict=False, intro=False):
+    executable = executable.resolve()
+    armies, title, commander, expected = evidence(level, intro)
+    with tempfile.TemporaryDirectory(prefix=f"stockmissions-{level}-", dir=executable.parent) as folder:
+        root = Path(folder)
+        profile = root / "profile"
+        profile.mkdir()
+        (root / "data").mkdir()
+        for name in ("bp.scd", "lua.old", "loc_US.scd"):
+            (root / name).write_bytes(stock(name))
+        env = os.environ.copy()
+        for key in ("USERPROFILE", "APPDATA", "LOCALAPPDATA", "HOME", "TEMP", "TMP"):
+            env[key] = str(profile)
+        env["PATH"] = str(BUILD) + os.pathsep + env["PATH"]
+        command = [executable, GAME / "gamedata", level]
+        if intro:
+            command.append("--intro")
+        run = subprocess.run(
+            command, cwd=root, env=env,
+            stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+            creationflags=subprocess.CREATE_NO_WINDOW, timeout=1800)
+        log = run.stdout.decode("utf-8", errors="replace").replace("\r", "")
+        print(log, end="", flush=True)
+        if run.returncode or re.search(r"callback_errors [1-9]|fatal [1-9]", log):
+            raise RuntimeError(f"{level} failed with 0x{run.returncode & 0xffffffff:08x}")
+        callbacks = re.findall(r"(?m)^callback .+$", log)
+        # C06 orders the enemy Guardians to eject even with the intro skipped.
+        # The last escape pod's raw ID is unavailable to the player's UI.
+        if level == "SC2_CA_C06":
+            warning = r"callback OnSync .*UserSync\.lua:351: attempt to call method 'GetArmy' \(a nil value\)"
+            hidden = re.findall(r"(?m)^unavailable enemy escape pod (\d+) tick (\d+)$", log)
+            if len(callbacks) != 1 or not re.fullmatch(warning, callbacks[0]) or len(hidden) != 1:
+                raise RuntimeError(f"Unexpected escape pod callback for {level}")
+        elif callbacks:
+            raise RuntimeError(f"Unexpected script callback for {level}")
+        settings = f"armies {armies} difficulty 2 skip {int(not intro)}"
+        if intro:
+            if f"new {level} tick 0 {settings}" not in log or list(root.glob("*.sav*")):
+                raise RuntimeError(f"Unexpected intro settings or checkpoint for {level}")
+            check_intro(level, log, commander, expected)
+            return False
+        if f"new {level} tick 0 {settings}" not in log or f"loaded {level} tick " not in log:
+            raise RuntimeError(f"Unexpected roster or settings for {level}")
+        different = "continuation differs, repeated load matched" in log
+        loads = 2 if different else 1
+        if log.count(f"commander {commander} entity ") != 2 * (1 + loads):
+            raise RuntimeError(f"Wrong player commander for {level}")
+        if f"primary {title}" not in log or "stockmissions passed" not in log:
+            raise RuntimeError(f"Missing primary objective or completion for {level}")
+        panels = re.findall(r"(?m)^panel (.+)$", log)
+        if len(panels) != 1 + loads or len(set(panels)) != 1:
+            raise RuntimeError(f"Objective panel changed on reload for {level}")
+        ticks = dict(re.findall(r"(?m)^(save|continuous|restore|resumed) tick (\d+) ", log))
+        if (len(ticks) != 4 or ticks["save"] != ticks["restore"] or
+                ticks["continuous"] != ticks["resumed"] or int(ticks["resumed"]) - int(ticks["save"]) != 70):
+            raise RuntimeError(f"Wrong checkpoint interval for {level}")
+        if log.count(f"loaded {level} tick {ticks['save']} {settings}") != loads:
+            raise RuntimeError(f"Operation metadata changed for {level}")
+        if different and f"repeated tick {ticks['resumed']} " not in log:
+            raise RuntimeError(f"Missing repeated run for {level}")
+        slot = root / "mission.sav"
+        if list(root.glob("*.sav*")) != [slot] or slot.stat().st_size <= 0x2028:
+            raise RuntimeError(f"Checkpoint not published for {level}")
+        with slot.open("rb") as stream:
+            preamble = stream.read(0x2028)
+        label = preamble[40 + 2 * 0x400:].decode("utf-16-le").split("\0", 1)[0]
+        if label != level:
+            raise RuntimeError(f"Wrong operation title {label!r} for {level}")
+        if different:
+            print(f"{level} differed from continuous play, both reloads matched", flush=True)
+            if strict:
+                raise RuntimeError(f"Uninterrupted comparison failed for {level}")
+        print(f"Verified {label} {ticks['save']} to {ticks['resumed']} {slot.stat().st_size} bytes", flush=True)
+        return different
+
+
+if __name__ == "__main__":
+    ctypes.windll.kernel32.SetErrorMode(0x8003)
+    parser = argparse.ArgumentParser(description=__doc__)
+    scope = parser.add_mutually_exclusive_group()
+    scope.add_argument("--mission", choices=LEVELS, action="append", type=str.upper)
+    scope.add_argument("--all", action="store_true", help="also include the opening mission of each faction")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--intro", action="store_true",
+                      help="play and verify the full opening instead of testing a checkpoint")
+    mode.add_argument("--strict-continuation", action="store_true",
+                      help="also fail on any difference from uninterrupted play")
+    parser.add_argument("--executable", type=Path, default=BUILD / "port64_stockmissions.exe")
+    args = parser.parse_args()
+    levels = args.mission or [level for level in LEVELS if args.all or not level.endswith("01")]
+    changed = [level for level in levels if check(args.executable, level, args.strict_continuation, args.intro)]
+    if args.intro:
+        print(f"Verified {len(levels)} complete openings")
+    else:
+        print(f"Restored {len(levels)} operations, {len(levels)-len(changed)} matched continuous play")
+    if changed:
+        print("Replayed differences in " + ", ".join(changed))

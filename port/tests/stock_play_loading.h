@@ -8,15 +8,7 @@
 
 namespace stockplay {
 inline void PrepareLayers(ui::Scene& scene,ui::ScenePainter& painter,lua_State* L) {
-    for (auto* e:scene.Layers()) {
-        if (e->style.localize) {
-            auto& text=e->style.text;
-            text=LOC(L,text.c_str());
-            if (text.compare(0,5,"<LOC ")==0 && text.find('>')!=std::string::npos)
-                text.erase(0,text.find('>')+1);
-        }
-        if (!painter.Prepare(*e)) throw std::runtime_error(e->name+" "+painter.Error());
-    }
+    if (!painter.PrepareLayers(scene,L)) throw std::runtime_error(painter.Error());
 }
 
 // The Lua closures borrow a screen for the life of this menu session. A
@@ -26,14 +18,21 @@ struct LoadingDialog {
     LoadingScreenHost host{ctx.ui,ctx.exit,ctx.L};
     LoadingScreen screen{host};
     LuaInitGroups groups;
+    AudioScripts sounds{groups};
     LoadingScreenLuaBindings bindings{groups,screen};
     MoviePlaybackHost movieHost{ctx.ui};
     MoviePlayback playback{movieHost};
     MoviePlaybackLuaBindings movies{groups,playback};
     explicit LoadingDialog(stockfrontend::Context& c):ctx(c) {
-        host.play=[](const char*,SoundHandle&) {};
-        groups.core.Apply(ctx.L);
-        groups.user.Apply(ctx.L);
+        if (!PlayerAudio::Enabled()) host.play=[](const char*,SoundHandle&) {};
+        auto apply=[this] {
+            groups.core.Apply(ctx.L);
+            groups.user.Apply(ctx.L);
+        };
+        // SoundHandle is the first reflected type on the title VM.
+        stockskirmish::BindReflected(ctx.L,apply);
+        sounds.Install(ctx.L,true,false);
+        if (PlayerAudio::Enabled()) ctx.ui.builtins.play={};
     }
 };
 
@@ -67,7 +66,7 @@ struct MatchLoading {
         r.SetViewport({0,0,width,height,0,1});
         r.Clear(true,false,false,0xff000000,1,0);
         r.BeginScene();
-        ui::ScenePainter::State state{width,height,nullptr,nullptr,{},{}};
+        ui::ScenePainter::State state{int(width),int(height),nullptr,nullptr,{},{}};
         state.surface=[this](const ui::Element& e) {
             if (movie && &e==&movie->node && movie->playing) {
                 movie->Draw(overlay.Primitives());
@@ -121,6 +120,8 @@ assert(not UIGetTransitionToGame())
                     tip->style.text.find("<LOC ")==std::string::npos && screen.interval==15.f &&
                     screen.remaining==screen.interval,"Loading tip localization or refresh");
             video.Advance(*movie,15);
+            PlayerAudio::Pump("loading",.25f);
+            PlayerAudio::Pump("loading",.25f);
             ctx.ui.ticks.Update(.5f,&ctx.ui.stack);
             Draw(output?std::string(output)+".loading_motion.png":"");
             Require(draws==2 && screen.remaining==14.5f,"Loading animation and timer");
@@ -137,6 +138,7 @@ assert(not UIGetTransitionToGame())
         float elapsed=std::chrono::duration<float>(now-last).count();
         if (host.quit || host.minimized || elapsed<1.f/30) return;
         last=now;
+        PlayerAudio::Pump("loading",elapsed);
         ctx.ui.ticks.Update(elapsed,&ctx.ui.stack);
         if (movie && movie->player) {
             if (test) video.Advance(*movie,1);

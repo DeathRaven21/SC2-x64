@@ -10,6 +10,9 @@
 #include <array>
 
 #include "stock_replay_session.h"
+#include "stock_replay_frontend.h"
+#include "stock_replay_controls.h"
+#include "stock_replay_record_fixture.h"
 #include "../src/moho/CommandQueue.h"
 #include "../src/moho/SimEconomy.h"
 
@@ -191,6 +194,123 @@ static void Record(Sim& sim,freshproduction::LocalClient& client,stockreplay::Re
     Require(!record.Recording() && record.Finish() && !record.SaveCopy(name),"final recording");
 }
 
+// Run the same recording through the PC replay panel. Compare every
+// resulting world frame against the command stream from the fresh game.
+static void Watch(Sim& sim,freshproduction::LocalClient& client,stockreplay::Playback& control) {
+    using Action=ui::ReplayAction;
+    stockworld::Session s(sim,client);
+    stockreplay::Controller watch(s,control);
+    s.Prepare("factory={}",[&](const SimFrame& frame) {
+        watch.Observe(frame);
+        Inspect(sim,frame);
+    });
+    Require(control.Beat()==10 && control.TotalBeats()>50 && s.db.mSource==255 &&
+            s.driver.mFocusArmy==-1 && s.receiver.FocusArmy()==~0u,"observer startup");
+    Script(s.L,"assert(SessionIsReplay() and IsObserver() and GetFocusArmy()==-1) "
+               "assert(SessionGetLocalCommandSource()==0 and not SessionIsPaused())");
+
+    BasicBDFLoadInterface io;
+    gpg::Bdf bdf(io);
+    auto key=ui::ScenePath("hud_replay",ui::SceneWindowSuffix().c_str());
+    auto path=DISK_GetFileSystem()->Resolve(key.c_str());
+    ui::Scene scene;
+    Require(!path.empty() && DISK_LoadBdf(bdf,path.c_str())==gpg::Bdf::Ok &&
+            scene.Load(bdf,1280,720) && watch.hud.Initialize(std::move(scene)),"replay control scene");
+    auto button=[&](const char* name,bool down,unsigned key=1) {
+        auto* e=watch.hud.Find(name);
+        Require(e && e->enabled && e->visible,name);
+        auto r=e->rect;
+        int x=(r.x0+r.x1)/2,y=(r.y0+r.y1)/2;
+        Require(watch.hud.Pick(x,y)==e && watch.Button(down,x,y,key),"pressed replay button");
+    };
+    auto click=[&](const char* name) { button(name,true);button(name,false); };
+    watch.Update(.05);
+    Require(control.Beat()==10 && watch.Fraction()==.5f &&
+            watch.hud.Find("label_clock")->style.text=="00:00:01","fractional replay tick");
+    button("b_pause",true);
+    Require(watch.Pressed() && watch.Button(false,-1,-1) && !watch.Pressed() &&
+            !watch.Paused(),"release outside replay panel");
+    button("b_pause",true);watch.CancelPointer();button("b_pause",false);
+    button("b_pause",true,3);button("b_pause",false,3);
+    Require(!watch.Paused() && !watch.Pressed(),"cancel and alternate button");
+    s.input.pause.blocked=true;
+    Require(!watch.Apply(Action::Pause) && !watch.Paused(),"blocked pause");
+    s.input.pause.blocked=false;
+    click("b_pause");
+    watch.Update(1.);
+    Require(watch.Paused() && watch.hud.Paused() && control.Paused() && !control.Step() &&
+            s.input.pause.depth==1 && s.input.pad.thirdBlock && !s.input.pad.secondActive &&
+            control.Beat()==10 && watch.Fraction()==.5f,"replay pause without an order");
+    Script(s.L,"assert(SessionIsPaused())");
+    auto& console=Console::Get();
+    console.Execute("WLD_GameSpeed 42");
+    watch.Update(.1);
+    Require(watch.Paused() && watch.Speed()==10 && watch.hud.DisplayedSpeed()==10 &&
+            control.Beat()==10,"set console replay speed while paused");
+    console.Execute("WLD_DecreaseSimRate");
+    Require(watch.Speed()==9,"decrease console replay speed");
+    console.Execute("WLD_IncreaseSimRate");
+    Require(watch.Speed()==10,"increase console replay speed");
+    console.Execute("WLD_ResetSimRate");
+    Require(!watch.Speed(),"reset console replay speed");
+    click("b_speed_plus");
+    Require(watch.Speed()==1 && watch.hud.DisplayedSpeed()==1,"increase replay speed");
+    click("b_speed_minus");
+    click("b_speed_minus");
+    Require(watch.Speed()==-1 && watch.hud.DisplayedSpeed()==-1,"reduce replay speed");
+    Require(watch.Apply(Action::NormalSpeed) && !watch.Speed(),"restore replay speed");
+    click("b_play");
+    Require(!watch.Paused() && !control.Paused() && !s.input.pause.depth,"replay resume");
+
+    Script(s.L,"assert(not SessionIsPaused() and GetGameSpeed()==0) "
+               "SessionRequestPause()");
+    watch.Update(.1);
+    Require(watch.Paused() && control.Paused() && control.Beat()==10,"Lua replay hold");
+    Script(s.L,"SessionResume()");
+    watch.Update(0.);
+    Require(!watch.Paused() && !control.Paused() && watch.Fraction()==.5f,"Lua replay resume");
+    Require(!watch.Focus(-2) && !watch.Focus(int(sim.mArmies.size())) && watch.Focus(0) &&
+            s.driver.mFocusArmy==0 && s.receiver.FocusArmy()==~0u,"deferred replay focus");
+    watch.Update(.05);
+    Require(control.Beat()==11 && s.receiver.FocusArmy()==0 && sim.mFocusArmy==0,"follow first army");
+    Script(s.L,"assert(SessionIsReplay() and not IsObserver() and GetFocusArmy()==1) "
+               "assert(SessionGetLocalCommandSource()==0)");
+    auto* commander=s.receiver.FindUnit({0});
+    Require(commander && commander->mQueue,"observer commander");
+    auto* last=commander->mQueue->Last();
+    bool sent=false;
+    s.orders.onIssued=[&](const auto&,const auto&,bool) { sent=true; };
+    s.orders.Issue(UserOrderContext::Units{commander},SUnitCommand(UNITCOMMAND_Stop),true,false);
+    s.orders.onIssued={};
+    Require(!sent && commander->mQueue->Last()==last && s.db.AllocateId()==~0u,
+            "focus gave the observer command authority");
+
+    Script(s.L,"SetFocusArmy(2)");
+    watch.Update(.1);
+    Require(s.receiver.FocusArmy()==1 && sim.mFocusArmy==1,"Lua observer focus");
+    Script(s.L,"assert(GetFocusArmy()==2); SetFocusArmy(-1)");
+    watch.Update(.1);
+    Require(s.receiver.FocusArmy()==~0u && sim.mFocusArmy==~0u,"return to observer");
+    Script(s.L,"assert(IsObserver() and GetFocusArmy()==-1); SetGameSpeed(10)");
+    auto before=control.Beat();
+    watch.Update(.1);
+    Require(control.Beat()==before+10 && watch.Speed()==10 && watch.hud.DisplayedSpeed()==10,
+            "tenfold replay clock");
+    watch.Apply(Action::NormalSpeed);
+    while (!watch.Finished()) {
+        auto first=control.Beat();
+        watch.Update(.25);
+        Require(first<control.Beat(),"stalled replay clock");
+    }
+    Require(control.Beat()==control.TotalBeats() && watch.Fraction()==1.f &&
+            watch.hud.Finished() && !watch.ReturnToTitle() && !watch.Apply(Action::Pause) &&
+            !watch.Apply(Action::SpeedDown) && !watch.Focus(0),"hold replay final frame");
+    if (control.TotalBeats()>=400) CheckWorld(s);
+    click("b_end_lit");
+    Require(watch.ReturnToTitle() && !watch.Pressed() && !lua_gettop(s.L),"end replay to title");
+    std::puts("observer pause speed focus commands and end passed");
+}
+
 static void Replay(Sim& sim,freshproduction::LocalClient& client,stockreplay::Playback& control) {
     auto* local=client.clients.LocalClient();
     Require(local && local->mIndex==1 && local->mCommandSource==255 && client.clients.ClientCount()==2,
@@ -244,6 +364,11 @@ int main(int argc,char** argv) {
                                            stocksave::Session&) { Record(sim,client,record,argv[3]); },
                                   argv[1],nullptr,nullptr,nullptr,&match,
                                   [&](LaunchInfoNew& info){ Require(record.Capture(info),"capture"); });
+        } else if (mode=="menu" || mode=="menufail") {
+            result=stockrecord::Record(argv[1],*argv[3]?argv[3]:nullptr,mode=="menufail",Inspect);
+        } else if (mode=="browse") {
+            auto stream=stockreplay::Browse(argv[1],argv[3]);
+            if (stream) result=stockreplay::Run(*stream,Watch,argv[1]);
         } else if (mode=="play") result=stockreplay::Run(argv[3],Replay,argv[1]);
         else if (mode=="reject") {
             LocalReplay stream;

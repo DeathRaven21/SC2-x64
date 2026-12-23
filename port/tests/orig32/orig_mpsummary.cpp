@@ -94,6 +94,37 @@ struct Original {
             Check(!Word(owner+off+4) && !Word(owner+off+8));
         Word(0x18f207c)=Word(0x18f7344)=0;
     }
+    void EraseRow() {
+        // Only the mapped value is destroyed. The owning tree retains the node storage.
+        U node[0xa8/4]{};
+        U p=P(node)+16,key=node[3]=0x12340000+t.i;
+        node[0]=1;node[1]=2;node[2]=3;node[0xa4/4]=0x41234567;
+        Call(0xca5120,{},{p});
+        U total=0;
+        constexpr U fields[]{4,0x28,0x44};
+        for (U j=0;j<3;++j) {
+            auto text=DetailKey(t.i,j,3);
+            stats32::Init(*reinterpret_cast<Text*>(p+fields[j]),text.c_str());
+            U table=p+0x70+12*j;
+            for (U k=0;k<(t.i+j)%6;++k) {
+                Text name{};
+                stats32::Init(name,DetailKey(t.i,j,k).c_str());
+                Word(Call(0x513ee0,{0,P(&name)},{table}))=0x3f800000;
+                stats32::Take(name);
+            }
+            total+=Word(table+8);
+        }
+        Call(0xcb0f60,{},{P(node)});
+        Check(node[0]==1 && node[1]==2 && node[2]==3 && node[3]==key && node[0xa4/4]==0x41234567);
+        U remaining=0;
+        for (U j=0;j<3;++j) {
+            auto& text=*reinterpret_cast<Text*>(p+fields[j]);
+            Check(!text.size && text.capacity==15 && !text.c_str()[0]);
+            Check(!Word(p+0x74+12*j));
+            remaining+=Word(p+0x78+12*j);
+        }
+        Erased(node[3],total,remaining);
+    }
     void Initialize() {
         Call(0xca5b70);
         Check(Call(0xca5650)==scene.Address());

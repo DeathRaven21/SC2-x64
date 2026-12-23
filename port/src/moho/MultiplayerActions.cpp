@@ -15,6 +15,8 @@ void MultiplayerSummary::Switch(ui::Element& item) {
         if (!detail.empty()) statCount=int(detail.size());
     }
     if (host.showCategory) host.showCategory(category);
+    else if (category) ShowDetails(category);
+    else ShowOverview();
 }
 
 void MultiplayerSummary::MoveTab(bool next) {
@@ -31,6 +33,7 @@ void MultiplayerSummary::MoveStat(bool next) {
     if (next) stat=std::min(stat+1,statCount-1);
     else stat=std::max(0,stat-1);
     if (host.showStatistic) host.showStatistic();
+    else ShowStatistic();
 }
 
 void MultiplayerSummary::MovePlayer(ui::Element* item) {
@@ -52,9 +55,9 @@ void MultiplayerSummary::ViewPlayer(int row) {
     // Both PC branches test the losing team's length, even when the row
     // is then indexed in the winners. Do not read past the other vector.
     const auto& side=row<7?winners:losers;
-    if (index>=losers.size() || index>=side.size() || !side[index] || !host.readGame) return;
+    if (index>=losers.size() || index>=side.size() || !side[index]) return;
     GSMGameData game;
-    host.readGame(game);
+    if (!ReadGame(game)) return;
     auto* player=GameSessionManager::FindPlayer(game,side[index]->slot);
     if (player && player->mUnknown2A && host.profile) host.profile(player->mId);
 }
@@ -86,6 +89,7 @@ void MultiplayerSummary::Button(const MauiEvent& event) {
 
 void MultiplayerSummary::Quit() {
     if (host.activate) host.activate(false);
+    else Activate(false);
     if (host.requestExit) host.requestExit(7,false);
 }
 

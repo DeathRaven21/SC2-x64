@@ -6,6 +6,10 @@
 #include "UISceneConsole.h"
 #include "UserPrefs.h"
 #include "WorldViewTracking.h"
+#include "UserFrame.h"
+#include "UserWorldInput.h"
+#include "STIMap.h"
+#include "HudStatus.h"
 
 namespace Moho::ui {
 namespace {
@@ -17,6 +21,11 @@ constexpr const char* icons[]{
     "/textures/ui/common/360/hd/ingame/hud/icon_obj_d.dds"
 };
 thread_local HudTop* active=nullptr;
+
+void SetLabel(Element& label,std::string text) {
+    label.style.text=std::move(text);
+    label.style.localize=false;
+}
 }
 
 HudTopHost::HudTopHost(HudControllerHost& owner):hud(owner) {
@@ -163,5 +172,116 @@ bool HudTop::Action(Id id,const MauiEvent& e) {
         if (id==ToggleMap) map.SetMaximized(!map.Maximized());                // 0xbe4f40
     }
     return true;
+}
+
+void HudTop::NetworkLost() {
+    if (map.scene) SetInfo(host.hud.scenes.scripts.Text("network_lost","x360_warning"));
+}
+void HudTop::Message(const std::string& text) {
+    if (map.scene) SetInfo(text);
+}
+void HudTop::SetInfo(const std::string& text) {
+    if (auto* label=host.hud.topRight) {
+        alert=true;
+        duration=5.f;
+        // A second message replaces the text but retains the elapsed fade.
+        SetLabel(*label,text.c_str());
+    }
+}
+
+void HudTop::UpdateInfo() {
+    auto* label=host.hud.topRight;
+    auto* back=host.hud.topLeft;
+    if (!alert || !label || !back) { elapsed=0;return; }
+    elapsed+=.0166f;
+    if (elapsed>duration) {
+        back->SetVisible(false);
+        label->SetVisible(false);
+        alert=false;
+        return;
+    }
+    label->SetVisible(true);
+    auto alpha=unsigned(255.f-255.f*(elapsed/duration));
+    label->style.color=(label->style.color&0xffffffu)|(alpha<<24);
+}
+
+void HudTop::UpdateMap(const STIMap& terrain) {
+    if (!image || !map.Maximized()) return;
+    auto next=terrain.PlayableArea();
+    if (next.x0==area.x0 && next.x1==area.x1 && next.y0==area.y0 && next.y1==area.y1) return;
+    area=next;
+    auto w=terrain.Width(),h=terrain.Height();
+    image->style.uv={float(double(area.x0)/w),float(double(area.y0)/h),
+                     float(double(area.x1)/w),float(double(area.y1)/h)};
+    auto* frame=map.scene->Find("g_map");
+    if (!frame) return;
+    auto rect=frame->rect;
+    int width=area.x1-area.x0,height=area.y1-area.y0;
+    if (width==height) {
+        // Seven packed words copied directly. Only the non-square branch
+        // moves child controls through SetRect.
+        image->rect=rect;
+        image->mUnknown18=frame->mUnknown18;
+        image->mUnknown1C=frame->mUnknown1C;
+        image->rotation=frame->rotation;
+    } else if (width>height) {
+        int mid=rect.y0+(rect.y1-rect.y0)/2;
+        int extent=int(float(height)/float(width)*float(rect.y1-rect.y0)*.5f);
+        rect.y0=mid-extent;rect.y1=mid+extent;
+        image->SetRect(rect,true);
+    } else {
+        int mid=rect.x0+(rect.x1-rect.x0)/2;
+        int extent=int(float(width)/float(height)*float(rect.x1-rect.x0)*.5f);
+        rect.x0=mid-extent;rect.x1=mid+extent;
+        image->SetRect(rect,true);
+    }
+}
+
+void HudTop::Update(const UserFrameReceiver& frames,const STIMap* terrain,
+                    const UserWorldInput& input,bool recording) {
+    Update({terrain,frames.Player().Army(frames.FocusArmy()),&input.pad,frames.tick,frames.fraction,recording});
+}
+
+void HudTop::Update(const HudTopFrame& frame) {
+    auto* scene=map.scene;
+    if (!scene) return;
+    auto& hud=host.hud;
+    auto& ui=hud.scenes;
+    if (frame.terrain) UpdateMap(*frame.terrain);
+    HudStatus values;
+    values.clock=HudStatus::Clock(frame.tick,frame.fraction);
+    values.PaintClock(*scene);
+    if (!hud.controller) {
+        if (voice) voice->SetVisible(frame.recording);
+        if (paused && frame.input) {
+            auto& state=*frame.input;
+            paused->SetVisible(hud.replayMode?state.thirdBlock:
+                               state.secondActive?state.secondBlock:state.firstBlock);
+        }
+    }
+    UpdateInfo();
+    auto* army=frame.army;
+    if (!army) return;
+    const auto econ=army->mVariable.mEconomy;
+    if (timer.ElapsedSeconds()>=1.) {
+        auto* counts=army->mVariable.mValues17C;
+        auto fullColor=cap && counts[3]>=counts[2]?ui.scripts.Color("units_maxed_out"):0xffffffff;
+        values.UpdateResources(econ,counts[3],counts[2],fullColor);
+        values.PaintResources(*scene,cap);
+        timer.Reset();
+        if (hud.controller) {
+            auto engineers=army->GetIdleEngineers();
+            auto factories=army->GetIdleFactories();
+            bool available=!factories.empty() || !engineers.empty();
+            auto quick=army->GetQuickSelect();
+            if (!quick.empty()) if (auto* unit=quick.front().Get())
+                available=unit->IsQueueIdle() || available;
+            if (idle) idle->style.image.SetTexture(*idle,ui.host.device,icons[available?0:1],&ui.textures);
+            if (objective) objective->style.image.SetTexture(*objective,ui.host.device,
+                                                            icons[ObjectiveAdded()?2:3],&ui.textures);
+        }
+    }
+    values.UpdateResearch(econ.mValues[0].mResearch);
+    values.PaintResearch(*scene);
 }
 } // namespace Moho::ui

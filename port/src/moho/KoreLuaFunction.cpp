@@ -158,9 +158,8 @@ Proto* LinkMethod(lua_State* L,Method* m,Proto* p,std::unordered_map<Method*,voi
 } // namespace
 
 void Bridge::PushFunction(KoreClosure* saved,unsigned depth) {
-    if (!saved->method || saved->method->nups!=saved->upvalues.size() ||
-        saved->environment.tag!=Value::Table)
-        throw LuaRuntimeError("invalid Lua function environment or upvalues");
+    if (!saved->method || saved->method->nups!=saved->upvalues.size())
+        throw LuaRuntimeError("invalid Lua function upvalues");
     Chunk chunk;
     chunk.Code(saved->method);
     if (luaL_loadbuffer(L,chunk.data.data(),chunk.data.size(),"@archive"))
@@ -170,8 +169,32 @@ void Bridge::PushFunction(KoreClosure* saved,unsigned depth) {
     auto& fn=closure->l;
     references.try_emplace(saved,L,index);
     fn.p=LinkMethod(L,saved->method,fn.p,restoredMethods);
-    fn.capturesLocal=saved->flags;
     luaC_objbarrier(L,closure,fn.p);
+    if (saved->onRead) {
+        // The prototype and Lua identity are valid now. A table entry,
+        // reflected object or suspended task can keep that exact closure.
+        *saved->onRead=[this,saved] {
+            struct Restore {
+                lua_State* L;
+                int top;
+                ~Restore() { lua_settop(L,top); }
+            } restore{L,lua_gettop(L)};
+            CheckSpace(0);
+            if (!references.at(saved).Push()) throw LuaRuntimeError("missing Lua closure");
+            FillFunction(saved,0);
+        };
+        return;
+    }
+    FillFunction(saved,depth);
+}
+
+void Bridge::FillFunction(KoreClosure* saved,unsigned depth) {
+    if (saved->environment.tag!=Value::Table)
+        throw LuaRuntimeError("invalid Lua function environment");
+    const int index=lua_gettop(L);
+    auto* closure=clvalue(L->top-1);
+    auto& fn=closure->l;
+    fn.capturesLocal=saved->flags;
     Push(saved->environment,depth+1);
     if (!lua_istable(L,-1) || !lua_setfenv(L,index))
         throw LuaRuntimeError("invalid Lua environment");
@@ -187,11 +210,25 @@ void Bridge::PushFunction(KoreClosure* saved,unsigned depth) {
         }
         // The public 5.1 setter only handles named cells. A stripped method
         // still carries nups and the same shared cell identities.
-        auto* uv=fn.upvals[i];
-        Push(cell->value,depth+1);
-        setobj(L,uv->v,L->top-1);
-        luaC_barrier(L,uv,uv->v);
-        lua_pop(L,1);
+        auto fill=[this,cell,depth] {
+            struct Restore {
+                lua_State* L;
+                int top;
+                ~Restore() { lua_settop(L,top); }
+            } restore{L,lua_gettop(L)};
+            Push(cell->value,depth+1);
+            // PushThread can have replaced the provisional cell with a
+            // live one. Its stack slot is the authoritative value then.
+            auto* uv=static_cast<UpVal*>(restoredCells.at(cell));
+            if (uv->v==&uv->u.value) {
+                setobj(L,uv->v,L->top-1);
+                luaC_barrier(L,uv,uv->v);
+            }
+        };
+        // A table containing a suspended task may be the same table
+        // captured by its closure. Share the cell now and fill it once.
+        if (cell->onRead) *cell->onRead=fill;
+        else fill();
     }
 }
 } // namespace Moho::Kore::detail

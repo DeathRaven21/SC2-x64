@@ -21,8 +21,15 @@ def launch(root, mode, source="-", destination="-"):
         raise SystemExit(f"{mode} failed with 0x{result.returncode & 0xffffffff:08x}")
     if not re.search(r"(?m)^complete tick [0-9]+ stack 0", report):
         raise SystemExit(f"{mode} left an incomplete session")
-    if destination != "-" and not (root / destination).is_file():
-        raise SystemExit(f"{mode} did not publish its save")
+    if destination != "-":
+        slot = root / destination
+        if not slot.is_file():
+            raise SystemExit(f"{mode} did not publish its save")
+        with slot.open("rb") as stream:
+            preamble = stream.read(0x2028)
+        label = preamble[40 + 2 * 0x400:].decode("utf-16-le").split("\0", 1)[0]
+        if label != "Skirmish":
+            raise SystemExit(f"{mode} published an unexpected title {label!r}")
     if list(root.glob("*.writing")) or list(root.glob("*.NEW")):
         raise SystemExit("temporary save was not released")
     return report

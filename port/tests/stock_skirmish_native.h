@@ -53,8 +53,8 @@ inline void Script(lua_State* L,const char* code) {
 // The first reflected type installed on a fresh Lua state leaves one
 // nil at 0x509164. A player object can install the shared GC callback
 // before categories are bound. That path has no first-use result.
-template<class Install> void BindCategories(lua_State* L,Install install) {
-    Require(!lua_gettop(L),"stack before category initialization");
+template<class Install> void BindReflected(lua_State* L,Install install) {
+    Require(!lua_gettop(L),"stack before reflected type initialization");
     lua_getfield(L,LUA_REGISTRYINDEX,"__reftype_gc");
     bool first=lua_isnil(L,-1);
     lua_pop(L,1);
@@ -63,7 +63,11 @@ template<class Install> void BindCategories(lua_State* L,Install install) {
         Require(lua_gettop(L)==1 && lua_isnil(L,-1),"first reflected type registration");
         lua_pop(L,1);
     }
-    Require(!lua_gettop(L),"category binding stack balance");
+    Require(!lua_gettop(L),"reflected type binding stack balance");
+}
+
+template<class Install> void BindCategories(lua_State* L,Install install) {
+    BindReflected(L,install);
     Script(L,"assert(type(moho.EntityCategory.__add)=='function' and "
              "type(EntityCategoryEmpty)=='function' and type(EntityCategoryGetUnitList)=='function')");
 }

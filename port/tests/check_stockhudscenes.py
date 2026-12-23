@@ -28,6 +28,7 @@ def check():
             (root / name).write_bytes(stock(name))
         for name in ("ui.scd", "fonts.scd"):
             (root / name).write_bytes((GAME / "gamedata" / name).read_bytes())
+        run(root, "stockdisplaysettings", [])
         run(root, "stockgamecommand", [
             rf"(?i)/maps/{name}/{name}\.scmap performance={perf} armies={size} teams={size} player=0"
             for name, perf, size in (("SC2_MP_001", 0, 8), ("SC2_MP_001", 1, 8), ("SC2_CA_U01", 0, 4))

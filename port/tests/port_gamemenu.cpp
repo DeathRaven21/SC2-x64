@@ -141,9 +141,64 @@ struct Native {
         Check(!vm.Run("UIToggleMainMenu()","@detached"));
     }
 };
+// The player can provide its own launch callbacks before a phase or an
+// exit controller exists. They are deferred until the dialog confirms.
+void CheckPlayerHost() {
+    Scene scene;
+    SceneActions actions;
+    GamePauseHost host(actions);
+    GamePauseMenu panel(host);
+    Element button;
+    std::function<void()> confirm;
+    std::string text;
+    unsigned restart=0,end=0,files=0;
+    host.campaign=true;
+    host.confirmedRestart=[&] { ++restart; };
+    host.confirmedExit=[&] { ++end; };
+    host.dialog=[&](const DialogRequest& request) {
+        text=request.text;
+        confirm=request.callbacks[0];
+    };
+    host.files=[&](bool load,bool campaign) {
+        Check(!scene.visible && campaign);
+        files|=load?2:1;
+    };
+    auto press=[&](const char* name) {
+        panel.Show(true);
+        MauiEvent input{};
+        input.type=MET_ButtonRelease;
+        input.keyCode=1;
+        actions.Dispatch(button,input,name,"");
+    };
+    panel.Attach(scene);
+    press("RequestSaveGame");
+    press("RequestLoadGame");
+    Check(files==3);
+    press("RequestRestart");
+    Check(!restart && confirm && text=="restart_sp");
+    confirm();
+    press("RequestEndGame");
+    Check(!end && restart==1 && text=="endgame_sp");
+    confirm();
+    Check(end==1);
+    SessionPhase phase{11,true};
+    SessionExit exit(phase);
+    host.phase=&phase;
+    host.exit=&exit;
+    press("RequestRestart");
+    confirm();
+    press("RequestEndGame");
+    confirm();
+    Check(phase.phase==12 && exit.Pending() && end==1 && restart==1);
+    host.exit=nullptr;
+    panel.Shutdown();
+    confirm();
+    Check(end==1 && !actions.Size());
+}
 } // namespace gamemenu
 
 int main(int argc,char** argv) {
     std::setvbuf(stdout,nullptr,_IONBF,0);
+    gamemenu::CheckPlayerHost();
     return gamemenu::Run<gamemenu::Native>(argc,argv);
 }

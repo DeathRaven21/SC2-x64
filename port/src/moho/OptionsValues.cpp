@@ -138,7 +138,10 @@ void OptionsMenu::LoadValues() {
         return;
     }
     EnsureUserProfile(host.lua,"Default");
-    host.preferences->SelectProfile(host.lua,host.profileName,host.profileAccountId);
+    // The player already selected its profile during startup. Selecting it
+    // again could overwrite identity fields even on a canceled edit.
+    if (!host.inGame || GetUserProfileName(host.lua)!=host.profileName)
+        host.preferences->SelectProfile(host.lua,host.profileName,host.profileAccountId);
     values.clear();
     auto options=LuaImportedField(host.lua,"/lua/ui/options/options.lua","options");
     if (!LuaIsTable(options)) return;

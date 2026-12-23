@@ -22,7 +22,7 @@ static U __thiscall Snapshot(U,U game) {
     for (int j=0;j<8;++j) {
         U slot=Slot(j);
         if (!Found(slot)) continue;
-        gsmgame::PlayerPair entry{j/2,{}};
+        gsmgame::PlayerPair entry{U(j/2),{}};
         U data=P(&entry.data);
         Word(data)=U(Id(slot));
         Word(data+4)=U(Id(slot)>>32);

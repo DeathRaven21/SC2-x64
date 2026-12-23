@@ -34,5 +34,6 @@ struct GameDisplayHost {
 
     void Attach(gpg::gal::Renderer&,CD3DDevice&);
     void UpdateCursor() const;                                                 // 0xc9ea20
+    void UpdateCursor(const Context&) const;                                  // 0xca1918
 };
 } // namespace Moho

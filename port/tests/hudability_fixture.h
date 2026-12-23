@@ -7,6 +7,7 @@ using namespace userorders;
 
 constexpr const char* script=R"lua(
 result='-'
+function LOC(key) return "message/"..key end
 local function start(mode,data)
     result=mode..'/'..data.name..'/'..(data.AbilityId or '-')
 end
@@ -18,6 +19,28 @@ end
 
 struct Trial {
     U i;
+    U ControllerCommand() const {
+        constexpr U ids[]={1,2,4,0x4000000,0x80000000,0x4000000,0x40,0x40000,0x5,0x10,0x4000000,
+                           0x42,0x14,0x41,0x4000004,0x80000004,0x4000000,0x3};
+        return ids[(i/4)%(sizeof(ids)/sizeof(*ids))];
+    }
+    std::string ControllerTable() const {
+        std::string config="result='-' local d={";
+        if (i%13!=1) config+="behavior='"+(i%17==7?std::string():Behavior())+"',";
+        if (i%3!=0) config+=i%5==2?"warningText='',":"warningText='<LOC ord>confirm this order',";
+        config+="} UIOrdersTable={RULEUCC_Move=d,RULEUCC_Stop=d,RULEUCC_Attack=d,"
+                "RULEUCC_Repair=d,RULEUCC_KillSelf=d,RULEUCC_Patrol=d,controller_base_id=d}";
+        if (i%19==1) config+=" UIOrdersTable={}";
+        return config;
+    }
+    bool DoConfirm() const { return i%7!=1; }
+    U OnConfirm(U current) const {
+        if (i%11==1) return 0x80000000u;
+        if (i%11==3) return 0x4000000;
+        if (i%11==5) return 4;
+        return current;
+    }
+    bool CheckDirect() const { return i%23==9; }
     U Fixed() const { return i%5; }
     U Mouse() const {
         constexpr U buttons[]={1,2,0,3,1,~0u,1};
@@ -80,6 +103,17 @@ struct Trial {
     }
 };
 
+inline std::string Caption(const char* table,const char* key) {
+    if (table) std::abort();
+    std::printf("label[%s] ",key);
+    return std::string("caption/")+key;
+}
+inline void Dialog(const char* text,const char* ok,const char* cancel) {
+    std::printf("dialog[%s/%s/%s] ",text,ok,cancel);
+}
+inline void State(U current,const char* ability) {
+    std::printf("controller[%x/%s] ",current,ability);
+}
 template<class Runner> int RunTrials(int argc,char** argv) {
     U n=argc>1?std::atoi(argv[1]):512;
     for (U i=0;i<n;++i) {
@@ -90,6 +124,7 @@ template<class Runner> int RunTrials(int argc,char** argv) {
         session.Order(t);
         session.FixedButton(t);
         session.Hotkey(t);
+        session.Controller(t);
     }
     return 0;
 }

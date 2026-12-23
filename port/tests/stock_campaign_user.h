@@ -4,12 +4,106 @@
 #include "../src/moho/Localization.h"
 #include "../src/moho/LuaTask.h"
 #include "../src/moho/UIWorldMesh.h"
+#include "../src/moho/RangeOverlayLua.h"
+#include "../src/moho/UIFocusLua.h"
+#include "../src/moho/UIOverlayLua.h"
+#include "../src/moho/UserPanel.h"
+#include "../src/moho/HudControllerLua.h"
+#include "../src/moho/UISessionLua.h"
+#include <memory>
+#include <optional>
+#include <cstring>
+#include <charconv>
 #include <functional>
 
 namespace stockcampaign {
 using namespace Moho;
 using stockskirmish::Require;
 using stockskirmish::Script;
+
+// The campaign can request a selection in OnSync before the loading
+// screen closes. UnitCreated runs after the first snapshot and before
+// OnSync, so a new unit's native methods are ready for GetUnitById.
+struct CampaignUnits final : Listener<UserUnit*> {
+    stockworld::Session& view;
+    UIFocusBindings focus{view.groups,view.orders};
+    UISessionBindings armies{view.groups,view.orders};
+    ui::HudControllerLuaHost hudHost;
+    ui::HudControllerBindings hud{view.groups,&hudHost};
+    RangeOverlaySession filters;
+    UIOverlayContext lookup{view.orders,filters};
+    UIOverlayBindings overlays{view.groups,lookup};
+    std::shared_ptr<UserPanel> panel;
+
+    explicit CampaignUnits(stockworld::Session& session) : view(session) {}
+    void Bind(bool virtualTime) {
+        panel=std::make_shared<UserPanel>(view.L,view.orders);
+        view.receiver.UnitCreated().Subscribe(*this);
+        // SessionListeners looks up the raw OnSelectionChanged field.
+        // Use the shipped handler so its PC/controller dispatch and the
+        // OnUnitsSelected callback run in the original order. Limit these
+        // imports to the selection scripts and reuse the active HUD modules.
+        Script(view.L,R"lua(
+            local modules={
+                ['/lua/ui/controls/worldmesh.lua']=campaignMesh,
+                ['/lua/ui/game/wlduiprovider.lua']=campaignProvider,
+            }
+            local function selectionImport(path)
+                local key=string.lower(path)
+                if modules[key] then return modules[key] end
+                if key=='/lua/ui/game/gamemain_pc.lua' or key=='/lua/ui/game/gamemain_console.lua' or
+                   key=='/lua/ui/game/rallypoint.lua' or key=='/lua/common/factions.lua' then
+                    local env=setmetatable({import=selectionImport},{__index=_G})
+                    modules[key]=env
+                    doscript(key,env)
+                    return env
+                end
+                return import(path)
+            end
+            local game=setmetatable({import=selectionImport},{__index=_G})
+            doscript('/lua/ui/game/gamemain.lua',game)
+            import('/lua/ui/game/gamemain.lua').OnSelectionChanged=game.OnSelectionChanged
+        )lua");
+        // UserPanel installs the wall clock. Preserve the virtual clock
+        // for the CPU-only player and the scripted display checks.
+        if (virtualTime) Script(view.L,"function CurrentTime() return GetGameTimeSeconds() end");
+    }
+    // The stock escape pod script requests selection even for a foreign
+    // army. Its raw unit ID is unavailable to this player. UserSync then
+    // fails at unit:GetArmy(). The session observer already reported the
+    // protected callback. Retire only this error at the UI frame boundary.
+    std::optional<EntId> TakeForeignSelectionError() const {
+        auto* L=view.L;
+        if (lua_gettop(L)!=1 || lua_type(L,1)!=LUA_TSTRING) return {};
+        const auto* message=lua_tostring(L,1);
+        auto* script=std::strstr(message,"UserSync.lua:");
+        if (!script || !std::strstr(script,": attempt to call method 'GetArmy' (a nil value)")) return {};
+        lua_getglobal(L,"Sync");
+        if (lua_istable(L,-1)) lua_getfield(L,-1,"SetSelection");
+        if (lua_gettop(L)!=3 || !lua_istable(L,-1) || lua_objlen(L,-1)!=1) {
+            lua_settop(L,1);
+            return {};
+        }
+        lua_rawgeti(L,-1,1);
+        std::size_t length=0;
+        const char* text=lua_tolstring(L,-1,&length);
+        EntId id{};
+        bool valid=false;
+        if (text && length) {
+            auto result=std::from_chars(text,text+length,id.value);
+            valid=result.ec==std::errc{} && result.ptr==text+length;
+        }
+        lua_settop(L,1);
+        const auto army=(id.value>>20)&255u;
+        if (!valid || army==view.receiver.FocusArmy() ||
+            !view.receiver.Player().Army(army) || view.orders.entities.count(id.value)) return {};
+        lua_pop(L,1);
+        return id;
+    }
+    void OnEvent(UserUnit* unit) override {
+        Require(unit && panel->Attach(*unit),"campaign unit methods");
+    }
+};
 
 struct PlayerHooks {
     std::function<void(lua_State*)> beforeInit,afterInit,afterPanels,afterBindings;
@@ -41,6 +135,8 @@ void ConfigurePlayer(Host& host,stockworld::Session& view,CTaskStage& tasks,
         moho=moho or {}
         doscript('/lua/userInit.lua')
         campaignMesh=import('/lua/ui/controls/worldmesh.lua')
+        -- Keep the original class metatable before installing the panel imports.
+        campaignProvider=import('/lua/ui/game/wlduiprovider.lua')
     )lua");
     if (hooks.afterInit) hooks.afterInit(L);
     // Use the same headless panels as the world input test, with the

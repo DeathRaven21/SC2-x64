@@ -81,7 +81,7 @@ void MultiplayerSummary::Shutdown() {
     }
     if (host.remove) host.remove("mpsummary");
     // The alias no longer owns these controls.
-    tabs={};selected={};groups={};ranks={};prompt=nullptr;
+    tabs={};selected={};groups={};ranks={};prompt=previousFocus=nullptr;
 }
 
 void MultiplayerSummary::Rating() {

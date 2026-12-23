@@ -20,7 +20,7 @@ struct Profile {
 
     void Initialize(lua_State* L) {
         if (!own) {
-            // A campaign continues on the title screen's private profile.
+            // Title launches and restores share the menu's private profile.
             // Do not replace player options or clear pending changes here.
             stockskirmish::Require(!Moho::GetUserProfileName(L).empty(),"Menu profile in the player");
             return;

@@ -118,13 +118,7 @@ void LoadEntries(ReadArchive* a,void* p,int,RRef* owner) {                     /
     // A table value can load a reflected C++ object, which in turn
     // restores its LuaObject by looking up this very table. Keep one
     // identity for that cycle and publish its fields once complete.
-    std::function<void()> complete;
-    {
-        struct Reading {
-            SmallTable& table;
-            ~Reading() { table.onRead=nullptr; }
-        } reading{table};
-        table.onRead=&complete;
+    CompleteAfterRead(table,[&] {
         table.metatable=ReadPtr<SmallTable>(*a,owner);
         for (;;) {
             auto key=ReadValue(*a,owner);
@@ -132,8 +126,7 @@ void LoadEntries(ReadArchive* a,void* p,int,RRef* owner) {                     /
             auto value=ReadValue(*a,owner);
             table.entries.emplace_back(key,value);
         }
-    }
-    if (complete) complete();
+    });
 }
 
 void SaveObject(WriteArchive* a,void* p,int,RRef* owner) {                     // 0x4e0e70

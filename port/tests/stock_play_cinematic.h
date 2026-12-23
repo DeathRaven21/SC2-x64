@@ -1,5 +1,8 @@
 #pragma once
 #include "stock_play_control.h"
+#include "../src/moho/CommandLine.h"
+#include "../src/moho/LanguageSettings.h"
+#include "../src/moho/Localization.h"
 #include "../src/moho/MauiControlLua.h"
 #include "../src/moho/MauiFrame.h"
 #include "../src/moho/MauiBitmapLua.h"
@@ -11,19 +14,27 @@ namespace stockplay {
 // The player frame owns the build-mode keyboard group and the game's
 // cinematic bitmaps. Each user state has just one native control owner.
 struct PlayerLayers {
+    CommandLine command{0,nullptr};
     std::unique_ptr<MauiControlLua> owner;
     std::shared_ptr<CMauiFrame> frame;
 
     void InitializeSkirmish(lua_State* L) {
-        // Campaign initializes the same module loader in userInit.lua.
+        // Campaign initializes the same module loader and LOC in userInit.lua.
+        // Options and key binding labels use LOC directly in the player VM.
+        RegisterUserPlatform(L);
+        LOC_RegisterLua(L);
+        RegisterUILanguage(L);
+        command.Register(L);
         stockskirmish::Script(L,R"lua(
             moho=moho or {}
             __diskwatch={}
+            __language='us'
             doscript('/lua/system/config.lua')
             doscript('/lua/system/import.lua')
             doscript('/lua/system/utils.lua')
             doscript('/lua/system/repr.lua')
             doscript('/lua/system/class.lua')
+            doscript('/lua/system/Localization.lua')
             doscript('/lua/system/trashbag.lua')
             stockLazy=import('/lua/system/lazyvar.lua')
         )lua");

@@ -39,13 +39,18 @@ bool CommandButton(UserOrderContext& orders,const std::string& action,int button
 }
 
 void ActivateOrder(UserOrderContext& orders,const std::string& name,const std::string& behavior) {
-    auto cap=HudCommandCap(name);
-    if (cap==RULEUCC_Invalid || cap==RULEUCC_Ability || behavior.empty()) return;
-    auto names=HudCommandNames(unsigned(cap));
+    if (!behavior.empty()) ActivateOrderMask(orders,unsigned(HudCommandCap(name)),behavior);
+}
+
+void ActivateOrderMask(UserOrderContext& orders,unsigned command,const std::string& behavior) {
+    if (command==unsigned(RULEUCC_Invalid) || command==RULEUCC_Ability) return;
+    auto names=HudCommandNames(command);
     if (names.empty()) return;
     if (behavior=="MomentaryOrderBehavior") {
         auto selected=orders.Selected();
-        orders.Issue(selected,SUnitCommand(CommandForAction(cap)),true,false);
+        // The controller reads the first definition but converts the complete mask.
+        auto type=CommandForAction(ERuleBPUnitCommandCaps(command));
+        orders.Issue(selected,SUnitCommand(type),true,false);
         return;
     }
     TargetOrder(orders,names.front().c_str());

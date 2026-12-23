@@ -14,7 +14,13 @@ void SCGameSessionManager::RequestExit() {
 }
 
 void SCGameSessionManager::ShowSummary() {
-    auto services=mHost.services;
+    ShowSessionSummary(mHost,[weak=weak_from_this()] {
+        if (auto manager=weak.lock()) static_cast<SCGameSessionManager&>(*manager).RequestExit();
+    });
+}
+
+void ShowSessionSummary(const SCGameSessionHost& host,std::function<void()> onClose) {
+    auto services=host.services;
     if (services && services->showSummary) return services->showSummary();
     if (services && services->world && !services->world->ArmyScores().empty()) {
         if (services->summaryVisible) return;
@@ -23,17 +29,18 @@ void SCGameSessionManager::ShowSummary() {
         if (services->toggleSummary) services->toggleSummary(true);
         return;
     }
-    auto ok=Label(nullptr,"dialog_ok");
-    auto text=Label("multiplayer_over","you_have_won");
-    if (mHost.dialog) {
+    auto label=[&](const char* table,const char* key) {
+        return services && services->localize?services->localize(table,key):std::string(key);
+    };
+    auto ok=label(nullptr,"dialog_ok");
+    auto text=label("multiplayer_over","you_have_won");
+    if (host.dialog) {
         DialogRequest request;
         request.text=text.c_str();
         request.labels[0]=ok.c_str();
-        request.callbacks[0]=[weak=weak_from_this()] {
-            if (auto manager=weak.lock()) static_cast<SCGameSessionManager&>(*manager).RequestExit();
-        };
+        request.callbacks[0]=std::move(onClose);
         request.pause=true;
-        mHost.dialog(request);
+        host.dialog(request);
     }
 }
 

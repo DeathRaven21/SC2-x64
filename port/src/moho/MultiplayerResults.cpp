@@ -4,8 +4,8 @@
 
 namespace Moho {
 SummaryPlayer::SummaryPlayer(const SummaryPlayer& p)
-    :slot(p.slot),name(p.name),field20(p.field20),color(p.color),faction(p.faction),flag(p.flag),
-     army(p.army),score(gpg::LoadX87(p.score)),team(p.team),counters(p.counters),detail(p.detail) {}
+    :slot(p.slot),name(p.name),field20(p.field20),factionIndex(p.factionIndex),faction(p.faction),flag(p.flag),
+     colorIndex(p.colorIndex),score(gpg::LoadX87(p.score)),team(p.team),counters(p.counters),detail(p.detail) {}
 
 bool SummaryPlayer::operator()(const SummaryPlayer* a,const SummaryPlayer* b) const {
     return a->score>b->score;

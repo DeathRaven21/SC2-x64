@@ -33,4 +33,9 @@ struct SCGameSessionServices {
     std::function<void(ui::Element&)> scrollBottom;
     std::function<void(unsigned char,const char*)> sendChat;
 };
+
+// Both a fresh game and a restored base manager can present the PC
+// summary. The owner supplies dialog and exit bindings for its lifetime.
+struct SCGameSessionHost;
+void ShowSessionSummary(const SCGameSessionHost&,std::function<void()> onClose);
 } // namespace Moho

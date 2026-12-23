@@ -19,6 +19,8 @@ public:
     static SoundManager& Get();                                               // 0x50fd20
 
     bool Initialize(audio::Host&,const CommandLine&);                         // 0x50fd80
+    // An already opened native mixer needs no device or middleware setup.
+    bool AttachMixer(audio::Mixer&);
     void Shutdown();                                                         // 0x510570
     void SetCompressor(unsigned index,float value);                           // 0x510460
     void UnloadEventData();                                                  // 0x5105b0

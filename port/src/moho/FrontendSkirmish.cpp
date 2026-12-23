@@ -1,5 +1,7 @@
 #include "FrontendSkirmish.h"
 #include "FrontendMods.h"
+#include "FrontendFileMenus.h"
+#include "FrontendOptions.h"
 #include "GSMConnection.h"
 #include "UISceneConsole.h"
 #include "UISceneButton.h"
@@ -156,7 +158,14 @@ void FrontendSkirmish::Reload(bool,bool) {
 }
 
 ui::ListBox* FrontendSkirmish::List(const ui::Element& target) {
-    if (!setup.active || target.kind!=ui::Kind::List) return nullptr;
+    if (target.kind!=ui::Kind::List) return nullptr;
+    if (fileMenus) {
+        if (auto* list=fileMenus->List(target)) return list;
+    }
+    if (options) {
+        if (auto* list=options->List(target)) return list;
+    }
+    if (!setup.active) return nullptr;
     for (auto* list:{&setup.mapList,&setup.optionList,&setup.playerList}) {
         if (list->element==&target) {
             list->trackHover=target.style.list.hover;

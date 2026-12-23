@@ -462,10 +462,12 @@ int UnselectAll(lua_State* L) {                                                /
     return 0;
 }
 
-const LuaBinding bindings[]={
+const LuaBinding menuBindings[]={
     {"SessionIsActive","Return true if there is a session currently running",ani_lua::Invoke<SessionIsActive>},
     {"DebugFacilitiesEnabled","bool DebugFacilitiesEnabled() - returns true if debug facilities are enabled.",
         DebugFacilitiesEnabled},
+};
+const LuaBinding bindings[]={
     {"ValidateUnitsList","Validate a list of units ",ani_lua::Invoke<ValidateUnitsList>},
     {"SimCallback","SimCallback(callback[,bool]): Execute a lua function in sim\n"
                    "callback = {\n   Func    =   function name (in the SimCallbacks.lua module) to call\n"
@@ -501,13 +503,26 @@ const LuaBinding bindings[]={
 };
 } // namespace
 
+void UserOrderLuaBindings::RegisterMenu(lua_State* L) {
+    if (!L) return;
+    for (const auto& fn:menuBindings) {
+        lua_getglobal(L,fn.name);
+        bool missing=lua_isnil(L,-1);
+        lua_pop(L,1);
+        if (missing) RegisterLuaBindings(L,&fn,1,nullptr);
+    }
+}
+
 UserOrderLuaBindings::UserOrderLuaBindings(LuaInitGroups& groups,UserOrderContext& client) {
     UserUnit::RegisterReflection();
     ARMY_RegisterConstants();
     UNIT_RegisterEnums();
     UNITCOMMAND_RegisterEnums();
     STI_RegisterStates();
-    for (auto& fn:bindings)
+    auto bind=[&](const LuaBinding& fn) {
         mForms.emplace_back(std::make_unique<CScrLuaBinder>(groups.user,fn,"<global>",nullptr,&client));
+    };
+    for (const auto& fn:menuBindings) bind(fn);
+    for (const auto& fn:bindings) bind(fn);
 }
 } // namespace Moho

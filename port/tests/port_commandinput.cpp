@@ -1,5 +1,6 @@
 #include "../src/moho/HudCommandInput.h"
 #include "../src/moho/ScriptState.h"
+#include "../src/moho/HudUnitCommand.h"
 #include "commandinput_fixture.h"
 extern "C" {
 #include <lua.h>
@@ -25,6 +26,13 @@ struct Native {
             layout.directions[k].command=t.Cap(k);
             layout.directions[k].ability=t.Id(k);
         }
+        ui::HudUnitCommand unit;
+        Check(unit.command==0x80000000u);
+        unit.ability.mName=t.UnitOrder();
+        RResId copy=unit.GetAbility();
+        unit.ability.mName="changed";
+        Check(copy.mName==t.UnitOrder());
+        Trial::Report('U',unit.command,copy.mName.c_str());
         MauiEvent e{};
         e.type=EMauiEventType(t.Type());
         e.button=EMauiJoystickButton(t.Button());

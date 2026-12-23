@@ -1,4 +1,5 @@
 #include "user_order.h"
+#include "frontend_scene.h"
 #include "console.h"
 #include "script_state.h"
 #include "spatial_entities.h"
@@ -107,6 +108,53 @@ struct Original {
         std::printf("lookup[%s] ",id->c_str());
         return rules[1];
     }
+    static inline U response=0;
+    static void __stdcall Request(const char* text,const char* yes,U cb,const char* no,
+                                  U a,U b,U c,U d,U e,U pause) {
+        if (a || b || c || d || e || pause!=1 || cb!=0xbce330 || response) std::abort();
+        Dialog(text,yes,no);
+        response=cb;
+    }
+    void Controller(Trial t) {
+        if (ui.Run(t.ControllerTable().c_str())) std::abort();
+        Call(0x46f8c0,{},{ui.Get(),P("UIOrdersTable")});
+        Call(0x46f450,{0,0x18f3528},{P(ui.wrapper),~0u});
+        Call(0x426690,{},{ui.Get(),1});
+        U old=Word(0x18ca654);
+        Word(0x18ca654)=P(ui.wrapper);
+        U bp[0x300/4]{},vt[40]{},rules[]{P(vt),P(bp)};
+        vt[39]=P(reinterpret_cast<void*>(LookupKey));
+        view.data[0x30/4]=P(rules);
+        stats32::Text arg{};
+        auto& id=*reinterpret_cast<stats32::Text*>(bp+0x64/4);
+        auto& base=*reinterpret_cast<stats32::Text*>(bp+0x08/4);
+        auto& current=*reinterpret_cast<stats32::Text*>(0x18f36d4);
+        stats32::Init(id,t.Id().c_str());
+        stats32::Init(base,"controller_base_id");
+        stats32::Init(current,"previous");
+        stats32::Init(arg,t.KeyArgument());
+        bp[0x2a4/4]=t.Type();
+        Word(0x18f36d0)=0x10;
+        response=0;
+        Call(0xbc5da0,{0,t.ControllerCommand()},{P(&arg)});
+        State(Word(0x18f36d0),current.c_str());
+        if (response && t.DoConfirm()) {
+            Word(0x18f36d0)=t.OnConfirm(Word(0x18f36d0));
+            Call(response);
+        }
+        if (t.CheckDirect()) {
+            Word(0x18f36d0)=t.ControllerCommand();
+            Call(0xbc6140);
+        }
+        stats32::Take(arg);
+        stats32::Take(current);
+        stats32::Take(base);
+        stats32::Take(id);
+        view.data[0x30/4]=0;
+        Word(0x18ca654)=old;
+        Call(0x41f710,{0,0x18f3528});
+        Result();
+    }
     void Hotkey(Trial t) {
         if (ui.Run("result='-'")) std::abort();
         U bp[0x300/4]{},vt[40]{},rules[]{P(vt),P(bp)};
@@ -163,6 +211,9 @@ int main(int argc,char** argv) {
     if (P(command)!=0x18f3774 || command->value!=0xbcf0b0 ||
         std::strcmp(command->help,"UICommandSpecAbil - Called on key bound request to activate an ability."))
         return 3;
+    frontend32::localize=hudability::Caption;
+    HookJump(0xb27a70,reinterpret_cast<void*>(frontend32::Localized));
+    HookJump(0xc88080,reinterpret_cast<void*>(hudability::Original::Request));
     int code=hudability::RunTrials<hudability::Original>(argc,argv);
     Call(0x10bfc20);
     if (console32::FindCommand("UICommandSpecAbil")) return 4;

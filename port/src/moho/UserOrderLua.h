@@ -11,6 +11,8 @@ class UserOrderContext;
 class UserOrderLuaBindings {
 public:
     UserOrderLuaBindings(LuaInitGroups&,UserOrderContext&);
+    // Standalone menus have no client. Existing session bindings take priority.
+    static void RegisterMenu(lua_State*);
 private:
     std::vector<std::unique_ptr<CScrLuaBinder>> mForms;
 };

@@ -34,9 +34,11 @@ void LoadFunction(ReadArchive* a,void* p,int,RRef* owner) {                     
     fn.method=ReadPtr<Method>(*a,owner);
     if (!fn.method || fn.method->nups!=fn.upvalues.size())
         throw std::runtime_error("invalid Lua closure size");
-    fn.environment=ReadValue(*a,owner);
-    a->ReadUChar(&fn.flags);
-    for (auto& value:fn.upvalues) value=ReadPtr<UpValue>(*a,owner);
+    CompleteAfterRead(fn,[&] {
+        fn.environment=ReadValue(*a,owner);
+        a->ReadUChar(&fn.flags);
+        for (auto& value:fn.upvalues) value=ReadPtr<UpValue>(*a,owner);
+    });
     // Parameter count, vararg flag, maxstack, constants and code are
     // already held by Method. The native VM reads them from that object.
 }
@@ -48,7 +50,8 @@ void NewUpValue(ReadArchive*,int,RRef* owner,SerConstructResult* out) {         
     out->SetOwned(REF_Make(Context(owner).NewUpValue()),0);
 }
 void LoadUpValue(ReadArchive* a,void* p,int,RRef* owner) {                         // 0x4df680
-    static_cast<UpValue*>(p)->value=ReadValue(*a,owner);
+    auto& cell=*static_cast<UpValue*>(p);
+    CompleteAfterRead(cell,[&] { cell.value=ReadValue(*a,owner); });
 }
 void SaveUpValue(WriteArchive* a,void* p,int,RRef* owner) {                        // 0x4df6c0
     WriteValue(*a,static_cast<UpValue*>(p)->value,owner);

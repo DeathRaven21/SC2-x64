@@ -208,11 +208,10 @@ void MauiFrameInput::HandleKey(MauiKeyEvent& input) {
     } else input.skipped=true;
 }
 
-void MauiFrameInput::HandleJoystick(const JoystickEvent& input) {
-    if (disabled) return;
+bool MAUI_MakeJoystickEvent(MauiEvent& e,const JoystickEvent& input) {
     using Pad=gpg::ial::Controller;
     const auto& state=input.state;
-    auto e=MAUI_MakePointerEvent();
+    e=MAUI_MakePointerEvent();
     e.modifiers=(state.buttons[Pad::A]?0x400u:0u) |
                 (state.buttons[Pad::RightShoulder]?0x80u:0u) |
                 (state.buttons[Pad::LeftShoulder]?0x40u:0u) |
@@ -250,8 +249,15 @@ void MauiFrameInput::HandleJoystick(const JoystickEvent& input) {
     case Joystick::Disconnect: e.type=MET_JoystickDisconnected;break;
     case Joystick::Idle: e.type=MET_JoystickIdleBeat;e.idleTime=input.time;break;
     case Joystick::Resume: e.type=MET_JoystickWakeIdle;e.idleTime=input.time;break;
-    default:return;
+    default:return false;
     }
+    return true;
+}
+
+void MauiFrameInput::HandleJoystick(const JoystickEvent& input) {
+    if (disabled) return;
+    MauiEvent e;
+    if (!MAUI_MakeJoystickEvent(e,input)) return;
     auto* focus=MAUI_JoystickFocus();
     auto* scene=joystickFocus;
     if (!focus && !scene) return;

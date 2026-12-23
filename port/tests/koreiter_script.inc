@@ -6,12 +6,25 @@ static const char* source=R"lua(
 local save,load=serialize.tostring,serialize.fromstring
 local y=coroutine.yield
 local p,ip,kp=pairs({}),ipairs({}),kpairs({})
+-- The game's saveload.lua names the global C functions. They are
+-- different closures from the generators returned by the pair helpers.
+local a,b,c=__kore_intern_next,__kore_intern_inext,__kore_next_placeholder
+assert(type(a)=='function' and type(b)=='function' and type(c)=='function')
+assert(a~=p and a~=next and b~=ip and c~=kp)
+local key,value=a({17},nil)
+assert(key==1 and value==17)
+key,value=b({18},0)
+assert(key==1 and value==18)
 __serialize_name_for_object={[_G]='_G',[y]='yield'}
-__serialize_object_for_name={
-    _G=_G, yield=y, ['_G.__kore_intern_next']=p,
-    ['_G.__kore_intern_inext']=ip, ['_G.__kore_next_placeholder']=kp
-}
+__serialize_object_for_name={_G=_G,yield=y}
+for name,f in _G do
+    if type(name)=='string' and string.sub(name,1,7)=='__kore_' then
+        __serialize_name_for_object[f]='_G.'..name
+        __serialize_object_for_name['_G.'..name]=f
+    end
+end
 local function count(...) return arg.n end
+assert(count(c({19},false))==0)
 function probe(id)
     local i=tonumber(id)
     local which=i%16

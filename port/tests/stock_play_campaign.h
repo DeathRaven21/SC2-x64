@@ -8,6 +8,27 @@
 #include "../src/moho/UIDialogLua.h"
 
 namespace stockplay {
+// Install native closures before the sim scripts name their serializable
+// globals. Each new or restored VM must resolve the names to this launch's
+// live camera and movie services, never to a pointer from a previous game.
+struct CampaignServices {
+    struct Queries final : CScrLuaInitForm {
+        explicit Queries(LuaInitGroup& group)
+            :CScrLuaInitForm(group,"CameraQueries","<global>","") {}
+        void Apply(lua_State* L) const override { RegisterCameraSimQueries(L,CameraList::Get()); }
+    };
+    MenuLaunchState& menu;
+    WindowMovie player;
+    MovieDurationBinding duration;
+    Queries queries;
+
+    CampaignServices(MenuLaunchState& state,bool test)
+        :menu(state),duration(menu.dialog.groups,&player.system),queries(menu.dialog.groups.sim) {
+        player.Start(menu.textures.device,menu.context.command,test);
+    }
+    ~CampaignServices() { player.system.runtime.Shutdown(); }
+};
+
 // The simulation and player VMs share the menu's loading and video signals.
 // The game creates its own mission objectives and dialog requests in Sync.
 struct CampaignPlayer {
@@ -18,23 +39,22 @@ struct CampaignPlayer {
     LuaInitGroups& groups;
     CommandLine& command;
     std::unique_ptr<MatchLoading>& loading;
-    bool test;
+    bool test,restoring;
     CTaskStage tasks;
     UserSessionLuaBindings clocks{s.groups,s.orders};
     Controls* controls=nullptr;
     UIWorldMeshBindings meshes{s.groups};
+    stockcampaign::CampaignUnits units{s};
     DialogHost tips;
     UIDialog dialog{tips};
     UIDialogLua feedback{dialog,{},{},{}};
-    WindowMovie video;
+    WindowMovie& video;
     PlayerLayers layers;
     CampaignResults results{s,ctx};
     const ui::Element* hover=nullptr;
     const ui::Element* pressed=nullptr;
     ui::ScenePainter painter{menu.textures.device};
     std::unique_ptr<ui::TransmissionView> pip;
-    LuaInitGroups timing;
-    MovieDurationBinding duration{timing,&video.system};
     std::unique_ptr<ui::SceneMovie> clip;
     MoviePlayback& movie;
     stockworld::Session::Mission setup;
@@ -43,10 +63,11 @@ struct CampaignPlayer {
     bool nis=false;
     bool inactive=false,locked=false;
 
-    CampaignPlayer(stockworld::Session& session,MenuLaunchState& state,
-                   std::unique_ptr<MatchLoading>& current)
-        :s(session),menu(state),bridge(menu.dialog),ctx(menu.context),groups(bridge.groups),
-         command(ctx.command),loading(current),test(current->test),movie(bridge.playback) {
+    CampaignPlayer(stockworld::Session& session,CampaignServices& services,
+                   std::unique_ptr<MatchLoading>& current,bool restored)
+        :s(session),menu(services.menu),bridge(menu.dialog),ctx(menu.context),groups(bridge.groups),
+         command(ctx.command),loading(current),test(current->test),restoring(restored),
+         video(services.player),movie(bridge.playback) {
         setup.initialize=[this] { Initialize(); };
         setup.tick=[this] { Tick(); };
         setup.commander=[this] { return Commander(); };
@@ -58,7 +79,6 @@ struct CampaignPlayer {
         if (dialog.Initialized()) dialog.Shutdown();
         ctx.ui.movie={};
         clip.reset();
-        video.system.runtime.Shutdown();
     }
     UserUnit* Commander() const {
         for (auto& entry:s.orders.entities) {
@@ -82,7 +102,6 @@ struct CampaignPlayer {
             });
         };
         dialog.Initialize();
-        video.Start(menu.textures.device,ctx.command,test);
         // The loading scene already owns its background video. The cinematic
         // control has a second decoder and remains alive after loading closes.
         ctx.ui.movie=[this](ui::Element& e) -> ui::SceneMovie* {
@@ -93,7 +112,6 @@ struct CampaignPlayer {
         movie.Initialize();
         Require(movie.Initialized() && clip,"Campaign movie panel");
         SetMovieFinishedSignal(s.sim.mLua,movie.Signal());
-        timing.core.Apply(s.sim.mLua);
         s.services.map=s.sim.mMap;
         s.services.resources=s.sim.mResources;
         auto& cameras=CameraList::Get();
@@ -107,7 +125,6 @@ struct CampaignPlayer {
         // The hidden runner advances dialogue and rendering without waiting
         // for wall time. Its system clock follows the same virtual seconds.
         if (test) view.controller.clocks[0]=std::make_unique<GameTimeSource>(frame);
-        RegisterCameraSimQueries(s.sim.mLua,cameras);
         stockcampaign::PlayerHooks hooks;
         hooks.virtualTime=test;
         hooks.beforeInit=[this](lua_State*) { controls->BindCamera(); };
@@ -122,6 +139,7 @@ struct CampaignPlayer {
                                     "CurrentCameraDefaults",&cameras);
         };
         stockcampaign::ConfigurePlayer(*this,s,tasks,hooks);
+        units.Bind(test);
         stockskirmish::Script(s.L,R"lua(
             local previous=import
             function import(name)
@@ -136,30 +154,35 @@ struct CampaignPlayer {
         )lua");
         layers.Bind(s.L);
         results.Bind(feedback,video,painter);
-        timing.core.Apply(s.L);
         if (!painter.Initialize(s.L)) throw std::runtime_error(painter.Error());
         pip=std::make_unique<ui::TransmissionView>(s.L,painter,&video.player);
         if (!pip->Load(width,height)) throw std::runtime_error(pip->Error());
-        pip->Services().acquire=[this](const char*,SoundHandle&) {
+        pip->Services().acquire=[this](const char* source,SoundHandle& sound) {
             ++transmissions;
             if (test) {
                 const auto& p=pip->State();
                 std::printf("Campaign PIP %d %s %.2f %s\n",s.sim.mTick,p.Path().c_str(),
                             p.remaining,p.name->style.text.c_str());
             }
-            return false; // This local player has no voice output device.
+            if (!PlayerAudio::Enabled()) return false;
+            SoundManager::Get().GetEvent(source,sound);
+            if (test) std::printf("Campaign voice %s ready %d\n",source,int(sound.event!=nullptr));
+            return sound.event!=nullptr;
         };
         pip->Register();
         if (menu.campaign=="SC2_CA_TUT_01") stockcampaign::ConfigureTutorial(s.L);
-        loading->StartMission();
+        // A saved sim has already consumed the opening ready prompt.
+        // OnPostLoad publishes its first frame without rerunning the intro.
+        if (!restoring) loading->StartMission();
     }
     void Tick() {
+        units.TakeForeignSelectionError();
         if (lua_gettop(s.L)) {
             const char* msg=lua_tostring(s.L,-1);
             throw std::runtime_error(msg?msg:"Campaign Lua stack");
         }
         tasks.Tick();
-        if (loading && loading->screen.enabled) {
+        if (!restoring && loading && loading->screen.enabled) {
             readyTick=s.sim.mTick;
             std::printf("Campaign ready tick %d\n",readyTick);
             loading->ContinueMission();
@@ -177,9 +200,14 @@ struct CampaignPlayer {
         inactive=flag("inactive") || nis;
         locked=flag("locked");
         lua_pop(s.L,1);
+        UpdateCapture();
     }
     bool Modal() const { return dialog.IsOpen() || results.summary.active; }
+    void UpdateCapture() {
+        if (controls) controls->SuspendWorld(movie.Active() || Modal() || locked || inactive);
+    }
     void Advance(float seconds) {
+        UpdateCapture();
         dialog.Update(seconds);
         if (!movie.Active()) {
             if (test) video.clock.now+=std::uint64_t(std::lround(seconds*video.clock.Frequency()));
@@ -222,7 +250,16 @@ struct CampaignPlayer {
         }
         movie.Update();
     }
-    bool Input(Window::Input m) {
+    bool Input(Window::Input m,bool playerPanel=false) {
+        // Pass cancellation on to the player HUD even while the mission is
+        // modal so held build keys and captured controls can release.
+        if (m.type==WM_CANCELMODE || m.type==WM_CAPTURECHANGED ||
+            m.type==WM_KILLFOCUS || m.type==WM_MOUSELEAVE) {
+            if (m.type!=WM_CAPTURECHANGED) hover=nullptr;
+            pressed=nullptr;
+            return false;
+        }
+        UpdateCapture();
         if (movie.Active()) {
             if (m.type==WM_KEYDOWN && m.key==VK_ESCAPE) {
                 MauiEvent event;
@@ -233,12 +270,13 @@ struct CampaignPlayer {
             return true;
         }
         if (Modal()) {
+            if (controls) controls->PanelPointer(m);
             auto* panel=dialog.IsOpen()?dialog.Current():results.summary.scene;
             auto* hit=panel?panel->Pick(short(LOWORD(m.point)),short(HIWORD(m.point)),false):nullptr;
-            if (m.type==WM_MOUSEMOVE) hover=hit;
+            if (m.type==WM_MOUSEMOVE || m.type==WM_LBUTTONDOWN || m.type==WM_LBUTTONUP) hover=hit;
             if (m.type==WM_LBUTTONDOWN) pressed=hit;
             if (m.type==WM_LBUTTONUP && hit!=pressed) hit=nullptr;
-            if (m.type==WM_LBUTTONUP || m.type==WM_CAPTURECHANGED) pressed=nullptr;
+            if (m.type==WM_LBUTTONUP) pressed=nullptr;
             if (hit && (m.type==WM_LBUTTONDOWN || m.type==WM_LBUTTONUP || m.type==WM_MOUSEMOVE)) {
                 MauiEvent event;
                 event.x=float(short(LOWORD(m.point)));event.y=float(short(HIWORD(m.point)));
@@ -252,7 +290,9 @@ struct CampaignPlayer {
             }
             return true;
         }
-        return (locked || inactive) && m.key!=VK_ESCAPE;
+        if (playerPanel || (!locked && !inactive)) return false;
+        if (controls) controls->PanelPointer(m);
+        return !((m.type==WM_KEYDOWN || m.type==WM_KEYUP) && m.key==VK_ESCAPE);
     }
     void Draw(PrimBatcher& batch) {
         if (!movie.Active() && !results.summary.active) {
@@ -262,7 +302,7 @@ struct CampaignPlayer {
         auto* panel=movie.Active()?movie.panel:dialog.IsOpen()?dialog.Current():
                     results.summary.active?results.summary.scene:nullptr;
         if (!panel) return;
-        ui::ScenePainter::State state{width,height,hover,pressed,{},{}};
+        ui::ScenePainter::State state{int(width),int(height),hover,pressed,{},{}};
         state.surface=[this,&batch](const ui::Element& e) {
             if (clip && &clip->node==&e && clip->playing) clip->Draw(batch);
             if (results.clip && &results.clip->node==&e && results.clip->playing)

@@ -33,14 +33,14 @@ struct Native {
         auto base=std::make_unique<BaseLauncher>(command,resources,DiskBootstrapServices{},nullptr,
                                                 a.c_str(),b.c_str());
         a.clear();b.clear();
-        Names(base->ProgramName(),base->ClassName(),base->LoggingToStream(),
+        Names(base->ProgramName(),base->ClassName(),base->exitCode,
               base->DefaultHook04(1,2),base->BlockSystemKeys());
     }
     void Begin() {
         auto& paths=GamePathNames::Get();
         paths={"old","prior-game-directory","prev"};
         app=std::make_unique<CScApp>(command,resources,DiskBootstrapServices{},nullptr,host);
-        Names(app->ProgramName(),app->ClassName(),app->LoggingToStream(),app->DefaultHook04(3,4),false);
+        Names(app->ProgramName(),app->ClassName(),app->exitCode,app->DefaultHook04(3,4),false);
         State(app->screenSaver,app->commandsRun,app->minimized,app->mainWindow,app->secondaryWindow,
               app->firstFrame,app->previousTicks,bool(app->tracker),app->product.data());
         Directories(paths.publisher,paths.game,paths.prefix);

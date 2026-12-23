@@ -86,6 +86,7 @@ bool SoundManager::GetEvent(const char* path,SoundHandle& result) {
     // Voice arbitration precedes PlayChance and can retain a silent voice.
     if (!AdmitVoice(event) || !CheckChance(event)) event=nullptr;
     result.event=event;
+    result.owner=event?event->Retain():nullptr;
     if (event)
         for (const auto& pair:parameters) result.SetParameter(pair.first,pair.second);
     result.name=std::move(name);
@@ -157,6 +158,7 @@ void SoundHandle::Stop(bool immediate) {
     if (!event) return;
     event->Stop(immediate);
     event=nullptr;
+    owner.reset();
 }
 void SoundHandle::ResetParameters() {
     if (!event) return;

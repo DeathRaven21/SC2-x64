@@ -50,7 +50,7 @@ void Observe(Sim& sim,freshproduction::LocalClient& client,stockreplay::Playback
         renderer->BeginScene();
         renderer->SetOutput({target,nullptr,~0u,~0u});
         renderer->SetViewport({0,0,width,height,0,1});
-        bool ok=!active || panel.Draw(overlay.Primitives(),painter,{width,height,hover,nullptr,{}});
+        bool ok=!active || panel.Draw(overlay.Primitives(),painter,{int(width),int(height),hover,nullptr,{}});
         renderer->EndScene();
         renderer->SetOutput(context);
         renderer->SetViewport(old);

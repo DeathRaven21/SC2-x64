@@ -158,6 +158,27 @@ void Bridge::PushThread(State* saved,unsigned depth,lua_State* target) {
     }
     int index=lua_gettop(L);
     references.try_emplace(saved,L,index);
+    if (saved->thread.onRead) {
+        // Keep one native coroutine for both a nested LuaObject and a
+        // task wrapper. Its frames require the entire stack and globals.
+        *saved->thread.onRead=[this,saved,co] {
+            struct Restore {
+                lua_State* L;
+                int top;
+                ~Restore() { lua_settop(L,top); }
+            } restore{L,lua_gettop(L)};
+            CheckSpace(0);
+            if (!references.at(saved).Push() || lua_tothread(L,-1)!=co)
+                throw LuaRuntimeError("missing Lua thread");
+            FillThread(saved,0,co);
+        };
+        return;
+    }
+    FillThread(saved,depth,co);
+}
+
+void Bridge::FillThread(State* saved,unsigned depth,lua_State* co) {
+    int index=lua_gettop(L);
     int top=int(saved->stack.size());
     if (top>LUAI_MAXCSTACK-260 || !lua_checkstack(co,top+260))
         throw LuaRuntimeError("Lua thread stack exceeds limit");

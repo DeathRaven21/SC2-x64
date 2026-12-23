@@ -1,12 +1,9 @@
 #include "SaveLoadPanel.h"
 #include "SaveLoadModel.h"
-#include "SaveSlot.h"
-#include "SavedGameFile.h"
+#include "LocalSaveSlots.h"
 #include "Localization.h"
 #include <algorithm>
-#include <filesystem>
 #include <map>
-#include <set>
 
 #ifndef NOMINMAX
 #define NOMINMAX
@@ -15,23 +12,11 @@
 
 namespace Moho::ui {
 namespace {
-namespace fs=std::filesystem;
 using Rect=gpg::Rect2i;
 using Mode=SaveLoadPanel::Mode;
 using Result=SaveLoadPanel::Result;
 using Action=SaveLoadPanel::Action;
 
-std::string KeyName(std::string name) {
-    for (char& c:name) if ('A'<=c && c<='Z') c=char(c+'a'-'A');
-    return name;
-}
-bool IsSlot(const std::string& name) {
-    if (!ValidSaveSlot(name)) return false;
-    DWORD attr=GetFileAttributesA(name.c_str());
-    return attr!=INVALID_FILE_ATTRIBUTES &&
-           !(attr&(FILE_ATTRIBUTE_DIRECTORY|FILE_ATTRIBUTE_REPARSE_POINT|FILE_ATTRIBUTE_DEVICE)) &&
-           IsSavedGame(name);
-}
 bool Bound(const Element& e,int code,const char* name) {
     auto it=e.events.find(code);
     if (it==e.events.end()) return false;
@@ -50,7 +35,7 @@ struct SaveLoadPanel::Data {
     Scene scene;
     ScenePainter* painter=nullptr;
     saveui::Manager model;
-    std::set<std::string> occupied;
+    LocalSaveSlots slots;
     std::map<std::string,std::string> labels;
     std::string error;
     int first=0,rows=0;
@@ -120,53 +105,20 @@ struct SaveLoadPanel::Data {
         return true;
     }
 
-    // Use the names in this session's working directory only. Keep collisions
-    // with unrecognized files and directories out of the proposed new names.
-    bool Scan() {
-        struct File { fs::file_time_type time; std::string stem; };
-        std::vector<File> files;
-        occupied.clear();
-        std::error_code ec;
-        for (fs::directory_iterator it(".",ec),end;!ec && it!=end;it.increment(ec)) {
-            auto leaf=it->path().filename().native();
-            if (std::any_of(leaf.begin(),leaf.end(),[](auto c) {return unsigned(c)>127;})) continue;
-            std::string name(leaf.begin(),leaf.end());
-            occupied.insert(KeyName(name));
-            if (!IsSlot(name)) continue;
-            std::error_code stampError;
-            auto stamp=it->last_write_time(stampError);
-            if (!stampError) files.push_back({stamp,name.substr(0,name.size()-4)});
-        }
-        if (ec) {
-            error="Could not list local saves.";
-            return false;
-        }
-        std::sort(files.begin(),files.end(),[](const File& a,const File& b) {
-            if (a.time!=b.time) return a.time>b.time;
-            return a.stem<b.stem;
-        });
-        for (auto& file:files) model.entries.push_back(std::move(file.stem));
-        return true;
-    }
-    bool Used(const std::string& stem) const {
-        auto file=KeyName(stem)+".sav";
-        return occupied.count(file) || occupied.count(file+".writing");
-    }
     bool Show(Mode mode) {
         if (!painter) return false;
         open=false;
         error.clear();
         model={};
         model.mode=mode;
-        if (!Scan()) return false;
+        if (!slots.Scan(model.entries)) {
+            error="Could not list local saves.";
+            return false;
+        }
         scene.Find("label_title")->style.text=labels.at(model.Title());
         scene.Find("label_b01")->style.text=labels.at(model.Primary());
         edit->SetVisible(mode==Mode::Save);
-        if (mode==Mode::Save) {
-            unsigned n=1;
-            while (Used("Save"+std::to_string(n))) ++n;
-            model.Edit("Save"+std::to_string(n));
-        }
+        if (mode==Mode::Save) model.Edit(slots.Suggest());
         first=0;
         open=true;
         Refresh();
@@ -224,9 +176,9 @@ struct SaveLoadPanel::Data {
 
         std::string message=error;
         if (model.mode==Mode::Save) {
-            primary->enabled=ValidSaveSlot(model.text+".sav") && !Used(model.text);
+            primary->enabled=ValidSaveSlot(model.text+".sav") && !slots.Used(model.text);
             if (!primary->enabled && message.empty())
-                message=Used(model.text)?"Choose a new name.":"Enter a valid name.";
+                message=slots.Used(model.text)?"Choose a new name.":"Enter a valid name.";
         } else {
             primary->enabled=model.selected>=0;
             if (model.entries.empty() && message.empty()) message="No saved games.";
@@ -271,13 +223,11 @@ struct SaveLoadPanel::Data {
         auto result=model.Accept(1);
         if (result.action==Action::None) return {};
         if (result.action==Action::Load) {
-            if (IsSlot(result.name)) return result;
+            if (LocalSaveSlots::Readable(result.name)) return result;
             model.selected=-1;
             error="Save is no longer available.";
         } else if (!ValidSaveSlot(result.name)) error="Enter a valid name.";
-        else if (Used(model.text) || GetFileAttributesA(result.name.c_str())!=INVALID_FILE_ATTRIBUTES ||
-                 GetFileAttributesA((result.name+".writing").c_str())!=INVALID_FILE_ATTRIBUTES) {
-            occupied.insert(KeyName(result.name));
+        else if (!slots.Available(result.name)) {
             error="Choose a new name.";
         } else return result;
         Refresh();

@@ -82,7 +82,7 @@ bool MauiCursorUI::Advance(float seconds,bool worldHover) {
         if (auto* cursor=Current()) cursor->ResetToDefault();
         return true;
     }
-    if (mWorld->input.mouse.inside && !mWorld->input.mouse.captured && !mWorld->Update()) {
+    if ((mHost.controller || mWorld->input.mouse.inside) && !mWorld->input.mouse.captured && !mWorld->Update()) {
         mError="World view OnUpdateCursor failed";
         return false;
     }

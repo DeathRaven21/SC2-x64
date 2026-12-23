@@ -27,6 +27,7 @@ public:
     using Factory=std::function<std::unique_ptr<MovieSoundOutput>()>;
     explicit MovieSound(Factory make) : mCreate(std::move(make)) {}
     ~MovieSound() { Close(); }
+    bool HasFactory() const { return bool(mCreate); }
     bool Open(unsigned format,unsigned channels,unsigned rate);
     void Close();
     unsigned Format() const { return 0; }               // 0xa70350

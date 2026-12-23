@@ -1,5 +1,9 @@
 #pragma once
 #include "terrain_frame_native.h"
+#include "../src/moho/CommandLine.h"
+#include "../src/moho/DisplayOptions.h"
+#include <algorithm>
+#include <cstdlib>
 #include <array>
 #include <vector>
 
@@ -20,6 +24,22 @@ struct Window {
     Window(const Window&)=delete;
     Window& operator=(const Window&)=delete;
 
+    // The application accepts the PC windowed aliases and clamps a
+    // requested window to 1024 by 720 in GameDisplaySetup. Keep this
+    // optional suffix separate from the match-specific command line.
+    inline static bool explicitSize=false;
+    static void ReadSize(int& argc,char** argv) {
+        if (argc<7) return;
+        CommandLine command(4,argv+argc-4);
+        DisplayOptions::Values values;
+        if (!DisplayOptions(command).Windowed(values)) return;
+        width=unsigned(std::max(1024,std::atoi(values[0].c_str())));
+        height=unsigned(std::max(720,std::atoi(values[1].c_str())));
+        Require(width<=16384 && height<=16384,"Window exceeds renderer limits");
+        explicitSize=true;
+        argc-=3;
+    }
+
     static HWND Create(Window* self,bool visible) {
         WNDCLASSEXW cls{};
         cls.cbSize=sizeof(cls);
@@ -31,12 +51,21 @@ struct Window {
         Require(RegisterClassExW(&cls)!=0,"Window class");
         DWORD style=WS_OVERLAPPED|WS_CAPTION|WS_SYSMENU|WS_MINIMIZEBOX;
         DWORD extra=visible ? 0 : WS_EX_TOOLWINDOW|WS_EX_NOACTIVATE;
+        // The PC summary is authored at 1024 by 768. Prefer its full
+        // height where the desktop can also fit the border and caption.
+        if (visible && !explicitSize) {
+            RECT work{},normal{0,0,LONG(width),768};
+            if (SystemParametersInfoW(SPI_GETWORKAREA,0,&work,0) &&
+                AdjustWindowRectEx(&normal,style,FALSE,extra) &&
+                normal.bottom-normal.top<=work.bottom-work.top) height=768;
+        }
         RECT box{0,0,LONG(width),LONG(height)};
         Require(AdjustWindowRectEx(&box,style,FALSE,extra)!=0,"Window dimensions");
         auto hwnd=CreateWindowExW(extra,cls.lpszClassName,L"Supreme Commander 2  |  x64 skirmish test",
                          style,CW_USEDEFAULT,CW_USEDEFAULT,box.right-box.left,box.bottom-box.top,
                          nullptr,nullptr,cls.hInstance,self);
         Require(hwnd!=nullptr,"Create skirmish window");
+        std::printf("Player window %ux%u\n",width,height);
         return hwnd;
     }
     static LRESULT CALLBACK Procedure(HWND hwnd,UINT msg,WPARAM w,LPARAM l) {

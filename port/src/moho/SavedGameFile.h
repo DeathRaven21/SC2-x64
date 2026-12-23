@@ -29,6 +29,7 @@ struct SavedGameManager {
 };
 
 void SESSION_RegisterSavedGame();
+bool ReadSavedGamePreamble(FILE*,SavedGamePreamble&);
 bool IsSavedGame(const std::string& path);                                     // 0xa77030
 
 struct SFileStarCloser {                                                       // 0xa7df50

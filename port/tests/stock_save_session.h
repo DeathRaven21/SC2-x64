@@ -4,6 +4,7 @@
 #include "../src/moho/SessionLaunch.h"
 #include "../src/moho/SimArchive.h"
 #include "../src/moho/SavedGameLaunch.h"
+#include "../src/moho/GameSessionManager.h"
 #include "../src/moho/SavedGameSimulation.h"
 #include "../src/moho/SavedGameWriter.h"
 #include "../src/moho/ResearchQueue.h"
@@ -75,8 +76,12 @@ class Session {
     std::shared_ptr<LaunchInfoNew> original;
     std::shared_ptr<SSessionSaveData> data;
     SavedGameManager manager;
+    std::shared_ptr<GameSessionManager> skirmish;
     std::string scenario,name="Skirmish",error;
     bool applied=false;
+    static bool IsMission(const SavedGameManager& game) {
+        return game.mPresent && game.mGame.mUnknownDD && game.mGame.mUnknown84=="Campaign";
+    }
     friend int Run(bool,Observer,const char*,const char*,CD3DDeviceResources*,
                    const char*,const stockskirmish::Match*,
                    const std::function<void(LaunchInfoNew&)>&,SessionLaunch*,const stockskirmish::Loading&);
@@ -92,6 +97,7 @@ class Session {
     int Load(const std::string& path,RRuleGameRulesImpl& rules,CDiskWatchHost& watch,
              const Observer& observe,const stockskirmish::Loading& loading) {
         detail::Register();
+        if (loading.mountMission) loading.mountMission();
         Require(ValidSaveSlot(path) && fs::is_regular_file(fs::symlink_status(path)),
                 "missing local save");
         ScriptState user;
@@ -103,19 +109,32 @@ class Session {
         }
         auto& info=*launch.mInfo;
         data=launch.Session();
-        if (launch.mManager) manager=*launch.mManager;
+        if (launch.mManager) {
+            manager=*launch.mManager;
+            // SavedGameSession::Read uses the base manager factory. Earlier
+            // local saves could have a v2 archive without an actual roster.
+            if (manager.mPresent && !manager.mGame.mUnknownDD && !manager.mGame.mPlayers.empty())
+                skirmish=GameSessionManager::Create(manager.mGame,manager.mIndex);
+        }
         original=info.mOriginal;
         scenario=info.mScenarioInfo;
         name=launch.mName;
         Require(original && data && launch.mClients,"missing saved launch");
         const auto map=detail::Field(LuaDecode(scenario,user.Get()),"map");
         Require(!map.empty(),"missing saved map");
+        if (IsMission(manager)) {
+            const auto& id=manager.mGame.mUnknown48;
+            Require(id.size()>7 && id.compare(0,7,"SC2_CA_")==0 &&
+                    id.find_first_not_of("ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_")==std::string::npos &&
+                    map=="/maps/"+id+"/"+id+".scmap","campaign manager and map disagree");
+        }
         loading.Run("Preload Terrain",[&](CBackgroundTaskControl*) {
             info.mMap=STIMap::LoadTerrain(map.c_str());
         });
         Require(bool(info.mMap),"cannot open saved map");
         info.mUnknown6c=original->mUnknown6c;
         SimInit init;
+        init.groups=loading.groups;
         init.mapName=map.c_str();
         SimSessionOptions options;
         options.watch=&watch;
@@ -158,7 +177,7 @@ class Session {
             done=true;
         });
         Require(request.Begin(std::move(header)),"save header");
-        request.WriteSession(groups,manager);
+        request.WriteSession(groups,skirmish?skirmish->ForSave():manager);
         SimSaveDriver driver(view.driver,sim);
         driver.Request(request);
         // IsOpEnded may short-circuit the simulation record even when the
@@ -174,6 +193,9 @@ class Session {
 
 public:
     bool Loaded() const { return bool(data); }
+    bool Campaign() const { return IsMission(manager); }
+    const SavedGameManager& Manager() const { return manager; }
+    const std::shared_ptr<GameSessionManager>& SkirmishManager() const { return skirmish; }
     const LaunchInfoNew& Original() const {
         Require(bool(original),"missing original match");
         return *original;
@@ -281,6 +303,19 @@ inline int Run(bool ai,Observer observe,const char* gameData,const char* shaders
             auto& sim=boot.State();
             Require(sim.mTick==0 && sim.mArmies.size()==info.mTeamInfo.size(),"frontend armies");
             capture(info);
+            // The launch name is also the title in the local file's preamble.
+            // Keep the actual skirmish manager and its local player index,
+            // as SavedGameRequests does when writing the session preamble.
+            if (pending->mManager && !pending->mManager->IsCampaign()) {
+                session.skirmish=pending->mManager;
+                session.manager=session.skirmish->ForSave();
+            } else if (pending->mManager) {
+                auto game=pending->mManager->ForSave();
+                if (Session::IsMission(game)) {
+                    session.name=game.mGame.mUnknown48;
+                    session.manager=std::move(game);
+                }
+            }
             {
                 freshproduction::LocalClient client(sim,std::move(pending->mClients));
                 client.launch=&info;

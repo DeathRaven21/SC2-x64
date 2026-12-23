@@ -42,6 +42,12 @@ struct Trial {
         }
     }
 };
+inline std::string DetailKey(U index,U table,U entry) {
+    return std::string((index+table+entry)%4*9, char('a'+table))+std::to_string(entry);
+}
+inline void Erased(U key,U details,U remaining) {
+    std::printf(" erase%u/%u/%u",key,details,remaining);
+}
 inline void Key(const char* key,unsigned category) { std::printf(" %s=%u",key,category); }
 inline void Start(const char* platform,int team,unsigned sizes) {
     std::printf(" %s/%d/%u",platform,team,sizes);
@@ -60,6 +66,7 @@ template<class Probe> int Run(int argc,char** argv) {
         std::printf("%u",i);
         {
             Probe test(t);
+            test.EraseRow();
             test.Initialize();
             test.Step(t.Open(),t.Pending());
             test.Step(true,false);

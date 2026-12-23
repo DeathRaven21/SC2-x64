@@ -51,9 +51,16 @@ struct Original {
         Call(0xbdd8e0,{0,rows[1]+16*source},{P(rows),rows[1]+16*pos});
     }
     void Dump() const {
-        for (U p=rows[1];p!=rows[2];p+=16) {
-            const Row& row=*reinterpret_cast<const Row*>(p);
-            Print(Index(row.id),row.count,row.cmd,row.red);
+        Row copy[66]{};
+        const U n=(rows[2]-rows[1])/16;
+        Check(n<=65);
+        for (U count:{0u,n/2,n}) {
+            Check(Call(0xbde900,{0,0,P(copy)},{rows[1],rows[1]+16*count})==P(copy+count));
+            for (U j=0;j<count;++j) {
+                const Row& row=copy[j];
+                Print(Index(row.id),row.count,row.cmd,row.red&255);
+            }
+            Check(!copy[count].id);
         }
     }
     void Sort(const U* ordinals,U count,U budget) {
@@ -80,6 +87,8 @@ struct Original {
         Call(0xbdce50,{},{P(copy)});
     }
     static void Limits() {
+        // A return-only entry between the rethrow and range copy preserves EAX.
+        for (U marker:{0u,1u,0xa33acc55u,~0u}) Check(Call(0xbde8f0,{marker})==marker);
         // Verify MSVC exception metadata and rethrow targets separately
         // from the successful insert, range copy and fill trials above.
         Cleanup(0xbdd8e0,0xbdda0f,true);

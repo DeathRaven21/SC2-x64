@@ -44,7 +44,7 @@ void Observe(Sim& sim,freshproduction::LocalClient& client) {
         renderer->BeginScene();
         renderer->SetOutput({v.target.Color(),nullptr,~0u,~0u});
         renderer->SetViewport({0,0,width,height,0,1});
-        bool ok=painter.Draw(overlay.Primitives(),active,{width,height,nullptr,nullptr,{}});
+        bool ok=painter.Draw(overlay.Primitives(),active,{int(width),int(height),nullptr,nullptr,{}});
         renderer->EndScene();
         renderer->SetOutput(context);
         renderer->SetViewport(saved);

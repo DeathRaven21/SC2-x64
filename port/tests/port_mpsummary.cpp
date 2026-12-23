@@ -41,10 +41,26 @@ struct Native {
             return true;
         };
         auto& p=menu.player;
-        Check(!menu.Current() && !p.slot && p.name.empty() && !p.field20 && !p.color);
-        Check(p.army==-1 && p.score==-1.f && p.faction.empty() && p.flag.empty());
+        Check(!menu.Current() && !p.slot && p.name.empty() && !p.field20 && !p.factionIndex);
+        Check(p.colorIndex==-1 && p.score==-1.f && p.faction.empty() && p.flag.empty());
         Start(menu.Platform().c_str(),p.team,
               U(p.detail[0].size()+p.detail[1].size()+p.detail[2].size()+menu.categories.size()));
+    }
+    void EraseRow() {
+        U key=0x12340000+t.i;
+        std::map<U,SummaryPlayer> players;
+        auto& player=players[key];
+        player.name=DetailKey(t.i,0,3);
+        player.faction=DetailKey(t.i,1,3);
+        player.flag=DetailKey(t.i,2,3);
+        U total=0;
+        for (U j=0;j<3;++j) {
+            auto& detail=player.detail[j];
+            for (U k=0;k<(t.i+j)%6;++k) detail[DetailKey(t.i,j,k)]=1.f;
+            total+=U(detail.size());
+        }
+        Check(players.erase(key)==1);
+        Erased(key,total,U(players.size()));
     }
     void Initialize() {
         menu.Initialize();

@@ -45,8 +45,10 @@ struct Bridge {
     Method* CaptureMethod(const void* proto,unsigned depth);
     Value CaptureFunction(int index,unsigned depth);
     void PushFunction(KoreClosure*,unsigned depth);
+    void FillFunction(KoreClosure*,unsigned depth);
     Value CaptureThread(int index,unsigned depth);
     void PushThread(State*,unsigned depth,lua_State* target=nullptr);
+    void FillThread(State*,unsigned depth,lua_State*);
 
     Value CaptureUserData(int index,unsigned depth);
     void ConstructUserData(UserData&,bool script);

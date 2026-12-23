@@ -1,0 +1,649 @@
+#include "stock_play_control.h"
+#include "stock_play_pad.h"
+#include "stock_objective.h"
+#include "../src/moho/GameHud.h"
+#include "../src/moho/HudGamepad.h"
+#include "../src/moho/HudCommandScene.h"
+#include "../src/moho/Joystick.h"
+#include "../src/moho/GamePauseMenu.h"
+
+namespace stockplayerhud {
+using namespace Moho;
+using stockskirmish::Require;
+using stockskirmish::Script;
+
+// Observe the real selection sent to the camera without creating a window.
+struct Camera final : WorldCamera {
+    unsigned hits=0,target=0;
+    float Distance() const override { return 66.f; }
+    void Orbit(float,float) override {}
+    void Adjust(float) override {}
+    void Pan(float,float) override {}
+    void Reset() override {}
+    void SetPointer(float,float) override {}
+    void Zoom(float) override {}
+    void SetStickStrength(float) override {}
+    void CapturePointer(bool) override {}
+    void FocusSelection(const UserSelection& set,bool track,float range,float seconds) override {
+        Require(!track && range==Distance() && seconds==0 && set.size()==1,"one world focus");
+        auto* unit=set.begin()->second.Get();
+        Require(unit,"builder expired before focus");
+        target=unit->mId.value;
+        ++hits;
+    }
+};
+
+// No HWND is opened. Only the window queue and display are omitted. The
+// camera, keyboard map, HUD, scene controls and selected units are native.
+void CameraKeys(stockworld::Session& s,ui::GameHud& hud) {
+    struct Host { HWND window=nullptr;bool quit=false; } host;
+    struct View {
+        const STIMap& map;
+        CameraImpl controller{map.Width(),map.Height()};
+        void Focus(float x,float z,float distance) {
+            gpg::Vector3 p{x,map.SurfaceHeight(x,z),z};
+            ConfigureWorldCamera(controller,map,{0,0},{float(terrainframe::width),float(terrainframe::height)},&p,distance);
+        }
+    } view{*s.sim.mMap};
+    auto& camera=view.controller;
+    const int w=int(terrainframe::width),h=int(terrainframe::height);
+    view.Focus(s.initialFocus.x,s.initialFocus.z,55);
+    stockplay::PlayerControls<Host,View> controls{host,s,view};
+    controls.BindKeys();
+    auto* previous=s.input.camera;
+    s.input.camera=&camera;
+    // WorldView resets its cursor on capture loss. Supply the single cursor
+    // used by this test independently of the renderer.
+    Script(s.L,R"lua(
+        local cursor={resets=0}
+        function cursor:Reset() self.resets=self.resets+1 end
+        function GetCursor() return cursor end
+    )lua");
+    Require(camera.strength==1 && std::fabs(camera.controls.keyPanSpeed-.56f)<1.e-6f,"camera defaults");
+    auto base=camera.goal;
+    auto movement=[&] {
+        auto offset=camera.goal-base;
+        return float(std::hypot(offset.x,offset.z));
+    };
+    auto& mouse=s.input.mouse;
+    auto reset=[&] {
+        camera.goal=base;
+        controls.keys.fill(false);
+        controls.x=w/2;controls.y=h/2;
+        mouse.inside=true;
+        mouse.captured=false;
+    };
+    auto motion=[&](float amount,const char* label) {
+        controls.Scroll(.05f);
+        Require(std::fabs(movement()-amount)<.001f,label);
+    };
+    auto& keys=controls.keys;
+    float step=.05f*WorldViewSettings::keyboardPanSpeed*camera.controls.keyPanSpeed*camera.Distance()/w;
+    reset();keys[VK_RIGHT]=true;
+    motion(step,"keyboard");
+    Require(camera.goal.x>base.x,"pan right");
+    reset();keys[VK_LEFT]=keys[VK_UP]=true;
+    motion(step,"normalized diagonal");
+    Require(camera.goal.x<base.x && camera.goal.z<base.z,"pan upper left");
+    reset();keys[VK_RIGHT]=keys[VK_CONTROL]=true;
+    motion(step*WorldViewSettings::keyboardPanMultiplier,"Ctrl multiplier");
+    reset();keys[VK_RIGHT]=keys[VK_MENU]=true;
+    motion(0,"Alt inhibition");
+    reset();keys[VK_LEFT]=keys[VK_RIGHT]=true;
+    motion(0,"opposed keys");
+    reset();controls.x=w-1;controls.y=h-1;
+    motion(step,"edge diagonal");
+    Require(camera.goal.x>base.x && camera.goal.z>base.z,"pan lower right");
+    reset();controls.x=1;
+    motion(0,"exact edge");
+    controls.x=0;mouse.inside=false;
+    motion(0,"pointer outside");
+    mouse.inside=mouse.captured=true;
+    motion(0,"captured edge");
+    mouse.captured=false;
+    WorldViewSettings::screenEdgeScrollView=false;
+    motion(0,"edge disabled");
+    WorldViewSettings::screenEdgeScrollView=true;
+    motion(step,"left edge");
+    reset();keys[VK_RIGHT]=true;
+    WorldViewSettings::arrowKeysScrollView=false;
+    motion(0,"arrows disabled");
+    WorldViewSettings::arrowKeysScrollView=true;
+    s.keyboard.foreground=1;
+    motion(0,"background view");
+    s.keyboard.foreground=0;
+    reset();keys[VK_INSERT]=true;
+    auto yaw=camera.Yaw();
+    controls.Scroll(.05f);
+    Require(yaw!=camera.Yaw(),"Insert rotation");
+    keys[VK_INSERT]=false;keys[VK_DELETE]=true;
+    controls.Scroll(.05f);
+    Require(std::fabs(yaw-camera.Yaw())<.001f,"Delete rotation");
+    reset();
+    controls.Handle({WM_MBUTTONDOWN,MK_MBUTTON,MAKELPARAM(500,300)});
+    controls.Handle({WM_MOUSEMOVE,MK_MBUTTON,MAKELPARAM(600,300)});
+    auto drag=100*camera.controls.panSpeed*camera.Distance()/w;
+    Require(controls.middle && camera.goal.x<base.x && std::fabs(movement()-drag)<.001f,"middle drag");
+
+    unsigned cancellations=0;
+    controls.intercept=[&](stockplay::Window::Input m) {
+        if (m.type==WM_CANCELMODE) ++cancellations;
+        return false;
+    };
+    reset();
+    keys[VK_RIGHT]=keys[VK_SHIFT]=keys[VK_SPACE]=true;
+    mouse.space=mouse.turning=mouse.captured=true;
+    mouse.deltaX=72;mouse.deltaY=-17;
+    s.input.areaSelection=true;
+    DialogRequest request;
+    request.labels={"OK",nullptr,nullptr};
+    hud.PauseDialog().Show(request);
+    controls.SuspendWorld(hud.PauseDialog().IsOpen());
+    controls.SuspendWorld(true);
+    Require(cancellations==1 && !controls.middle && !s.input.areaSelection &&
+            !keys[VK_RIGHT] && !keys[VK_SHIFT] && !keys[VK_SPACE] && !mouse.captured &&
+            !mouse.space && !mouse.turning && !mouse.deltaX && !mouse.deltaY,"modal gesture cancellation");
+    Script(s.L,"assert(GetCursor().resets>0)");
+    controls.PanelPointer({WM_MOUSEMOVE,0,MAKELPARAM(238,177)});
+    Require(controls.x==238 && controls.y==177 && mouse.inside,"modal pointer motion");
+    controls.x=0;
+    motion(0,"dialog edge suppression");
+    hud.PauseDialog().Press(0);
+    controls.SuspendWorld(hud.PauseDialog().IsOpen());
+    reset();keys[VK_RIGHT]=true;
+    Script(s.L,"local g=import('/lua/ui/game/gamemain.lua');g.IsNISMode=function() return true end");
+    motion(0,"cinematic camera");
+    Script(s.L,"local g=import('/lua/ui/game/gamemain.lua');g.IsNISMode=function() return false end");
+    motion(step,"camera input recovery");
+    reset();
+    auto& stick=s.input.stick;
+    stick.leftX=22000;
+    motion(0,"inactive controller movement");
+    s.services.controller=true;
+    controls.x=controls.y=-300;
+    mouse.inside=false;
+    auto hit=controls.WorldHover(true,false);
+    Require(hit && controls.HasCursor(hit),"pad world despite stale PC hover");
+    s.cursorState.current.feedback.x=-1;
+    controls.SampleCursor(hit);
+    auto& cursor=s.cursorState.current;
+    Require(cursor.valid && cursor.feedback.x==float(unsigned(s.camera.size.x)/2) &&
+            cursor.feedback.y==float(unsigned(s.camera.size.y)/2) &&
+            cursor.target.Get()==s.receiver.FindUnit({0}),"pad centered commander reticle");
+    controls.axes.cursorBlocked=true;
+    Require(!controls.WorldHover(false,false),"pad blocked cursor");
+    controls.axes.cursorBlocked=false;
+    s.cursorState.padFocus=false;
+    Require(!controls.WorldHover(false,false),"pad focus guard");
+    s.cursorState.padFocus=true;
+    Require(!controls.WorldHover(false,true),"pad modal guard");
+    mouse.captured=true;
+    Require(!controls.WorldHover(false,false),"pad capture guard");
+    mouse.captured=false;
+    s.keyboard.foreground=1;
+    Require(!controls.WorldHover(false,false),"pad foreground guard");
+    s.keyboard.foreground=0;
+    mouse.inside=true;
+    controls.x=0;
+    controls.y=h/2;
+    controls.Scroll(.05f);
+    float full=movement();
+    Require(camera.controller && full>.01f && camera.goal.x>base.x,"controller pan");
+    reset();
+    camera.SetStickStrength(.25f);
+    motion(full*.25f,"controller proportional pan");
+    reset();stick.leftX=0;
+    Require(camera.joyStickDead,"zoom stick neutral");
+    auto zoom=camera.TargetDistance();
+    stick.zoom=9000;
+    controls.Scroll(.05f);
+    Require(camera.TargetDistance()<zoom && !camera.joyStickDead,"controller zoom in");
+    stick.zoom=-9000;
+    controls.Scroll(.05f);
+    Require(std::fabs(camera.TargetDistance()-zoom)<.01f,"controller zoom out");
+    stick.zoom=0;
+    controls.Scroll(.05f);
+    Require(camera.joyStickDead,"zoom stick released");
+    s.services.controller=false;
+    mouse.inside=false;
+    Require(!controls.HasCursor(controls.WorldHover(false,false)) &&
+            !controls.WorldHover(true,false),"PC cursor restored");
+    std::puts("camera reticle center focus foreground and PC handoff");
+    reset();keys[VK_RIGHT]=true;
+    motion(step,"keyboard after controller release");
+    Require(!camera.controller && camera.strength==1,"keyboard strength restored");
+    std::puts("camera controller pan zoom and keyboard handoff");
+    s.input.camera=previous;
+    std::puts("camera keyboard edge drag modal release cinematic and recovery");
+}
+
+// Advance the window timers with a simulated controller. Polling, button
+// history and queued dispatch still go through the production Joystick.
+void ControllerTimers(UserWorldInput& input) {
+    struct Device final : gpg::ial::Device {
+        struct Pad final : gpg::ial::Controller {
+            CONTROLLER_STATE next{};
+            bool Poll() override { CopyCurrentStateToPreviousState();current_=next;return true; }
+            void UpdateVibration() override {}
+        };
+        gpg::ial::DeviceContext context;
+        Pad* pad=new Pad;
+        unsigned polls=0;
+        Device() { context.AddController(pad); }
+        gpg::ial::DeviceContext& GetContext() override { return context; }
+        std::uint32_t Status() const override { return 0; }
+        std::uint32_t Poll() override { ++polls;return pad->Poll(); }
+        void Refresh() override {}
+    } device;
+    struct TimerCamera { unsigned resets=0;void Reset(){ ++resets; } } camera;
+    WorldStickState stick;
+    WorldController controller;
+    bool reset=false;
+    WorldViewPad axes{stick,controller,reset};
+    Joystick joystick(&device);
+    std::vector<int> events;
+    joystick.SetHandler([&](JoystickEvent& event){ events.push_back(event.type); });
+    constexpr std::uint64_t base=0xfffffff0u;
+    auto snap=WorldViewSettings::enableCameraSnapBack;
+    WorldViewSettings::enableCameraSnapBack=true;
+    {
+        stockplay::PadTimers timers(joystick,input,axes,base);
+        auto advance=[&](int ms) {
+            timers.Advance(base+ms,camera);
+            joystick.Dispatch();
+        };
+        auto& state=device.pad->next;
+        state.connected=true;
+        state.buttons[Device::Pad::A]=1;
+        advance(7);
+        Require(!device.polls,"controller initial poll deadline");
+        advance(8);
+        Require(events==std::vector<int>{Joystick::Connect,Joystick::Press},"controller initial sample");
+        advance(337);
+        Require(device.polls==2 && joystick.GetStatus().doubleButton==Device::Pad::A,
+                "controller coalesced polls");
+        advance(338);
+        Require(joystick.GetStatus().doubleButton==-1,"controller double click expiry");
+        advance(607);
+        Require(events.size()==2,"controller held too early");
+        advance(608);
+        Require(events.size()==3 && events.back()==Joystick::Hold,"controller hold deadline");
+        state.buttons[Device::Pad::A]=0;
+        advance(616);
+        Require(events.size()==4 && events.back()==Joystick::Release,"controller release");
+        using Timer=UserWorldInput::Timer;
+        stick.armed=stick.rightTrigger=reset=true;
+        axes.restart(WorldViewPad::CameraReset,20);
+        input.startTimer(Timer::Trigger,10);
+        input.startTimer(Timer::Context,15);
+        input.startTimer(Timer::Accept,20);
+        input.stopTimer(Timer::Context);
+        advance(625);
+        Require(stick.armed,"controller trigger armed");
+        advance(626);
+        Require(!stick.armed,"controller trigger timeout");
+        axes.restart(WorldViewPad::CameraReset,20);
+        advance(631);
+        Require(!WorldViewPad::held,"controller cancelled context");
+        advance(636);
+        Require(WorldViewPad::held==1 && !camera.resets,"controller accept and camera restart");
+        input.startTimer(Timer::Context,4);
+        advance(640);
+        Require(WorldViewPad::held==2,"controller context timeout");
+        advance(646);
+        Require(!reset && camera.resets==1,"controller camera reset");
+        input.startTimer(Timer::Accept,1);
+        timers.CancelWorld();
+        advance(647);
+        Require(!WorldViewPad::held,"suspension cancelled pending hold");
+    }
+    WorldViewSettings::enableCameraSnapBack=snap;
+    Require(!joystick.useJoystickInput && !axes.restart,"controller timer release");
+    std::puts("controller deadlines polls double click hold trigger context and camera");
+}
+
+// The controller samples run through the same event conversion as the
+// in-game frame. No system controller, timers or external device are used.
+void ControllerInput(stockworld::Session& s,ui::GameHud& hud) {
+    using Pad=gpg::ial::Controller;
+    auto* acu=s.receiver.FindUnit({0});
+    auto* engineer=s.receiver.FindUnit({1});
+    Require(acu && engineer,"controller opening units");
+    s.orders.Select({},true);
+    auto target=s.Aim(s.initialFocus);
+    Require(target.target.Get()==acu,"controller commander target");
+    auto* previous=s.input.camera;
+    CameraImpl camera(s.sim.mMap->Width(),s.sim.mMap->Height());
+    ConfigureWorldCamera(camera,*s.sim.mMap,{0,0},{1280,720},&s.initialFocus,55);
+    s.input.camera=&camera;
+    s.services.controller=true;
+    auto sound=std::move(s.services.sound);
+    s.services.sound={};
+    for (auto size:{1280,1024}) {
+        ui::HudGamepad pad(s.orders,s.input,hud.Painter());
+        if (!pad.Load(size,size==1280?720:576)) throw std::runtime_error("gamepad "+pad.Error());
+        Pad::CONTROLLER_STATE state{};
+        state.connected=true;
+        bool handled=false;
+        Joystick joystick;
+        joystick.SetHandler([&](JoystickEvent& event) {
+            handled=pad.Handle(joystick,event,s.cursorState,&s.widget);
+        });
+        auto send=[&](int type,int index) {
+            JoystickEvent event(state);
+            event.type=type;
+            event.stick=event.button=event.trigger=index;
+            joystick.Queue(event);
+            joystick.Dispatch();
+            return handled;
+        };
+        auto button=[&](int key,bool down) {
+            state.buttons[key]=down;
+            return send(down?Joystick::Press:Joystick::Release,key);
+        };
+        auto trigger=[&](int value) {
+            state.leftTrigger.value=std::uint8_t(value);
+            return send(Joystick::Trigger,0);
+        };
+        auto tick=[&](float elapsed=.016f) {
+            if (!pad.Tick(s.receiver.tick,s.receiver.fraction,elapsed)) throw std::runtime_error(pad.Error());
+        };
+        auto& layout=pad.Layout();
+        auto* panel=layout.panel.scene;
+        auto* shortcuts=layout.commands;
+        Require(panel && shortcuts && !panel->visible && !shortcuts->visible,"controller starts hidden");
+        const unsigned expected=size==1280?1280:640;
+        Require(unsigned(panel->width)==expected && unsigned(shortcuts->width)==expected,
+                "authored controller HD and SD layout widths");
+        auto* focus=panel->Find("l_abils");
+        auto bound=[&](EMauiEventType type,const char* name) {
+            if (focus) for (auto& entry:focus->events) {
+                if (int(entry.first)!=int(type)) continue;
+                for (auto& action:entry.second) if (action.name==name) return true;
+            }
+            return false;
+        };
+        Require(bound(MET_JoystickAnalogMotion,"CommandJoystickAnalogHandler") &&
+                bound(MET_JoystickButtonPress,"CommandJoystickButtonHandler") &&
+                bound(MET_JoystickButtonRelease,"CommandJoystickButtonHandler"),"controller event bindings");
+        s.orders.Select({},true);
+        tick();
+        trigger(90);
+        Require(!panel->visible && !layout.panel.requested,"empty controller panel");
+        trigger(0);
+        button(Pad::A,true);button(Pad::A,false);
+        Require(s.view.selected.size()==1 && s.driver.mSelection.Contains(0) &&
+                !s.input.SelectionDrag(),"controller selects commander");
+        state.left={17340,-14090};
+        send(Joystick::Stick,0);
+        float strength=(17340.f*17340.f+14090.f*14090.f)/(32767.f*32767.f);
+        Require(s.input.stick.leftX==17340 && s.input.stick.leftY==-14090 &&
+                std::fabs(camera.strength-strength)<.000001f,"stick and proportional camera strength");
+        state.right={24000,11200};
+        send(Joystick::Stick,1);
+        Require(s.input.stick.turnX && s.input.stick.zoom,"controller camera in motion");
+        trigger(50);
+        Require(!panel->visible,"left trigger threshold");
+        trigger(51);
+        tick();
+        Require(panel->visible && pad.Focused(),"left trigger ability panel");
+        Require(!s.input.stick.leftX && !s.input.stick.leftY && !s.input.stick.turnX &&
+                !s.input.stick.zoom,"camera settled on ability focus");
+        state.left=state.right={};
+        send(Joystick::Stick,0);
+        send(Joystick::Stick,1);
+        auto& up=layout.directions[0];
+        Require(up.command==RULEUCC_Guard && up.icon && up.icon->visible &&
+                up.icon->style.textures[0]=="/textures/ui/common/icons/orders/360_hd_assist_u.dds" &&
+                layout.directions[1].command==RULEUCC_Repair && layout.directions[6].command==RULEUCC_Stop,
+                "controller guard repair and stop slots");
+        // The queued press previews the action. Its depressed graphic
+        // must instead follow the newest physical sample in the host.
+        state.buttons[Pad::Up]=1;
+        JoystickEvent preview(state);
+        preview.type=Joystick::Press;
+        preview.button=Pad::Up;
+        joystick.Queue(preview);
+        state.buttons[Pad::Up]=0;
+        joystick.Dispatch();
+        tick();
+        auto* caption=panel->Find("label_abil_name");
+        Require(caption && caption->visible && up.icon->buttonState==0 &&
+                up.flash && !up.flash->visible,"preview uses queued event and live button state");
+        button(Pad::Up,true);
+        tick();
+        Require(caption->visible && caption->style.text=="Guard/Assist","controller preview label");
+        Require(up.icon->buttonState==2 && up.flash && up.flash->visible,"controller pressed effect");
+        button(Pad::Up,false);
+        tick();
+        auto order=GetUserCommandMode(s.L);
+        Require(up.icon->buttonState==0 && !up.flash->visible && layout.hovered==RULEUCC_Guard &&
+                order.name=="order","controller command release");
+        // The panel tick reads live trigger pressure even if the focus
+        // handler received an earlier queued sample this frame.
+        JoystickEvent queued(state);
+        queued.type=Joystick::Trigger;
+        queued.trigger=0;
+        joystick.Queue(queued);
+        state.leftTrigger.value=0;
+        joystick.Dispatch();
+        tick();
+        Require(!panel->visible && !layout.panel.requested && !pad.Focused(),"trigger release closes");
+        button(Pad::B,true);button(Pad::B,false);
+        Require(GetUserCommandMode(s.L).name.empty(),"controller cancel order");
+        button(Pad::Up,true);
+        Require(shortcuts->visible && GetUserCommandMode(s.L).name=="order",
+                "world shortcut patrol");
+        button(Pad::Up,false);
+        tick(10.f);
+        Require(!shortcuts->visible,"shortcut fade");
+        button(Pad::B,true);button(Pad::B,false);
+        state.left={15000,0};
+        s.services.controller=false;
+        Require(!send(Joystick::Stick,0) && !s.input.stick.leftX,"inactive pad event ignored");
+        s.services.controller=true;
+        send(Joystick::Stick,0);
+        pad.Suspend(true);
+        Require(!s.input.stick.leftX && !s.input.stick.leftY &&
+                !send(Joystick::Stick,0),"suspended axis release");
+        pad.Suspend(false);
+        send(Joystick::Stick,0);
+        Require(s.input.stick.leftX==15000,"controller resume");
+        state.left={};
+        state.connected=false;
+        send(Joystick::Disconnect,0);
+        Require(!s.input.stick.leftX && !s.input.stick.leftY && !pad.Focused(),"disconnected pad release");
+    }
+    s.services.controller=false;
+    s.services.sound=std::move(sound);
+    s.input.camera=previous;
+    std::puts("controller HD SD selection trigger assignments preview and release");
+}
+
+void Play(Sim& sim,freshproduction::LocalClient& client) {
+    LuaInitGroups groups;
+    ui::GamePauseBinding binding(groups);
+    stockworld::Session s(sim,client);
+    s.Prepare("");
+    stockobjective::Assets assets;
+    ui::GameHud hud(assets);
+    Camera camera;
+    binding.menu=&hud.PauseMenu();
+    groups.user.Apply(s.L);
+    auto load=[&] {
+        if (!hud.Load(s.L,1366,768,true)) throw std::runtime_error(hud.Error());
+    };
+    auto update=[&] {
+        if (!hud.Update(s.orders,s.receiver,false,0.f,.1f,&s.services))
+            throw std::runtime_error("HUD update "+hud.Error());
+    };
+    auto control=[&](const std::string& name) {
+        auto* item=hud.Find(name.c_str());
+        if (!item) throw std::runtime_error("Missing HUD widget "+name);
+        return item;
+    };
+    load();
+    update();
+
+    for (auto name:{"acu","eng","land","air","sea","special"}) {
+        auto* button=control(std::string("btn_")+name);
+        auto* icon=control(std::string("icon_")+name);
+        auto& ids=hud.BuildersFor(*button);
+        Require(button->enabled==!ids.empty(),"button availability");
+        Require(icon->style.textures[0].find("/textures/ui/common/icons/hud/units/")==0,"builder icon");
+        if (ids.empty()) {
+            hud.GoToBuilder(*button,camera);
+            Require(!camera.hits,"disabled slot changed camera");
+        }
+    }
+    auto* commander=control("btn_acu");
+    auto* engineer=control("btn_eng");
+    Require(hud.BuildersFor(*commander)==std::vector<unsigned>{0},"quick select commander");
+    Require(control("icon_acu")->style.textures[0]=="/textures/ui/common/icons/hud/units/uul0001.dds",
+            "UEF commander icon");
+    hud.GoToBuilder(*commander,camera);
+    Require(camera.hits==1 && !camera.target && s.driver.mSelection.Contains(0),"ACU selected");
+
+    // The order of weak pointer keys varies across runs. Follow the page
+    // order and require exactly one focus per press, including wraparound.
+    auto ids=hud.BuildersFor(*engineer);
+    Require(ids.size()==2 && ((ids[0]==1 && ids[1]==2) || (ids[0]==2 && ids[1]==1)),"opening engineers");
+    for (unsigned i=0;i<3;++i) {
+        auto id=ids[i%2];
+        hud.GoToBuilder(*engineer,camera);
+        Require(camera.hits==i+2 && camera.target==id && s.driver.mSelection.Contains(id),"next engineer");
+        client.Advance();
+        update();
+    }
+    std::puts("idle builders commander and two engineers wrapped");
+
+    auto selectAll=[&] {
+        UserSelection all;
+        for (auto id:{0u,1u,2u}) {
+            auto* unit=s.receiver.FindUnit({id});
+            Require(unit,"opening unit");
+            all.try_emplace(unit,unit);
+        }
+        s.orders.Select(all,true);
+        update();
+        Require(hud.SelectionVisible() && !hud.ProductionVisible(),"mixed selection visible");
+        Require(hud.Groups().GroupCount()==2,"mixed groups");
+    };
+    auto engineerGroup=[&] {
+        auto& slots=hud.Groups().Slots();
+        auto& action=slots[slots[0].count==2 ? 0 : 1];
+        Require(action.control && action.control->enabled && action.count==2,"engineer slot");
+        auto& r=action.control->rect;
+        int x=(r.x0+r.x1)/2,y=(r.y0+r.y1)/2;
+        auto hit=hud.Groups().Hit(x,y);
+        Require(hit.control==action.control && hud.OnSelection(x,y),"hit selection");
+        hud.Groups().Hover(hit);
+        Require(hud.Groups().Tooltip()==hit.unit,"group tooltip");
+        return hit;
+    };
+    selectAll();
+    Require(hud.SelectGroup(engineerGroup()),"primary group click");
+    auto& selected=s.driver.mSelection;
+    Require(selected.Contains(1) && selected.Contains(2) && !selected.Contains(0),"engineers selected");
+    update();
+    Require(hud.Groups().GroupCount()==1 && hud.SelectionVisible() && !hud.ProductionVisible(),
+            "paired engineers");
+    selectAll();
+    auto previous=engineerGroup();
+    Require(hud.SelectGroup(previous,true),"secondary group click");
+    Require(!selected.Contains(1) && !selected.Contains(2) && selected.Contains(0),"commander retained");
+    update();
+    Require(!hud.SelectGroup(previous) && !hud.Groups().Tooltip() &&
+            !hud.SelectionVisible() && hud.ProductionVisible(),"stale selection and new production");
+    std::puts("selection groups pair selected and excluded");
+
+    // Record menu requests locally without opening files or ending the match.
+    auto& pause=hud.PauseHost();
+    unsigned opens=0,closes=0,restarts=0,ends=0,saves=0,loads=0;
+    pause.pause=[&]{++opens;};
+    pause.resume=[&]{++closes;};
+    pause.confirmedExit=[&]{++ends;};
+    pause.confirmedRestart=[&]{++restarts;};
+    pause.files=[&](bool loading,bool campaign) {
+        Require(!hud.MenuVisible() && campaign==pause.campaign,"file request after resume");
+        ++(loading?loads:saves);
+    };
+    auto press=[&](const char* key,int code=1) {
+        auto* e=control(key);
+        Require(e->enabled && e->visible,key);
+        auto route=e->events.find(hud.ConfirmingExit()?7:22);
+        Require(route!=e->events.end(),"authored action");
+        for (auto& action:route->second) hud.HandleMenu(*e,action,code);
+    };
+    auto prompt=[&] {
+        Require(hud.ConfirmingExit() && hud.PauseDialog().IsOpen(),"confirmation open");
+        auto text=control("t_dialog")->style.text;
+        Require(text.size()>18 && text.find("<LOC")==std::string::npos,"localized pause prompt");
+        return text;
+    };
+    hud.ShowMenu(true);
+    hud.ShowMenu(true);
+    Require(opens==1 && hud.MenuVisible() && hud.PauseMenu().Requested(),"pause menu opened once");
+    press("b_resume",3);
+    Require(!closes && hud.MenuVisible(),"ignore right-click");
+    press("b_resume");
+    Require(closes==1 && !hud.MenuVisible(),"resume");
+    Script(s.L,"UIToggleMainMenu()");
+    press("b_save");
+    hud.ShowMenu(true);
+    press("b_load");
+    Require(opens==3 && closes==3 && saves==1 && loads==1,"save and load requests");
+    hud.ShowMenu(true);
+    press("b_restart");
+    auto restart=prompt();
+    press("b_2_2");
+    Require(!hud.ConfirmingExit() && !restarts && hud.MenuVisible(),"decline restart");
+    press("b_restart");
+    press("b_1_2");
+    Require(restarts==1 && !hud.ConfirmingExit(),"confirm restart");
+    press("b_quit");
+    auto leave=prompt();
+    hud.ConfirmExit(false);
+    Require(!ends && !hud.PauseDialog().IsOpen(),"cancel quit");
+    pause.campaign=true;
+    press("b_quit");
+    Require(prompt()!=leave && restart!=leave,"campaign and skirmish confirmation text");
+    press("b_1_2");
+    Require(ends==1 && !hud.ConfirmingExit(),"confirm exit");
+    hud.ShowMenu(false);
+    Require(opens==closes,"paired pauses");
+    pause.scenarioName="SC2_TUT_001";
+    hud.ShowMenu(true);
+    Require(!control("b_save")->enabled && control("b_load")->enabled,"tutorial save disabled");
+    hud.ShowMenu(false);
+    pause.scenarioName.clear();
+    pause.campaign=false;
+    std::puts("pause save load restart end and tutorial restriction");
+
+    while (sim.mTick<45) { client.Advance();update(); }
+    load();
+    Require(control("b_save")->enabled,"reloaded save button");
+    Script(s.L,"UIToggleMainMenu()");
+    press("b_resume");
+    Require(opens==closes && !hud.MenuVisible(),"reloaded callbacks");
+    while (sim.mTick<80) { client.Advance();update(); }
+    ControllerTimers(s.input);
+    ControllerInput(s,hud);
+    CameraKeys(s,hud);
+    Require(!lua_gettop(s.L) && assets.requests,"HUD script stack and texture requests");
+    binding.menu=nullptr;
+    std::printf("stockplayerhud passed with %u texture requests\n",assets.requests);
+}
+} // namespace stockplayerhud
+
+int main(int argc,char** argv) {
+    if (argc!=2) return 2;
+    std::setvbuf(stdout,nullptr,_IONBF,0);
+    try {
+        Moho::UserUnit::RegisterReflection();
+        return stockskirmish::Run(false,stockplayerhud::Play,argv[1]);
+    } catch (const std::exception& e) {
+        std::fprintf(stderr,"Stock player HUD failed at %s\n",e.what());
+        return 1;
+    }
+}

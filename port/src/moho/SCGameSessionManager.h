@@ -51,6 +51,7 @@ public:
     void SessionUpdate(float seconds) override;                             // 0xc94890
     void PendingPlayer(unsigned) override;                                    // 0xc94d60
     void Payload(unsigned,const gpg::MemBuffer<const char>&) override;       // 0xc94f10
+    void ShowSummary();                                                       // 0xca7580
     void SubmitSummaryChat();                                                 // 0xcab970
     void Desync(int tick,std::vector<std::string> names) override;           // 0xc95020
     bool HandleRemoval(const GSMPlayerData&,unsigned& reason) override;       // 0xc95630
@@ -84,7 +85,6 @@ private:
     void GamePayload(const std::string&) const;                               // 0xbc1b80
     void QuitDriver();
     void DesyncQuit();                                                        // 0xbe1fd0
-    void ShowSummary();                                                       // 0xca7580
     void RequestExit();                                                       // 0xca7570
     void Waiting(const GSMBet&,unsigned local);                              // 0xc959a0
     void UpdateBet(const GSMBet&,unsigned local,float seconds);              // 0xc95ce0

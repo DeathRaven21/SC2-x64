@@ -27,6 +27,9 @@
 #include "../src/moho/ObjectiveHud.h"
 #include "../src/moho/UserCommandMode.h"
 #include "../src/moho/UserWorldInput.h"
+#include "../src/moho/UIFocusLua.h"
+#include "../src/moho/ClientReplay.h"
+#include "../src/moho/SimDriverInput.h"
 #include "../src/moho/UserWorldCursor.h"
 #include "../src/moho/AniPose.h"
 #include <cmath>
@@ -46,8 +49,15 @@ moho.UIWorldView=Class{}
 doscript('/lua/UserSync.lua')
 -- Keep the latest notifications when the full HUD and sound host are absent.
 playerSync={scores={},results={}}
-function PlaySound(event) playerSync.sound=event end
-function PlayVoice(event) playerSync.voice=event end
+local play,voice=PlaySound,PlayVoice
+function PlaySound(event)
+    playerSync.sound=event
+    if play then return play(event) end
+end
+function PlayVoice(event,duck)
+    playerSync.voice=event
+    if voice then return voice(event,duck) end
+end
 function UILoadingAllowPlayerReady(ready) playerSync.ready=ready end
 function UpdateUIScore(index,score) playerSync.scores[index]=score end
 local function checkbox()
@@ -118,6 +128,19 @@ local modules={
         OnResume=function() playerSync.paused=false end,
     },
 }
+-- With the native sound bindings installed, keep the real music module
+-- and its script tasks alive for the whole match, including result cues.
+if play and SetSoundEventVolume and ForkThread then
+    local music=setmetatable({},{__index=_G})
+    doscript('/lua/user/UserMusic.lua',music)
+    local change=music.SetMusicEvent
+    function music.SetMusicEvent(value)
+        playerSync.music=value
+        return change(value)
+    end
+    modules['/lua/user/usermusic.lua']=music
+    modules['/lua/ui/game/gamemain.lua'].OnFocusArmyUnitDamaged=music.NotifyBattle
+end
 -- A rendered player supplies native controls before the first import. Let
 -- buildmode and construction import one another through the same module cache.
 if campaignGroup then
@@ -138,7 +161,9 @@ function import(name)
             or name=='/lua/user/prefs.lua' or name=='/lua/user/stats/statslogic.lua'
             or name=='/lua/ui/options/optionslogic.lua' or name=='/lua/ui/options/options.lua'
             or name=='/lua/keymap/keynames.lua' or name=='/lua/keymap/keymapper.lua'
+            or name=='/lua/keymap/keydescriptions.lua' or name=='/lua/keymap/properkeynames.lua'
             or name=='/lua/keymap/defaultkeymap.lua' or name=='/lua/keymap/keyactions.lua'
+            or name=='/lua/system/cameradefaults.lua'
             or name=='/lua/ui/game/zoomslider.lua' or name=='/lua/ui/game/transmissionlog.lua'
             or name=='/lua/ui/game/selection.lua' or name=='/lua/ui/game/research/research_layout.lua'
             or name=='/lua/ui/game/buildmodedata.lua' or name=='/lua/ui/game/buildmode.lua'
@@ -198,7 +223,11 @@ struct Session {
     UserLuaConsole::Scope active{state};
     lua_State* L=state.VM().Get();
     CSimDriver driver{client.send};
-    UserCommandDB db{0};
+    unsigned LocalSource() const {
+        auto* local=client.clients.LocalClient();
+        return local?local->mCommandSource:0u;
+    }
+    UserCommandDB db{LocalSource()};
     ConsoleView consoleView;
     SimConsoleContext& view=consoleView.current;
     UserOrderContext orders{driver,db,view};
@@ -238,7 +267,16 @@ struct Session {
         RegisterGameDataBindings(L);
         Console::Get().Register(L);
         driver.mPendingSince=1;
-        view.army=0;view.lua=L;view.session=&driver;
+        // The observer has no army and no authority to issue orders. A
+        // spectator watching a live match is distinct from a replay viewer.
+        if (db.mSource==255)
+            for (unsigned i=0;i<client.clients.ClientCount();++i)
+                if (dynamic_cast<CReplayClient*>(client.clients.Client(i))) {
+                    launch.replay=true;
+                    break;
+                }
+        view.army=launch.replay?~0u:0u;
+        view.lua=L;view.session=&driver;
         orders.rules=sim.mRules;
         orders.paths=sim.mPathGrids;
         orders.playable=&sim.mMap->PlayableArea();
@@ -252,6 +290,7 @@ struct Session {
         : sim(worldSim),client(local),receiver(Configure(),sim.mMap->Width(),sim.mMap->Height()),
           profile(groups,shared) {
         objectives.Register(groups);
+        if (launch.replay) input.pad.thirdActive=true;
         receiver.services=&frameServices;
         frameServices.phase=&phase;
         frameServices.placement=&services;
@@ -271,7 +310,8 @@ struct Session {
         if (auto* source=client.clients.LocalClient()) launch.localIndex=source->mCommandSource;
         session.current=[this] {
             const bool hasArmy=receiver.Player().Army(receiver.FocusArmy())!=nullptr;
-            return WldSessionLua::View{&client.clients,true,input.pad.thirdActive,hasArmy,input.pause.blocked,
+            return WldSessionLua::View{&client.clients,true,launch.replay || input.pad.thirdActive,
+                                       hasArmy,input.pause.blocked,
                                        &orders,&launch,&scenario,allowObservers};
         };
     }
@@ -301,6 +341,7 @@ struct Session {
                 Require(state.Get()==L && groups.core.Initialized() && groups.user.Initialized(),
                         "user script initialization");
             });
+            if (launch.replay) RegisterUIFocusLua(L,orders);
             if (beforeUI) beforeUI(L);
             Script(L,ui);
         }
@@ -318,7 +359,13 @@ struct Session {
             if (receive) receive(frame);
         };
         const bool restored=client.PublishRestored();
-        if (!restored) while (sim.mTick<10) client.Advance();
+        if (!restored) while (sim.mTick<10) {
+            if (launch.replay) {
+                InputSnapshot observer;
+                observer.Capture(driver);
+                client.Advance(&observer);
+            } else client.Advance();
+        }
         profile.Initialize(L);
         Script(L,setup);
         Attach(widget,"world");
@@ -329,7 +376,7 @@ struct Session {
         } else {
             // A team game can outlive its local commander. The first view
             // can still use the local start without selecting a teammate.
-            Require((restored || mission) && !sim.mArmies.empty() && sim.mArmies.front(),
+            Require((restored || mission || launch.replay) && !sim.mArmies.empty() && sim.mArmies.front(),
                     "commander missing from player frames");
             auto p=sim.mArmies.front()->GetStartPosition();
             initialFocus={p.x,sim.mMap->SurfaceHeight(p.x,p.y),p.y};

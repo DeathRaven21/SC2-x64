@@ -1,13 +1,19 @@
 #pragma once
 #include "ArmyScore.h"
 #include "FrontendMenuHost.h"
+#include "MultiplayerAvatar.h"
 #include "SteamMatchStats.h"
 #include "UISceneRadio.h"
+#include "UIClock.h"
 #include <array>
 #include <memory>
 
 struct GSMGameData;
+struct lua_State;
+class GameSessionManager;
 namespace Moho {
+namespace ui { class ScenePainter; }
+struct FrontendPlayer;
 struct FrontendSummaryState;
 struct SCGameSessionServices;
 
@@ -32,6 +38,18 @@ struct MultiplayerSummaryHost : FrontendMenuHost<SummaryAction> {
     std::function<void(std::uint64_t)> profile;
     std::function<void(int)> showCategory;
     std::function<void()> showStatistic;
+    const GameSessionManager* session=nullptr;
+    lua_State* lua=nullptr;
+    const FrontendPlayer* platform=nullptr;
+    MultiplayerAvatar avatar;
+    const ui::ScenePainter* painter=nullptr;
+    std::function<unsigned(const char*)> color;
+    UIClock clock;
+    lua_State* scenarioLua=nullptr;
+    std::function<void()> hideHud,dismissDialog,stopVibration;
+    std::function<void(const char*)> command;
+    std::function<ui::Element*()> focused;
+    std::function<void(bool)> cursor;
 };
 
 // The three detail tables own their keys and values. Only the source
@@ -43,17 +61,20 @@ struct SummaryPlayer {                                                        //
     bool operator()(const SummaryPlayer*,const SummaryPlayer*) const;           // 0xca5630
     void Sort(std::vector<SummaryPlayer*>&) const;                             // 0xcb0980
 
+    void Categorize(std::map<std::string,int>);                               // 0xca5210
     unsigned slot=0;
     std::string name;
     bool field20=false;
-    unsigned color=0;
+    unsigned factionIndex=0;                                                 // +0x24
     std::string faction,flag;
-    int army=-1;
+    int colorIndex=-1;                                                       // +0x60
     float score=-1;
     int team=1;
     ArmyScore* counters=nullptr;
     std::array<ArmyScore,3> detail;
 };
+
+void SortSummaryColumn(std::vector<ui::Element*>&,int budget);                 // 0xcb12e0
 
 class MultiplayerSummary {
     MultiplayerSummaryHost& host;
@@ -61,11 +82,18 @@ class MultiplayerSummary {
     bool visible=false;
     std::string platform="pc";
     std::array<ui::Element*,4> tabs{},selected{},groups{};
-    ui::Element* prompt=nullptr;
+    ui::Element *prompt=nullptr,*previousFocus=nullptr;
     std::array<ui::Element*,8> ranks{};
 
     void SetText(ui::Element*,const std::string&);
     void Rating();
+    ui::Element* Find(const std::string&) const;
+    std::string Localized(const std::string&) const;
+    void Image(ui::Element*,const std::string&);
+    void MapAndTime(const GSMGameData&);
+    void ShowPlayer(SummaryPlayer&,int,const std::string&);                    // 0xca83d0
+    void Statistic(const SummaryPlayer&,int,int);
+    bool ReadGame(GSMGameData&) const;
     void SetVisible(bool);
     void MoveTab(bool);                                                       // 0xcab4e0, 0xcab530
     void MoveStat(bool);                                                      // 0xcab490
@@ -84,11 +112,19 @@ public:
     std::map<int,SummaryPlayer> byArmy;
     std::map<std::string,int> categories;
     unsigned first=0,limit=0,current=0,tab=0;
-    bool localWon=false;
+    bool localWon=false,populated=false;
+    unsigned survivor=0;
     int category=0,statCount=0,stat=0;
     std::map<unsigned,bool> profiles;
 
+    void CopyScores(ArmyScoreTable);                                          // 0xca7cc0
+    void Populate();                                                          // 0xca6c60
+    void RefreshPlayers();                                                    // 0xca7d80
+    void ShowOverview();                                                      // 0xcaa130
+    void ShowDetails(int);                                                    // 0xca8da0
+    void ShowStatistic();                                                     // 0xca9cf0
     void Initialize();                                                        // 0xca5b70
+    void Activate(bool);                                                      // 0xca5f60
     void Shutdown();                                                          // 0xca5ef0
     void Switch(ui::Element&);                                                // 0xcab3d0
     bool Dispatch(SummaryAction,ui::Element*,const MauiEvent&);                // 0xcabeb0..0xcac2c0

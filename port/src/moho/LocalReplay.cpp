@@ -4,6 +4,7 @@
 #include "ClientReplay.h"
 #include "SaveSlot.h"
 #include "gpg/FileStream.h"
+#include <algorithm>
 #include <cstdio>
 #include <filesystem>
 #include <limits>
@@ -19,20 +20,24 @@ constexpr unsigned maxBytes=128u<<20;
 bool Exists(const std::string& path) {
     return GetFileAttributesA(path.c_str())!=INVALID_FILE_ATTRIBUTES;
 }
+std::size_t ReplaySize(const std::string& name) {
+    auto flags=GetFileAttributesA(name.c_str());
+    if (flags==INVALID_FILE_ATTRIBUTES ||
+        (flags&(FILE_ATTRIBUTE_DIRECTORY|FILE_ATTRIBUTE_REPARSE_POINT|FILE_ATTRIBUTE_DEVICE)))
+        return 0;
+    std::error_code ec;
+    auto bytes=std::filesystem::file_size(name,ec);
+    return ec || bytes>maxBytes?0:std::size_t(bytes);
+}
 struct Input final : gpg::Stream {
     std::vector<char> data;
     bool VirtAtEnd() override { return mReadPos==mReadEnd; }
     bool Load(const std::string& name) {
-        auto flags=GetFileAttributesA(name.c_str());
-        if (flags==INVALID_FILE_ATTRIBUTES ||
-            (flags&(FILE_ATTRIBUTE_DIRECTORY|FILE_ATTRIBUTE_REPARSE_POINT|FILE_ATTRIBUTE_DEVICE)))
-            return false;
-        std::error_code ec;
-        auto bytes=std::filesystem::file_size(name,ec);
-        if (ec || bytes==0 || bytes>maxBytes) return false;
+        auto bytes=ReplaySize(name);
+        if (!bytes) return false;
         std::unique_ptr<FILE,decltype(&std::fclose)> file(std::fopen(name.c_str(),"rb"),&std::fclose);
         if (!file) return false;
-        data.resize(size_t(bytes));
+        data.resize(bytes);
         if (std::fread(data.data(),1,data.size(),file.get())!=data.size() ||
             std::fgetc(file.get())!=EOF || std::ferror(file.get())) return false;
         mReadStart=mReadPos=data.data();
@@ -49,6 +54,30 @@ bool ValidReplayName(const std::string& path) {
     for (char& c:ext) if ('a'<=c && c<='z') c=char(c-'a'+'A');
     return (ext==".SC2REPLAY" || ext==".SC2REPLAYDLC") &&
            ValidSaveSlot(path.substr(0,dot)+".sav");
+}
+
+bool ListLocalReplays(std::vector<std::string>& names) {
+    namespace fs=std::filesystem;
+    struct File { fs::file_time_type modified; std::string name; };
+    std::vector<File> files;
+    names.clear();
+    std::error_code ec;
+    for (fs::directory_iterator it(".",ec),end;!ec && it!=end;it.increment(ec)) {
+        auto leaf=it->path().filename().native();
+        if (std::any_of(leaf.begin(),leaf.end(),[](auto c) { return unsigned(c)>127; })) continue;
+        std::string name(leaf.begin(),leaf.end());
+        if (!ValidReplayName(name) || !ReplaySize(name)) continue;
+        std::error_code error;
+        auto modified=it->last_write_time(error);
+        if (!error) files.push_back({modified,std::move(name)});
+    }
+    if (ec) return false;
+    std::sort(files.begin(),files.end(),[](const File& a,const File& b) {
+        if (a.modified!=b.modified) return a.modified>b.modified;
+        return a.name<b.name;
+    });
+    for (auto& file:files) names.push_back(std::move(file.name));
+    return true;
 }
 
 struct LocalReplayRecording::Data final : gpg::Stream {

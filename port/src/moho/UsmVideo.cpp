@@ -1,4 +1,5 @@
 #include "UsmVideo.h"
+#include "UsmAudio.h"
 #include "Disk.h"
 #include <algorithm>
 #include <cmath>
@@ -19,7 +20,7 @@ unsigned Big16(const Byte* p) { return unsigned(p[0])*256+p[1]; }
 unsigned Big32(const Byte* p) { return Big16(p)*65536u+Big16(p+2); }
 
 // Offsets in @UTF are relative to the first byte after the length word.
-// Only first-row unsigned integer fields are used by the video header.
+// Only first-row unsigned integer fields are needed by the media headers.
 struct Header {
     const Byte* p;
     std::size_t size;
@@ -59,7 +60,25 @@ struct Video {
     std::vector<Byte> stream;
     std::unique_ptr<plm_video_t,decltype(&plm_video_destroy)> reader{nullptr,plm_video_destroy};
     MovieInfo info{};
-    bool Open(const Byte* data,std::size_t size) {
+
+    plm_frame_t* Decode(unsigned delivered) {
+        auto* v=reader.get();
+        if (auto* frame=plm_video_decode(v)) return frame;
+        // In display order the last P-picture follows the last B-picture.
+        // The bundled decoder normally flushes the delayed reference only
+        // when the final *coded* picture is I/P. Some PC movies end in B.
+        if (delivered+1==info.frames && plm_video_has_ended(v) &&
+            v->has_reference_frame && !v->assume_no_b_frames &&
+            v->picture_type==PLM_VIDEO_PICTURE_TYPE_B) {
+            v->has_reference_frame=false;
+            v->frame_backward.time=v->time;
+            v->time=double(++v->frames_decoded)/v->framerate;
+            return &v->frame_backward;
+        }
+        return nullptr;
+    }
+
+    bool Open(const Byte* data,std::size_t size,UsmAudio& audio) {
         if (!data || size<32 || std::memcmp(data,"CRID",4)) return false;
         unsigned precision=8,frames=0,packets=0;
         std::size_t first=0;
@@ -70,9 +89,23 @@ struct Video {
             const std::size_t bytes=Big32(part+4),offset=part[9],padding=Big16(part+10);
             if (bytes<16 || bytes>size-first-8 || offset<16 || offset+padding>bytes) return false;
             first+=8+bytes;
-            if (std::memcmp(part,"@SFV",4) || part[12]) continue;
             auto* payload=part+8+offset;
             const auto n=bytes-offset-padding;
+            if (audio.Enabled() && !std::memcmp(part,"@SFA",4)) {
+                const unsigned id=part[12];
+                if (part[15]==0) audio.Data(id,payload,n);
+                else if (part[15]==1) {
+                    if (n<8 || std::memcmp(payload,"@UTF",4) || Big32(payload+4)>n-8)
+                        audio.Reject(id);
+                    else {
+                        Header table{payload+8,Big32(payload+4)};
+                        audio.Header(id,table.Read("sampling_rate"),table.Read("num_channels"),
+                                     table.Read("total_samples"));
+                    }
+                } else if (part[15]>3) audio.Reject(id);
+                continue;
+            }
+            if (std::memcmp(part,"@SFV",4) || part[12]) continue;
             switch (part[15]&3) {
             case 0:
                 stream.insert(stream.end(),payload,payload+n);
@@ -86,6 +119,7 @@ struct Video {
                 break;
             }
         }
+        audio.Finish();
         if (stream.empty() || precision<8 || precision>11 || !packets) return false;
         auto* buffer=plm_buffer_create_with_memory(stream.data(),stream.size(),0);
         if (!buffer) return false;
@@ -106,6 +140,8 @@ struct Video {
 // SkipFrame releases them. The last frame stays visible for its duration.
 class Codec final : public MovieCodec {
     MovieSystemTimer& clock;
+    UsmAudio audio;
+    int channel=0;
     Video video;
     std::string path;
     const Byte* memory=nullptr;
@@ -114,18 +150,29 @@ class Codec final : public MovieCodec {
     State state=Stopped;
     plm_frame_t* next=nullptr;
     unsigned delivered=0;
-    double time=0;
+    MovieTime time{};
+    std::uint64_t origin=0,pausePosition=0;
     bool paused=false;
 
+    MovieTime Elapsed() {
+        auto now=clock.Time();
+        now.count=now.count>=origin ? now.count-origin : 0;
+        return now;
+    }
+
     bool Due() const {
-        return state==Playing && !paused && time*video.info.rateMilli>=delivered;
+        // Compare before division. On a 44.1 kHz clock, frame 59 at
+        // exactly 86730 samples otherwise rounds down to 58.99999999999999.
+        return state==Playing && !paused &&
+            static_cast<long double>(time.count)*video.info.rateMilli>=
+            static_cast<long double>(delivered)*time.frequency*1000;
     }
     void Advance() {
         next=nullptr;
         ++delivered;
     }
 public:
-    explicit Codec(MovieSystemTimer& timer):clock(timer) {}
+    Codec(MovieSystemTimer& timer,MovieSound& sound):clock(timer),audio(sound) {}
     void SetMode(unsigned) override {}
     void SetFile(const char* name) override { path=name?name:""; }
     void SetMemory(const char* data,unsigned size) override {
@@ -134,10 +181,10 @@ public:
     }
     void BeginHeader() override {
         bool ok=false;
-        if (memory) ok=video.Open(memory,length);
+        if (memory) ok=video.Open(memory,length,audio);
         else if (!path.empty()) {
             auto bytes=DISK_CopyFile(path.c_str());
-            ok=video.Open(reinterpret_cast<const Byte*>(bytes.mBegin),bytes.Size());
+            ok=video.Open(reinterpret_cast<const Byte*>(bytes.mBegin),bytes.Size(),audio);
         }
         state=ok?Ready:Error;
     }
@@ -148,7 +195,11 @@ public:
     void Pump() override {}
     unsigned Status() const override { std::lock_guard lock(mutex);return state; }
     void Prepare() override {}
-    void AudioTrack(int) override {}
+    void AudioTrack(int id) override {
+        // CMovie selects before Prepare. A later choice applies on restart.
+        std::lock_guard lock(mutex);
+        channel=id;
+    }
     void SubtitleTrack(int) override {}
     void Subtitle(char* data,unsigned size) override { if (data && size) *data='\0'; }
     void SetPlayMode(unsigned) override {}
@@ -156,22 +207,33 @@ public:
         std::lock_guard lock(mutex);
         if (!video.reader) { state=Error;return; }
         if (state!=Ready) plm_video_rewind(video.reader.get());
+        audio.Start(channel);
         clock.Start();
         clock.Pause(0);
+        // MovieSystemTimer retains its last sample across segments. Rebase
+        // both streams so a restart never inherits the old presentation time.
+        origin=clock.Time().count;
         next=nullptr;
         paused=false;
         delivered=0;
-        time=0;
+        time={};
         state=Playing;
     }
     void Pause(bool value) override {
         std::lock_guard lock(mutex);
         if (state!=Playing || value==paused) return;
         clock.Pause(value?1:0);
+        if (value) pausePosition=Elapsed().count;
+        else {
+            auto now=clock.Time().count;
+            origin=now>=pausePosition ? now-pausePosition : 0;
+        }
+        audio.Pause(value);
         paused=value;
     }
     void Stop() override {
         std::lock_guard lock(mutex);
+        audio.Stop();
         clock.Stop();
         state=Stopped;
         next=nullptr;
@@ -179,16 +241,21 @@ public:
     int Decode() override {
         std::lock_guard lock(mutex);
         if (state!=Playing || paused || next || delivered>=video.info.frames) return 0;
-        next=plm_video_decode(video.reader.get());
+        next=video.Decode(delivered);
         if (!next) state=Error;
         return next?1:0;
     }
     void Update() override {
         std::lock_guard lock(mutex);
+        if (state==Error) audio.Stop();
         if (state!=Playing || paused) return;
-        const auto now=clock.Time();
-        if (now.frequency) time=double(now.count)/(double(now.frequency)*1000.);
-        if (delivered==video.info.frames && Due()) state=Ended;
+        const auto now=Elapsed();
+        if (now.frequency) time=now;
+        audio.Update(now);
+        if (delivered==video.info.frames && Due()) {
+            audio.Stop();
+            state=Ended;
+        }
     }
     int FrameReady() override {
         std::lock_guard lock(mutex);
@@ -227,8 +294,8 @@ public:
     void Start() override {}
     void Stop() override {}
     void Shutdown() override {}
-    std::unique_ptr<MovieCodec> Create(MovieFile&,MovieSystemTimer& timer,MovieSound&) override {
-        return std::make_unique<Codec>(timer);
+    std::unique_ptr<MovieCodec> Create(MovieFile&,MovieSystemTimer& timer,MovieSound& sound) override {
+        return std::make_unique<Codec>(timer,sound);
     }
 };
 } // namespace

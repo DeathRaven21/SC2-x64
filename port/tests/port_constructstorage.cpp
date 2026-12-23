@@ -22,8 +22,11 @@ struct Native {
     }
     void Insert(U pos,U source) { SimVectorInsert<16>(rows,pos,rows[source]); }
     void Dump() const {
-        for (auto& row:rows)
-            Print(row.blueprint->mBlueprintOrdinal,U(row.count),U(row.last),row.red);
+        for (U count:{0u,U(rows.size()/2),U(rows.size())}) {
+            std::vector<Group> copy(rows.begin(),rows.begin()+count);
+            for (auto& row:copy)
+                Print(row.blueprint->mBlueprintOrdinal,U(row.count),U(row.last),row.red);
+        }
     }
     void Sort(const U* ordinals,U count,U budget) {
         Choices values;

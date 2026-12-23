@@ -26,8 +26,8 @@ struct LocalClient {
     // An observer can check the published payload even when a checkpoint
     // installs and removes several different player views.
     std::function<void(const SimFrame&)> observePublication;
-    void Publish(bool initial=false) {
-        auto frame=publisher.Publish(initial);
+    void Publish(bool initial=false,const InputSnapshot* input=nullptr) {
+        auto frame=input?publisher.Publish(*input):publisher.Publish(initial);
         if (observePublication) observePublication(frame);
         if (onFrame) onFrame(frame);
     }
@@ -51,19 +51,19 @@ struct LocalClient {
         Publish(true);
         return true;
     }
-    bool TryAdvance() {
+    bool TryAdvance(const InputSnapshot* input=nullptr) {
         if (peerBeat) {
             if (!peerBeat(beat+1)) return false;
         } else send.Advance(1);
         clients.DispatchBeat(++beat);
         if (onFrame) {
-            if (!PublishRestored()) Publish();
-        } else if (peerBeat) Publish();
+            if (!PublishRestored()) Publish(false,input);
+        } else if (peerBeat) Publish(false,input);
         else ++sim.mBeat;
         return true;
     }
-    void Advance() {
-        while (!TryAdvance()) std::this_thread::sleep_for(std::chrono::milliseconds(1));
+    void Advance(const InputSnapshot* input=nullptr) {
+        while (!TryAdvance(input)) std::this_thread::sleep_for(std::chrono::milliseconds(1));
     }
     void ShowState() const {
         using armycreate::Show;

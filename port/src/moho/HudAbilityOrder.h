@@ -10,6 +10,10 @@ namespace ui {
 void ActivateOrder(UserOrderContext&,const std::string& name,
                    const std::string& behavior);                               // 0xbc69f0
 
+// A present behavior field, including the empty string, selects the target
+// path unless its value explicitly requests a momentary command.
+void ActivateOrderMask(UserOrderContext&,unsigned command,const std::string& behavior);
+
 // Fixed PC command callbacks consume every button event. Only the
 // primary button starts an order or sends the immediate Stop command.
 bool CommandButton(UserOrderContext&,const std::string& action,int button);  // 0xbce530..0xbce95f

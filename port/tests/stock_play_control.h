@@ -4,22 +4,31 @@
 #include "../src/moho/CameraList.h"
 #include "../src/moho/CameraLua.h"
 #include "../src/moho/MauiFrameInput.h"
+#include "../src/moho/WorldViewFrame.h"
 #include <functional>
 
 namespace stockplay {
-struct Controls {
-    Window& host;
+// The renderer and the headless PC check share the same input paths.
+template<class Host,class View>
+struct PlayerControls {
+    Host& host;
     stockworld::Session& s;
-    stockframe::View& v;
+    View& v;
     std::array<bool,256> keys{};
-    bool middle=false,paused=false;
+    bool middle=false,paused=false,worldSuspended=false;
     int x=int(width)/2,y=int(height)/2;
     std::function<bool(Window::Input)> intercept{};
+    WorldPointer pointer{};
+    bool resetPad=false;
+    WorldViewPad axes{s.input.stick,s.input.pad,resetPad};
+    WorldViewFrame frame{pointer,s.input.mouse,axes};
 
     void BindCamera() {
         auto& cameras=CameraList::Get();
         RegisterCameraMethods(s.L,cameras,&s.orders.entities);
         v.controller.tracking.name="WorldCamera";
+        // The view owns a concrete camera, bypassing CameraList::Create.
+        v.controller.SetStickStrength(1.f);
         v.controller.Initialize(CameraLuaFactory().Get(s.L));
         cameras.Add(v.controller);
     }
@@ -32,14 +41,26 @@ struct Controls {
             return unsigned(key)<keys.size() && keys[key]?-32768:0;
         };
         input.Bind(s.L);
-        if (!s.frameServices.cameras) BindCamera();
+        if (!s.frameServices.cameras) {
+            BindCamera();
+            Require(CameraList::Get().Defaults().Load(s.L,v.controller),"World camera defaults");
+        }
+        frame.keyboard=true;
+        frame.keys=&input;
+        pointer.read=[this] { return WorldPointer::Point{x,y}; };
+        frame.scrollBounds=[this](gpg::Rect2i& rect) {
+            if (s.services.controller || !s.input.mouse.inside || s.input.mouse.captured || middle ||
+                !s.keyboard.IsForeground()) return false;
+            rect={0,0,int(width),int(height)};
+            return true;
+        };
         auto& map=UIKeyMap::Get();
         map.Clear();
         Require(map.Initialize(s.L) && map.Parse("Shift-A")==0x80000041 &&
                 map.Parse("Ctrl-X")==0x40000058 && map.Parse("Alt-Comma")==0x200000bc,
                 "stock keyboard layout");
     }
-    ~Controls() {
+    ~PlayerControls() {
         s.keyboard.keyState={};
         CameraList::Get().Remove(v.controller);
         UIKeyMap::Get().Clear();
@@ -52,26 +73,27 @@ struct Controls {
         auto p=commander->mPosition;
         v.Focus(p.x,p.z,55);
     }
-    // Intersect two viewport rays with the same plane to get pan speed,
-    // including the current perspective, zoom and camera heading.
-    void Pan(float dx,float dy) {
-        if (!dx && !dy) return;
-        auto& c=v.controller;
-        auto point=[&](float px,float py) {
-            auto ray=c.ScreenRay({width*.5f+px,height*.5f+py});
-            if (!(ray.direction.y<-.01f)) return c.Focus();
-            auto distance=(c.Focus().y-ray.origin.y)/ray.direction.y;
-            return ray.origin+ray.direction*distance;
-        };
-        auto change=point(dx,dy)-point(0,0);
-        c.goal.x+=change.x;
-        c.goal.z+=change.z;
-        c.ClampFocus();
+    // The pad samples the viewport center in UserWorldInput::UpdateCursor.
+    // A mouse left over the PC HUD must not block that world sample.
+    bool WorldHover(bool over,bool modal) const {
+        if (modal) return false;
+        if (!s.services.controller) return !over;
+        return !worldSuspended && !axes.cursorBlocked && !middle && !s.input.mouse.captured &&
+               s.cursorState.padFocus && s.keyboard.IsForeground();
+    }
+    bool HasCursor(bool worldHover) const {
+        return worldHover && (s.services.controller || s.input.mouse.inside);
+    }
+    void SampleCursor(bool worldHover) {
+        if (HasCursor(worldHover) && !s.input.mouse.captured)
+            s.input.UpdateCursor(s.cursorState,{float(x),float(y)});
     }
     void Scroll(float dt) {
-        float rate=dt*height*.67f;
-        Pan(rate*(int(keys[VK_RIGHT])-int(keys[VK_LEFT])),
-            rate*(int(keys[VK_DOWN])-int(keys[VK_UP])));
+        if (worldSuspended) return;
+        if (frame.controller && !s.services.controller) v.controller.SetStickStrength(1.f);
+        frame.controller=s.services.controller;
+        v.controller.controller=frame.controller;
+        frame.AdvanceControls(v.controller,dt,s.L);
     }
     void Shift(bool down) {
         keys[VK_SHIFT]=down;
@@ -83,6 +105,37 @@ struct Controls {
         s.input.context={};
         s.services.ResetFormation();
         middle=false;
+    }
+    // A mission can take focus between a press and its release. End the
+    // old gestures once without sending an artificial click to the world.
+    void SuspendWorld(bool value) {
+        if (worldSuspended==value) return;
+        worldSuspended=value;
+        if (!value) return;
+        CancelDrag();
+        if (s.input.areaSelection) s.input.CancelArea();
+        keys.fill(false);
+        auto& mouse=s.input.mouse;
+        mouse.space=false;
+        if (mouse.captured || mouse.turning) {
+            bool inside=mouse.inside;
+            Pointer(MET_MouseExit,0,0,0);
+            mouse.inside=inside;
+        }
+        mouse.deltaX=mouse.deltaY=0;
+        if (intercept) intercept({WM_CANCELMODE,0,0});
+    }
+    void PanelPointer(Window::Input m) {
+        // Dialogues use the same software pointer as the world view.
+        switch (m.type) {
+        case WM_MOUSEMOVE:
+        case WM_LBUTTONDOWN: case WM_LBUTTONDBLCLK: case WM_LBUTTONUP:
+        case WM_RBUTTONDOWN: case WM_RBUTTONDBLCLK: case WM_RBUTTONUP:
+        case WM_MBUTTONDOWN: case WM_MBUTTONDBLCLK: case WM_MBUTTONUP:
+            x=short(LOWORD(m.point));y=short(HIWORD(m.point));
+            s.input.mouse.inside=true;
+            break;
+        }
     }
     void Stop() {
         CancelDrag();
@@ -159,7 +212,10 @@ struct Controls {
         unsigned state=LOWORD(m.key);
         if (m.type==WM_MBUTTONDOWN || m.type==WM_MBUTTONDBLCLK) { middle=true;return; }
         if (m.type==WM_MBUTTONUP) { middle=false;return; }
-        if (middle && m.type==WM_MOUSEMOVE) { Pan(float(-dx),float(-dy));return; }
+        if (middle && m.type==WM_MOUSEMOVE) {
+            if (!worldSuspended) v.controller.Scroll({float(dx),float(dy)},false);
+            return;
+        }
         if (!s.input.mouse.inside) Pointer(MET_MouseEnter,0,state,0);
         switch (m.type) {
         case WM_MOUSEMOVE:
@@ -186,4 +242,5 @@ struct Controls {
         }
     }
 };
+using Controls=PlayerControls<Window,stockframe::View>;
 } // namespace stockplay

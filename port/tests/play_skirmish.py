@@ -1,5 +1,6 @@
-"""Start the local x64 skirmish player. See README.md for controls."""
+"""Start the local x64 campaign and skirmish player. See README.md for controls."""
 import argparse
+import os
 from pathlib import Path
 import subprocess
 import tempfile
@@ -30,13 +31,18 @@ def play(args):
         value = getattr(args, key)
         if value is not None:
             command.extend(["--" + key.replace("_", "-"), str(value)])
-    return subprocess.run(command, cwd=root).returncode
+    if args.windowed:
+        command.extend(["/windowed", *map(str, args.windowed)])
+    env = os.environ.copy()
+    if args.banks:
+        env["SC2_PCM_BANKS"] = str(args.banks.resolve(strict=True))
+    return subprocess.run(command, cwd=root, env=env).returncode
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group()
-    mode.add_argument("--frontend", action="store_true", help="start the main menu for a local skirmish")
+    mode.add_argument("--frontend", action="store_true", help="start the main menu for campaign, skirmish and replays")
     mode.add_argument("--lobby", action="store_true", help="select the map, armies, teams and settings in the PC lobby")
     mode.add_argument("--ai", action="store_true", help="play against the Normal AI")
     factions = ("uef", "cybran", "illuminate")
@@ -45,7 +51,14 @@ if __name__ == "__main__":
     parser.add_argument("--opponent", choices=factions)
     parser.add_argument("--start", type=int, help="player start number, default 1")
     parser.add_argument("--enemy-start", type=int, help="opponent start number, default 2")
+    parser.add_argument("--banks", type=Path, help="directory of plain PCM16 FSB4 banks for local audio")
+    parser.add_argument("--windowed", nargs=2, type=int, metavar=("WIDTH", "HEIGHT"),
+                        help="use the PC windowed size option (minimum 1024 by 720)")
     args = parser.parse_args()
+    if args.banks and not args.banks.is_dir():
+        parser.error("The PCM bank directory does not exist")
+    if args.windowed and any(not 1 <= n <= 16384 for n in args.windowed):
+        parser.error("Window dimensions must be between 1 and 16384")
     if (args.lobby or args.frontend) and any(
         getattr(args, key) is not None for key in ("map", "faction", "opponent", "start", "enemy_start")
     ):

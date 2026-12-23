@@ -23,6 +23,10 @@ struct Trial {
     std::string Id(int k) const {
         return (i+k)%5?"button_"+std::to_string(k)+"_long_ability_identifier":std::string();
     }
+    std::string UnitOrder() const {
+        constexpr const char* names[]={"","Ab","MiXeD\\slash/long/ability","123456789ABCDEF","123456789ABCDEFG"};
+        return names[(i/7)%5];
+    }
     U Command() const {
         constexpr U caps[]={1,4,0x10,0x400,0x80000000,0x40,5,0x80000004,1,4};
         return caps[(i/3)%10];
