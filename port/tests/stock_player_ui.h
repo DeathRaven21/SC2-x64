@@ -9,6 +9,7 @@
 #include "stock_maui_layers.h"
 #include "stock_ping.h"
 #include "stock_player_ranges.h"
+#include "stock_player_rally.h"
 #include "stock_player_strategic.h"
 #include "../src/moho/GameHud.h"
 #include "../src/moho/GamePauseMenu.h"
@@ -51,6 +52,7 @@ struct PlayerUI {
     PlayerUnitText unitText{s};
     PlayerPings pings{s};
     PlayerRanges ranges{s};
+    std::optional<PlayerRally> rally;
     PlayerStrategic strategic{s,ranges.strategic};
     LocalFiles files;
     ui::LocalOptionsView options;
@@ -112,6 +114,7 @@ struct PlayerUI {
         unitText.Bind(*production.frame,mission!=nullptr);
         pings.Bind(unitText);
         ranges.Bind();
+        if (!mission && !s.launch.replay) rally.emplace(s).Bind();
         if (!s.launch.replay) strategic.Bind(controls.v.device,hud.Painter(),
             [this] { return controls.v.controller.Distance(); },
             [this] { return draw::Point2{float(controls.x),float(controls.y)}; },
@@ -209,10 +212,16 @@ struct PlayerUI {
                (!worldButtons && s.input.mouse.inside &&
                 (pings.Hit(controls.x,controls.y) || strategic.Hit(controls.x,controls.y)));
     }
+    void UpdateObjectives(float elapsed) {
+        if (objectives) objectives->Advance(elapsed,hud.MenuVisible(),research->Open());
+    }
     void Advance(float elapsed) {
         if (Modal()) pings.Cancel();
         pings.Advance(unitText,elapsed);
         strategic.Advance(elapsed,Modal());
+        // HudController advances the objective clock on each UI update,
+        // including updates where there is no new back buffer.
+        UpdateObjectives(elapsed);
     }
     void UpdateHud(float fraction,float elapsed) {
         if (!hud.Update(s.orders,s.receiver,controls.paused,fraction,elapsed,&s.services))
@@ -269,7 +278,7 @@ struct PlayerUI {
         if (objectives) {
             // The PC loads objective_status after research_tip. The research
             // screen hides the objective list, but its notice stays visible.
-            if (!objectives->Draw(batch,hover,pressed,elapsed,hud.MenuVisible(),research->Open()))
+            if (!objectives->Paint(batch,hover,pressed))
                 throw std::runtime_error(objectives->Error());
             if (!hud.DrawModal(batch,state)) throw std::runtime_error(hud.Error());
         }

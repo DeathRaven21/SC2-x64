@@ -128,10 +128,18 @@ bool ObjectiveView::Click(const Element& source,bool right) {
     return true;
 }
 
-void ObjectiveView::Tick(const Element* hover,float delta,bool hidden,bool blocked) {
+void ObjectiveView::Advance(float delta,bool hidden,bool blocked) {
     host.hidden=hidden;
     host.blocked=blocked;
     panel.Tick(delta);
+}
+
+void ObjectiveView::Tick(const Element* hover,float delta,bool hidden,bool blocked) {
+    Advance(delta,hidden,blocked);
+    Hover(hover);
+}
+
+void ObjectiveView::Hover(const Element* hover) {
     auto* next=screen.visible?Button(hover):nullptr;
     if (next==hovered) return;
     if (hovered) Dispatch(*hovered,MET_MouseExit,0);
@@ -141,7 +149,12 @@ void ObjectiveView::Tick(const Element* hover,float delta,bool hidden,bool block
 
 bool ObjectiveView::Draw(PrimBatcher& batch,const Element* hover,const Element* pressed,float delta,
                          bool hidden,bool blocked) {
-    Tick(hover,delta,hidden,blocked);
+    Advance(delta,hidden,blocked);
+    return Paint(batch,hover,pressed);
+}
+
+bool ObjectiveView::Paint(PrimBatcher& batch,const Element* hover,const Element* pressed) {
+    Hover(hover);
     ScenePainter::State state{width,height,hover,pressed,{}};
     return error.empty() && (!screen.visible || painter.Draw(batch,screen,state)) &&
            (!status.visible || painter.Draw(batch,status,state));

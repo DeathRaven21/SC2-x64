@@ -74,7 +74,9 @@ assert(type(import('/lua/ui/lobby/lobbyOptions.lua').globalOpts)=='table')
 )lua");
         ui.host.width=1280;ui.host.height=720;
         ui.host.resolve=[](const char* name) {
-            auto key=ui::ScenePath(name,ui::SceneWindowSuffix().c_str());
+            // The normal PC screens pass an empty suffix to 0xb27830.
+            // The file index resolves .bdf to the .win.bdf package member.
+            auto key=ui::ScenePath(name);
             return DISK_GetFileSystem()->Resolve(key.c_str());
         };
         ui.builtins.play=[](const char*) { return true; };

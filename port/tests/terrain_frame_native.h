@@ -119,6 +119,13 @@ struct Display {
         gal::DeviceContext ctx(gal::DeviceContext::D3D9);
         ctx.vsync=false;
         ctx.AddHead({window,window,false,{width,height,0}});
+        auto* result=TryOpen(ctx);
+        Require(result!=nullptr,"Direct3D 9 device");
+        return *result;
+    }
+    // The PC startup path can retry a rejected display mode. Return
+    // control before any scene, output or effect owns device resources.
+    gal::DeviceD3D9* TryOpen(const gal::DeviceContext& ctx) {
         auto* display=dynamic_cast<gal::DeviceD3D9*>(gal::Device::Create(ctx));
         if (display && !display->Native()) {
             std::printf("Direct3D 9 unavailable, trying Direct3D 9Ex\n");
@@ -126,11 +133,11 @@ struct Display {
             extended.create=gal::DeviceCalls9::CreateExtended;
             display=dynamic_cast<gal::DeviceD3D9*>(gal::Device::Create(ctx,extended,{}));
         }
-        Require(display!=nullptr,"Direct3D 9 renderer");
+        if (!display) return nullptr;
         for (auto& line:display->GetDiagnostics()) std::printf("%s\n",line.c_str());
-        Require(display->Native()!=nullptr,"Direct3D 9 device");
+        if (!display->Native()) return nullptr;
         display->SetOutput(display->GetHeadOutput(0));
-        return *display;
+        return display;
     }
 };
 

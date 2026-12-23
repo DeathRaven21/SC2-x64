@@ -3,6 +3,7 @@
 #include "stock_frame_view.h"
 #include "../src/moho/CameraList.h"
 #include "../src/moho/CameraLua.h"
+#include "../src/moho/MauiControl.h"
 #include "../src/moho/MauiFrameInput.h"
 #include "../src/moho/WorldViewFrame.h"
 #include "../src/moho/UIWorldView.h"
@@ -162,9 +163,16 @@ struct PlayerControls {
         }
         if (!down) return;
         if (repeat) flags|=1u<<30;
-        // The save dialog and other modal panels consume their own input
-        // before this point. Time keys follow the stock key map below.
-        if (key==VK_HOME) { if (!repeat) Home();return; }
+        // Windows sends WM_CHAR for only a subset of these keys. Translate
+        // once from the original virtual key, preserving the repeat flag.
+        MauiKeyEvent event{MET_Char,KeycodeMSWToMaui(int(key)),int(key),
+                           keys[VK_SHIFT],keys[VK_CONTROL],keys[VK_MENU]};
+        auto& bindings=UIKeyMap::Get();
+        // Home centers the camera only while this chord has no stock or user binding.
+        if (key==VK_HOME && !bindings.HasAction(event)) {
+            if (!(flags&(1u<<30)) && !MAUI_KeyboardFocus() && !MAUI_SceneKeyboardFocus()) Home();
+            return;
+        }
         if (key==VK_ESCAPE) {
             if (s.input.SelectionDrag() || s.input.BuildDrag() || s.input.EditDrag() || middle) {
                 if (!repeat) CancelDrag();
@@ -178,11 +186,7 @@ struct PlayerControls {
             }
         }
         if (s.sim.mStopped || key==VK_SHIFT || key==VK_CONTROL || key==VK_MENU) return;
-        // Windows sends WM_CHAR for only a subset of these keys. Translate
-        // once from the original virtual key, preserving the repeat flag.
-        MauiKeyEvent event{MET_Char,KeycodeMSWToMaui(int(key)),int(key),
-                           keys[VK_SHIFT],keys[VK_CONTROL],keys[VK_MENU]};
-        UIKeyMap::Get().HandleKey(event,flags);
+        bindings.HandleKey(event,flags);
     }
     void Pointer(EMauiEventType type,int key,unsigned state,int wheel) {
         auto& e=s.event;

@@ -104,7 +104,7 @@ void FrontendOptions::BindScenes(ui::SceneRuntime& ui) {
         const std::string key=name;
         constexpr char group[]="frontend_options";
         if (key.rfind("frontend_options_",0)!=0) return ui.stack.Load(alias,name);
-        auto suffix=key.substr(sizeof(group)-1)+ui::SceneWindowSuffix();
+        auto suffix=key.substr(sizeof(group)-1);
         auto path=ui::ScenePath(group,suffix.c_str(),actions.controller,
                                  ui.host.width,ui.host.height,[&ui](const char* p) {
             return ui.host.resolve && !ui.host.resolve(p).empty();

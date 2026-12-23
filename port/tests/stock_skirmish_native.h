@@ -20,6 +20,7 @@
 #include "../src/moho/SimBeat.h"
 #include "../src/moho/SimResources.h"
 #include "../src/moho/VirtualFileSystem.h"
+#include "../src/moho/StockGameData.h"
 #include "../src/moho/WldLoadTask.h"
 #include <cmath>
 #include <cstring>
@@ -388,8 +389,10 @@ inline int Run(bool ai,std::function<void(Sim&,freshproduction::LocalClient&)> c
     bindtest::Entities host;
     // Only publish a complete search path. The loading movie and fonts
     // can still refer to the menu's current archive mounts during this work.
-    auto fs=DISK_CreateFileSystem({},".");
+    auto fs=StockGameData::Open();
     loading.Run("Mount Game Data",[&](CBackgroundTaskControl*) {
+        if (fs) return;
+        fs=DISK_CreateFileSystem({},".");
         fs->AddSearchPath("data","/",true);
         for (auto name:{"bp.scd","lua.old","loc_US.scd","models.scd"}) fs->AddSearchPath(name,"/",false);
         // Rendering tests opt in to read-only game archives at the supplied path.

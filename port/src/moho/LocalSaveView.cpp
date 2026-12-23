@@ -24,7 +24,7 @@ struct LocalSaveView::Data {
         runtime.host.height=height;
         runtime.host.device=&device;
         runtime.host.resolve=[](const char* name) {
-            auto path=ScenePath(name,SceneWindowSuffix().c_str());
+            auto path=ScenePath(name);
             return DISK_GetFileSystem()->Resolve(path.c_str());
         };
         runtime.builtins.play=[](const char*) { return true; };

@@ -46,8 +46,11 @@ struct Launch {
         }
         // Resolve arguments against the same stock frontend catalog that
         // provides the map paths and army names. No script paths from argv.
-        DISK_SetFileSystem(DISK_CreateFileSystem({},"."));
-        DISK_GetFileSystem()->AddSearchPath("lua.old","/",false);
+        if (auto packages=StockGameData::Open()) DISK_SetFileSystem(std::move(packages));
+        else {
+            DISK_SetFileSystem(DISK_CreateFileSystem({},"."));
+            DISK_GetFileSystem()->AddSearchPath("lua.old","/",false);
+        }
         SkirmishSetup setup;
         setup.Load();
         DISK_SetFileSystem({});

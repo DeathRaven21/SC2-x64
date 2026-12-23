@@ -1122,6 +1122,7 @@ launchsave 512
 attacktaskser 1024
 placement 1024
 motionrestart 514
+platformpair 32
 groundmesh 1024
 groundpass 512
 uicontrol 2048

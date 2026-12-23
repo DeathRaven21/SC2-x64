@@ -12,12 +12,12 @@ def play(args):
     exe = BUILD / "port64_stockplay.exe"
     if not exe.is_file():
         raise FileNotFoundError("Build port64_stockplay.exe before starting a session")
-    # Preserve user saves and share them with the interactive preview.
-    # Populate only missing inputs. Tests use their own disposable folders.
-    root = BUILD / "play-preview"
+    # Keep saves and settings outside the original game and separate
+    # from the fixture-based preview. Tests use disposable directories.
+    root = BUILD / ("play-game" if args.game else "play-preview")
     root.mkdir(exist_ok=True)
     inputs = ("bp.scd", "lua.old", "loc_US.scd", "models.scd", "data", "effects.scd")
-    if not all((root / name).exists() for name in inputs):
+    if not args.game and not all((root / name).exists() for name in inputs):
         with tempfile.TemporaryDirectory(prefix="play-", dir=BUILD) as folder:
             prepared = Path(folder)
             stage(prepared)
@@ -26,7 +26,7 @@ def play(args):
                 if not (root / name).exists():
                     (prepared / name).rename(root / name)
     mode = "--frontend" if args.frontend else "--lobby" if args.lobby else "--ai" if args.ai else "--play"
-    command = [exe, DATA, root / "effects.scd", mode]
+    command = [exe, "--game", DATA.parent, mode] if args.game else [exe, DATA, root / "effects.scd", mode]
     for key in ("map", "faction", "opponent", "start", "enemy_start"):
         value = getattr(args, key)
         if value is not None:
@@ -43,6 +43,7 @@ def play(args):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--game", action="store_true", help="read the PC packages directly without staging")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--frontend", action="store_true", help="start the main menu for campaign, skirmish and replays")
     mode.add_argument("--lobby", action="store_true", help="select the map, armies, teams and settings in the PC lobby")

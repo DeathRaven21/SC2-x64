@@ -4,6 +4,7 @@
 #include "../src/moho/WorldCursorLua.h"
 #include "stock_save_session.h"
 #include "stock_objective.h"
+#include "../src/moho/SimEconomy.h"
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -294,7 +295,8 @@ void Exercise(LaunchHost& host,const Mission& mission,Sim& sim,freshproduction::
             client.Advance();
             Require(sim.mTick==before+1 && !sim.mStopped && !lua_gettop(sim.mLua) && !lua_gettop(view.L),
                     "campaign tick");
-            if (landing && saved.before.tick) targets.Check(sim,view);
+            // Phase 2 can allocate new entities using IDs of destroyed targets.
+            if (landing && saved.before.tick && !targets.completion) targets.Check(sim,view);
         }
     };
     if (!restored) {
@@ -389,7 +391,11 @@ void Exercise(LaunchHost& host,const Mission& mission,Sim& sim,freshproduction::
         saved.after=Observe("continuous",mission,sim,view);
     } else {
         Require(Matches("restore",saved.before,Observe("restore",mission,sim,view)),"checkpoint state changed");
-        if (landing) targets.Check(sim,view);
+        if (landing) {
+            targets.Check(sim,view);
+            Script(view.L,"assert(playerSync.sound=='SC2/SC2/Interface/snd_UI_Objective_Received')");
+            Require(view.objectives.items.front()->startTime==sim.mTick/10,"restored objective start time");
+        }
         advance(saved.after.tick);
         if (!saved.repeat) {
             saved.resumed=Observe("resumed",mission,sim,view);
@@ -409,6 +415,35 @@ void Exercise(LaunchHost& host,const Mission& mission,Sim& sim,freshproduction::
         else if (restored) saved.reloaded=targets;
         std::printf("landing %s 45/45 tick %d\n",repeat?"repeated":restored?"resumed":"continuous",
                     targets.completion);
+
+        // The last destruction starts the four-second timer in I02. Its
+        // nested reward thread first runs in the same scheduler pass as
+        // P2_Setup. Measure from this run's last loss, including after load.
+        const auto done=targets.completion;
+        Script(view.L,"assert(playerSync.sound=='SC2/SC2/Interface/snd_UI_Objective_Complete')");
+        advance(done+39);
+        Script(sim.mLua,"assert(ScenarioInfo.PartNumber==1)");
+        advance(done+40);
+        Script(sim.mLua,R"lua(
+            assert(ScenarioInfo.PartNumber==2 and ScenarioInfo.P2_ENEM01_Experimental_Factory)
+            assert(ScenarioInfo.AssaultBlock and table.getn(ScenarioInfo.P2_ObjectiveUnits)==6)
+        )lua");
+        advance(done+68);
+        Script(view.L,"assert(playerSync.sound~='SC2/SC2/Interface/snd_UI_Award_research')");
+        advance(done+69);
+        Script(view.L,R"lua(
+            assert(playerSync.sound=='SC2/SC2/Interface/snd_UI_Award_research')
+            assert(playerSync.text.text=='Research Reward: 5 Points!')
+        )lua");
+        auto* economy=sim.mArmies.front()->GetEconomy();
+        Require(economy,"missing player economy");
+        for (int offset=71;offset<=74;++offset) {
+            advance(done+offset);
+            const auto& total=economy->mTotals;
+            std::printf("grant %d tick %d queued %.9g stored %.9g income %.9g\n",
+                        offset,sim.mTick,economy->mGiven.mResearch,total.mValues[0].mResearch,
+                        total.mValues[1].mResearch);
+        }
     }
     if (id=="SC2_CA_U06") selectCommander(saved.before.commander);
 }

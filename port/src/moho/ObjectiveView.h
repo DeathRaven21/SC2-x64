@@ -23,6 +23,7 @@ class ObjectiveView {
     bool Dispatch(Element&,int type,int button);
     void Prepare(Element&);
     bool Handles(const Element&) const;
+    void Hover(const Element*);
     Element* Button(const Element*) const;
 public:
     ObjectiveView(lua_State*,ObjectiveHud&,ScenePainter&);
@@ -30,6 +31,10 @@ public:
     const Element* At(int x,int y) const;
     const Element* Find(const char*) const;
     bool Click(const Element&,bool right);
+    // A player's update loop may advance many times between two paints.
+    // The combined Tick/Draw forms are also used by individual scene tests.
+    void Advance(float elapsed,bool hidden,bool blocked);
+    bool Paint(PrimBatcher&,const Element* hover,const Element* pressed);
     void Tick(const Element* hover,float elapsed,bool hidden=false,bool blocked=false);
     bool Draw(PrimBatcher&,const Element* hover,const Element* pressed,float elapsed,
               bool hidden=false,bool blocked=false);

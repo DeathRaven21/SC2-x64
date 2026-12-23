@@ -27,6 +27,18 @@ std::unique_ptr<MeshInstance> MeshRenderer::Create(unsigned tick,unsigned primar
         primaryColor,0xffffffffu,scale,animated));
 }
 
+bool MeshInstance::SampleStatic(unsigned frame,float fraction) {
+    const auto& levels=mesh->Levels();
+    if (levels.empty() || !model.body || model.body->animated) return false;
+    auto& source=levels.front()->geometry;
+    auto& motion=model.body->motion;
+    model.tick=frame;
+    model.fraction=fraction;
+    if (!motion || !source || !motion->Update(frame,fraction,*source,model.Scale(),false)) return false;
+    model.transform=motion->Transform();
+    return true;
+}
+
 UserModelBounds MeshInstance::Bounds() const {
     // A newly attached actor owns its model through the shared mesh before
     // camera selection has populated the per-view geometry.

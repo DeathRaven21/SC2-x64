@@ -37,6 +37,7 @@ def check(executable, adjustable=False):
             b"Shift-M retained two moves and left order mode on the next beat",
             b"camera keyboard edge drag modal release cinematic and recovery",
             b"camera controller pan zoom and keyboard handoff",
+            b"Home and Ctrl-Home bindings, held key and focus loss passed",
             b"camera reticle center focus foreground and PC handoff",
             b"controller deadlines polls double click hold trigger context and camera",
             b"controller HD SD selection trigger assignments preview and release",

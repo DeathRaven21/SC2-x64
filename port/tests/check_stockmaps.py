@@ -10,7 +10,7 @@ import re
 import subprocess
 import tempfile
 
-from check_stockframe import BUILD, DATA, bundle, stage
+from check_stockframe import BUILD, DATA, bundle, run_packages, stage
 
 
 FACTIONS = {
@@ -20,11 +20,17 @@ FACTIONS = {
 }
 
 
-def catalog(root):
-    run = subprocess.run([BUILD / "port64_stocksetup.exe"], cwd=root, capture_output=True,
-                         check=True, timeout=90)
+def catalog(root, *, game=False):
+    if game:
+        code, report = run_packages(root, "stocksetup", [], 600)
+        if code:
+            raise RuntimeError(f"Stock setup failed ({code})\n{report}")
+    else:
+        run = subprocess.run([BUILD / "port64_stocksetup.exe"], cwd=root, capture_output=True,
+                             check=True, timeout=90)
+        report = run.stdout.decode("utf-8", "replace")
     maps = {}
-    for row in run.stdout.decode("utf-8", "replace").splitlines():
+    for row in report.splitlines():
         if row.startswith("map "):
             _, name, x, z, starts, _ = row.split(" ", 5)
             maps[name] = (int(x), int(z), int(starts))
@@ -33,25 +39,27 @@ def catalog(root):
     return maps
 
 
-def run_player(root, args):
+def run_player(root, args, *, game=False):
+    if game:
+        return run_packages(root, "stockplay", args, 1800)
     run = subprocess.run([BUILD / "port64_stockplay.exe", DATA, root / "effects.scd", *args],
                          cwd=root, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=180)
     return run.returncode, run.stdout.decode("utf-8", "replace")
 
 
-def validate(root):
+def validate(root, *, game=False):
     for args, message in (
         (["--map", "../test"], "Unknown skirmish map"),
         (["--map", "SC2_MP_201", "--start", "3"], "distinct starting slots"),
         (["--enemy-start", "1"], "distinct starting slots"),
         (["--faction", "invalid"], "Expected uef, cybran or illuminate"),
     ):
-        code, report = run_player(root, ["--inspect", *args])
+        code, report = run_player(root, ["--inspect", *args], game=game)
         if not code or message not in report or "launch " in report:
             raise SystemExit(f"Invalid configuration was not rejected early {args}\n{report}")
 
 
-def inspect(root, folder, name, size, i, all_ai, crossing=False):
+def inspect(root, folder, name, size, i, all_ai, crossing=False, *, game=False):
     w, h, slots = size
     sides = list(FACTIONS)
     side, other = sides[(i + 1) % 3], sides[(i + 2) % 3]
@@ -65,7 +73,7 @@ def inspect(root, folder, name, size, i, all_ai, crossing=False):
     args = ["--inspect-ai" if ai else "--inspect", "--map", name, "--faction", side,
             "--opponent", other, "--start", str(first), "--enemy-start", str(second),
             "--image", image]
-    code, report = run_player(root, args)
+    code, report = run_player(root, args, game=game)
     log = folder / f"{label}.txt"
     log.write_text(report.replace("\r", ""), encoding="utf-8")
     checks = [
@@ -91,34 +99,39 @@ def inspect(root, folder, name, size, i, all_ai, crossing=False):
         raise RuntimeError(f"Invalid playable bounds in {log}")
     if name == "sc2_mp_002" and (x0, z0, x1, z1) != (172, 156, 852, 868):
         raise RuntimeError("Open Palms bounds")
+    seen = set()
     for capture in (image, Path(f"{image}.cost.png"), Path(f"{image}.research.png")):
-        with capture.open("rb") as f:
-            header = f.read(24)
+        data = capture.read_bytes()
+        header = data[:24]
         if header[:8] != b"\x89PNG\r\n\x1a\n" or header[16:24] != bytes.fromhex("00000500000002d0"):
             raise RuntimeError(f"Invalid capture {capture}")
+        if data in seen:
+            raise RuntimeError(f"Repeated map view {capture}")
+        seen.add(data)
     print(name, side, first, "vs", other, second, "AI" if ai else "idle", bounds[0], flush=True)
 
 
-def check(root, ids, all_ai=False):
-    stage(root)
-    bundle(root, False)
-    available = catalog(root)
+def check(root, ids, all_ai=False, *, game=False):
+    if not game:
+        stage(root)
+        bundle(root, False)
+    available = catalog(root, game=game)
     unknown = set(ids) - set(available)
     if unknown:
         raise SystemExit("Unknown maps " + ", ".join(sorted(unknown)))
     folder = BUILD / "stockmaps"
     folder.mkdir(exist_ok=True)
-    validate(root)
+    validate(root, game=game)
     failed = []
     runs = 0
     for i, name in enumerate(sorted(available)):
         if ids and name not in ids:
             continue
         try:
-            inspect(root, folder, name, available[name], i, all_ai)
+            inspect(root, folder, name, available[name], i, all_ai, game=game)
             runs += 1
             if name == "sc2_mp_103":
-                inspect(root, folder, name, available[name], i, True, crossing=True)
+                inspect(root, folder, name, available[name], i, True, crossing=True, game=game)
                 runs += 1
         except (RuntimeError, subprocess.TimeoutExpired, OSError) as exc:
             print(exc, flush=True)
@@ -132,7 +145,8 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("maps", nargs="*", type=str.lower, help="map IDs, e.g. SC2_MP_001")
     parser.add_argument("--ai", action="store_true", help="run the Normal AI on every map")
+    parser.add_argument("--game", action="store_true", help="read the PC packages directly without staging")
     args = parser.parse_args()
     ctypes.windll.kernel32.SetErrorMode(0x8003)
     with tempfile.TemporaryDirectory(prefix="map-play-", dir=BUILD) as work:
-        check(Path(work), args.maps, args.ai)
+        check(Path(work), args.maps, args.ai, game=args.game)

@@ -5,6 +5,7 @@
 #include "../src/moho/GameDisplaySetup.h"
 #include <algorithm>
 #include <cstdlib>
+#include <optional>
 #include <array>
 #include <vector>
 
@@ -21,7 +22,7 @@ struct Window {
     HWND window;
     Display display;
     gal::DeviceD3D9& renderer;
-    explicit Window(bool visible):window(Create(this,visible)),display(window),renderer(display.Open()) {}
+    explicit Window(bool visible):window(nullptr),display(nullptr),renderer(Open(visible)) {}
     Window(const Window&)=delete;
     Window& operator=(const Window&)=delete;
 
@@ -30,37 +31,98 @@ struct Window {
     // Other preview modes still accept a three-argument display suffix.
     inline static bool explicitSize=false;
     inline static int left=CW_USEDEFAULT,top=CW_USEDEFAULT;
+    inline static std::optional<CommandLine> displayCommand;
     static void ReadSize(int& argc,char** argv) {
-        if (argc<7) return;
         int first=std::strcmp(argv[3],"--frontend")==0?3:
                   std::strcmp(argv[3],"--test-startup")==0?4:0;
+        if (!first && argc<7) return;
         int start=first?first:argc-4;
         CommandLine command(argc-start,argv+start);
-        if (first && command.Find("/position",2)) {
-            GameWindowsHost service;
-            GameDisplaySetup setup(service);
-            setup.nearestMonitor=[](WindowPoint p) {
-                auto monitor=MonitorFromPoint({p.x,p.y},MONITOR_DEFAULTTONEAREST);
-                MONITORINFO info{};
-                info.cbSize=sizeof(info);
-                if (!GetMonitorInfoW(monitor,&info)) return gpg::Rect2i{p.x,p.y,p.x,p.y};
-                const auto& r=info.rcMonitor;
-                return gpg::Rect2i{int(r.left),int(r.top),int(r.right),int(r.bottom)};
-            };
-            auto point=setup.Position(command);
-            left=point.x;
-            top=point.y;
-        }
+        DisplayOptions options(command);
         DisplayOptions::Values values;
-        if (!DisplayOptions(command).Windowed(values)) return;
+        if (first) {
+            // Defer mode selection, clamping, monitor placement and the
+            // retry to the same startup routine as the PC application.
+            explicitSize=options.SafeMode() || options.Fullscreen(values) || options.Windowed(values);
+            if (explicitSize || command.Find("/position",2) || options.Adapter(values) || options.Maximize())
+                displayCommand.emplace(std::move(command));
+            return;
+        }
+        if (!options.Windowed(values)) return;
         width=unsigned(std::max(1024,std::atoi(values[0].c_str())));
         height=unsigned(std::max(720,std::atoi(values[1].c_str())));
         Require(width<=16384 && height<=16384,"Window exceeds renderer limits");
         explicitSize=true;
-        if (!first) argc-=3;
+        argc-=3;
     }
 
-    static HWND Create(Window* self,bool visible) {
+    gal::DeviceD3D9& Open(bool visible) {
+        if (!displayCommand) {
+            window=display.window=Create(this,visible,false);
+            return display.Open();
+        }
+        auto& command=*displayCommand;
+        GameWindowsHost service;
+        GameDisplayHost primary;
+        service.primary.display=&primary;
+        GameDisplaySetup setup(service);
+        // The preview keeps its normal window and separate local profile
+        // when only a monitor position or adapter was specified.
+        setup.text=[](const char* name) -> std::string {
+            return !std::strcmp(name,"primary_adapter")?"windowed":"disabled";
+        };
+        setup.nearestMonitor=[](WindowPoint p) {
+            auto monitor=MonitorFromPoint({p.x,p.y},MONITOR_DEFAULTTONEAREST);
+            MONITORINFO info{};
+            info.cbSize=sizeof(info);
+            if (!GetMonitorInfoW(monitor,&info)) return gpg::Rect2i{p.x,p.y,p.x,p.y};
+            const auto& r=info.rcMonitor;
+            return gpg::Rect2i{int(r.left),int(r.top),int(r.right),int(r.bottom)};
+        };
+        gal::DeviceD3D9* device=nullptr;
+        primary.context=[&]() -> const GameDisplayHost::Context& { return device->GetContext(); };
+        setup.create=[&](const std::string&,bool,WindowPoint pos,GameDisplayHost::Context& mode) {
+            Require(mode.api==gal::DeviceContext::D3D9,"The player requires the Direct3D 9 renderer");
+            Require(mode.heads.size()==1,"The player requires one display head");
+            auto& head=mode.heads.front();
+            if (explicitSize || head.fullscreen) {
+                width=head.mode.width;
+                height=head.mode.height;
+            }
+            Require(width<=16384 && height<=16384,"Window exceeds renderer limits");
+            if (window) {
+                gal::Device::Destroy();
+                DestroyWindow(window);
+                window=display.window=nullptr;
+                events.clear();
+                minimized=false;
+            }
+            left=top=CW_USEDEFAULT;
+            if (!head.fullscreen && command.Find("/position",2)) {
+                left=pos.x;
+                top=pos.y;
+            }
+            // Exercise runs keep the requested geometry but must never
+            // switch a live monitor into exclusive display mode.
+            bool exclusive=visible && head.fullscreen;
+            window=display.window=Create(this,visible,exclusive);
+            head.mode.width=width;
+            head.mode.height=height;
+            head.focusWindow=head.deviceWindow=window;
+            std::printf("PC display %s %ux%u refresh %u adapter %u exclusive %d\n",
+                        head.fullscreen?"fullscreen":"windowed",width,height,head.mode.refresh,
+                        mode.adapter,int(exclusive));
+            head.fullscreen=exclusive;
+            device=display.TryOpen(mode);
+            return device!=nullptr;
+        };
+        // Registration needs the player Lua state and runs in FrontendOptions.
+        setup.registerOptions=[](bool) {};
+        Require(setup.Initialize(command) && device,"Player display startup");
+        return *device;
+    }
+
+    static HWND Create(Window* self,bool visible,bool exclusive) {
         WNDCLASSEXW cls{};
         cls.cbSize=sizeof(cls);
         cls.style=CS_DBLCLKS;
@@ -68,12 +130,13 @@ struct Window {
         cls.lpfnWndProc=Procedure;
         cls.hCursor=LoadCursorW(nullptr,MAKEINTRESOURCEW(32512));
         cls.lpszClassName=L"SC2StockPlay";
-        Require(RegisterClassExW(&cls)!=0,"Window class");
-        DWORD style=WS_OVERLAPPED|WS_CAPTION|WS_SYSMENU|WS_MINIMIZEBOX;
+        static const ATOM registered=RegisterClassExW(&cls);
+        Require(registered!=0,"Window class");
+        DWORD style=exclusive?WS_POPUP:(WS_OVERLAPPED|WS_CAPTION|WS_SYSMENU|WS_MINIMIZEBOX);
         DWORD extra=visible ? 0 : WS_EX_TOOLWINDOW|WS_EX_NOACTIVATE;
         // The PC summary is authored at 1024 by 768. Prefer its full
         // height where the desktop can also fit the border and caption.
-        if (visible && !explicitSize) {
+        if (visible && !explicitSize && !exclusive) {
             RECT work{},normal{0,0,LONG(width),768};
             if (SystemParametersInfoW(SPI_GETWORKAREA,0,&work,0) &&
                 AdjustWindowRectEx(&normal,style,FALSE,extra) &&
@@ -82,7 +145,7 @@ struct Window {
         RECT box{0,0,LONG(width),LONG(height)};
         Require(AdjustWindowRectEx(&box,style,FALSE,extra)!=0,"Window dimensions");
         auto hwnd=CreateWindowExW(extra,cls.lpszClassName,L"Supreme Commander 2  |  x64 skirmish test",
-                         style,left,top,box.right-box.left,box.bottom-box.top,
+                         style,exclusive?0:left,exclusive?0:top,box.right-box.left,box.bottom-box.top,
                          nullptr,nullptr,cls.hInstance,self);
         Require(hwnd!=nullptr,"Create skirmish window");
         std::printf("Player window %ux%u\n",width,height);

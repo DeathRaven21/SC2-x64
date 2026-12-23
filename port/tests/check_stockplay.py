@@ -12,10 +12,10 @@ import tempfile
 from check_stockframe import BUILD, launch
 
 
-def check(root, ai):
+def check(root, ai, game=False):
     image = root / "player.png"
     mode = "--exercise-ai" if ai else "--exercise"
-    report = launch(root, "stockplay", [mode, image])
+    report = launch(root, "stockplay", [mode, image], game=game)
     for pattern in (
         r"Maui key modifiers, translation and focus loss passed",
         r"Stock hotkeys for attack, patrol, repair, capture, reclaim, move and zoom passed",
@@ -76,6 +76,7 @@ def check(root, ai):
         r"Window move to [\d.]+ [\d.]+ tick 300 frames [1-9]\d+",
         r"Factory ready tick \d+ at 688.00 330.00 unit \d+",
         r"Tank ready tick \d+ at [\d.]+ [\d.]+ unit \d+",
+        r"UEF factory rally shown and released on tank selection at tick \d+",
         r"Tank moved to [\d.]+ [\d.]+ distance [\d.]+ tick \d+",
         r"Programs [1-9]\d* additional permutations 0",
         r"Timed window loop 32 frames [1-9]\d* ticks",
@@ -112,7 +113,8 @@ def check(root, ai):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--ai", action="store_true", help="start the normal AI opponent")
+    parser.add_argument("--game", action="store_true", help="read the PC packages directly without staging")
     args = parser.parse_args()
     ctypes.windll.kernel32.SetErrorMode(0x8003)
     with tempfile.TemporaryDirectory(prefix="stockplay-", dir=BUILD) as folder:
-        check(Path(folder), args.ai)
+        check(Path(folder), args.ai, args.game)

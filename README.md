@@ -30,6 +30,8 @@ workspace/
         third_party/
     SC2 Game Copy/
         bin/SupremeCommander2.exe
+        bin/GameDataPath.lua
+        toc.win.bdf
         gamedata/
         sounds/win/fmod/    (optional audio project files)
         movies/FMV_FRONTEND.win.usm
@@ -39,7 +41,14 @@ workspace/
 
 The tested executable has SHA-256
 `e80136ba3851ab6f37a8fb0b7fbcafd9d9276b2f1290911b554973d6a7477581`.
-The script checks currently use the filenames from the research copy.
+The `--game` player uses the stock PC script and file index. Keep the original
+archive names. If your research copy stores the stock files as
+`bin/GameDataPath.old`, `gamedata/lua.old` and `gamedata/textures.old`, the
+player chooses those files first. It checks the supported revision and the
+index entries of the selected packages. It skips loose mods, extra packages
+and personal game directories.
+
+Some separate script checks still use the filenames from the research copy.
 They expect stock `lua.old`, `uncompiled_lua.old` and `textures.old` archives
 under `gamedata` alongside the stock `.scd` archives. If your stock archives
 use the corresponding `.scd` filenames, make copies with those `.old` names
@@ -56,14 +65,20 @@ python -B build.py -j 2
 
 The default target builds `port/build/port64_stockplay.exe` from source.
 Use these commands to run a hidden check and then open the main menu.
-They stage local resources under the ignored build directory. The interactive
-preview keeps its saves, replays and local profile in `port/build/play-preview`.
-Back them up separately before removing any build directories.
+The direct player uses the packages in `SC2 Game Copy`. It keeps its local
+profile, saves and replays in `port/build/play-game`. Omit `--game` to use
+the staged test inputs and a separate session in `port/build/play-preview`.
+Back up your progress before removing any build directories.
 
 ```powershell
-python -B port/tests/check_stockplay.py
-python -B port/tests/play_skirmish.py --frontend
+python -B port/tests/check_stockplay.py --game
+python -B port/tests/play_skirmish.py --game --frontend
 ```
+
+To run the executable directly, change to an empty writable folder outside
+the game copy and use `port64_stockplay.exe --game "D:\SC2 Game Copy"`.
+Use the full path to the executable or place it and its x64 zlib DLL in
+the working folder. The PC launch switches can follow the game path.
 
 Choose **Skirmish** and **Create Game**. Open the second player slot and
 choose **AI Normal**, then select **Launch**. Use
@@ -85,7 +100,7 @@ python -B port/tests/play_skirmish.py --frontend /scenario SC2_CA_U01 /diff 2 /n
 
 Use `/loadskirmish Match`, `/loadcampaign First` or
 `/replay Battle.SC2Replay` with a trusted file in
-`port/build/play-preview`. Save names may include the `.sav` extension.
+`port/build/play-game` with `--game` or `port/build/play-preview` otherwise. Save names may include the `.sav` extension.
 The player looks for plain names inside that folder. It does not
 search an installed game profile. A direct map launch uses the
 script's free-for-all default and allows speed changes on the local
@@ -97,6 +112,15 @@ dimensions anywhere in the frontend arguments. For example, use
 to place a window and launch a two-army skirmish. The shipped Lua
 leaves the opponent on Normal with a lone `/aidiff Easy` argument.
 Choose the difficulty in the lobby to select Easy.
+
+With `--frontend`, use `/fullscreen 1920 1080` for an explicit fullscreen
+request on one adapter. The minimum is 1024 by 768. `/safe` or `/safemode`
+selects 1024 by 768 regardless of other size arguments. The original
+startup checks safe mode before fullscreen and fullscreen before windowed.
+The interactive player uses Direct3D 9. The startup tests keep their device
+windowed even for fullscreen requests and verify the requested mode and
+rendered dimensions. Exclusive mode and switching away from it still need
+verification on a physical display.
 
 The first title launch plays the game's opening movies. Use Escape, Enter,
 Space, either main mouse button or the release of A or Start to jump to
@@ -125,10 +149,23 @@ defeat Lynch before the silos. Both wins unlock **End of an Alliance**.
 The `--experimenter` route builds four AC-1000s. The `--defeat` route
 checks the restart request after the commander goes down.
 
+`check_stockalliance.py` follows the rescue in **End of an Alliance**.
+Use `--full` to win with four goals or `--bridge` to also earn
+**None Shall Pass!**. Both routes check the score screen, the saved result
+in a private profile and the unlock of the first Illuminate mission.
+Use `--nuke` for **Nuke King** and the missile defense check. Use
+`--defeat` for a loss that keeps Illuminate locked.
+
+`check_stockdelta.py` starts **Delta Force** from the Illuminate menu.
+It checks two civilian captures and the first naval wave. Use `--full` for
+six waves, the Soul Ripper, four objectives and the next operation unlock.
+Use `--defeat` to let the fleet past the blockade and check Replay Operation.
+
 ## Local sessions
 
 The title menu stores campaign progress and accepted settings in
 `port/build/play-preview/x64-profile/Gas Powered Games/Supreme Commander 2/Game.prefs`.
+With `--game` the same relative profile lives under `port/build/play-game`.
 It leaves the installed game's profile alone. Direct starts with `--play`,
 `--ai` or `--lobby` use temporary preferences. Mission saves and replay files
 are separate from the profile.
@@ -149,9 +186,14 @@ group number within one second to frame its units.
 **Ctrl-F** saves a bitmap in the play folder's `screenshots` directory.
 **F10** opens the pause menu and resumes play. In the world, **Escape**
 cancels a command first, then clears the selection. **Period** cycles idle
-  engineers and **Comma** selects the commander. **Ctrl-K** starts a
-  self-destruct countdown for eligible units. Press **Ctrl-K** again on
-  the same units before it expires to cancel.
+engineers and **Comma** selects the commander. **Home** centers on the
+commander when the chord is unbound. If you assign **Home** or
+**Ctrl-Home**, that binding takes priority.
+
+* **D** dives or surfaces a selected submersible. **Shift-D** also clears
+  the queue, as in the original PC handler.
+* **Ctrl-K** starts a self-destruct countdown for eligible units. Press
+  **Ctrl-K** again on the same units before it expires to cancel.
 * Press **F5** for a yellow alert, **F6** for a blue move marker or **F7**
   for a red attack marker at the pointer. Click an off-screen arrow to
   move the camera to the marked location. Standard pings last six seconds.
@@ -178,15 +220,17 @@ cancels a command first, then clears the selection. **Period** cycles idle
   **Continue**. The first UEF operation has been exercised from the title
   through a save, a second launch and **Restart**. Scripted opening and
   checkpoint tests cover all 18 missions. The rendered test has completed
-  Prime Target and entered Off Base. CPU tests have completed the first
-  five UEF operations through the unlock for End of an Alliance. Later
-  missions need full playthroughs. Movement and combat can change after loading.
+  Prime Target and entered Off Base. CPU tests have completed all six UEF
+  operations and Delta Force. Later missions need full playthroughs.
+  Movement and combat can change after loading.
   In the 18 opening saves, all 3,527 units matched the fields checked at
   load. Seven seconds later, 16 missions differed from uninterrupted play.
   A second load reproduced the first loaded result in all 16. In the
   second Illuminate mission, the counter tracked all 45 attackers through
   the opening fight. Both reloads finished one tick earlier than the
-  uninterrupted run with the test seed.
+  uninterrupted run with the test seed. All three runs produced six new
+  targets and credited the five research points 73 ticks after the last
+  opening kill.
 * A fresh local match launched through the title records a replay. Use
   **Save Replay** on its summary to name another copy. **Extras** opens
   the replay browser. A resumed match has no complete recording, so its
@@ -199,7 +243,9 @@ cancels a command first, then clears the selection. **Period** cycles idle
   self-destruct countdown and victory or defeat cue. The neutral view
   announces outcomes by name.
 * Connect an XInput controller for gameplay. The player reads it only
-  while its window has focus. Tests inject controller input into a hidden
+  while its window has focus. Hold the right trigger to view the orders
+  of selected units. The left trigger opens abilities and hides those
+  orders until released. Tests inject controller input into a hidden
   window. Physical hardware and full controller menu navigation still
   need testing.
 * The player prefers a 1280 by 768 client area when the desktop has
@@ -254,9 +300,19 @@ python -B port/tests/check_stockfamily.py --full
 python -B port/tests/check_stockfamily.py --lynch-first
 python -B port/tests/check_stockfamily.py --experimenter
 python -B port/tests/check_stockfamily.py --defeat
+python -B port/tests/check_stockalliance.py
+python -B port/tests/check_stockalliance.py --full
+python -B port/tests/check_stockalliance.py --bridge
+python -B port/tests/check_stockalliance.py --nuke
+python -B port/tests/check_stockalliance.py --defeat
+python -B port/tests/check_stockdelta.py
+python -B port/tests/check_stockdelta.py --full
+python -B port/tests/check_stockdelta.py --defeat
 python -B port/tests/check_stockmissions.py --intro --all
 python -B port/tests/check_stockmissions.py --all
-python -B port/tests/check_stockplaycontroller.py
+python -B port/tests/check_stockplaycontroller.py --game
+python -B port/tests/check_stockmaps.py --game --ai
+python -B port/tests/check_stocklobby.py --game
 python -B port/tests/check_stockranges.py
 python -B port/tests/check_stockstrategicplay.py
 python -B port/tests/check_stockplayerhud.py --adjustable

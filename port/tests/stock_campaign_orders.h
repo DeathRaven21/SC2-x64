@@ -109,8 +109,16 @@ struct CampaignOrders {
             if (!tech.Click(*hit)) throw std::runtime_error(tech.Error());
         };
         if (!tech.Toggle(true)) throw std::runtime_error(tech.Error());
-        const char* tab=id[1]=='A'?"AIR":id[1]=='L'?"LAND":"NAVAL";
-        if (tech.Group()!=tab) click(id[1]=='A'?"rb_air":id[1]=='L'?"rb_land":"rb_naval");
+        const char* tab;
+        const char* button;
+        switch (id[1]) {
+        case 'A': tab="AIR"; button="rb_air"; break;
+        case 'L': tab="LAND"; button="rb_land"; break;
+        case 'S': tab="NAVAL"; button="rb_naval"; break;
+        case 'B': tab="STRUCTURES"; button="rb_structures"; break;
+        default: throw std::runtime_error("unsupported campaign research category");
+        }
+        if (tech.Group()!=tab) click(button);
         Require(tech.Open() && tech.Group()==tab && tech.Available()>=cost,"campaign research funds");
         click(id);
         Require(tech.LastPurchase(),"campaign research purchase");

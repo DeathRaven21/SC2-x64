@@ -114,18 +114,7 @@ void CUIWorldMesh::SetStance(const VTransform& transform) {
     motion->SetTransforms(model.tick,transform,transform,*source,model.Scale(),{1,1,1},&instance->entry);
 }
 void CUIWorldMesh::Sample(unsigned tick,float fraction) {
-    if (!instance) return;
-    auto& model=instance->model;
-    const auto& levels=instance->Resource()->Levels();
-    if (levels.empty()) return;
-    auto& source=levels.front()->geometry;
-    auto& motion=model.body->motion;
-    model.tick=tick;
-    model.fraction=fraction;
-    if (motion && source && motion->Update(tick,fraction,*source,model.Scale(),false)) {
-        model.transform=motion->Transform();
-        dirty=true;
-    }
+    if (instance && instance->SampleStatic(tick,fraction)) dirty=true;
 }
 void CUIWorldMesh::SetHidden(bool value) {
     if (instance) instance->model.body->shown=!value;

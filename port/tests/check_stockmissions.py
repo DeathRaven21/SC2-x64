@@ -211,6 +211,20 @@ def check(executable, level, strict=False, intro=False):
                     any(not int(ticks["continuous"]) < int(tick) <= 2400 for _, tick in landing) or
                     (different and landing[1][1] != landing[2][1])):
                 raise RuntimeError("Incomplete or inconsistent landing defense")
+            # The award joins normal production in GiveResource. The army consumes
+            # the pending income on its next tick. Sample either side of both steps.
+            grants = re.findall(r"(?m)^grant (\d+) tick (\d+) queued (\S+) stored (\S+) income (\S+)$", log)
+            clocks = [(str(d), str(int(end) + d)) for _, end in landing for d in range(71, 75)]
+            if [row[:2] for row in grants] != clocks:
+                raise RuntimeError("Missing landing research samples")
+            for i in range(0, len(grants), 4):
+                samples = [tuple(map(float, row[2:])) for row in grants[i:i+4]]
+                base = samples[0][0]
+                for d, (queued, stored, income) in enumerate(samples):
+                    if not (0 <= base < 1 and abs(queued - base - (5 if d == 1 else 0)) < 1e-4
+                            and abs(income - base - (5 if d == 2 else 0)) < 1e-4
+                            and (not d or abs(stored - samples[d-1][1] - income) < 1e-4)):
+                        raise RuntimeError("Landing research reward changed or credited out of order")
         slot = root / "mission.sav"
         if list(root.glob("*.sav*")) != [slot] or slot.stat().st_size <= 0x2028:
             raise RuntimeError(f"Checkpoint not published for {level}")

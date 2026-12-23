@@ -65,7 +65,7 @@ struct HudGamepad::State final : Listener<const UserSelectionChange&> {
         host.height=height;
         host.resolve=[width,height](const char* name) {
             auto* fs=DISK_GetFileSystem();
-            auto path=ScenePath(name,SceneWindowSuffix().c_str(),true,width,height,
+            auto path=ScenePath(name,"",true,width,height,
                 [fs](const char* key){ return !fs->Resolve(key).empty(); });
             return fs->Resolve(path.c_str());
         };

@@ -1,5 +1,6 @@
 #include "../src/moho/SkirmishSetup.h"
-#include "../src/moho/VirtualFileSystem.h"
+#include "../src/moho/StockGameData.h"
+#include <cstring>
 #include <cstdio>
 #include <stdexcept>
 
@@ -74,10 +75,17 @@ void Check() {
 }
 } // namespace
 
-int main() {
+int main(int argc,char** argv) {
     using namespace Moho;
     std::setvbuf(stdout,nullptr,_IONBF,0);
     try {
+        if (argc==3 && !std::strcmp(argv[1],"--game")) {
+            StockGameData files(argv[2]);
+            std::printf("PC file index %u packages %u entries\n",files.Packages(),files.Entries());
+            Check();
+            return 0;
+        }
+        Require(argc==1,"Expected no arguments or --game <directory>");
         DISK_SetFileSystem(DISK_CreateFileSystem({},"."));
         DISK_GetFileSystem()->AddSearchPath("lua.old","/",false);
         Check();

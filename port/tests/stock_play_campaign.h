@@ -1,5 +1,6 @@
 #pragma once
 #include "stock_campaign_user.h"
+#include "stock_player_rally.h"
 #include "stock_tutorial_view.h"
 #include "stock_play_cinematic.h"
 #include "stock_play_results.h"
@@ -44,7 +45,7 @@ struct CampaignPlayer {
     CTaskStage tasks;
     UserSessionLuaBindings clocks{s.groups,s.orders};
     Controls* controls=nullptr;
-    UIWorldMeshBindings meshes{s.groups};
+    PlayerWorldMeshes actors{s,s.groups};
     stockcampaign::CampaignUnits units{s};
     DialogHost tips;
     UIDialog dialog{tips};
@@ -92,7 +93,9 @@ struct CampaignPlayer {
         return nullptr;
     }
     void Initialize() {
-        meshes.context.rules=s.sim.mRules;
+        // Carry the campaign's own selection handlers and marker group
+        // through the same frame submissions as skirmish factories.
+        actors.Initialize();
         tips.load=[this](const char* alias,const char* path) { return ctx.ui.stack.Load(alias,path); };
         tips.remove=[this](const char* alias) { ctx.ui.stack.Remove(alias); };
         tips.raise=[this](ui::Scene* panel) { if (panel) ctx.ui.stack.Raise(panel); };

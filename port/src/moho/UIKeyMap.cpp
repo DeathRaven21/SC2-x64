@@ -153,6 +153,10 @@ unsigned UIKeyMap::Parse(const std::string& name) const {
     return code;
 }
 
+bool UIKeyMap::HasAction(const MauiKeyEvent& e) const {
+    return e.type==MET_Char && mActions.count(Chord(e));
+}
+
 bool UIKeyMap::MatchesAction(const MauiKeyEvent& e,const char* action) const {
     if (e.type!=MET_Char || !action || !*action) return false;
     auto it=mActions.find(Chord(e));

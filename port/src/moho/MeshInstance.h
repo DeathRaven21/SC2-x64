@@ -18,6 +18,8 @@ public:
     const auto& Resource() const { return mesh; }
     float Order() const { return order; }
     UserModelBounds Bounds() const;
+    // Return true when the static render pose and its cached bounds changed.
+    bool SampleStatic(unsigned frame,float fraction);                            // 0x9e0e30
 
     UserMesh model;
     SpatialTreeEntry entry;                                                   // 0x9e05e0

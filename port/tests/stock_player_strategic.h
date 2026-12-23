@@ -28,7 +28,7 @@ struct PlayerStrategic {
         runtime.host.height=int(height);
         runtime.host.device=&device;
         runtime.host.resolve=[](const char* name) {
-            auto path=ui::ScenePath(name,ui::SceneWindowSuffix().c_str());
+            auto path=ui::ScenePath(name);
             return DISK_GetFileSystem()->Resolve(path.c_str());
         };
         runtime.builtins.play=[play=std::move(play)](const char* cue) {

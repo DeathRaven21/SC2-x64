@@ -96,6 +96,43 @@ void CheckController(Player& p) {
     Require(GetUserCommandMode(s.L).name.empty(),"Cancel controller guard");
     std::puts("Controller center, Guard/Assist and cancel passed");
 
+    // The right trigger forces the world command graph independently
+    // of the keyboard Shift state. The left trigger owns the ability UI.
+    auto orders=[&](unsigned pressure) { state.rightTrigger.value=pressure;frame(); };
+    p.v.Focus(s.initialFocus.x+14,s.initialFocus.z-10,55);
+    frame();
+    press(Pad::X,true);
+    press(Pad::X,false);
+    auto* unit=s.receiver.FindUnit({0});
+    auto* move=unit && unit->mQueue?unit->mQueue->First():nullptr;
+    Require(move && (move->Type()==UNITCOMMAND_Move || move->Type()==UNITCOMMAND_FormMove),
+            "Controller movement");
+    orders(50);
+    p.CapturePanel(".threshold.png");
+    Require(!s.input.ActiveGraph() && !p.controls.keys[VK_SHIFT],"Controller order threshold");
+    orders(51);
+    p.CapturePanel(".waypoint.png");
+    auto queued=[&] {
+        auto graph=s.input.ActiveGraph();
+        auto* cmd=unit->mQueue->First();
+        return cmd && graph && graph->Visible() && graph->Find(*cmd) && graph->Lines().size();
+    };
+    Require(queued(),"Controller move waypoint");
+    trigger(90);
+    p.Render(true);
+    Require(pad.Focused() && !s.input.ActiveGraph(),"Ability layer hides orders");
+    trigger(0);
+    p.Render(true);
+    Require(!pad.Focused() && queued(),"Controller command graph returns");
+    orders(50);
+    p.Render(true);
+    Require(!s.input.ActiveGraph(),"Release controller orders");
+    orders(0);
+    p.controls.Stop();
+    p.v.Focus(s.initialFocus.x,s.initialFocus.z,55);
+    frame();
+    std::puts("Controller right trigger waypoint and ability focus passed");
+
     // Exercise the same paused warning owner used by an authored ability.
     auto ok=pad.localize(nullptr,"dialog_ok"),cancel=pad.localize(nullptr,"dialog_cancel");
     Require(!ok.empty() && !cancel.empty() && ok!="dialog_ok" && cancel!="dialog_cancel",

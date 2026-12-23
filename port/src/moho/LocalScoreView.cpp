@@ -157,7 +157,7 @@ struct LocalScoreView::Data {
         runtime.host.height=services.height;
         runtime.host.device=services.device;
         runtime.host.resolve=[](const char* name) {
-            auto path=ScenePath(name,SceneWindowSuffix().c_str());
+            auto path=ScenePath(name);
             return DISK_GetFileSystem()->Resolve(path.c_str());
         };
         runtime.builtins.play=[this](const char* cue) {

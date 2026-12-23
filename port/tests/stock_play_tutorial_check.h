@@ -48,7 +48,7 @@ struct TutorialWindow {
             auto& last=*items.back();
             std::printf("Tutorial lesson %zu tick %d %s %s active %d markers %zu prompt %d\n",
                         items.size(),s.sim.mTick,last.title.c_str(),last.progress.c_str(),
-                        int(!game.inactive),size_t(game.meshes.Size()),int(game.dialog.IsOpen()));
+                        int(!game.inactive),size_t(game.actors.meshes.Size()),int(game.dialog.IsOpen()));
         }
         Require(items.size()==number && items.back()->title.find(tag)==0 && game.dialog.IsOpen() &&
                 items.back()->complete=="incomplete" && (!game.loading && game.readyTick) &&
@@ -77,12 +77,13 @@ struct TutorialWindow {
         lua_pop(L,1);
         return point;
     }
-    void aim(gpg::Vector3 point) {
+    void aim(gpg::Vector3 point,bool centerTarget=false) {
         auto center=MAKELPARAM(cx,cy);
         for (int i=0;i<24;++i) {
             auto pixel=s.camera.Project(point);
-            if (pixel.x>210 && pixel.x<width-210 && pixel.y>150 && pixel.y<height-165)
-                return;
+            if (centerTarget) {
+                if (std::fabs(pixel.x-cx)<145 && std::fabs(pixel.y-cy)<105) return;
+            } else if (pixel.x>210 && pixel.x<width-210 && pixel.y>150 && pixel.y<height-165) return;
             int x=cx+std::clamp(int(cx-pixel.x),-260,260);
             int y=cy+std::clamp(int(cy-pixel.y),-180,180);
             move(cx,cy);
@@ -119,7 +120,7 @@ struct TutorialWindow {
     }
     void Camera() {
         lesson(1,"<LOC SCENARIO_0499>",".pan.png");
-        Require(items.front()->progress=="(0/12)" && game.meshes.Size()==12,"Tutorial first markers");
+        Require(items.front()->progress=="(0/12)" && game.actors.meshes.Size()==12,"Tutorial first markers");
         Require(!s.input.mouse.resetOnExit && s.input.mouse.rotateAllowed &&
                 s.input.mouse.maxDistance==400.f,"PC world view rotation settings");
         auto center=MAKELPARAM(cx,cy);
@@ -135,7 +136,7 @@ struct TutorialWindow {
             for (int j=0;j<10 && !game.dialog.IsOpen();++j) step();
             status("pan");
             if (i==3) {
-                Require(cam.Focus().x<origin-10 && game.meshes.Size()<12,"Tutorial drag and markers");
+                Require(cam.Focus().x<origin-10 && game.actors.meshes.Size()<12,"Tutorial drag and markers");
                 p.CapturePanel(".drag.png");
             }
         }
@@ -191,6 +192,14 @@ struct TutorialWindow {
         status("zoom");
         Require(cam.Distance()>nearDistance && items[3]->complete=="complete","Tutorial wheel zoom");
         lesson(5,"<LOC SCENARIO_0515>",".select.png");
+        // Three more lessons have passed since Pan and Scan. Sparse
+        // rendering must not keep either of its notifications on screen.
+        const auto& pending=s.objectives.notifications;
+        auto* notice=p.panels.objectives->Find("label_objcomplete");
+        Require(notice && std::find(pending.begin(),pending.end(),items.front().get())==pending.end() &&
+                (!notice->visible || notice->style.text.find("Pan and Scan")==std::string::npos),
+                "Tutorial objective notification expired");
+        std::printf("Tutorial first notice retired by tick %d pending %zu\n",s.sim.mTick,pending.size());
         stockskirmish::Script(s.sim.mLua,R"lua(
             assert(ScenarioInfo.Obj_SelectSingle.Active and not ScenarioInfo.TUT_OnSelectFunctionCalled)
             assert(not ScenarioInfo.P2_Selection_Transport01)
@@ -352,7 +361,21 @@ struct TutorialWindow {
         auto before=own("uul0101").size();
         lesson(13,"<LOC SCENARIO_0541>",".train.png");
         auto* factory=own("uub0001").at(0);
+        // tutorial.lua retains hidden camera targets through this lesson.
+        // Factory selection adds one actor without consuming those targets.
+        auto targets=game.actors.meshes.Size();
         select(*factory);
+        Require(game.actors.meshes.Size()==targets+1 && p.markers.Visible().size()==1 &&
+                PlayerWorldMeshes::VisibleUEF(p.markers),"Tutorial land factory rally");
+        const auto rally=p.markers.Visible().front().mesh->transform.position;
+        Require(rally.x==149.f && rally.z==534.f,"Tutorial rally point at the exit");
+        // The hover card can cover the base of the factory. Pan to the
+        // actual rally point before capturing this view.
+        aim(rally,true);
+        move(cx,cy);
+        p.CapturePanel(".rally.png");
+        Require(PlayerWorldMeshes::VisibleUEF(p.markers),"Tutorial rally after camera drag");
+        std::printf("Tutorial UEF factory rally shown with %zu existing markers at tick %d\n",targets,s.sim.mTick);
         queue(*factory,"uul0101");
         queue(*factory,"uul0101");
         waitFor([&] { return game.dialog.IsOpen(); },1100,"Tutorial rally prompt");
@@ -407,10 +430,10 @@ struct TutorialWindow {
         place(*commander,"uub0801",720,519,3,"<LOC SCENARIO_0579>");
         wait(14);
         float initialDistance=cam.Distance();
-        Require(items[3]->progress=="(0/1)" && game.meshes.Size()==1,"Strategic zoom marker");
+        Require(items[3]->progress=="(0/1)" && game.actors.meshes.Size()==1,"Strategic zoom marker");
         for (int i=0;i<18 && items[3]->complete=="incomplete";++i) wheel(-2);
         Require(items[3]->complete=="complete" && items[3]->progress=="(1/1)" &&
-                !game.meshes.Size() && cam.Distance()>initialDistance,"Strategic zoom in the tutorial");
+                !game.actors.meshes.Size() && cam.Distance()>initialDistance,"Strategic zoom in the tutorial");
         status("strategic zoom");
         p.CapturePanel(".overview.png");
         waitFor([&] { return items.size()==5; },1200,"Tutorial final research assignment");

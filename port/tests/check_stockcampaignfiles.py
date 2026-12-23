@@ -1,4 +1,5 @@
 """Round trip through pause, title load, Continue and restart in Prime Target."""
+import argparse
 import ctypes
 from pathlib import Path
 import re
@@ -9,9 +10,9 @@ from check_stockframe import BUILD, launch
 from check_stockmenu import capture, loading
 
 
-def check(root):
+def check(root, *, game=False):
     path = root / "checkpoint.png"
-    report = launch(root, "stockplay", ["--test-campaign-files", path], timeout=2400).replace("\r", "")
+    report = launch(root, "stockplay", ["--test-campaign-files", path], timeout=2400, game=game).replace("\r", "")
     loading(report, "UEF", 5)
     check_rules(report, ["SC2_CA_U01"] * 5)
     if re.search(r"(?m)^callback |callback_errors [1-9]|fatal [1-9]|Sim stack tick ", report):
@@ -52,6 +53,9 @@ def check(root):
             raise SystemExit("Missing or out of order " + event)
         start = pos + len(event)
     restored = re.findall(r"(?m)^Campaign restore SC2_CA_U01 tick (\d+) difficulty 2 skip 1$", report)
+    clicks = re.findall(r"(?m)^Restored objective accepts input before paint tick (\d+)$", report)
+    if clicks != restored:
+        raise SystemExit("Objective input unavailable on the first restored frame")
     if (restored != ["170", "170", "240"] or report.count("Title movie ") != 3
             or report.count("Campaign ready tick 1\n") != 2):
         raise SystemExit("Campaign load repeated the intro or lost mission settings")
@@ -71,6 +75,9 @@ def check(root):
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--game", action="store_true", help="read the PC packages directly without staging")
+    args = parser.parse_args()
     ctypes.windll.kernel32.SetErrorMode(0x8003)
     with tempfile.TemporaryDirectory(prefix="missionfiles-", dir=BUILD) as folder:
-        check(Path(folder))
+        check(Path(folder), game=args.game)

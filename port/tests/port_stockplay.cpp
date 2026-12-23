@@ -4,6 +4,7 @@
 #include "stock_cursor.h"
 #include "stock_map_check.h"
 #include "stock_play_frontend.h"
+#include "stock_play_data.h"
 #include "stock_splash_check.h"
 #include "stock_play_campaign.h"
 #include "stock_campaign_launch.h"
@@ -224,6 +225,10 @@ struct Player final : draw::SceneGeometry {
         }
         if (results) results->Bind();
         if (slot) slot->Restore(s);
+        // ObjectivePanel initializes its scene hidden. A restored campaign
+        // can already have active slots and accept a click before Update.
+        // Publish visibility without charging time to the first notice.
+        panels.UpdateObjectives(0.f);
         v.Prepare();
     }
 
@@ -391,6 +396,8 @@ struct Player final : draw::SceneGeometry {
         icons.Prepare(s.receiver);
         lights.Prepare(s.receiver,s.camera,fraction);
         markers.Prepare(feedback,ResourceManager::Get(),s.camera,s.receiver.tick,fraction);
+        if (mission) mission->actors.Prepare(markers,fraction);
+        else if (panels.rally) panels.rally->actors.Prepare(markers,fraction);
         v.Prepare(fraction,check,lights.Lights(),&markers);
         Require(shadows.Prepare(s.receiver,ResourceManager::Get(),v.controller,fraction,
                                 *v.world.environment),"Shadow casters");
@@ -406,7 +413,11 @@ struct Player final : draw::SceneGeometry {
         visibility.local=true;
         visibility.localPause=controls.paused;
         visibility.allowFocusChange=s.input.selection.allowFocusChange;
-        visibility.suppressOrders=panels.Modal();
+        visibility.forceOrders=s.input.stick.rightTrigger;
+        visibility.suppressOrders=panels.Modal() || controls.axes.disabled;
+        // The focused l_abils image has control type 2 at +0x54 (0xb178c0, 0xc203f0).
+        static constexpr int abilityImage=2;
+        visibility.controllerMode=controller.Focused()?&abilityImage:nullptr;
         visibility.joystick=s.services.controller;
         Require(orders.Prepare(s.camera,visibility,controls.keys[VK_SHIFT],s.receiver.tick,fraction,
                                cursor.hoveredCommand),"Command graph preparation");
@@ -593,6 +604,8 @@ struct Player final : draw::SceneGeometry {
         Click(position);
         Require(s.driver.mSelection.Contains(owner->mId.value),"Factory selection");
         Render(true);
+        Require(panels.rally && panels.rally->actors.meshes.Size()==1 &&
+                PlayerWorldMeshes::VisibleUEF(markers),"Visible UEF factory rally");
         construction.Select("uul0101");
         auto* command=owner->mQueue?owner->mQueue->First():nullptr;
         Require(command && command->mPending && command->Type()==UNITCOMMAND_BuildFactory &&
@@ -614,6 +627,8 @@ struct Player final : draw::SceneGeometry {
         auto start=mobile->mPosition;
         Click(start);
         Require(s.driver.mSelection.Contains(mobile->mId.value),"Tank selection");
+        Require(!panels.rally->actors.meshes.Size() && panels.rally->actors.renderer.Empty(),"Factory rally cleanup");
+        std::printf("UEF factory rally shown and released on tank selection at tick %d\n",s.sim.mTick);
         auto destination=start+gpg::Vector3{8,0,-2};
         destination.y=s.sim.mMap->SurfaceHeight(destination.x,destination.z);
         Click(destination,true);
@@ -2491,6 +2506,10 @@ struct Player final : draw::SceneGeometry {
             advance(tick);
             auto* commander=mission->Commander();
             Require(commander->mSelectionSets.count("checkpoint"),"Restored mission group");
+            // Neither a draw nor the options dialog should be required to
+            // activate the first objective's hit area on a restored frame.
+            ControlPoint("b_obj_icon_1");
+            std::printf("Restored objective accepts input before paint tick %d\n",s.sim.mTick);
             Render(true);
             if (checkPhase==1) CheckPauseOptions(false);
             PanelClick("b_obj_icon_1");
@@ -3051,6 +3070,14 @@ void Observe(Sim& sim,freshproduction::LocalClient& client,stocksave::Session& s
 
 int main(int argc,char** argv) {
     using namespace stockplay;
+    std::setvbuf(stdout,nullptr,_IONBF,0);
+    PCGameFiles gameFiles;
+    try {
+        gameFiles.Open(argc,argv);
+    } catch (const std::exception& error) {
+        std::fprintf(stderr,"Game data error %s\n",error.what());
+        return 2;
+    }
     if (argc<4) return 2;
     std::string mode=argv[3];
     checkController=mode=="--test-controller";
@@ -3092,7 +3119,6 @@ int main(int argc,char** argv) {
     }
     if ((exercise && (checkStartup?argc<6:argc>5)) || (mode=="--lobby" && argc!=4)) return 2;
     if (argc>=5 && exercise) output=argv[4];
-    std::setvbuf(stdout,nullptr,_IONBF,0);
     // The system clock starts with the application, before loading, movies
     // or a camera's first switch back from simulation time.
     (void)Moho::GameTimer();
@@ -3233,7 +3259,7 @@ int main(int argc,char** argv) {
                 services=std::make_unique<CampaignServices>(*menu,testFrontend);
                 progress.groups=&menu->dialog.groups;
                 progress.mountMission=[&] {
-                    for (auto* name:{"projectiles.scd","effects.scd"}) {
+                    if (!gameFiles.files) for (auto* name:{"projectiles.scd","effects.scd"}) {
                         auto path=std::string(argv[1])+"/"+name;
                         DISK_GetFileSystem()->AddSearchPath(path.c_str(),"/",false);
                     }

@@ -1,4 +1,5 @@
 """Select and launch three local skirmishes with hidden Windows messages."""
+import argparse
 import ctypes
 from pathlib import Path
 import re
@@ -7,9 +8,9 @@ import tempfile
 from check_stockmaps import BUILD, bundle, run_player, stage
 
 
-def scenario(root, name, options, players, icons):
+def scenario(root, name, options, players, icons, *, game=False):
     image = root / f"{name}.png"
-    rc, report = run_player(root, [f"--test-{name}", image])
+    rc, report = run_player(root, [f"--test-{name}", image], game=game)
     report = report.replace("\r", "")
     result = BUILD / f"stocklobby-{name}"
     result.with_suffix(".txt").write_text(report, encoding="utf-8")
@@ -55,18 +56,22 @@ def scenario(root, name, options, players, icons):
         Path(f"{result}{suffix}.png").write_bytes(data)
 
 
-def check(root):
-    stage(root)
-    bundle(root, False)
+def check(root, *, game=False):
+    if not game:
+        stage(root)
+        bundle(root, False)
     scenario(root, "solo", "sc2_mp_001 armies 1 victory sandbox spawn fixed rush Off "
-             "fog explored speed normal", 1, 3)
+             "fog explored speed normal", 1, 3, game=game)
     scenario(root, "lobby", "sc2_mp_002 armies 3 victory domination spawn fixed rush 5 "
-             "fog explored speed adjustable", 3, 3)
+             "fog explored speed adjustable", 3, 3, game=game)
     scenario(root, "team", "sc2_mp_001 armies 8 victory demoralization spawn random rush Off "
-             "fog none speed fast", 8, 24)
+             "fog none speed fast", 8, 24, game=game)
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--game", action="store_true", help="read the PC packages directly without staging")
+    args = parser.parse_args()
     ctypes.windll.kernel32.SetErrorMode(0x8003)
     with tempfile.TemporaryDirectory(prefix="stocklobby-", dir=BUILD) as work:
-        check(Path(work))
+        check(Path(work), game=args.game)

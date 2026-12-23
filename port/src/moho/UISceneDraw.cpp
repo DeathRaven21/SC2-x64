@@ -348,7 +348,7 @@ bool ScenePainter::Initialize(lua_State* L) {
     return g->Tables(L);
 }
 bool ScenePainter::Load(Scene& scene,lua_State* L,const char* name,int w,int h) {
-    auto key=ScenePath(name,SceneWindowSuffix().c_str());
+    auto key=ScenePath(name);
     auto path=DISK_GetFileSystem()->Resolve(key.c_str());
     BasicBDFLoadInterface io;
     gpg::Bdf file(io);

@@ -1,4 +1,5 @@
 """Check PC startup clips, skip input and the transition to the title in one hidden player."""
+import argparse
 import ctypes
 from pathlib import Path
 import re
@@ -8,10 +9,10 @@ from check_stockframe import BUILD, launch
 from check_stockmenu import capture
 
 
-def check(root, size=(1280, 768)):
+def check(root, size=(1280, 768), game=False):
     image = root / "startup"
     args = ["--test-splash", image, "/windowed", *map(str, size)]
-    report = launch(root, "stockplay", args, timeout=1200).replace("\r", "")
+    report = launch(root, "stockplay", args, timeout=1200, game=game).replace("\r", "")
     expected = [
         ("black_SE", 94, "30.000"),
         ("gpglogo", 118, "24.000"),
@@ -45,6 +46,9 @@ def check(root, size=(1280, 768)):
 
 if __name__ == "__main__":
     ctypes.windll.kernel32.SetErrorMode(0x8003)
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--game", action="store_true", help="read the PC packages directly without staging")
+    options = parser.parse_args()
     for size in ((1280, 720), (1280, 768)):
         with tempfile.TemporaryDirectory(prefix="opening-", dir=BUILD) as folder:
-            check(Path(folder), size)
+            check(Path(folder), size, options.game)

@@ -10,11 +10,11 @@ from check_stockmenu import capture, loading
 from check_stockplayreplay import seed
 
 
-CASES = ("launcher", "ffa", "teams", "campaign", "menu", "campaign-menu", "replay")
+CASES = ("launcher", "fullscreen", "safe", "ffa", "teams", "campaign", "menu", "campaign-menu", "replay")
 
 
-def run(root, image, args):
-    log = launch(root, "stockplay", [args[0], image, *args[1:]], timeout=3600).replace("\r", "")
+def run(root, image, args, game):
+    log = launch(root, "stockplay", [args[0], image, *args[1:]], timeout=3600, game=game).replace("\r", "")
     if re.search(r"(?m)^callback |callback_errors [1-9]|fatal [1-9]|Sim stack tick ", log):
         raise RuntimeError("PC launch script error")
     if args[0] == "--test-startup" and ("Startup request " in log or "Title movie " in log):
@@ -31,7 +31,7 @@ def require(log, *events):
         start = pos + len(event)
 
 
-def restore(saved, case, operation, tick, managed):
+def restore(saved, case, operation, tick, managed, game):
     # Only the file crosses into the second process. In particular the
     # previous title, Lua profile, roster and restart data are gone.
     data = saved.read_bytes()
@@ -44,7 +44,7 @@ def restore(saved, case, operation, tick, managed):
         copy = root / "Restored.sav"
         copy.write_bytes(data)
         image = root / "loaded.png"
-        report = run(root, image, ["--test-startup", flag, copy.name if managed else copy.stem])
+        report = run(root, image, ["--test-startup", flag, copy.name if managed else copy.stem], game)
         require(report, "Loading complete ", f"PC restore {operation} tick {tick} manager {int(managed)}",
                 "Loading complete ", f"PC restart {operation} tick 10 manager {int(managed)}")
         if campaign and not managed:
@@ -59,7 +59,7 @@ def restore(saved, case, operation, tick, managed):
         return report
 
 
-def check(root, case="ffa"):
+def check(root, case="ffa", game=False):
     image = root / "pc.png"
     args = ["--test-startup"]
     frames = set()
@@ -69,7 +69,7 @@ def check(root, case="ffa"):
             data = seed(Path(temp))
         file = root / "Battle.SC2Replay"
         file.write_bytes(data)
-        log = run(root, image, [*args, "/replay", file.name])
+        log = run(root, image, [*args, "/replay", file.name], game)
         require(log, "Loading complete ", "Replay local army followed 0, 1 and 0",
                 "Replay player tick 485 speed 10 focus 0 observer 255",
                 "replay finished 485 beats 485 commands 10")
@@ -77,26 +77,41 @@ def check(root, case="ffa"):
             raise RuntimeError("The startup observer changed the match files")
         for suffix in ("observer", "held", "fast", "followed", "finished"):
             capture(Path(f"{image}.{suffix}.png"), f"pc-{case}-{suffix}", frames)
-    elif case == "launcher":
-        # Local map flags used by the supplied PC test launcher. Window
-        # size and position come first so the map flags follow them.
-        log = run(root, image, [*args, "/position", "96", "64", "/window", "1280", "768",
+    elif case in ("launcher", "fullscreen", "safe"):
+        # Preserve the PC launcher's window request. A valid fullscreen
+        # request takes precedence over it. Safe mode takes precedence
+        # over both. The actual device must remain hidden and windowed.
+        display = ["/position", "96", "64", "/window", "1280", "768"]
+        size = (1280, 768)
+        if case != "launcher":
+            display.extend(["/fullscreen", "1360", "700"])
+            size = (1360, 768)
+        if case == "safe":
+            display.append("/safemode")
+            size = (1024, 768)
+        log = run(root, image, [*args, *display,
                                 "/nofmv", "/map", "SC2_MP_001", "/faction", "1", "/playerlimit", "2",
-                                "/aidiff", "Easy"])
-        require(log, "Player window 1280x768", "Player position 96 64",
+                                "/aidiff", "Easy"], game)
+        dimensions = f"{size[0]}x{size[1]}"
+        kind = "windowed" if case == "launcher" else "fullscreen"
+        position = ["Player position 96 64"] if case == "launcher" else []
+        if not position and "Player position " in log:
+            raise RuntimeError("PC fullscreen mode used the window position")
+        require(log, f"Player window {dimensions}", *position,
+                f"PC display {kind} {dimensions} refresh 60 adapter 0 exclusive 0",
                 "PC launch /maps/SC2_MP_001/SC2_MP_001.scmap armies 2 seed ",
                 "Seat 1 ARMY_1 team 0 color 2 Human", "Seat 2 ARMY_2 team 0 color 3 Normal",
                 "PC speed 0 to 1", "Map player sc2_mp_001 ", "AI active 1 ",
                 "PC saved sc2_mp_001 tick 30")
-        capture(image, "pc-launcher", frames, (1280, 768))
-        later = restore(root / "Command.sav", case, "sc2_mp_001", 30, False)
+        capture(image, f"pc-{case}", frames, size)
+        later = restore(root / "Command.sav", case, "sc2_mp_001", 30, False, game)
     elif case in ("menu", "campaign-menu"):
         campaign = case == "campaign-menu"
         mode = "--test-campaign-files" if campaign else "--test-frontend-files"
-        log = run(root, image, [mode])
+        log = run(root, image, [mode], game)
         file, = root.glob("Later_*.sav" if campaign else "Menu_*.sav")
         later = restore(file, case, "SC2_CA_U01" if campaign else "sc2_mp_105",
-                        240 if campaign else 30, True)
+                        240 if campaign else 30, True, game)
     else:
         campaign = case == "campaign"
         if campaign:
@@ -105,7 +120,7 @@ def check(root, case="ffa"):
             args.extend(["/map", "SC2_MP_001", "/seed", "73531", "/factionall", "3" if case == "teams" else "1"])
             if case == "teams":
                 args.extend(["/playerlimit", "3", "/useteams", "/nofog"])
-        log = run(root, image, args)
+        log = run(root, image, args, game)
         # gamemain_pc.LoadDialog reads profile.LoadingFaction, whereas
         # SinglePlayerLaunch sets the current subprofile. The PC fallback
         # on a fresh direct launch is the Cybran clip for all factions.
@@ -132,7 +147,7 @@ def check(root, case="ffa"):
         saved = re.search(rf"^PC saved {operation} tick (\d+)$", log, re.M)
         if not saved or list(root.glob("*.SC2Replay*")):
             raise RuntimeError("Direct launch save or replay setting failed")
-        later = restore(root / "Command.sav", case, operation, int(saved[1]), False)
+        later = restore(root / "Command.sav", case, operation, int(saved[1]), False, game)
     (BUILD / f"stockplaystartup-{case}.txt").write_text(log + later, encoding="utf-8")
     print(f"PC startup {case} passed")
 
@@ -141,7 +156,8 @@ if __name__ == "__main__":
     ctypes.windll.kernel32.SetErrorMode(0x8003)
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--case", choices=CASES)
-    selected = parser.parse_args().case
-    for name in [selected] if selected else CASES:
+    parser.add_argument("--game", action="store_true", help="read the PC packages directly without staging")
+    options = parser.parse_args()
+    for name in [options.case] if options.case else CASES:
         with tempfile.TemporaryDirectory(prefix="pc-start-", dir=BUILD) as folder:
-            check(Path(folder), name)
+            check(Path(folder), name, options.game)

@@ -4,6 +4,7 @@ Run python -B tests/check_stockframe.py from port after building. The hardware
 check uses an unshown window. All writable session files stay under build/.
 """
 import ctypes
+import os
 import re
 import subprocess
 import tempfile
@@ -13,18 +14,49 @@ from check_shaderbuild import BUILD, DATA, bundle
 from check_skirmish import stage
 
 
-def launch(root, name, args, timeout=420):
+def run_packages(root, name, args, timeout):
+    """Run a PC package check, letting tests also inspect expected failures."""
+    if name == "stockplay":
+        if not args or not args[0].startswith(("--test-", "--exercise", "--check-", "--inspect")):
+            raise ValueError("Select a hidden player check for PC package loading")
+    elif name != "stocksetup" or args:
+        raise ValueError("Unknown PC package check")
+    inputs = ("data", "bp.scd", "lua.old", "loc_US.scd", "models.scd", "effects.scd")
+    if any((root / path).exists() for path in inputs):
+        raise ValueError("Expected an empty player data directory")
+    profile = root / "profile"
+    profile.mkdir(exist_ok=True)
+    env = os.environ.copy()
+    for variable in ("USERPROFILE", "HOME", "APPDATA", "LOCALAPPDATA", "TEMP", "TMP"):
+        env[variable] = str(profile)
+    exe = BUILD / ("port64_" + name + ".exe")
+    result = subprocess.run([exe, "--game", DATA.parent, *args], cwd=root, env=env,
+                            creationflags=subprocess.CREATE_NO_WINDOW, stderr=subprocess.STDOUT,
+                            stdout=subprocess.PIPE, timeout=timeout)
+    report = result.stdout.decode("utf-8", errors="replace")
+    if not result.returncode and "PC file index 17 packages 20334 entries" not in report.splitlines():
+        raise RuntimeError("Unexpected PC package or index count for the full game")
+    if any((root / path).exists() for path in inputs):
+        raise RuntimeError("Unexpected player data staging")
+    return result.returncode, report
+
+
+def launch(root, name, args, timeout=420, *, game=False):
     exe = BUILD / ("port64_" + name + ".exe")
     if not exe.is_file():
         raise FileNotFoundError(f"Build {exe.name} before running the check")
-    stage(root)
-    bundle(root, False)
-    result = subprocess.run([exe, DATA, root / "effects.scd", *args], cwd=root,
-                            stderr=subprocess.STDOUT, stdout=subprocess.PIPE, timeout=timeout)
-    report = result.stdout.decode("utf-8", errors="replace")
+    if game:
+        code, report = run_packages(root, name, args, timeout)
+    else:
+        stage(root)
+        bundle(root, False)
+        result = subprocess.run([exe, DATA, root / "effects.scd", *args], cwd=root,
+                                creationflags=subprocess.CREATE_NO_WINDOW, stderr=subprocess.STDOUT,
+                                stdout=subprocess.PIPE, timeout=timeout)
+        code, report = result.returncode, result.stdout.decode("utf-8", errors="replace")
     print(report, end="")
-    if result.returncode:
-        raise SystemExit(f"{name} exited with 0x{result.returncode & 0xffffffff:08x}")
+    if code:
+        raise SystemExit(f"{name} exited with 0x{code & 0xffffffff:08x}")
     return report
 
 

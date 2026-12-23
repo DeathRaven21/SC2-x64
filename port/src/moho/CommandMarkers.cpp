@@ -1,6 +1,7 @@
 #include "CommandMarkers.h"
 #include "DrawCull.h"
 #include "UserModelView.h"
+#include "MeshInstance.h"
 
 namespace Moho::draw {
 RMeshMaterialBlueprint CommandMarkers::Material(const std::string& diffuse,const std::string& normal) {
@@ -29,6 +30,8 @@ void CommandMarkers::Prepare(const CommandFeedback& feedback,ResourceFactoryHost
             mesh.scale=s;
             mesh.castShadow=false;
             mesh.body=UserMesh::Body{{s,s,s},marker.mesh,marker.animated,marker.visual};
+            mesh.body->stamp=marker.createdAt;
+            mesh.effect=marker.lifetimeTicks; // 0xa58e95 writes the duration in ticks at +0x5c.
             if (marker.animated) mesh.pose=CAniPose(s,marker.mesh);
         }
         mesh.transform.position=marker.position;
@@ -63,5 +66,26 @@ void CommandMarkers::Prepare(const CommandFeedback& feedback,ResourceFactoryHost
     for (auto it=models.begin();it!=models.end();)
         if (!it->second.used) it=models.erase(it);
         else ++it;
+}
+
+void CommandMarkers::AppendStatic(MeshRenderer& renderer,ResourceFactoryHost& resources,
+                                  const Camera& camera,unsigned frame,float fraction,
+                                  const UserMeshOptions& options) {
+    // The PC queries the camera before sampling visible poses at
+    // 0x9e1c40 and 0x9e1def. MeshInstance entries use layer 0x800.
+    gpg::fastvector_n<void*,100> found;
+    renderer.Tree().QueryView(0x800,camera,nullptr,found);
+    for (auto* object:found) {
+        auto& actor=*static_cast<MeshInstance*>(object);
+        auto& mesh=actor.model;
+        if (!mesh.body || !mesh.body->shown || mesh.body->animated) continue;
+        actor.SampleStatic(frame,fraction);
+        const auto& body=*mesh.body;
+        const auto& levels=actor.Resource()->Levels();
+        if (!body.blueprint || levels.empty()) continue;
+        if (!mesh.SelectGeometry(*body.blueprint,levels.front()->geometry,mesh.materialSet,
+                                 resources,camera,options)) continue;
+        visible.push_back({&mesh,body.blueprint,false,mesh.materialSet,body.primaryColor,body.secondaryColor});
+    }
 }
 } // namespace Moho::draw

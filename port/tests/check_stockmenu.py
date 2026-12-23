@@ -1,4 +1,5 @@
 """Exercise faction selection, loading movies, play, restart and restore from the PC menu."""
+import argparse
 import ctypes
 from pathlib import Path
 import re
@@ -28,9 +29,9 @@ def capture(source, name, frames, size=(1280, 720)):
     (BUILD / f"stockmenu-{name}.png").write_bytes(data)
 
 
-def faction(root, name, slot, player):
+def faction(root, name, slot, player, game=False):
     image = root / "menu.png"
-    report = launch(root, "stockplay", ["--test-frontend-" + name, image], timeout=600)
+    report = launch(root, "stockplay", ["--test-frontend-" + name, image], timeout=600, game=game)
     report = report.replace("\r", "")
     loading(report, name, 1)
     if (f"Menu click b_faction_dropdown_{slot}" not in report
@@ -43,7 +44,7 @@ def faction(root, name, slot, player):
     capture(image, name + "-game", frames)
 
 
-def check(root, window=None):
+def check(root, window=None, game=False):
     size = window or (1280, 720)
     image = root / "menu.png"
     previous = root / "LastGame.SC2Replay"
@@ -52,7 +53,7 @@ def check(root, window=None):
     args = ["--test-frontend-files", image]
     if window:
         args.extend(["/windowed", *map(str, window)])
-    report = launch(root, "stockplay", args, timeout=900)
+    report = launch(root, "stockplay", args, timeout=900, game=game)
     if f"Player window {size[0]}x{size[1]}" not in report:
         raise SystemExit("Incorrect player display mode")
     report = report.replace("\r", "")
@@ -128,11 +129,14 @@ def check(root, window=None):
 
 if __name__ == "__main__":
     ctypes.windll.kernel32.SetErrorMode(0x8003)
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--game", action="store_true", help="read the PC packages directly without staging")
+    options = parser.parse_args()
     for size in (None, (1280, 768)):
         with tempfile.TemporaryDirectory(prefix="stockmenu-", dir=BUILD) as work:
-            check(Path(work), size)
+            check(Path(work), size, options.game)
     for args in (("cybran", 2, "ucb0702 builds 8 land 23 tabs 5"),
                  ("illuminate", 3, "uib0702 builds 7 land 26 tabs 4")):
         with tempfile.TemporaryDirectory(prefix="faction-", dir=BUILD) as work:
-            faction(Path(work), *args)
+            faction(Path(work), *args, game=options.game)
     print("All three faction loading movies and player scenes passed")
