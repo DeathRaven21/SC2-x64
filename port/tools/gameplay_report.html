@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>SC2 x64 · Skirmish parity</title>
+<style>
+:root{color-scheme:dark;--bg:#0a111a;--card:#111d2a;--edge:#26384b;--txt:#f3f7fa;--dim:#a5b9ca;--green:#5be1ba;--blue:#78baff;--amber:#ffc771;--red:#ff928b}
+*{box-sizing:border-box}body{background:var(--bg);color:var(--txt);margin:0;font:15px/1.5 "Segoe UI",system-ui,sans-serif;font-variant-numeric:tabular-nums}main{width:min(1240px,94%);margin:auto;padding:32px 0}button,select,input{font:inherit;color:inherit;background:none;border:0}button,summary,select{cursor:pointer}button:focus-visible,summary:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+header,.header,.line,.tools,.choose{display:flex;align-items:center;justify-content:space-between;gap:12px}header{padding-bottom:18px;border-bottom:1px solid var(--edge);flex-wrap:wrap}.stamp,i,.count,.small,.badge{font:12px/1.5 Consolas,monospace;letter-spacing:.05em}.stamp{display:flex;align-items:center;gap:12px;letter-spacing:.12em;font-weight:700}.stamp b{background:var(--green);color:#071f20;line-height:27px;padding:0 8px;border-radius:4px;font-size:14px}i,.small,.muted,time,footer{color:var(--dim)}time{font-size:13px}.header{padding:22px 0}.header p{margin:4px 0 0;color:var(--dim)}h1,h2,h3{margin:0}h1{font-size:clamp(28px,3.5vw,42px);line-height:1.22;letter-spacing:-.035em}h2{font-size:18px;letter-spacing:-.015em}h3{font-size:14px}
+.cards,.layout{display:grid;gap:18px}.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.layout{grid-template-columns:minmax(246px,29%) minmax(0,1fr);align-items:start}.panel{background:var(--card);border:1px solid var(--edge);border-radius:14px}.score{padding:18px 24px;--ink:var(--green)}.score.native{--ink:var(--blue)}.score strong{font-size:clamp(36px,4vw,54px);letter-spacing:-.045em;font-weight:640;color:var(--ink)}.score .num{align-items:baseline;margin-top:5px}.num b{font-weight:600;font-size:19px}.track{display:flex;overflow:hidden;height:8px;border-radius:4px;background:#2c3d50}.track span{background:var(--ink)}.track .warn{background:var(--amber)}.legend{font-size:13px;color:var(--dim);margin-top:11px}.warned{color:var(--amber)}
+.note{border-left:3px solid #6384a3;padding:4px 14px;margin:21px 0 25px;color:#bdd0df;font-size:14px}.note strong{color:white}.areas{padding:17px 12px}.areas h2,.areas .small{padding:0 8px}.areas .line{margin-bottom:12px}.pick{display:block;text-align:left;width:100%;padding:11px 9px 12px;border:1px solid transparent;border-radius:8px}.pick .line{margin:0;gap:4px}.pick .line b{font-size:14px;line-height:1.3;font-weight:540}.pick[aria-pressed=true]{background:#1b3041;border-color:#385873}.pick:hover,summary:hover{background:#1a2a3b}.pick .track{height:4px;margin-top:6px}.pick .track span{background:var(--green)}.pick .track:last-child span{background:var(--blue)}.pair{display:flex;gap:10px;font:600 13px Consolas,monospace;white-space:nowrap}.pc{color:var(--green)}.x64{color:var(--blue)}
+.checks{min-width:0;overflow:hidden}.tools{padding:16px 18px 12px;flex-wrap:wrap}.choose{flex-wrap:wrap;justify-content:flex-start;gap:8px}input,select,#clear{background:#0c1623;border:1px solid #33495f;border-radius:7px;font-size:14px;padding:7px 10px;min-width:0;max-width:100%}input{width:194px}input::placeholder{color:#9eafc1}#clear:hover{border-color:var(--green)}.row{display:grid;grid-template-columns:1fr 106px 104px 16px;gap:8px;padding:12px 18px;align-items:center}summary{list-style:none}summary::-webkit-details-marker{display:none}.cols{font:12px/1.5 Consolas,monospace;text-transform:uppercase;letter-spacing:.08em;color:var(--dim);background:#0e1926}.badge{border-radius:5px;width:fit-content;letter-spacing:0;padding:2px 7px;background:#213144;color:#bfd0e0}.pass{color:var(--green);background:#173b39}.nat.pass{color:var(--blue);background:#1b3855}.different,.partial{color:var(--amber);background:#453622}.failed,.stale{color:var(--red);background:#482931}
+details{border-top:1px solid var(--edge)}summary .label{font-weight:550}summary .area{display:block;font-size:12px;color:var(--dim)}.arrow{color:var(--dim);font-size:18px;text-align:center}details[open] .arrow{transform:rotate(45deg)}details[open]{background:#152537}.body{padding:1px 18px 18px;font-size:14px;color:#d4e1eb}.body p{margin:5px 0 12px}.proof{padding:12px 0 0;border-top:1px solid #314357;margin-top:12px}code{display:block;color:var(--dim);overflow-wrap:anywhere;font:12px/1.6 Consolas,monospace}.empty{margin:25px;color:var(--dim)}footer{padding:24px 3px;font-size:13px;line-height:1.7}footer strong{color:#dae8f0}
+@media(max-width:970px){.layout{grid-template-columns:1fr}#areas{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.areas .line{margin:0}.pick .line{align-items:flex-start;flex-wrap:wrap}.areas .small{margin:8px 0 2px}}
+@media(max-width:645px){main{padding-top:17px}.cards{grid-template-columns:1fr;gap:10px}.score{padding:13px 17px}.score .num{margin:0}.legend{margin-top:8px}.header{padding:16px 0}.header p{font-size:13px}#areas{grid-template-columns:repeat(2,minmax(0,1fr))}.row{grid-template-columns:minmax(0,1fr) 76px 66px 12px;gap:4px;padding:11px 9px}.cols{font-size:11px}.badge{font-size:11px;padding:2px 4px}.label{font-size:13px}.area{font-size:11px!important}.tools{padding:13px 10px}.choose{gap:6px;width:100%}input{width:100%}select{flex:1}.body{padding:4px 11px 15px}.note{font-size:13px}}
+</style></head>
+<body><main>
+<header><div class="stamp"><b>SC2</b> X64 &nbsp; / &nbsp; OFFLINE SKIRMISH</div><time id="stamp"></time></header>
+<section class="header"><div><h1>Gameplay parity</h1><p>Each behavior counts once. Select a check to see what was tested and which build supplied the evidence.</p></div></section>
+<div id="cards" class="cards"></div>
+<div class="note" id="note"></div>
+<section class="layout">
+<aside class="panel areas"><div class="line"><h2>Test areas</h2><div class="pair" style="padding-right:10px"><span class="pc">PC</span><span class="x64">x64</span></div></div>
+<div id="areas"></div><div class="small">Counts show passes in each area.</div></aside>
+<div class="panel checks">
+<div class="tools"><h2 id="shown" aria-live="polite">Checks</h2>
+<div class="choose"><input type="search" id="q" placeholder="Search checks" aria-label="Search checks">
+<select id="filter" aria-label="Filter results"><option value="all">All results</option><option value="issues">Differences and issues</option><option value="pc">PC matches</option><option value="pcopen">Needs PC evidence</option><option value="nat">x64 passed</option><option value="todo">x64 work remaining</option></select>
+<button id="clear">Reset</button></div></div>
+<div class="row cols"><span>Check</span><span>Original</span><span>x64</span><span></span></div><div id="list"></div></div>
+</section>
+<footer><strong>How to read the scores</strong><br>PC matches require a comparison with original gameplay for the full stated check. An x64 pass can establish that the feature works in the port alone. Routine-level comparisons, repeated runs and counts of ticks or bytes add no extra points. The scores describe the listed checks across builds. Campaign and multiplayer are deferred.<br>Open Gameplay Parity - Live.bat for a 30-second console refresh. Reload this page after results change.</footer>
+</main><script id="data" type="application/json">@@RESULTS@@</script><script>
+
+"use strict";
+const $=id=>document.getElementById(id),data=JSON.parse($('data').textContent);
+function tag(name,parent,cls,text){const n=document.createElement(name);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;parent.append(n);return n}
+const labels={pass:'Matched',different:'Differs',pending:'Waiting',partial:'Partial',failed:'Failed',stale:'Recheck'};
+const all=data.checks,groups=[...new Set(all.map(r=>r.area))];
+let area='';
+function bar(parent,n,total,warn=0){
+ const t=tag('div',parent,'track');t.setAttribute('aria-hidden','true');
+ tag('span',t).style.width=(100*n/total)+'%';
+ if(warn)tag('span',t,'warn').style.width=(100*warn/total)+'%';
+}
+$('stamp').textContent=data.updated?'Results updated '+new Date(data.updated).toLocaleString():'Awaiting results';
+for(const [key,title] of [['pc','Matched against original gameplay'],['native','Passed in x64']]){
+ const p=data.scores[key],c=p.counts,h=tag('section',$('cards'),'panel score '+key);
+ const unresolved=['different','failed','partial','stale'].reduce((n,k)=>n+(c[k]||0),0);
+ tag('h2',h,'',title);const row=tag('div',h,'line num');
+ tag('strong',row,'',p.percent.toFixed(1)+'%');tag('b',row,'',p.passed+' / '+data.total);
+ bar(h,p.passed,data.total,unresolved);
+ tag('div',h,'legend',unresolved+(key==='pc'?' differing or incomplete':' open issues or partial results')+'  ·  '+(c.pending||0)+(key==='pc'?' awaiting comparison':' untested'));
+}
+const note=$('note');tag('strong',note,'',data.native_only+' checks passed in x64 without a confirmed PC match. ');
+note.append('The Seton’s Clutch recording has no original seed. Treat differences in AI timing as observations until the inputs can be matched.');
+function sections(){
+ $('areas').replaceChildren();
+ for(const name of ['',...groups]){
+  const row=all.filter(r=>!name||r.area===name),n=row.length;
+  const counts=['pc','native'].map(k=>row.filter(r=>r[k].status==='pass').length);
+  const btn=tag('button',$('areas'),'pick');btn.setAttribute('aria-pressed',String(area===name));
+  const line=tag('div',btn,'line'); tag('b',line,'',name||'All areas');
+  const pair=tag('div',line,'pair');tag('span',pair,'pc',counts[0]+'/'+n);tag('span',pair,'x64',counts[1]+'/'+n);
+  counts.forEach(m=>bar(btn,m,n));
+  btn.onclick=()=>{area=name;sections();render()};
+ }
+}
+function render(){
+ const filter=$('filter').value,search=$('q').value.trim().toLowerCase(),list=$('list');
+ const matches=all.filter(r=>{
+  if(area&&area!==r.area)return false;
+  if(search&&!JSON.stringify(r).toLowerCase().includes(search))return false;
+  const a=r.pc.status,b=r.native.status;
+  return {all:true,issues:[a,b].some(v=>!['pass','pending'].includes(v)),pc:a==='pass',
+          pcopen:a!=='pass',nat:b==='pass',todo:b!=='pass'}[filter];
+ });
+ list.replaceChildren();$('shown').textContent='Checks · '+matches.length;
+ if(!matches.length)tag('p',list,'empty','No checks match these filters. Try Reset.');
+ for(const r of matches){
+  const item=tag('details',list),top=tag('summary',item,'row'),name=tag('span',top);
+  tag('span',name,'label',r.label);tag('span',name,'area',r.area);
+  tag('span',top,'badge '+r.pc.status,labels[r.pc.status]);
+  tag('span',top,'badge nat '+r.native.status,r.native.status==='pass'?'Passed':labels[r.native.status]);
+  tag('span',top,'arrow','+').setAttribute('aria-hidden','true');
+  const body=tag('div',item,'body');tag('p',body,'',r.criterion);
+  for(const track of ['pc','native']){
+   const e=r[track].event;
+   const proof=tag('section',body,'proof');tag('h3',proof,track==='pc'?'pc':'x64',track==='pc'?'Original gameplay':'x64 test');
+   if(!e){tag('span',proof,'muted',track==='pc'?'Needs a comparable original run.':'No reviewed result yet.');continue}
+   tag('p',proof,'',e.note);tag('code',proof,'','Build '+e.build+'  ·  '+e.when);
+   for(const src of [e.ref,e.proof]) if(src!=='-')tag('code',proof,'',src);
+  }
+  tag('code',body,'','Check ID  '+r.id)
+ }
+}
+$('q').oninput=$('filter').onchange=render;
+$('clear').onclick=()=>{area='';$('q').value='';$('filter').value='all';sections();render()};
+sections();render();
+</script></body></html>

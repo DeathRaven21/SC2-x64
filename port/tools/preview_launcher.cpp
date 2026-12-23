@@ -6,7 +6,7 @@
 #include <string>
 
 #ifndef PREVIEW_VERSION
-#define PREVIEW_VERSION 19
+#define PREVIEW_VERSION 20
 #endif
 
 namespace {
@@ -49,14 +49,37 @@ int WINAPI wWinMain(HINSTANCE,HINSTANCE,PWSTR,int) {
     const auto version=std::to_wstring(PREVIEW_VERSION);
     const auto dir=root+L"engine\\port\\build\\play-preview-"+version;
     const auto exe=dir+L"\\port64_stockplay_"+version+L".exe";
-    const auto game=root+L"SC2 Game Copy";
+    // A trailing backslash before a closing quote escapes it in the
+    // Windows argument parser. Use "." for the directory of this launcher.
+    const bool installed=File(root+L"toc.win.bdf") || File(root+L"gamedata\\maps.scd");
+    const auto game=root+(installed ? L"." : L"SC2 Game Copy");
     for (const auto& path:{exe,dir+L"\\zlib1.dll",game+L"\\gamedata\\maps.scd",game+L"\\toc.win.bdf"})
         if (!File(path)) return Fail(L"Cannot find this file\n\n"+path+
-            L"\n\nKeep the launcher beside the engine and SC2 Game Copy folders. "
+            L"\n\nPut the launcher and engine in your game folder or beside SC2 Game Copy. "
             L"Extract the entire preview before playing.");
+    // The player refuses to run with a working directory inside the
+    // game tree. Keep the installation read-only after extraction.
+    auto work=dir;
+    if (installed) {
+        wstring local(32768,0);
+        auto count=GetEnvironmentVariableW(L"LOCALAPPDATA",local.data(),DWORD(local.size()));
+        if (!count || count>=local.size())
+            return Fail(L"Cannot locate your local application data folder.");
+        local.resize(count);
+        auto parent=local+L"\\SC2-x64";
+        work=parent+L"\\Preview-"+version;
+        for (const auto& path:{parent,work}) {
+            if (CreateDirectoryW(path.c_str(),nullptr)) continue;
+            auto code=GetLastError();
+            auto attr=GetFileAttributesW(path.c_str());
+            if (code!=ERROR_ALREADY_EXISTS || attr==INVALID_FILE_ATTRIBUTES ||
+                !(attr&FILE_ATTRIBUTE_DIRECTORY))
+                return Fail(L"Cannot create the local player folder.\n\n"+path+L"\n\n"+Error(code));
+        }
+    }
     Audio(root);
     auto command=L"\""+exe+L"\" --game \""+game+L"\" --frontend";
-    const auto path=dir+L"\\last-launch.log";
+    const auto path=work+L"\\last-launch.log";
     SECURITY_ATTRIBUTES access{sizeof(SECURITY_ATTRIBUTES),nullptr,TRUE};
     HANDLE log=CreateFileW(path.c_str(),GENERIC_WRITE,FILE_SHARE_READ,&access,
                            CREATE_ALWAYS,FILE_ATTRIBUTE_NORMAL,nullptr);
@@ -76,7 +99,7 @@ int WINAPI wWinMain(HINSTANCE,HINSTANCE,PWSTR,int) {
     PROCESS_INFORMATION child{};
     // The player's working directory owns its own profile, saves and recordings.
     BOOL launched=CreateProcessW(exe.c_str(),command.data(),nullptr,nullptr,TRUE,
-                                 CREATE_NO_WINDOW,nullptr,dir.c_str(),&startup,&child);
+                                 CREATE_NO_WINDOW,nullptr,work.c_str(),&startup,&child);
     DWORD code=launched?0:GetLastError();
     if (input!=INVALID_HANDLE_VALUE) CloseHandle(input);
     CloseHandle(log);

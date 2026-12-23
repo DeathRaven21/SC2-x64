@@ -12,6 +12,14 @@ echo Use --frontend, --lobby, --play or --ai for this interactive preview.
 echo Run the automated checks in separate test folders.
 exit /b 2
 :start
+set "SC2_WORK=%PREVIEW%"
+if exist "%~dp0toc.win.bdf" goto installed
+if not exist "%~dp0gamedata\maps.scd" goto audio
+:installed
+set "SC2_ROOT=%~dp0."
+if not defined LOCALAPPDATA goto localerror
+set "SC2_WORK=%LOCALAPPDATA%\SC2-x64\Preview-@VERSION@"
+:audio
 if defined SC2_PCM_BANKS goto bankcheck
 for %%B in (Extra SC2_AMB SC2_AMB_Important SC2_DLC1 SC2_Final_Sounds SC2_Final_Sounds_loops SC2_MUSIC SC2_VO WEAPONS) do if not exist "%~dp0sound\fsb\%%B.fsb" goto bankcheck
 set "SC2_PCM_BANKS=%~dp0sound\fsb"
@@ -24,14 +32,15 @@ set "REQUIRED=%SC2_ROOT%\gamedata\maps.scd"
 if not exist "%REQUIRED%" goto missing
 set "REQUIRED=%SC2_ROOT%\toc.win.bdf"
 if not exist "%REQUIRED%" goto missing
-pushd "%PREVIEW%" || goto foldererror
+if not exist "%SC2_WORK%\." mkdir "%SC2_WORK%" || goto foldererror
+pushd "%SC2_WORK%" || goto foldererror
 
 echo Supreme Commander 2   x64 campaign and skirmish preview @VERSION@
 echo.
-echo This offline build reads the original packages in the game copy.
+echo This offline build reads the original game packages.
 echo Press Escape to advance the opening clips and legal screen.
 echo Your settings, progress, saves and replays stay in the Preview @VERSION@ folder.
-echo   "%PREVIEW%"
+echo   "%SC2_WORK%"
 echo Older previews use separate folders. Use new saves with this build.
 echo.
 echo SKIRMISH
@@ -82,10 +91,10 @@ if not defined SC2_PCM_BANKS echo The local PCM bank set is incomplete. This ses
 echo Closing the window ends this session without saving.
 echo.
 if not "%MODE%"=="" goto arguments
-"port64_stockplay_@VERSION@.exe" --game "%SC2_ROOT%" --frontend
+"%PREVIEW%\port64_stockplay_@VERSION@.exe" --game "%SC2_ROOT%" --frontend
 goto checked
 :arguments
-"port64_stockplay_@VERSION@.exe" --game "%SC2_ROOT%" %*
+"%PREVIEW%\port64_stockplay_@VERSION@.exe" --game "%SC2_ROOT%" %*
 :checked
 if errorlevel 1 goto failed
 popd
@@ -93,10 +102,13 @@ exit /b 0
 
 :missing
 echo Cannot find or read "%REQUIRED%".
-echo Extract the full preview beside SC2 Game Copy. Check the file and folder permissions.
+echo Extract the full preview into the game folder or beside SC2 Game Copy. Check permissions.
+goto stop
+:localerror
+echo Cannot locate your local application data folder.
 goto stop
 :foldererror
-echo Cannot enter "%PREVIEW%". Check folder permissions.
+echo Cannot enter "%SC2_WORK%". Check folder permissions.
 goto stop
 :failed
 popd

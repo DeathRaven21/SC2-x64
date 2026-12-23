@@ -59,9 +59,19 @@ def package(destination, compiler, player, revision):
     message = f"""Supreme Commander 2 x64 | Preview {version}
 Offline skirmish build{f' from source {revision}' if revision else ''}
 
-Extract the entire archive into a writable folder. Place your own matching
-PC game files in SC2 Game Copy alongside the engine folder. This package
-contains no game data. Optional local PCM banks go under sound\\fsb.
+Extract all five files into your matching PC game folder, beside
+toc.win.bdf and the gamedata folder. Leave your existing bin, maps,
+gamedata and other game files intact. Do not overwrite an existing
+preview or mix versions. You can also extract to a separate writable
+folder with your own game in a subfolder named SC2 Game Copy.
+
+Use the matching Windows game release and its DirectX runtime. The player
+needs D3DX9_42.dll and XInput1_3.dll. The separate launchers leave the
+original executable, retail saves and Steam settings alone.
+
+This package contains no game data. Optional local PCM banks go under
+sound\\fsb or in the folder named by SC2_PCM_BANKS. Without the full set,
+this build runs silently.
 
 Double-click {name}. Press Escape to skip the opening
 clips. Choose Skirmish, Create Game, add an AI opponent and click Launch.
@@ -74,7 +84,9 @@ open a command prompt here and run
 "{batch}" --frontend /windowed 1280 768
 
 Keep the launchers beside engine. Settings, saves, recordings and the
-native launch log last-launch.log live under {folder}.
+native last-launch.log have a separate folder for each preview.
+For an in-game installation, open %LOCALAPPDATA%\\SC2-x64\\Preview-{version}.
+For the separate SC2 Game Copy layout, open {folder}.
 Keep several save slots. Movement can change after a reload. Physical
 fullscreen switching, original saves, campaign completion and multiplayer
 remain unverified.

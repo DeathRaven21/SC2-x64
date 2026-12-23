@@ -78,7 +78,7 @@ def exercise(root, mode, repeats, strict, verbose):
         if not i:
             for line in output:
                 if line.startswith(("launch ", "build ", "moved ", "AI jobs ", "AI army restored ", "army 1500 ",
-                                    "frames ", "outcome ", "shake ", "finished ")):
+                                    "frames ", "outcome ", "shake ", "collect ", "wreck ", "finished ")):
                     print(line)
             missing = Counter()
             for line in callbacks:
@@ -100,6 +100,8 @@ def exercise(root, mode, repeats, strict, verbose):
             raise RuntimeError(f"{mode} exited with {run.returncode:#x}")
         if not output or not output[-1].startswith("finished "):
             raise RuntimeError("Missing simulation result")
+        if mode == "reclaim" and [s.split()[1] for s in output if s.startswith("collect ")] != ["radar", "wreck"]:
+            raise RuntimeError("Missing stock reclaim cases")
         if strict and callbacks:
             raise RuntimeError(f"{mode} had {len(callbacks)} protected script errors")
     print(f"{mode} completed {repeats} run(s)")
@@ -107,8 +109,8 @@ def exercise(root, mode, repeats, strict, verbose):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--mode", choices=("human", "ai", "both", "archive"), default="both",
-                        help="both runs human and AI play. archive checks a detached army inside the stock AI match")
+    parser.add_argument("--mode", choices=("human", "ai", "both", "archive", "reclaim"), default="both",
+                        help="both runs human and AI play. archive checks army state. reclaim checks radar and debris income")
     parser.add_argument("--repeat", type=int, default=2)
     policy = parser.add_mutually_exclusive_group()
     policy.add_argument("--strict", action="store_true", default=True,

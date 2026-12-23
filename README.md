@@ -85,16 +85,22 @@ llvm-mingw bin directory, run the following commands from the source root.
 
 ```powershell
 python -B port/tools/pack_preview.py ../SC2-preview
-python -B port/tests/check_preview_package.py ../SC2-preview 19
+python -B port/tests/check_preview_package.py ../SC2-preview 20
 ```
 
 The packager builds the native launcher, reads the existing player and
 zlib DLL, and creates an offline folder and matching ZIP. It checks the
 file list, hashes and Windows permissions. A normal player account should
 also test a complete extraction. The package excludes game data, local
-settings and saves. Place your copy in `SC2 Game Copy` next to the launchers
-and `engine`. Preview 19 stores its settings, saves and `last-launch.log` in
-`engine/port/build/play-preview-19`. Plain PCM banks can go under `sound/fsb`
+settings and saves. Extract the entire ZIP beside `toc.win.bdf` and `gamedata`
+in the matching game directory. No files in the original installation need
+replacing. Both launchers keep player data, including the native launch log,
+in `%LOCALAPPDATA%\SC2-x64\Preview-20` for this layout.
+
+Alternatively, put `SC2 Game Copy` next to the launchers and `engine` in a
+separate writable folder. This layout keeps settings, saves and the native
+`last-launch.log` in `engine/port/build/play-preview-20`.
+Plain PCM banks can go under `sound/fsb`
 or at the path set by `SC2_PCM_BANKS`.
 
 Fresh profiles start windowed. The Video tab offers the primary display
@@ -360,6 +366,15 @@ of the supported executable. The harness compares complete transcripts.
 Single-program and hardware integration checks have separate Python drivers.
 The results establish coverage for those cases. Whole-game behavior, retail
 save compatibility, audio, campaigns and online play require further work.
+
+## Track offline skirmish tests
+
+Inside `port`, run `gameplay_progress.bat` or generate a searchable report
+with `python -B tools/gameplay_progress.py --html gameplay.html`. Each row of
+`GAMEPLAY.tsv` counts once. The report separates verified x64 behavior from
+checks compared with original gameplay. Both columns span multiple test
+builds. Open a row for its scope and evidence. The private recordings and
+test outputs remain local. Campaign and multiplayer are outside this list.
 
 ## Inspect the implementation
 

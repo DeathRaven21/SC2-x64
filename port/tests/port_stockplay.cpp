@@ -2252,11 +2252,31 @@ struct Player final : draw::SceneGeometry {
     void CheckOutcome(bool won) {
         Require(exercise && !IsWindowVisible(host.window) && results && s.sim.mTick==10,
                 "Hidden skirmish outcome setup");
-        // The test-only commander death is not a recorded player command.
-        // Victory rules, focus changes, notices and the end delay are live.
-        stockskirmish::Script(s.sim.mLua,won?
-            "ArmyBrains[2]:GetListOfUnits(categories.COMMAND,false)[1]:Kill()":
-            "ArmyBrains[1]:GetListOfUnits(categories.COMMAND,false)[1]:Kill()");
+        if (won) {
+            // The local player cannot send orders to the enemy commander.
+            stockskirmish::Script(s.sim.mLua,
+                "ArmyBrains[2]:GetListOfUnits(categories.COMMAND,false)[1]:Kill()");
+        } else {
+            Key(VK_OEM_COMMA);
+            CheckCountdown();
+            int start=s.sim.mTick;
+            ModifiedKey(VK_CONTROL,'K');
+            int armed=0;
+            while (s.sim.mTick-start<75 && !s.sim.mStopped) {
+                Update(.1);
+                Render();
+                if (panels.unitText.Active() && !armed) armed=s.sim.mTick;
+                auto* unit=s.receiver.FindUnit({0});
+                if (!unit || unit->mDead) break;
+                Require(results->notices.lastMusic.empty(),"Early defeat during self-destruct");
+            }
+            int elapsed=s.sim.mTick-start;
+            auto* unit=s.receiver.FindUnit({0});
+            std::printf("Commander Ctrl-K start %d armed %d destroyed %d elapsed %d\n",
+                        start,armed,s.sim.mTick,elapsed);
+            Require(armed>start && elapsed>=50 && elapsed<=55 && (!unit || unit->mDead),
+                    "Completed Ctrl-K countdown");
+        }
         while (s.sim.mTick<200 && !s.sim.mStopped && results->notices.lastMusic.empty()) Beat();
         int first=s.sim.mTick;
         auto cue=std::string("SC2/MUSIC/MP/")+(won?"Win":"Lose");
@@ -2264,8 +2284,11 @@ struct Player final : draw::SceneGeometry {
                 "Skirmish notice precedes summary");
         auto& layers=panels.production.layers;
         unsigned labels=0;
+        // The projected last second of Ctrl-K can still be fading on the
+        // separate unit-text pass when the result messages first arrive.
         for (auto* child:layers.frame->mChildren)
-            if (auto* text=dynamic_cast<CMauiText*>(child);text && !text->mHidden) {
+            if (auto* text=dynamic_cast<CMauiText*>(child);
+                    text && !text->mHidden && child->mRenderPass!=panels.unitText.pass) {
                 ++labels;
                 std::printf("Result label %s\n",text->GetText().c_str());
             }
@@ -2276,6 +2299,7 @@ struct Player final : draw::SceneGeometry {
             Beat();
             if (!ShowingResults()) layers.frame->OnFrame(.1f);
         }
+        Require(!panels.unitText.Active(),"Countdown label expired before summary");
         Require(s.sim.mStopped && s.receiver.stopped && s.sim.mTick-first>=150 &&
                 ShowingResults() && results->view.Summary().localWon==won,"Final skirmish beat");
         stockskirmish::Script(s.L,won?"assert(SessionGetScenarioInfo().MapVictory==true)":

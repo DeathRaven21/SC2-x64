@@ -4,12 +4,48 @@
 #include "stock_simulation_native.h"
 #include "stock_skirmish_native.h"
 #include "stock_transport_native.h"
+#include "stock_reclaim_native.h"
 #include "stock_army_native.h"
 #include "stock_world_native.h"
 #include "stock_file_native.h"
+#include "../src/moho/SimEconomy.h"
 
 namespace rulesdata {
 using namespace bindtest;
+
+// Sample the same fields exposed through the PC economy and unit Lua
+// getters. Read the actual tick list from the recording. The interval
+// printed in a REC header need not equal the distance between samples.
+static void Samples(Moho::Sim& sim,freshproduction::LocalClient& client) {
+    int target;
+    while (std::scanf("%d",&target)==1) {
+        stockskirmish::Require(target>sim.mTick,"expected increasing sample ticks");
+        while (sim.mTick<target && !sim.mStopped) {
+            int before=sim.mTick;
+            client.Advance();
+            stockskirmish::Require((sim.mStopped || sim.mTick==before+1) && !lua_gettop(sim.mLua),
+                                   "sampled skirmish did not advance");
+        }
+        if (sim.mTick!=target) break;
+        for (unsigned army=0;army<sim.mArmies.size();++army) {
+            auto* economy=sim.mArmies[army]->GetEconomy();
+            stockskirmish::Require(economy!=nullptr,"missing army economy");
+            auto* values=economy->mTotals.mValues;
+            std::printf("REC E %d %u %.1f %.1f %.1f %.1f %.1f\n",target,army+1,
+                        values[0].mMass,values[0].mEnergy,values[0].mResearch,
+                        values[1].mMass,values[1].mEnergy);
+            for (auto& [id,e]:sim.mEntities->ArmyRange(army)) {
+                auto* u=e?e->AsUnit():nullptr;
+                if (!u || u->IsDead()) continue;
+                auto p=u->GetPosition();
+                auto& v=u->mVariable;
+                std::printf("REC U %d %u %u %s %.1f %.1f %.0f %.0f %.2f\n",
+                            target,army+1,id,u->GetUnitBlueprint()->mBlueprintId.c_str(),
+                            p.x,p.z,v.mUnknown1C[0],v.mUnknown1C[1],v.mUnknown64);
+            }
+        }
+    }
+}
 struct Files final : VirtualFiles {
     std::string Resolve(const char* name,DiskFileInfo* info) override {
         Check(!info);
@@ -68,10 +104,17 @@ int main(int argc,char** argv) {
     const bool reading=liveRead || (argc==3 && !std::strcmp(argv[1],"--skirmish-read"));
     if (writing || reading || (argc==2 && (!std::strcmp(argv[1],"--skirmish-ai") || !std::strcmp(argv[1],"--skirmish-human") ||
                     !std::strcmp(argv[1],"--skirmish-transport") || !std::strcmp(argv[1],"--skirmish-world") ||
+                    !std::strcmp(argv[1],"--skirmish-samples") || !std::strcmp(argv[1],"--skirmish-samples-ai") ||
+                    !std::strcmp(argv[1],"--skirmish-reclaim") ||
                     !std::strcmp(argv[1],"--skirmish-archive")))) {
         try {
+            if (!std::strcmp(argv[1],"--skirmish-samples") || !std::strcmp(argv[1],"--skirmish-samples-ai"))
+                return stockskirmish::Run(!std::strcmp(argv[1],"--skirmish-samples-ai"),
+                                          rulesdata::Samples,nullptr,nullptr,nullptr,false);
             if (writing || reading)
                 return stockfiles::Run(writing,reading ? std::atoi(argv[2]):0,liveWrite || liveRead);
+            if (!std::strcmp(argv[1],"--skirmish-reclaim"))
+                return stockskirmish::Run(false,stockreclaim::Collect);
             if (!std::strcmp(argv[1],"--skirmish-transport"))
                 return stockskirmish::Run(false,stocktransport::Trip);
             if (!std::strcmp(argv[1],"--skirmish-world"))

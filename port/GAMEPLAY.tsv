@@ -1,0 +1,49 @@
+id	area	label	criterion
+title	Launch and setup	Title to live match	Open the PC title, create a two-army skirmish and reach the playable world.
+maps	Launch and setup	Map catalog	Load all 26 stock skirmish maps, verify spawns and bounds, and open build and research panels.
+ffa	Launch and setup	Eight-army free-for-all	Check the player slots, opponent factions, teams and AI production through tick 600.
+teams	Launch and setup	Team game	Verify the three-army roster, team numbering and opponent production at tick 600.
+seed	Launch and setup	Recorded launch seed	Compare the chosen launch seed with the seed stored in the resulting replay.
+restart	Launch and setup	Restart from a save	Reopen a saved match and restart it with the original map and roster.
+roster	Resources and construction	Starting army	Check IDs, types, positions, health and completion of the idle UEF commander and engineers before damage.
+economy	Resources and construction	Idle resource totals	Compare stored mass, energy and research plus mass and energy income through the last living commander sample.
+placement	Resources and construction	Building placement	Test valid and occupied generator sites, placement feedback, construction beams and completed structure.
+production	Resources and construction	Factory production	Build a factory, finish a unit, set a rally point and send the unit out.
+queue	Resources and construction	Factory queue	Check batch size, cancellation, production pause, repeat and an add-on.
+reclaim	Resources and construction	Resource recovery	Measure the resources credited for reclaiming a damaged structure and a wreck.
+groups	Orders and movement	Selection and groups	Box select, filter units, assign and extend a group, then recall and focus it.
+motion	Orders and movement	Move and stop	Send the tank to a target, stop it and check its final position and queue.
+route	Orders and movement	Waypoint editing	Drag a queued move and convert consecutive moves to patrol with confirmation.
+orders	Orders and movement	Context orders	Check attack move, queued move, repair, reclaim and capture mode selection.
+formation	Orders and movement	Group movement	Compare formation spacing and arrival order along the same obstacle route.
+transport	Orders and movement	Transport drop	Load a ground group, fly over water, unload and confirm the surviving units can move.
+research	Combat and research	Research purchases	Compare visible research tabs, costs, the debited balance and completed upgrades.
+ability	Combat and research	Commander ability	Activate Hunker by hotkey and follow activation, cooldown and readiness.
+fire	Combat and research	Fire behavior	Check fire mode changes, mixed selection and Hold Ground orders.
+destruct	Combat and research	Self-destruct	Start the countdown, cancel it, then test a completed commander defeat.
+defense	Combat and research	Shields and damage	Measure shield depletion, break, recharge and the timing of damage to the protected unit.
+experimental	Combat and research	Experimental unit	Build and deploy an experimental unit, fire its main weapon and verify damage on impact.
+opening	AI and outcomes	Cybran opening	Compare the Cybran unit roster and five resource values at tick 609 on Seton’s Clutch.
+contact	AI and outcomes	First contact	Find the first recorded damage to any starting UEF unit in the same skirmish.
+loss_tick	AI and outcomes	Commander loss timing	Find the first sample with no surviving UEF commander in the same skirmish.
+islands	AI and outcomes	Island navigation	Test AI land and amphibious reachability on two Weddell Isles starting pairs.
+win	AI and outcomes	Victory	Check commander elimination, victory text, music, final frame and results tabs.
+lose	AI and outcomes	Defeat	Check player elimination, defeat text, music, final frame and results tabs.
+camera	Camera and controls	Camera and tracking	Pan, zoom, jump home, switch to map overview and track a moving tank.
+hud	Camera and controls	HUD and minimap	Inspect clock, economy and unit counters, toggle the minimap and drag to recenter.
+icons	Camera and controls	Strategic overlays	Check range rings, unit icons, health bars and interface visibility toggles.
+pings	Camera and controls	Map pings	Place alert, move and attack markers and check colors, order and expiration.
+controls	Camera and controls	Controller handoff	Switch between controller and mouse, disconnect and reconnect with the warning open.
+pause	Camera and controls	Pause and resume	Hold a running match at one tick, resume play and confirm that the replay records the paused beat.
+move_save	Saves and replays	Orders after loading	Save a moving commander with two waypoints, then verify both orders after loading.
+cold_save	Saves and replays	Fresh player restores	Open three eight-army saves twice and compare all 483 snapshots, including unit motion.
+warm_save	Saves and replays	Same-process restores	Compare every tracked field across warm and fresh loads, including Cybran drone motion.
+replay	Saves and replays	Replay controls	Open the full command recording, exercise playback controls, finish and return to the title.
+sync	Saves and replays	Complete match replay	Compare every simulation digest and unit transcript from the opening through the stopped eight-army frame.
+old_save	Saves and replays	Original save compatibility	Open a matching original PC skirmish save, issue an order and advance past the first combat.
+profile	Display and audio	Video preferences	Choose a resolution, VSync and AA, accept, cancel a second edit and reopen the profile.
+render	Display and audio	World rendering	Check resolved scene pixels against the back buffer with and without multisampling.
+fullscreen	Display and audio	Fullscreen recovery	Enter real exclusive mode, switch to another application and return to the same match.
+mix	Display and audio	Offline sound events	Check battle sound starts, missing events and mixer errors without using speakers.
+sound	Display and audio	Live sound output	Listen to menu, unit, battle and results audio on an actual device and check balance and timing.
+long	Display and audio	Extended match	Run a busy eight-army game for at least 30 simulated minutes and check late commands and saves.

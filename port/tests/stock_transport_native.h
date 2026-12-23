@@ -21,6 +21,75 @@ inline float DistanceSquared(gpg::Vector3 a,gpg::Vector3 b) {
     return (a.x-b.x)*(a.x-b.x)+(a.z-b.z)*(a.z-b.z);
 }
 
+// Cross the inlet east of the first Seton's Clutch start with both of
+// the original engineers aboard. Issue their next orders through the client.
+inline void Crossing(Sim& sim,freshproduction::LocalClient& client,Unit& plane) {
+    auto& controller=*plane.mTransport;
+    Unit* passengers[]={&stockskirmish::Actor(sim,1),&stockskirmish::Actor(sim,2)};
+    Script(sim.mLua,"IssueTransportLoad({GetEntityById(1),GetEntityById(2)},transportCarrier)");
+    auto together=[&]() {
+        return passengers[0]->mParent.Get()==&plane && passengers[1]->mParent.Get()==&plane;
+    };
+    for (int i=0;i<250 && !together();++i) client.Advance();
+    std::printf("crossing pickup %d slots %d cargo %zu\n",int(sim.mTick),
+                controller.FreeSlots(),controller.GetCargo(false).mMembers.size());
+    Require(together() && controller.FreeSlots()==13 && controller.GetCargo(false).mMembers.size()==2,
+            "both engineers aboard");
+    gpg::Vector3 target{846.f,0,426.f};
+    target.y=sim.mMap->TerrainSample(target.x,target.z);
+    char order[144];
+    std::snprintf(order,sizeof order,
+        "IssueTransportUnload({transportCarrier},{%.9g,%.9g,%.9g})",target.x,target.y,target.z);
+    Script(sim.mLua,order);
+    int overWater=0;
+    for (int i=0;i<800;++i) {
+        client.Advance();
+        auto at=plane.GetPosition();
+        if (sim.mMap->SurfaceHeight(at.x,at.z)-sim.mMap->TerrainSample(at.x,at.z)>2) {
+            ++overWater;
+            Require(together(),"engineer detached over water");
+            for (auto* u:passengers)
+                Require(u->mVariable.mLayer==LAYER_Air && DistanceSquared(at,u->GetPosition())<9,
+                        "engineer position in carrier");
+        }
+        if (Front(plane)==-1 && controller.FreeSlots()==15) break;
+    }
+    auto at=plane.GetPosition();
+    std::printf("crossing landing %d water %d at %.2f %.2f slots %d queue %d\n",
+                int(sim.mTick),overWater,at.x,at.z,controller.FreeSlots(),Front(plane));
+    Require(overWater && !plane.IsDead() && Front(plane)==-1 && controller.FreeSlots()==15 &&
+            controller.GetCargo(false).mMembers.empty(),"water crossing and unload");
+    for (int i=0;i<2;++i) {
+        auto& u=*passengers[i];
+        auto p=u.GetPosition();
+        std::printf("crossing rider %d at %.2f %.2f command %d\n",i,p.x,p.z,Front(u));
+        Require(!u.IsDead() && !u.mParent.Get() && !u.mUnit77C.Get() &&
+                u.mVariable.mLayer==LAYER_Land && u.mUnknown1D8==COLLISIONTEST_Unit &&
+                DistanceSquared(p,target)<36 && Front(u)==-1,"engineer unloaded on land");
+        auto dest=p;
+        dest.z+=i ? 9.f:-9.f;
+        dest.y=sim.mMap->TerrainSample(dest.x,dest.z);
+        BVIntSet selected;
+        selected.Add(u.GetId().value);
+        SUnitCommand move(UNITCOMMAND_Move);
+        move.mId=160+i;
+        move.mTarget={STITARGET_Position,{0xf0000000u},dest};
+        client.send.IssueCommand(selected,move,true,false);
+        bool queued=false;
+        for (int step=0;step<240;++step) {
+            client.Advance();
+            if (Front(u)==UNITCOMMAND_Move) queued=true;
+            if (queued && Front(u)==-1) break;
+        }
+        auto finish=u.GetPosition();
+        std::printf("crossing moved %d tick %d at %.2f %.2f goal %.2f %.2f queue %d\n",
+                    i,int(sim.mTick),finish.x,finish.z,dest.x,dest.z,Front(u));
+        Require(queued && !u.IsDead() && Front(u)==-1 && DistanceSquared(finish,dest)<1,
+                "unloaded engineer move");
+    }
+    Require(!lua_gettop(sim.mLua),"transport Lua stack");
+}
+
 inline void Trip(Sim& sim,freshproduction::LocalClient& client) {
     auto& rider=stockskirmish::Actor(sim,1);
     auto start=rider.GetPosition();
@@ -97,6 +166,7 @@ inline void Trip(Sim& sim,freshproduction::LocalClient& client) {
         std::printf("transport %s pickup %d idle %d drop %.3f %.3f %.3f slots %d\n",
                     specific ? "selected":"all",int(pickup),int(sim.mTick),at.x,at.y,at.z,controller.FreeSlots());
     }
+    Crossing(sim,client,*plane);
     Script(L,"transportPassenger=nil transportCarrier=nil");
 }
 } // namespace stocktransport

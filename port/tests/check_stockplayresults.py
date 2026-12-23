@@ -17,6 +17,15 @@ def check(work, outcome, game=False):
     match = re.search(r"Skirmish notices (\d+) end (\d+) cue SC2/MUSIC/MP/(\w+)", report)
     if not match or match[3] != cue or int(match[2]) - int(match[1]) < 150:
         raise RuntimeError(f"Missing {outcome} cue or wrong delay")
+    if outcome == "defeat":
+        cancelled = re.search(r"HUD Ctrl-K countdown 5 tick (\d+) then 4 and Cancelled tick (\d+)", report)
+        completed = re.search(r"Commander Ctrl-K start (\d+) armed (\d+) destroyed (\d+) elapsed (\d+)", report)
+        if not cancelled or not completed:
+            raise RuntimeError("Missing keyboard self-destruct or cancellation")
+        start, armed, dead, elapsed = map(int, completed.groups())
+        if not (int(cancelled[1]) < int(cancelled[2]) == start < armed < dead <= int(match[1])
+                and dead - start == elapsed and 50 <= elapsed <= 55):
+            raise RuntimeError("Unexpected self-destruct timing")
     labels = re.findall(r"(?m)^Result label (.+)$", report)
     expected = "Victory!" if outcome == "victory" else "You have been defeated!"
     if len(labels) != 2 or expected not in labels:
