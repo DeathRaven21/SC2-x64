@@ -140,6 +140,7 @@ public:
     void SetTeam(int seat,int team);                                          // 0xc78ce0
     void SetColor(int seat,int color);                                        // 0xc78da0
     void SetFaction(int seat,int faction);                                    // 0xc78ff0
+    bool HasOpenDropdown() const;
     void CloseDropdowns();                                                    // 0xc791b0
     std::string ColorFlag(int faction,int index) const;                        // 0xc799a0
     std::vector<std::string> ColorFlags(int faction) const;                   // 0xc79d10

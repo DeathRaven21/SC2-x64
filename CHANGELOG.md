@@ -2,6 +2,10 @@
 
 The Windows x64 port is in active development. Each preview has a separate download and matching source archive on [GitHub Releases](https://github.com/DeathRaven21/SC2-x64/releases).
 
+## Unreleased
+
+- In the skirmish lobby, Escape closes an open list first. With the list closed, Escape returns to the title even if your mouse is still over a player slot. This fix is in the source and will be part of the next Windows preview.
+
 ## [Preview 21](https://github.com/DeathRaven21/SC2-x64/releases/tag/preview-21) · December 23, 2026
 
 ### Skirmish

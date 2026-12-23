@@ -77,6 +77,12 @@ struct Original : PoseRegistry {
             Vector(2,p+0x70,Controls());
             Ref clip{};
             if (Controls() && Clip()) LoadClip(clip);
+            if (sequence==8) {
+                Control first{};
+                Construct(first,clip,Handle(p));
+                Check(first.mId==0);
+                first.Drop();
+            }
             for (U i=0;i<Controls();++i) {
                 auto& slot=Handle(At(0,p+0x40,i));
                 Check(!slot.ptr && !slot.control);
@@ -86,7 +92,7 @@ struct Original : PoseRegistry {
                 c->Init();
                 Alias(c->mAnimation,clip);
                 Alias(c->mMesh,Handle(p));
-                c->mId=Value(20+i);
+                c->mId=PoseId(i);
                 c->mTime=Time()+i;
                 for (int v:{-1,0}) Call(0x5f1ee0,{0,0,P(&c->mBoneMap),0,0,P(&v)});
                 auto& interp=*reinterpret_cast<Interp*>(At(1,p+0x60,i));
@@ -106,6 +112,48 @@ struct Original : PoseRegistry {
                 Word(b+0x60)=Flags(i);
             }
             out.Write(vector[4],&extra);
+        }
+    }
+    static void Construct(Control& value,Ref clip,Ref mesh) {
+        Check(clip.control && mesh.control);
+        ++clip.control->strong;
+        ++mesh.control->strong;
+        auto c=P(&value);
+        Check(Call(0xb31420,{},{c,0,P(clip.ptr),P(clip.control),P(mesh.ptr),P(mesh.control)})==c);
+    }
+    void CheckOrder(U p) {
+        Check(Size(0,p+0x40)==Controls() && Controls()<=3 && Word(p+0x80)>0);
+        Ref clip=static_cast<Control*>(Handle(At(0,p+0x40,0)).ptr)->mAnimation;
+        auto sample=[](Control& value,float time,bool live) {
+            Check(value.mBoneMap.begin!=value.mBoneMap.end);
+            value.mBoneMap.begin[0]=0;
+            Call(0xb34600,{P(&value),0,0,0,0,0,floats::Bits(Weight(live))});
+            Check(Call(0xb319a0,{0,0,0,0,P(&value),0,floats::Bits(time)})&255);
+        };
+        for (U i=0;i<Controls();++i)
+            sample(*static_cast<Control*>(Handle(At(0,p+0x40,i)).ptr),float(i)*.5f,false);
+        U early[7]{};
+        for (U id=EarlyId();id<=LateId();++id) {
+            Ref live{};
+            live.ptr=reinterpret_cast<void*>(Call(0xefe00e,{},{sizeof(Control)}));
+            auto& value=*static_cast<Control*>(live.ptr);
+            Construct(value,clip,Handle(p));
+            Call(0x5f8d10,{0,P(&live.control)},{P(live.ptr)});
+            Check(value.mId==int(id));
+            if (id==EarlyId() || id==LateId()) {
+                sample(value,1.5f,true);
+                Check(Call(0x5f0380,{p,0,0,0,0,P(&live)})&255);
+                U result[7]{};
+                Check(Call(0x5f06a0,{},{p,0,p+0x40,P(result)})&255);
+                std::array<U,4> order{};
+                for (U j=0;j<=Controls();++j)
+                    order[j]=U(static_cast<Control*>(Handle(At(0,p+0x40,j)).ptr)->mId);
+                TraceBlend(id,order,result);
+                if (id==EarlyId()) std::memcpy(early,result,sizeof early);
+                else Check(std::memcmp(early,result,sizeof early)!=0);
+                Check(Call(0x5f03d0,{p,0,id})&255);
+            }
+            Call(0x429250,{0,P(live.control)});
         }
     }
     void Load(FILE* f,U n) {
@@ -136,7 +184,7 @@ struct Original : PoseRegistry {
             for (U i=0;i<Controls();++i) {
                 Ref slot=Handle(At(0,p+0x40,i));
                 auto* c=static_cast<Control*>(slot.ptr);
-                Check(c && c->mId==Value(20+i) && c->mTime==Time()+i);
+                Check(c && c->mId==PoseId(i) && c->mTime==Time()+i);
                 Check(c->mMesh.ptr==Handle(p).ptr && bool(c->mAnimation.ptr)==Clip());
                 Check(c->mAnimation.ptr==static_cast<Control*>(Handle(At(0,p+0x40,0)).ptr)->mAnimation.ptr);
                 Check(c->mBoneMap.end-c->mBoneMap.begin==2 && c->mBoneMap.begin[0]==-1 && c->mBoneMap.begin[1]==0);
@@ -146,6 +194,7 @@ struct Original : PoseRegistry {
                 Check(user.mControl.ptr==(i%2 ? nullptr : c));
                 CheckMembers(interp,user,i);
             }
+            if (OrderProbe()) CheckOrder(p);
             in.Read(vector[4],&extra);
             Check(Size(4,P(&extra))==ExtraBones());
             for (U i=0;i<ExtraBones();++i) {

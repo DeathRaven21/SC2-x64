@@ -357,8 +357,9 @@ struct FrontendWindow {
         }
         Send(hover,MET_MouseMotion);
     }
-    void FileButton(const char* name) {
-        auto* item=load.Control(name);
+    void ActivateButton(ui::Element* item) {
+        // Button release checks the hit position. A keyboard action uses
+        // the intended control's center without moving the real cursor.
         if (!item || !item->enabled || !item->visible) return;
         MauiEvent event;
         event.keyCode=1;
@@ -370,6 +371,7 @@ struct FrontendWindow {
         }
         load.Collect();
     }
+    void FileButton(const char* name) { ActivateButton(load.Control(name)); }
     void Escape() {
         if (dialog.IsOpen()) dialog.SetVisible(false);
         else if (frontend.customAI.open) frontend.CloseCustomAI();
@@ -381,11 +383,8 @@ struct FrontendWindow {
             event.keyCode=1;
             campaign.Dispatch(CampaignAction::ToMainMenu,event,nullptr,{});
         } else if (setup.active) {
-            if (setup.dropdownSource) setup.CloseDropdowns();
-            else if (auto* back=setup.menu->Find("btn_back")) {
-                Send(back,MET_ButtonPress,1);
-                Send(back,MET_ButtonRelease,1);
-            }
+            if (setup.HasOpenDropdown()) setup.CloseDropdowns();
+            else if (setup.menu) ActivateButton(setup.menu->Find("btn_back"));
         } else if (menu.active) {
             MauiEvent event;
             menu.Dispatch(MainMenuAction::Exit,event,nullptr,{});
@@ -891,6 +890,45 @@ struct FrontendWindow {
         Require(menu.active && !load.panel.Visible() && !Ready(),"Cancel title load");
         std::printf("Menu movie frames, credits, return and load cancel passed\n");
     }
+    void CheckLobbyEscape() {
+        auto escape=[&] {
+            host.Post(WM_KEYDOWN,VK_ESCAPE);
+            host.Post(WM_KEYUP,VK_ESCAPE);
+            Poll();
+            Tick(1.f/60);
+        };
+        auto dismiss=[&](const char* control,const char* group) {
+            auto* popup=setup.menu->Find(group);
+            Require(popup && !popup->visible,"Lobby dropdown starts closed");
+            Click(setup.menu,control);
+            Require(popup->visible && setup.HasOpenDropdown(),"Click opens lobby dropdown");
+            host.Post(WM_KEYDOWN,VK_ESCAPE,1<<30);
+            Poll();
+            Require(popup->visible && setup.active,"Ignore repeated Escape while a list is open");
+            escape();
+            Require(!popup->visible && !setup.HasOpenDropdown() && setup.active && !menu.active,
+                    "Escape closes a lobby dropdown without leaving setup");
+        };
+        dismiss("p2_empty_bg","g_name_dropdown");
+        dismiss("p1_faction_bg_p","g_faction_dropdown");
+        dismiss("p1_team_bg_p","g_team_dropdown");
+        dismiss("p1_color_bg_p","g_color_dropdown");
+        dismiss("opt1_btn","lb_option");
+        Click(setup.menu,"p2_empty_bg");
+        // Name reservations survive leaving the lobby. Draw a different
+        // name in this rehearsal so the subsequent match can still use
+        // its fixed name draw without falling back after 100 duplicates.
+        auto draw=frontend.setupHost.random;
+        frontend.setupHost.random=[](int) { return 0; };
+        Pick(setup.playerList,2);
+        frontend.setupHost.random=std::move(draw);
+        auto* session=frontend.front.sessions->Current();
+        Require(session && session->PlayerCount()==2 &&
+                !setup.menu->Find("g_name_dropdown")->visible,"Selecting an AI dismisses its list");
+        escape();
+        Require(!setup.active && menu.active && !dialog.IsOpen(),"Escape leaves the lobby after AI selection");
+        std::puts("Lobby Escape closes lists and backs out after selection");
+    }
     void CheckCustomAI() {
         Click(setup.menu,"p2_empty_bg");
         Pick(setup.playerList,5);
@@ -969,6 +1007,8 @@ struct FrontendWindow {
             Require(!menu.active && setup.active && setup.loaded,"Open skirmish scene");
             Draw(".setup.png");
         };
+        enter();
+        CheckLobbyEscape();
         enter();
         Require(setup.mapList.Count()==int(ctx.maps.Maps().size()),"Skirmish map count");
         ScrollMaps();

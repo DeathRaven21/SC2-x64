@@ -55,12 +55,16 @@ struct Native : NativeRegistry {
             Vector(p.mUserAnims,Controls());
             std::shared_ptr<RScaResource> clip;
             if (Controls() && Clip()) clip=LoadClip();
+            if (sequence==8) {
+                AnimControl first(EAnimSampleMode::Clamp,clip,p.mMesh);
+                Check(first.mId==0);
+            }
             for (U i=0;i<Controls();++i) {
                 auto& c=p.mControls[i];
                 c=std::make_shared<AnimControl>();
                 c->mAnimation=clip;
                 c->mMesh=p.mMesh;
-                c->mId=Value(20+i);
+                c->mId=PoseId(i);
                 c->mTime=Time()+i;
                 c->mBoneMap={-1,0};
                 p.mUserControls[Controls()-i]=c;
@@ -77,6 +81,34 @@ struct Native : NativeRegistry {
                 b.mFlags=Flags(i);
             }
             out.Write(RTYPE_Of<Fast>(),static_cast<Fast*>(&extra),nullptr);
+        }
+    }
+    void CheckOrder(CAniPose& p) {
+        Check(p.mControls.size()==Controls() && Controls()<=3 && p.mBoneCount>0);
+        auto clip=p.mControls[0]->mAnimation;
+        for (U i=0;i<Controls();++i) {
+            auto& saved=*p.mControls[i];
+            saved.mBoneMap[0]=0;
+            saved.mFade.Set(Weight(false));
+            Check(saved.SetTime(float(i)*.5f));
+        }
+        VTransform early{};
+        for (U id=EarlyId();id<=LateId();++id) {
+            auto live=std::make_shared<AnimControl>(EAnimSampleMode::Clamp,clip,p.mMesh);
+            Check(live->mId==int(id));
+            if (id!=EarlyId() && id!=LateId()) continue;
+            Check(!live->mBoneMap.empty());
+            live->mBoneMap[0]=0;
+            live->mFade.Set(Weight(true));
+            Check(live->SetTime(1.5f) && p.AddControl(live));
+            VTransform transform{};
+            Check(p.Blend(0,p.mControls,transform));
+            std::array<U,4> order{};
+            for (U j=0;j<=Controls();++j) order[j]=U(p.mControls[j]->mId);
+            TraceBlend(id,order,&transform);
+            if (id==EarlyId()) early=transform;
+            else Check(std::memcmp(&early,&transform,7*sizeof(float))!=0);
+            Check(p.RemoveControl(live->mId));
         }
     }
     void Load(FILE* f,U n) {
@@ -103,7 +135,7 @@ struct Native : NativeRegistry {
             Check(p.mInterp.size()==Controls() && p.mUserAnims.size()==Controls() && !p.mUserControls.front());
             for (U i=0;i<Controls();++i) {
                 auto& c=p.mControls[i];
-                Check(c && c->mId==Value(20+i) && c->mTime==Time()+i);
+                Check(c && c->mId==PoseId(i) && c->mTime==Time()+i);
                 Check(c->mMesh==p.mMesh && bool(c->mAnimation)==Clip());
                 Check(c->mAnimation==p.mControls.front()->mAnimation);
                 Check(c->mBoneMap.size()==2 && c->mBoneMap[0]==-1 && c->mBoneMap[1]==0);
@@ -111,6 +143,7 @@ struct Native : NativeRegistry {
                 Check(p.mUserAnims[i].mControl==(i%2 ? nullptr : c));
                 CheckMembers(p.mInterp[i],p.mUserAnims[i],i);
             }
+            if (OrderProbe()) CheckOrder(p);
             in.Read(RTYPE_Of<Fast>(),static_cast<Fast*>(&extra),nullptr);
             Check(extra.size()==ExtraBones());
             for (U i=0;i<ExtraBones();++i) {

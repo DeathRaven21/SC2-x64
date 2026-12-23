@@ -5,10 +5,23 @@
 #include <cstdlib>
 
 namespace Moho {
+namespace {
+constexpr const char* dropdowns[]={"g_name_dropdown","g_team_dropdown","g_color_dropdown",
+                                   "g_faction_dropdown","g_gametype_dropdown","lb_option","g_mapsel_dropdown"};
+}
+
+bool SkirmishMenu::HasOpenDropdown() const {
+    // dropdownSource is the last CancelDropdown event source. The PC keeps
+    // it after closing a popup to suppress a duplicate click (0xc7e9e0).
+    // The permanent lb_mapsel_dropdown map list is not a popup.
+    if (menu) for (auto* name:dropdowns)
+        if (auto* item=menu->Find(name);item && item->visible) return true;
+    return false;
+}
+
 void SkirmishMenu::CloseDropdowns() {
     if (!menu) return;
-    for (auto* group:{"g_name_dropdown","g_team_dropdown","g_color_dropdown","g_faction_dropdown",
-                     "g_gametype_dropdown","lb_option","g_mapsel_dropdown"})
+    for (auto* group:dropdowns)
         ui::SetVisibleByName(menu->Layers(),group,false);
     if (!Current()) return;
     GSMGameData game;
