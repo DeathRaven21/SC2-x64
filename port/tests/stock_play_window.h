@@ -1,6 +1,8 @@
 #pragma once
 #include "terrain_frame_native.h"
 #include "../src/moho/D3DDevice.h"
+#include "../src/moho/UserPrefs.h"
+#include "../src/moho/LuaTable.h"
 #include "../src/moho/UnitOverlay.h"
 #include "../src/moho/CommandLine.h"
 #include "../src/moho/DisplayOptions.h"
@@ -49,10 +51,23 @@ struct Window {
     bool quit=false,minimized=false,watching=false,overflow=false,nativeCursor=false;
     bool returnToMenu=false,allowAdapterOptions=true;
     HWND window;
+    GameWindowHost frameHost;
+    std::optional<WSupComFrame> frame;
+    bool moved=false;
     Display display;
     gal::DeviceD3D9& renderer;
-    explicit Window(bool visible,lua_State* user=nullptr)
-        :window(nullptr),display(nullptr),renderer(Open(visible,user)) {}
+    explicit Window(bool visible,lua_State* user=nullptr,CUserPrefs* prefs=nullptr)
+        :window(nullptr),display(nullptr),renderer(Open(visible,user,prefs)) {
+        if (frame && prefs && !renderer.GetContext().GetHead(0).fullscreen) {
+            frameHost.position=[this] {
+                RECT bounds{};
+                Require(GetWindowRect(window,&bounds)!=0,"Read player position");
+                return WindowPoint{int(bounds.left),int(bounds.top)};
+            };
+            frameHost.minimized=[this] { return minimized || IsIconic(window); };
+            frameHost.prefs=prefs;
+        }
+    }
     unsigned MaxAnisotropy() const {
         D3DCAPS9 caps{};
         auto* device=renderer.Native();
@@ -92,7 +107,7 @@ struct Window {
         argc-=3;
     }
 
-    gal::DeviceD3D9& Open(bool visible,lua_State* user) {
+    gal::DeviceD3D9& Open(bool visible,lua_State* user,CUserPrefs* prefs) {
         if (!displayCommand) {
             window=display.window=Create(this,visible,false);
             return display.Open();
@@ -101,6 +116,9 @@ struct Window {
         GameWindowsHost service;
         GameDisplayHost primary;
         service.primary.display=&primary;
+        service.primary.prefs=prefs;
+        const bool positioned=command.Find("/position",2) ||
+            (prefs && !LuaIsNil(prefs->Read("Windows.Main.x")) && !LuaIsNil(prefs->Read("Windows.Main.y")));
         // Startup options.lua setters leave synchronization and multisampling
         // to GameDisplaySetup. It reads the active profile before device creation.
         primary.user=user;
@@ -131,13 +149,21 @@ struct Window {
         };
         gal::DeviceD3D9* device=nullptr;
         primary.context=[&]() -> const GameDisplayHost::Context& { return device->GetContext(); };
-        setup.create=[&](const std::string&,bool,WindowPoint pos,GameDisplayHost::Context& mode) {
+        setup.create=[&](const std::string& title,bool,WindowPoint pos,GameDisplayHost::Context& mode) {
             Require(mode.api==gal::DeviceContext::D3D9,"The player requires the Direct3D 9 renderer");
             Require(mode.heads.size()==1,"The player requires one display head");
             auto& head=mode.heads.front();
-            if (explicitSize || head.fullscreen) {
+            if (explicitSize || head.fullscreen || prefs) {
                 width=head.mode.width;
                 height=head.mode.height;
+                // A malformed saved client size must not trigger the
+                // fullscreen fallback or an oversized allocation.
+                if (!explicitSize && !head.fullscreen &&
+                    (width<1024 || height<720 || width>16384 || height>16384)) {
+                    std::puts("Invalid saved window size, using 1024x768");
+                    width=1024;
+                    height=768;
+                }
             }
             Require(width<=16384 && height<=16384,"Window exceeds renderer limits");
             if (window) {
@@ -148,14 +174,19 @@ struct Window {
                 minimized=false;
             }
             left=top=CW_USEDEFAULT;
-            if (!head.fullscreen && command.Find("/position",2)) {
+            if (!head.fullscreen && positioned) {
                 left=pos.x;
                 top=pos.y;
             }
             // Exercise runs keep the requested geometry but must never
             // switch a live monitor into exclusive display mode.
             bool exclusive=visible && head.fullscreen;
-            window=display.window=Create(this,visible,exclusive);
+            frameHost.create=[this,visible,exclusive](const wchar_t*,WindowPoint,WindowSize,
+                                                     std::int32_t,const wchar_t*) {
+                return reinterpret_cast<GameWindowHost::Handle>(Create(this,visible,exclusive));
+            };
+            frame.emplace(frameHost,title.c_str(),pos,WindowSize{int(width),int(height)},0);
+            window=display.window=reinterpret_cast<HWND>(frame->WindowHandle());
             head.mode.width=width;
             head.mode.height=height;
             head.focusWindow=head.deviceWindow=window;
@@ -200,7 +231,7 @@ struct Window {
         DWORD extra=visible ? 0 : WS_EX_TOOLWINDOW|WS_EX_NOACTIVATE;
         // The PC summary is authored at 1024 by 768. Prefer its full
         // height where the desktop can also fit the border and caption.
-        if (visible && !explicitSize && !exclusive) {
+        if (visible && !displayCommand && !explicitSize && !exclusive) {
             RECT work{},normal{0,0,LONG(width),768};
             if (SystemParametersInfoW(SPI_GETWORKAREA,0,&work,0) &&
                 AdjustWindowRectEx(&normal,style,FALSE,extra) &&
@@ -233,6 +264,9 @@ struct Window {
             break;
         case WM_CLOSE: self->quit=true; return 0; // release the device before destroying its HWND
         case WM_SIZE: self->minimized=w==SIZE_MINIMIZED; break;
+        case WM_MOVE:
+            if (self->frameHost.prefs && !IsIconic(hwnd)) self->moved=true;
+            break;
         case WM_ERASEBKGND: return 1;
         case WM_NCDESTROY: SetWindowLongPtrW(hwnd,GWLP_USERDATA,0); break;
         case WM_SYSKEYDOWN:
@@ -310,6 +344,13 @@ struct Window {
     }
     void Poll() {
         PumpMessages();
+        // Defer Lua preference writes until outside the window procedure.
+        // WM_MOVE can also be sent synchronously during a graphics reset.
+        if (moved && frame && frameHost.prefs && !frameHost.minimized()) {
+            moved=false;
+            frame->OnMove();
+            frameHost.prefs->RequestSave();
+        }
         if (quit || minimized) return;
         RecoverDisplay([this] { return renderer.Test(); },
                        [this] { return renderer.TryReset(); },

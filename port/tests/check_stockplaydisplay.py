@@ -11,25 +11,33 @@ from check_stockmenu import capture
 
 def check(root, *, game=False):
     def display(name, sync=None, packed=0, *, skirmish=False, fallback=False,
-                primary="windowed", window=False):
+                primary="windowed", window=False, saved=None):
         work = root / name
         work.mkdir()
         image = work / "frame.png"
         if sync is not None:
             profile = work / "x64-profile" / "Gas Powered Games" / "Supreme Commander 2"
             profile.mkdir(parents=True)
+            position = ("Windows={Main={x=84,y=48,width=%d,height=%d}}\n" % saved) if saved else ""
             (profile / "Game.prefs").write_text(
-                "version = {major=1,minor=0}\n"
+                f"version = {{major=1,minor=0}}\n{position}"
                 "profile = {current=1,profiles={[1]={Name='Default',options={"
                 f"vsync={sync},antialiasing={packed},primary_adapter='{primary}'" + "}}}}\n", encoding="ascii")
         args = ["--test-display", image]
         if window:
-            args.extend(["/windowed", "1280", "720"])
+            args.extend(["/windowed", "1280", "720", "/position", "96", "64"])
         if skirmish:
             args.extend(["/map", "SC2_MP_001", "/seed", "73531", "/playerlimit", "2",
                          "/faction", "1", "/nofmv"])
         log = launch(work, "stockplay", args, timeout=900, game=game).replace("\r", "")
         (BUILD / f"stockdisplay-{name}.txt").write_text(log, encoding="utf-8")
+        size = (1280, 720) if window else (1024, 768)
+        if saved and not window and saved[0] >= 1024 and saved[1] >= 720:
+            size = saved
+        if f"Player window {size[0]}x{size[1]}" not in log:
+            raise RuntimeError(f"Wrong client size for {name}")
+        if (window or saved) and ("Player position 96 64" if window else "Player position 84 48") not in log:
+            raise RuntimeError(f"Wrong window position for {name}")
         expected = 0 if fallback else packed
         interval = 2147483648 if sync == 0 else 1
         swap = f"Physical swap interval {interval} samples {expected >> 5} quality {expected & 31}"
@@ -47,22 +55,29 @@ def check(root, *, game=False):
                 raise RuntimeError(f"Expected the seeded skirmish for {name}")
             # The player has already compared the resolved RGB scene and
             # the actual swap-chain image. Check for a visible change too.
-            capture(image, f"display-{name}", frames)
+            capture(image, f"display-{name}", frames, size)
         else:
             if "Title movie 1280x720 " not in log or "Title movie resumed after reset" not in log:
                 raise RuntimeError(f"Expected the PC title for {name}")
-            capture(Path(f"{image}.display.png"), f"display-{name}", set())
+            if "Stored window position 58 42" not in log:
+                raise RuntimeError(f"Missing position update in {name}")
+            capture(Path(f"{image}.display.png"), f"display-{name}", set(), size)
+            if name == "restored":
+                again = launch(work, "stockplay", args, timeout=900, game=game)
+                if "Player position 58 42" not in again or "Player window 1152x800" not in again:
+                    raise RuntimeError("Window geometry did not survive a second process")
         return [int(v) for v in re.findall(r"^Supported sampling (\d+)$", log, re.M)]
 
     frames = set()
     supported = display("defaults")
-    display("invalid", 0, 17 << 5, fallback=True, primary="invalid")
-    display("off", 0, skirmish=True, primary="1600,900,60", window=True)
+    display("restored", 1, saved=(1152, 800))
+    display("invalid", 0, 17 << 5, fallback=True, primary="invalid", saved=(-1, 0))
+    display("off", 0, skirmish=True, primary="1600,900,60", window=True, saved=(1152, 800))
     modes = [v for v in supported if 2 <= (v >> 5) <= 16]
     if modes:
         preferred = 4 << 5
         selected = preferred if preferred in modes else modes[0]
-        display("multisampled", 0, selected, skirmish=True)
+        display("multisampled", 0, selected, skirmish=True, saved=(1280, 720))
         print(f"PC display passed including {selected >> 5}x quality {selected & 31}")
     else:
         print("PC display passed. Multisampled world check skipped on this device.")

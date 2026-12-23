@@ -4,6 +4,7 @@ The Windows x64 port is in active development. Each preview has a separate downl
 
 ## [Preview 22](https://github.com/DeathRaven21/SC2-x64/releases/tag/preview-22) · December 23, 2026
 
+- Windowed games use the saved size and position. New preview profiles start at 1024 × 768 so the results buttons fit. You can still override the size and position with launch switches.
 - The player now waits for Direct3D to become available again and restores the title or match after a graphics reset. Recovery passed in hidden windows with and without 4× anti-aliasing. Switching away from exclusive fullscreen still needs testing.
 - In the skirmish lobby, Escape closes an open list first. With the list closed, Escape returns to the title even if your mouse is still over a player slot.
 - Switching windows with the F1 key bindings open no longer leaves the camera scrolling when you return.

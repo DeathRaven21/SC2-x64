@@ -48,7 +48,9 @@ Open **Command Prompt** in the game folder and use the name of your own batch la
 "Play x64 Campaign and Skirmish - Preview 22.bat" --frontend /windowed 1280 768
 ```
 
-New profiles open in a window. Use `--frontend /safe` to request a 1024 × 768 window. Restart the player after changing the primary adapter, VSync or anti-aliasing. Switching away from exclusive fullscreen still needs testing on a physical display.
+New profiles open in a 1024 × 768 window. The player reads the saved window size and remembers where you moved it. To bring a window back on screen, add `/position 32 32` to the command above. The `/safe` switch requests 1024 × 768 fullscreen.
+
+Restart the player after changing the primary adapter, VSync or anti-aliasing. Switching away from exclusive fullscreen still needs testing on a physical display.
 
 If you [report a problem](https://github.com/DeathRaven21/SC2-x64/issues), include the preview number, the steps that led to it and the exact error. Remove personal paths from any log excerpt. Keep original game files private.
 

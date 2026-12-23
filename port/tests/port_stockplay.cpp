@@ -3484,7 +3484,10 @@ int main(int argc,char** argv) {
         bool opening=mode=="--frontend" || checkStartup;
         std::unique_ptr<MenuLaunchState> menu;
         if (opening || testDisplay) menu=std::make_unique<MenuLaunchState>(argv[1],argv[2],profile,packs);
-        auto& host=display.emplace(!exercise,menu?menu->context.L:nullptr);
+        // Only a profile-backed launch restores the desktop rectangle.
+        // Isolated startup fixtures keep their requested capture geometry.
+        auto* prefs=menu && (mode=="--frontend" || testDisplay)?&menu->context.prefs:nullptr;
+        auto& host=display.emplace(!exercise,menu?menu->context.L:nullptr,prefs);
         window=&host;
         if (testDisplay) {
             Require(!IsWindowVisible(host.window) && output,"Hidden display check");
@@ -3512,6 +3515,13 @@ int main(int argc,char** argv) {
                 Require(movie.IsLoaded() && movie.Plane(0) && movie.Plane(1) && movie.Plane(2) &&
                         screens.background.draws==2,"Title movie after display reset");
                 std::puts("Title movie resumed after reset");
+                Require(SetWindowPos(host.window,nullptr,58,42,0,0,
+                                     SWP_NOACTIVATE|SWP_NOSIZE|SWP_NOZORDER)!=0,"Hidden window move");
+                host.Poll();
+                Require(!IsWindowVisible(host.window) && prefs->ReadInt("Windows.Main.x",-1)==58 &&
+                        prefs->ReadInt("Windows.Main.y",-1)==42,"Store window position");
+                profile.Flush();
+                std::puts("Stored window position 58 42");
                 return 0;
             }
         }
