@@ -1,4 +1,5 @@
 #pragma once
+#include "../src/moho/StockGameData.h"
 #include "stock_army_native.h"
 #include "../src/moho/SimArchive.h"
 #include "../src/moho/SimResume.h"
@@ -113,7 +114,7 @@ struct World {
         SimInit options;
         options.mapName="/maps/sc2_mp_001/sc2_mp_001.scmap";
         launch.mMap=STIMap::LoadTerrain(options.mapName);
-        launch.mUnknown6c="us";
+        launch.mUnknown6c=Moho::StockGameData::Language();
         launch.mRandomSeed=73531;
         launch.mUnknown68=0;
         launch.mCommandSources.push_back({0,"Player 1",0});

@@ -1,6 +1,6 @@
 # Playing the preview
 
-[Download the Windows x64 preview](https://github.com/DeathRaven21/SC2-x64/releases) and choose the **SC2-x64-preview-22.zip** file under **Assets**. The two archives labeled *Source code* are for developers.
+[Download the Windows x64 preview](https://github.com/DeathRaven21/SC2-x64/releases) and choose the **SC2-x64-preview-23.zip** file under **Assets**. The two archives labeled *Source code* are for developers.
 
 ## Where to extract
 
@@ -8,11 +8,11 @@ Open the folder that contains `toc.win.bdf` and `gamedata`. Extract the complete
 
 ```text
 Supreme Commander 2/
-    Play SC2 x64 - Preview 22.exe
-    Play x64 Campaign and Skirmish - Preview 22.bat
-    README-SC2-x64-22.txt
-    engine/port/build/play-preview-22/
-        port64_stockplay_22.exe
+    Play SC2 x64 - Preview 23.exe
+    Play x64 Campaign and Skirmish - Preview 23.bat
+    README-SC2-x64-23.txt
+    engine/port/build/play-preview-23/
+        port64_stockplay_23.exe
         zlib1.dll
         THIRD-PARTY-NOTICES.txt
     toc.win.bdf
@@ -29,7 +29,13 @@ You can also extract the ZIP into a separate writable folder. In that layout, pu
 Extract a newer ZIP next to the old launcher. Choose the new numbered EXE.
 Each preview keeps a separate profile. Keep the older folder if you still need its saves.
 
-To remove Preview 22, close the game and back up your [preview saves](#saves-and-replays). Remove the two Preview 22 launchers, `README-SC2-x64-22.txt` and only the numbered `engine\port\build\play-preview-22` folder. Leave the rest of the game and any other previews in place.
+To remove Preview 23, close the game and back up your [preview saves](#saves-and-replays). Remove the two Preview 23 launchers, `README-SC2-x64-23.txt` and only the numbered `engine\port\build\play-preview-23` folder. Leave the rest of the game and any other previews in place.
+
+## Language packs
+
+Leave your original `toc.win.bdf` and `gamedata\loc_*.scd` files in place. The preview uses the installed pack automatically. If you have several, English takes priority. To choose a specific installed pack, run the batch launcher with its two-letter code, for example `--frontend /language it` for Italian.
+
+The PC index lists CN, CZ, DE, ES, FR, IT, JA, JP, KR, PL, RU, STAR and US. Detection has been tested using the English game files and test packages. Translation, font coverage and localized voices still need feedback from players. Please include your pack filename and the error shown. Keep your game files private.
 
 ## Troubleshooting
 
@@ -38,6 +44,7 @@ To remove Preview 22, close the game and back up your [preview saves](#saves-and
 | The launcher cannot find the player or `zlib1.dll` | Close the ZIP and extract it all again. Check that the launcher and the numbered folder under `engine` are from the same preview. |
 | The launcher cannot find `maps.scd` or `toc.win.bdf` | Check that the launcher is in the game folder, one level above `gamedata`. |
 | Windows reports a missing `D3DX9_42.dll` or `XInput1_3.dll` | Install the DirectX components supplied with your game. |
+| Game data error | Verify your installed language and the original game files in Steam. Do not rename another pack to `loc_US.scd` or download a replacement TOC. Send the exact error and preview number with your report. |
 | The player rejects a changed archive | Try an unmodified copy of the supported PC version. See [the expected files and revision](BUILD.md#prerequisites). |
 | The display is blank or cuts off controls | Try the windowed command below. A 720-pixel window can crop the results buttons. |
 | The player stops during startup | Check `last-launch.log` in the [preview folder](#saves-and-replays). |
@@ -45,7 +52,7 @@ To remove Preview 22, close the game and back up your [preview saves](#saves-and
 Open **Command Prompt** in the game folder and use the name of your own batch launcher.
 
 ```bat
-"Play x64 Campaign and Skirmish - Preview 22.bat" --frontend /windowed 1280 768
+"Play x64 Campaign and Skirmish - Preview 23.bat" --frontend /windowed 1280 768
 ```
 
 New profiles open in a 1024 × 768 window. The player reads the saved window size and remembers where you moved it. To bring a window back on screen, add `/position 32 32` to the command above. The `/safe` switch requests 1024 × 768 fullscreen.
@@ -56,10 +63,10 @@ If you [report a problem](https://github.com/DeathRaven21/SC2-x64/issues), inclu
 
 ## Saves and replays
 
-Each version has its own folder. Replace `22` with the number on your launcher.
+Each version has its own folder. Replace `23` with the number on your launcher.
 
-- For an installation in the game folder, paste `%LOCALAPPDATA%\SC2-x64\Preview-22` into File Explorer.
-- For the separate `SC2 Game Copy` layout, open `engine\port\build\play-preview-22` beside the launcher.
+- For an installation in the game folder, paste `%LOCALAPPDATA%\SC2-x64\Preview-23` into File Explorer.
+- For the separate `SC2 Game Copy` layout, open `engine\port\build\play-preview-23` beside the launcher.
 
 Use **Menu → Save** during play and **Skirmish → Load Game** at the title. Keep more than one save. Movement and combat can change after loading. Compatibility with 32-bit saves and recordings is unverified.
 

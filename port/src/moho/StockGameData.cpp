@@ -4,6 +4,8 @@
 #include <algorithm>
 #include <cstring>
 #include <filesystem>
+#include <fstream>
+#include <cstdint>
 #include <shared_mutex>
 #include <stdexcept>
 #define WIN32_LEAN_AND_MEAN
@@ -54,6 +56,21 @@ Bytes Verified(const fs::path& file,std::size_t expected,const char* digest) {
     return bytes;
 }
 
+// Language archives named by the PC catalog, in fallback order.
+// The index also lists packages the user did not install.
+std::string InstalledLanguage(const fs::path& data,const std::string& requested) {
+    std::string first;
+    for (const char* code:{"us","fr","it","de","es","ru","pl","jp","ja","cz","cn","kr","star"}) {
+        auto file=data/(std::string("loc_")+code+".scd");
+        if (!fs::is_regular_file(fs::symlink_status(file))) continue;
+        if (requested.empty() || !_stricmp(code,requested.c_str())) return code;
+        if (first.empty()) first=code;
+    }
+    if (!first.empty())
+        throw std::runtime_error("The requested language is not installed. Remove /language to use loc_"+first+".scd.");
+    throw std::runtime_error("No supported language pack in gamedata. Install a game language and verify the game files. Expected an installed loc_*.scd.");
+}
+
 Bytes Initial(const char* path) {
     return Verified(path,1136,"ba6c2ec49ff41bbee0a3c0aa547f09dd65413ab29361207fbc024c61a37346c3");
 }
@@ -62,17 +79,18 @@ Bytes Initial(const char* path) {
 // Keep the archive aliases alive until the search path has taken ownership.
 struct Startup {
     fs::path data;
+    std::string pack;
     std::vector<DiskMountPtr> aliases;
     unsigned requested=0;
     static inline thread_local Startup* active=nullptr;
 
-    explicit Startup(const fs::path& root) : data(root/"gamedata") { active=this; }
+    Startup(const fs::path& root,const std::string& language) : data(root/"gamedata"),pack("loc_"+language) { active=this; }
     ~Startup() { active=nullptr; }
     static Matches Files(const char* pattern) {
         Matches entries;
         if (!active || _stricmp(pattern,(active->data/"*.scd").string().c_str())) return entries;
-        Need(DISK_HasCatalog(),"Missing the PC file index");
-        for (auto* file:{"bp","effects","env","fonts","loc_US","lua","maps","meshes","projectiles",
+        Need(DISK_HasCatalog(),"Could not read toc.win.bdf. Verify the game files in Steam.");
+        for (auto* file:{"bp","effects","env","fonts",active->pack.c_str(),"lua","maps","meshes","projectiles",
                          "props","textures","ui","units","z_diff1","z_dlc1","z_dlc1_map_shared","z_lua_dlc1"}) {
             auto logical=active->data/(std::string(file)+".scd");
             auto physical=logical;
@@ -98,10 +116,64 @@ struct Startup {
     }
 };
 
-unsigned CheckCatalog(unsigned packages) {
+// The TOC is metadata. Its compression and installed languages can vary.
+// Limit the BDF allocations before loading it, then verify the actual package
+// directories and members. Executable scripts still use their release hashes.
+void CheckIndexHeader(const fs::path& file) {
+    constexpr auto error="Invalid toc.win.bdf. Verify the game files in Steam and keep the original index.";
+    Need(fs::is_regular_file(fs::symlink_status(file)),"Missing toc.win.bdf in the game folder.");
+    auto size=fs::file_size(file);
+    Need(size>=64 && size<=16*1024*1024,error);
+    std::ifstream in(file,std::ios::binary);
+    std::uint32_t h[8]{};
+    Need(bool(in.read(reinterpret_cast<char*>(h),sizeof h)),"Cannot read toc.win.bdf. Check file permissions.");
+    Need(!std::memcmp(h,"MFDB",4) && h[1]==7 && h[7]==1 && h[4] && h[5]>=28 &&
+         h[5]<=16*1024*1024 && h[6]<=h[5]/4,error);
+    const auto payload=32+(((h[6]+1)*4+31)&~31u);
+    Need(payload<=size && h[4]<=size-payload && size-payload-h[4]<32,error);
+    std::uint32_t start=1;
+    in.seekg(32+h[6]*4);
+    Need(bool(in.read(reinterpret_cast<char*>(&start),sizeof start)) && start==0,error);
+}
+
+void CheckIndexNames(const disk::Catalog& toc) {
+    constexpr auto error="Unexpected entry in toc.win.bdf. Verify the game files in Steam.";
+    auto ordered=[](const auto& rows) {
+        return std::adjacent_find(rows.begin(),rows.end(),[](const auto& a,const auto& b) {
+            return a>=b;
+        })==rows.end();
+    };
+    Need(!toc.directories.empty() && toc.directories.front().empty() &&
+         ordered(toc.directories) && ordered(toc.archives),error);
+    for (auto& dir:toc.directories)
+        Need(dir.find("..")==std::string::npos && dir.find_first_of("\\:")==std::string::npos &&
+             (dir.empty() || (dir.front()!='/' && dir.back()!='/')),error);
+    for (auto& name:toc.archives)
+        Need(name.compare(0,9,"gamedata\\")==0 && name.find_first_of("/\\:",9)==std::string::npos &&
+             name.find("..")==std::string::npos,error);
+    const disk::CatalogEntry* prior=nullptr;
+    for (const auto& file:toc.files) {
+        Need(!file.name.empty() && file.name.find_first_of("/\\:")==std::string::npos &&
+             file.name.find("..")==std::string::npos && file.flags<=1 &&
+             (!file.flags || file.name.rfind('.')!=std::string::npos),error);
+        Need(!prior || prior->directory<file.directory ||
+             (prior->directory==file.directory && prior->name<file.name),error);
+        prior=&file;
+        if (file.archive==~0u) {
+            auto& dir=toc.directories[file.directory];
+            auto root=dir.substr(0,dir.find('/'));
+            Need(root=="movies" || root=="sounds" || root=="bin" || root=="gamedata",error);
+        }
+    }
+}
+
+unsigned CheckCatalog(unsigned packages,const std::string& language) {
     auto state=disk::Get();
     std::shared_lock lock(state->lock);
     auto& toc=*state->catalog;
+    CheckIndexNames(toc);
+    std::vector<unsigned> hits(toc.archives.size());
+    bool strings=false,localization=false;
     std::vector<DiskMountPtr> bound;
     unsigned count=0,checked=0;
     for (auto& slot:toc.bindings) {
@@ -120,23 +192,32 @@ unsigned CheckCatalog(unsigned packages) {
             auto actual=member.name;
             std::replace(actual.begin(),actual.end(),'\\','/');
             if (member.size==file.size && !_stricmp(actual.c_str(),path.c_str())) {
+                ++hits[file.archive];
+                if (path=="loc/"+language+"/strings_db.lua")
+                    strings=toc.archives[file.archive]=="gamedata\\loc_"+language+".scd";
+                if (path=="lua/system/localization.lua")
+                    localization=toc.archives[file.archive]=="gamedata\\lua.scd";
                 ++checked;
                 continue;
             }
         }
         throw std::runtime_error("File index mismatch in "+toc.archives[file.archive]+" at "+path);
     }
+    for (unsigned i=0;i<bound.size();++i)
+        if (bound[i]) Need(hits[i]!=0,"No entries in toc.win.bdf for "+toc.archives[i]);
+    Need(strings && localization,"Language database missing from toc.win.bdf. Verify the installed game language.");
     return checked;
 }
 } // namespace
 
-StockGameData::StockGameData(const std::string& directory) {
+StockGameData::StockGameData(const std::string& directory,const std::string& requested) {
     Need(!current && !DISK_GetFileSystem() && !DISK_HasCatalog(),"Game data must be mounted at startup");
     auto root=fs::canonical(directory);
     auto bin=root/"bin";
     auto init=StockFile(bin/"GameDataPath.lua");
-    Verified(root/"toc.win.bdf",444992,"cdf78bcf66a88368db4517edf0a1e42b9c55e017f2a3e22b563179f78c3dbe4c");
-    Startup paths(root);
+    CheckIndexHeader(root/"toc.win.bdf");
+    language=InstalledLanguage(root/"gamedata",requested);
+    Startup paths(root,language);
     DiskBootstrapServices host;
     host.read=Initial;
     // Keep the local preview independent of installed maps and personal
@@ -148,7 +229,7 @@ StockGameData::StockGameData(const std::string& directory) {
         Need(DISK_Initialize(init.filename().string(),bin.string().c_str(),host),"PC game data startup");
         auto* fs=dynamic_cast<CVFSImpl*>(DISK_GetFileSystem());
         Need(fs && paths.requested && fs->Paths().size()==paths.requested,"Missing game data archive");
-        checked=CheckCatalog(paths.requested);
+        checked=CheckCatalog(paths.requested,language);
         files=std::make_unique<CVFSImpl>(*fs);
         current=files.get();
     } catch (...) {

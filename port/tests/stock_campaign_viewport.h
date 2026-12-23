@@ -1,4 +1,5 @@
 #pragma once
+#include "../src/moho/StockGameData.h"
 #include "stock_campaign_launch.h"
 #include "stock_tutorial_view.h"
 #include "stock_play_cinematic.h"
@@ -117,7 +118,7 @@ inline void PlayCampaignMap(LaunchHost& host,SessionLaunch& launch,RRuleGameRule
     const auto teams=info.mTeamInfo;
     info.mMap=STIMap::LoadTerrain(launch.mName.c_str());
     Require(bool(info.mMap),"load campaign terrain");
-    info.mUnknown6c="us";
+    info.mUnknown6c=Moho::StockGameData::Language();
     SimBoot boot;
     SimInit init;
     init.groups=&host.groups;

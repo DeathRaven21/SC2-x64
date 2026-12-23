@@ -1,4 +1,5 @@
 #pragma once
+#include "../src/moho/StockGameData.h"
 #include "localclient_native.h"
 #include "stock_power.h"
 #include "stock_frame_native.h"
@@ -439,7 +440,7 @@ inline int Run(bool ai,std::function<void(Sim&,freshproduction::LocalClient&)> c
         launch.mMap=STIMap::LoadTerrain(path);
     });
     Require(launch.mMap!=nullptr,"missing map");
-    launch.mUnknown6c="us";
+    launch.mUnknown6c=Moho::StockGameData::Language();
     launch.mRandomSeed=choice?choice->seed:73531;
     launch.mUnknown68=0;
     launch.mCommandSources.push_back({0,"Player 1",0});

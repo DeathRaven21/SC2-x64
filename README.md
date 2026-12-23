@@ -2,16 +2,16 @@
 
 **Work in progress.** We’re actively developing this unofficial Windows x64 port for offline skirmishes. You’ll need your own PC copy of the game.
 
-**[Download Preview 22 for Windows x64](https://github.com/DeathRaven21/SC2-x64/releases/download/preview-22/SC2-x64-preview-22.zip)** · [Release notes](https://github.com/DeathRaven21/SC2-x64/releases/tag/preview-22)
+**[Download Preview 23 for Windows x64](https://github.com/DeathRaven21/SC2-x64/releases/download/preview-23/SC2-x64-preview-23.zip)** · [Release notes](https://github.com/DeathRaven21/SC2-x64/releases/tag/preview-23)
 
 ## Play a skirmish
 
 1. Open the game folder containing `toc.win.bdf` and `gamedata`.
 2. Extract the **entire ZIP** there. Keep the included `engine` folder beside the launcher. Leave the original files in place.
-3. Double-click **Play SC2 x64 - Preview 22.exe**. Press **Esc** to skip the opening movies.
+3. Double-click **Play SC2 x64 - Preview 23.exe**. Press **Esc** to skip the opening movies.
 4. Choose **Skirmish → Create Game**, add an AI opponent in the second slot, and click **Launch**.
 
-Your original launcher and saves stay separate.
+Keep your original `toc.win.bdf` and language pack. Your launcher and saves stay separate.
 
 ## Sound
 

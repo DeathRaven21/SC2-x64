@@ -101,7 +101,7 @@ public:
         roots.Register(L);
         ui.Register(L);
         Run(R"lua(
-            __language='us'
+            __language=__language or 'us'
             __diskwatch={}
             doscript('/lua/system/config.lua')
             doscript('/lua/system/import.lua')

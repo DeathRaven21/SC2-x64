@@ -2,6 +2,12 @@
 
 The Windows x64 port is in active development. Each preview has a separate download and matching source archive on [GitHub Releases](https://github.com/DeathRaven21/SC2-x64/releases).
 
+## [Preview 23](https://github.com/DeathRaven21/SC2-x64/releases/tag/preview-23) · December 23, 2026
+
+- Fixed startup on installations with a local language pack and no `loc_US.scd`. The title and match use the same installed language.
+- The player checks the file index against the installed packages so compatible copies can use their original `toc.win.bdf`. The launcher shows the game data error directly.
+- This release changes startup only. Keep the full ZIP together and run the new numbered launcher.
+
 ## [Preview 22](https://github.com/DeathRaven21/SC2-x64/releases/tag/preview-22) · December 23, 2026
 
 - Windowed games use the saved size and position. New preview profiles start at 1024 × 768 so the results buttons fit. You can still override the size and position with launch switches.

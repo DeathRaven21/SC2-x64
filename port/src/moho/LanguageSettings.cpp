@@ -1,4 +1,6 @@
 #include "LanguageSettings.h"
+#include "SoundLua.h"
+#include "StockGameData.h"
 #include <utility>
 extern "C" {
 #include <lua.h>
@@ -14,7 +16,12 @@ void LanguageSettings::SetLanguageId(std::string language) { mLanguage=std::move
 
 namespace {
 int Subtitle(lua_State* L) {                                                   // 0xb28bf0
-    LanguageSettings::Get().SetSubtitleChannel(LuaArgument(L,1).ToInteger());
+    // Some PC text packs are present in the catalog without a matching
+    // movie channel in Localization.lua. Keep their text and a valid track.
+    const std::string code=StockGameData::Language();
+    if (lua_isnil(L,1) && (code=="ja" || code=="cz" || code=="cn" || code=="kr" || code=="star"))
+        LanguageSettings::Get().SetSubtitleChannel(code=="ja"?7:0);
+    else LanguageSettings::Get().SetSubtitleChannel(LuaArgument(L,1).ToInteger());
     return 0;
 }
 int AudioTrack(lua_State* L) {                                                 // 0xb28cb0
@@ -53,7 +60,18 @@ const LuaBinding SimLanguageBindings[3]={
     {"AudioSetLanguage","AudioSetLanguage(name)",AudioSetLanguage},
     {"HasLocalizedVO","HasLocalizedVO(language)",HasLocalizedVO}
 };
-void RegisterUILanguage(lua_State* L) { RegisterLuaBindings(L,UILanguageBindings,4,nullptr); }
+void RegisterUILanguage(lua_State* L) {
+    RegisterLuaBindings(L,UILanguageBindings,4,nullptr);
+    // Localization.lua can run before the full user sound bindings. The
+    // German table also selects its FEV during this first script pass.
+    if (std::string(StockGameData::Language())!="us") {
+        const auto& sound=SoundLuaBindings::entries;
+        RegisterLuaBindings(L,&sound[2],1,nullptr);  // SetLocalizedFEV
+        RegisterLuaBindings(L,&sound[28],2,nullptr); // AudioSetLanguage, HasLocalizedVO
+        lua_pushstring(L,StockGameData::Language());
+        lua_setglobal(L,"__language");
+    }
+}
 void RegisterSimLanguage(lua_State* L) { RegisterLuaBindings(L,SimLanguageBindings,3,nullptr); }
 void RegisterUserPlatform(lua_State* L) { RegisterLuaBindings(L,SimLanguageBindings,1,nullptr); }
 } // namespace Moho

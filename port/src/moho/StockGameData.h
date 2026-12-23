@@ -6,7 +6,8 @@ namespace Moho {
 // simulation publish their own search paths but share the mounted packages.
 class StockGameData {
 public:
-    explicit StockGameData(const std::string& root);
+    explicit StockGameData(const std::string& root,const std::string& requested={});
+    static const char* Language() { return current?language.c_str():"us"; }
     StockGameData(const StockGameData&)=delete;
     StockGameData& operator=(const StockGameData&)=delete;
     ~StockGameData();
@@ -19,6 +20,7 @@ public:
     }
 private:
     inline static const CVFSImpl* current=nullptr;
+    inline static std::string language;
     std::unique_ptr<CVFSImpl> files;
     unsigned checked=0;
 };

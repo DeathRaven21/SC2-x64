@@ -51,7 +51,7 @@ struct PlayerLayers {
         stockskirmish::Script(L,R"lua(
             moho=moho or {}
             __diskwatch={}
-            __language='us'
+            __language=__language or 'us'
             doscript('/lua/system/config.lua')
             doscript('/lua/system/import.lua')
             doscript('/lua/system/utils.lua')

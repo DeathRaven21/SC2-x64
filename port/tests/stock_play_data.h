@@ -25,7 +25,11 @@ struct PCGameFiles {
                 throw std::runtime_error("Choose a player working directory outside the game data");
             if (path==path.root_path()) break;
         }
-        files=std::make_unique<Moho::StockGameData>(root.string());
+        std::string requested;
+        for (int i=3;i+1<argc;++i)
+            if (!_stricmp(argv[i],"/language")) { requested=argv[i+1]; break; }
+        files=std::make_unique<Moho::StockGameData>(root.string(),requested);
+        std::printf("PC language %s\n",Moho::StockGameData::Language());
         gpg::gal::BuiltinEffects10::SetGameDirectory(root.c_str());
         data=(root/"gamedata").string();
         effects=(root/"gamedata"/"effects.scd").string();

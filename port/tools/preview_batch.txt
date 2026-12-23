@@ -13,6 +13,8 @@ echo To open the main menu, double-click the Play SC2 x64 launcher.
 exit /b 2
 :start
 set "SC2_WORK=%PREVIEW%"
+if exist "%~dp0toc.win.bdf" if exist "%~dp0gamedata\maps.scd" goto installed
+if exist "%SC2_ROOT%\toc.win.bdf" if exist "%SC2_ROOT%\gamedata\maps.scd" goto audio
 if exist "%~dp0toc.win.bdf" goto installed
 if not exist "%~dp0gamedata\maps.scd" goto audio
 :installed

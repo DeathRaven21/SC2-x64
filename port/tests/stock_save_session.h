@@ -1,4 +1,5 @@
 #pragma once
+#include "../src/moho/StockGameData.h"
 #include "stock_world_input.h"
 #include "../src/moho/SaveSlot.h"
 #include "../src/moho/SessionLaunch.h"
@@ -360,7 +361,7 @@ inline int Run(bool ai,Observer observe,const char* gameData,const char* shaders
                 info.mMap=STIMap::LoadTerrain(pending->mName.c_str());
             });
             Require(info.mMap && info.mUnknown68==0,"frontend terrain or local player");
-            info.mUnknown6c="us";
+            info.mUnknown6c=Moho::StockGameData::Language();
             SimBoot boot;
             SimInit init;
             init.groups=loading.groups;

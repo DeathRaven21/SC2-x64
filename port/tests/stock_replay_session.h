@@ -1,4 +1,5 @@
 #pragma once
+#include "../src/moho/StockGameData.h"
 #include "stock_world_input.h"
 #include "../src/moho/LocalReplay.h"
 #include "../src/moho/ReplayControls.h"
@@ -154,7 +155,7 @@ inline int Run(LocalReplay& stream,Observer observe,const char* gameData=nullptr
             launch.mMap=STIMap::LoadTerrain(path.c_str());
         });
         Require(bool(launch.mMap),"missing replay map");
-        launch.mUnknown6c="us";
+        launch.mUnknown6c=Moho::StockGameData::Language();
         SimInit init;
         init.mapName=path.c_str();
         SimSessionOptions options;

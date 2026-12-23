@@ -6,7 +6,7 @@
 #include <string>
 
 #ifndef PREVIEW_VERSION
-#define PREVIEW_VERSION 22
+#define PREVIEW_VERSION 23
 #endif
 
 namespace {
@@ -51,7 +51,9 @@ int WINAPI wWinMain(HINSTANCE,HINSTANCE,PWSTR,int) {
     const auto exe=dir+L"\\port64_stockplay_"+version+L".exe";
     // A trailing backslash before a closing quote escapes it in the
     // Windows argument parser. Use "." for the directory of this launcher.
-    const bool installed=File(root+L"toc.win.bdf") || File(root+L"gamedata\\maps.scd");
+    const bool index=File(root+L"toc.win.bdf"),maps=File(root+L"gamedata\\maps.scd");
+    const bool copy=File(root+L"SC2 Game Copy\\toc.win.bdf") && File(root+L"SC2 Game Copy\\gamedata\\maps.scd");
+    const bool installed=(index && maps) || (!copy && (index || maps));
     const auto game=root+(installed ? L"." : L"SC2 Game Copy");
     for (const auto& path:{exe,dir+L"\\zlib1.dll",game+L"\\gamedata\\maps.scd",game+L"\\toc.win.bdf"})
         if (!File(path)) return Fail(L"Cannot find this file\n\n"+path+
@@ -113,6 +115,23 @@ int WINAPI wWinMain(HINSTANCE,HINSTANCE,PWSTR,int) {
                     L"Extract the entire preview ZIP, including zlib1.dll, and check "
                     L"the DirectX components supplied with the game "
                     L"(D3DX9_42.dll and XInput1_3.dll).");
+    if (code==2) {
+        HANDLE file=CreateFileW(path.c_str(),GENERIC_READ,FILE_SHARE_READ,nullptr,OPEN_EXISTING,
+                                FILE_ATTRIBUTE_NORMAL,nullptr);
+        if (file!=INVALID_HANDLE_VALUE) {
+            char line[2048]{};
+            DWORD bytes=0;
+            const bool ok=ReadFile(file,line,sizeof(line)-1,&bytes,nullptr)!=0;
+            CloseHandle(file);
+            std::string text(line,ok?bytes:0);
+            if (text.rfind("Game data error ",0)==0) {
+                text=text.substr(0,text.find_first_of("\r\n"));
+                wchar_t why[2048]{};
+                MultiByteToWideChar(CP_UTF8,0,text.c_str(),-1,why,2048);
+                return Fail(wstring(why)+L"\n\nGame folder\n"+game+L"\n\nLaunch log\n"+path);
+            }
+        }
+    }
     if (code) return Fail(L"The player stopped with exit code "+std::to_wstring(code)+
                          L".\n\nDetails are in\n"+path);
     return 0;
