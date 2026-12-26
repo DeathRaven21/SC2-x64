@@ -1,6 +1,13 @@
 #pragma once
 #include "stock_skirmish_native.h"
 #include "../src/moho/EventMixer.h"
+#ifdef SC2_PC_AUDIO
+#include "../src/moho/PCProjectPlayback.h"
+#ifdef SC2_PC_AUDIO_SHA256
+#include "../src/moho/VerifiedAudioFile.h"
+#endif
+#include <cwchar>
+#endif
 #include "../src/moho/GameTime.h"
 #include "../src/moho/LuaTask.h"
 #include "../src/moho/MovieCodec.h"
@@ -47,6 +54,8 @@ class PlayerAudio {
     void Report() const {
         if (!hidden || !*scene) return;
         auto stats=mixer.Stats();
+        if (stats.rejected)
+            std::printf("PC event requests rejected %llu\n",static_cast<unsigned long long>(stats.rejected));
         std::printf("Player audio %s frames %llu signal %llu active %d starts %llu missing %llu errors %llu\n",
                     scene,frames,audible,SoundManager::Get().system->ChannelsPlaying(),
                     static_cast<unsigned long long>(stats.starts),static_cast<unsigned long long>(stats.missing),
@@ -84,7 +93,7 @@ class PlayerAudio {
         }
         if (!warned && mixer.Stats().readErrors) {
             warned=true;
-            Failed("PCM bank read");
+            Failed("Audio event rendering");
         }
     }
 public:
@@ -99,9 +108,7 @@ public:
             if (!mixer.Open(events,banks,true)) { Failed(mixer.Error());return; }
             std::puts("Player audio source SC2_PCM_BANKS");
         } else {
-            // The original FEV projects name every bank. Open all of them
-            // from one source, keeping the installed game files untouched.
-            auto open=[&](const fs::path& banks,const char* label) {
+            auto plain=[&](const fs::path& banks,const char* label) {
                 std::error_code ec;
                 if (!fs::is_directory(banks,ec)) return false;
                 if (!mixer.Open(events,banks,true)) {
@@ -111,10 +118,49 @@ public:
                 std::printf("Player audio source %s\n",label);
                 return true;
             };
-            if (!open(root/"sounds"/"fsb","sounds/fsb") &&
-                !open(root/"sound"/"fsb","sound/fsb") &&
-                !open(events,"sounds/win/fmod")) {
-                std::puts("Player audio off. Optional PCM16 FSB4 banks belong in sounds/fsb.");
+            bool opened=false;
+#ifdef SC2_PC_AUDIO
+            const wchar_t* mode=_wgetenv(L"SC2_USE_STOCK_AUDIO");
+            const bool requireStock=mode && !std::wcscmp(mode,L"1");
+            auto stock=[&](std::string& error) {
+                const auto bin=root/"bin";
+#ifdef SC2_PC_AUDIO_SHA256
+                // Keep the verified helper open through CreateProcess.
+                audio::VerifiedAudioFile verified;
+                const auto helper=bin/"SC2-StockAudio32.exe";
+                if (!verified.check(helper.c_str(),SC2_PC_AUDIO_BYTES,SC2_PC_AUDIO_SHA256)) {
+                    error="Missing or mismatched SC2-StockAudio32.exe. Extract both EXEs from the same ZIP.";
+                    return false;
+                }
+#endif
+                auto host=audio::OpenPCPlayback(bin,error);
+                if (!host) return false;
+                if (!mixer.OpenProjects(events,std::move(host))) {
+                    error=mixer.Error();
+                    return false;
+                }
+                std::puts("Player audio source stock PC projects");
+                return true;
+            };
+            if (requireStock) {
+                std::string error;
+                if (!stock(error)) { Failed(error);return; }
+                opened=true;
+            }
+#endif
+            // Respect existing optional bank folders. A clean installation
+            // goes straight to the verified, locally installed PC projects.
+            opened=opened || plain(root/"sounds"/"fsb","sounds/fsb") ||
+                             plain(root/"sound"/"fsb","sound/fsb");
+#if defined(SC2_PC_AUDIO) && defined(SC2_PC_AUDIO_SHA256)
+            if (!opened && (!mode || !*mode)) {
+                std::string error;
+                opened=stock(error);
+                if (!opened) std::printf("Player audio skipped stock PC projects (%s)\n",error.c_str());
+            }
+#endif
+            if (!opened && !plain(events,"sounds/win/fmod")) {
+                std::puts("Player audio off. Continuing without sound.");
                 return;
             }
         }

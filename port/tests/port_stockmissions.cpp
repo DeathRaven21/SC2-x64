@@ -216,8 +216,33 @@ void OpenPrimary(ui::ObjectiveView& panel,stockworld::Session& view,const Missio
             "close primary objective");
 }
 
+struct Observer {
+    const char* flag;
+    const char* level;
+    const char* file;
+    const char* name;
+    int endTick;
+};
+
+constexpr Observer observers[]={
+    {"--kraken","SC2_CA_U03","kraken.lua","Kraken",121},
+    {"--landing","SC2_CA_I02","landing.lua","landing",0}, // 75 ticks after the last death
+    {"--colossus","SC2_CA_I02","colossus.lua","Colossus",1670},
+    {"--teleport","SC2_CA_I03","teleport.lua","teleport",778},
+    {"--cannon","SC2_CA_I04","cannon.lua","cannon",1008},
+    {"--temple","SC2_CA_I05","temple.lua","temple",735},
+    {"--maddox","SC2_CA_I06","maddox.lua","maddox",920},
+    {"--brain","SC2_CA_C01","brain.lua","brain",2805},
+    {"--rogue","SC2_CA_C02","rogue.lua","rogue",620},
+    {"--station","SC2_CA_C03","station.lua","station",577},
+    {"--soul","SC2_CA_C04","soul.lua","soul",533},
+    {"--carrier","SC2_CA_C05","carrier.lua","carrier",850},
+    {"--coil","SC2_CA_C06","coil.lua","coil",2300},
+};
+
 void Exercise(LaunchHost& host,const Mission& mission,Sim& sim,freshproduction::LocalClient& client,
-              stocksave::Session& slot,Comparison& saved,bool intro,WaveTrial* wave=nullptr,bool checkpoint=false) {
+              stocksave::Session& slot,Comparison& saved,bool intro,WaveTrial* wave=nullptr,bool checkpoint=false,
+              const Observer* observer=nullptr) {
     const bool restored=slot.Loaded();
     const auto& game=slot.Manager().mGame;
     const std::string id=mission.id;
@@ -265,9 +290,16 @@ void Exercise(LaunchHost& host,const Mission& mission,Sim& sim,freshproduction::
     setup.tick=[&] {
         if (auto request=units.TakeForeignSelectionError()) {
             auto& pod=stockskirmish::Actor(sim,request->value);
-            Require(!restored && id=="SC2_CA_C06" && !active && !foreign &&
-                    pod.GetUnitBlueprint()->mBlueprintId=="uim0001" && view.orders.Selected().empty(),
+            Require(!restored && id=="SC2_CA_C06" && !view.driver.mSelection.Contains(request->value),
                     "unexpected foreign selection");
+            if (!foreign) {
+                Require(!active && pod.GetUnitBlueprint()->mBlueprintId=="uim0001" &&
+                        view.orders.Selected().empty(),"opening escape pod");
+            } else {
+                Require(observer && std::string(observer->name)=="coil" && foreign==1 && active &&
+                        pod.GetUnitBlueprint()->mBlueprintId=="ucm0001","victory escape pod");
+                Script(sim.mLua,"assert(ScenarioInfo.VictoryStarted and ScenarioInfo.S1_obj10.Complete)");
+            }
             ++foreign;
             std::printf("unavailable enemy escape pod %u tick %d\n",request->value,sim.mTick);
         }
@@ -315,6 +347,40 @@ void Exercise(LaunchHost& host,const Mission& mission,Sim& sim,freshproduction::
             if (landing && saved.before.tick && !targets.completion) targets.Check(sim,view);
         }
     };
+    if (observer) {
+        if (id=="SC2_CA_C06") {
+            Script(host.L,"FrontEndData=FrontEndData or {}");
+            RegisterFrontEndData(view.L,host.L);
+        }
+        std::ifstream file(observer->file,std::ios::binary);
+        std::string code{std::istreambuf_iterator<char>(file),std::istreambuf_iterator<char>()};
+        Require(!code.empty(),"missing campaign probe");
+        lua_pushcfunction(sim.mLua,[](lua_State* L)->int {
+            std::puts(luaL_checkstring(L,1));
+            return 0;
+        });
+        lua_setglobal(sim.mLua,"SC2_TEST_LOG");
+        Script(sim.mLua,code.c_str());
+        lua_pushnil(sim.mLua);
+        lua_setglobal(sim.mLua,"SC2_TEST_LOG");
+        if (landing) {
+            advance(170);
+            while (!targets.completion && sim.mTick<2100) {
+                targets.Check(sim,view);
+                if (!targets.completion) advance(sim.mTick+1);
+            }
+            Require(targets.completion,"landing battle timed out");
+        }
+        if (id=="SC2_CA_C06") {
+            // The three movie completions arrive on the UI clock.
+            while (sim.mTick<observer->endTick && !host.dialog.IsOpen()) advance(sim.mTick+1);
+            auto* scene=host.dialog.Current();
+            auto* notice=scene?scene->Find("t_dialog"):nullptr;
+            Require(foreign==2 && host.dialog.IsOpen() && notice && !notice->style.text.empty(),
+                    "missing C06 escape pod or result dialog");
+        } else advance(observer->endTick?observer->endTick:targets.completion+75);
+        return;
+    }
     if (checkpoint) {
         Require(restored && !ready && sim.mTick>0 && first,"expected restored campaign objectives");
         const int start=sim.mTick;
@@ -534,7 +600,10 @@ int main(int argc,char** argv) {
     const bool intro=argc==4 && std::string(argv[3])=="--intro";
     const bool wave=argc==6 && std::string(argv[3])=="--wave" && std::string(argv[2])=="SC2_CA_U01";
     const bool checkpoint=(argc==5 || argc==6) && std::string(argv[3])=="--checkpoint";
-    if (argc!=3 && !intro && !wave && !checkpoint) return 2;
+    const Observer* observer=nullptr;
+    if (argc==4) for (const auto& entry:observers)
+        if (std::string(argv[3])==entry.flag && std::string(argv[2])==entry.level) observer=&entry;
+    if (argc!=3 && !intro && !wave && !checkpoint && !observer) return 2;
     std::setvbuf(stdout,nullptr,_IONBF,0);
     try {
         const auto& mission=Operation(argv[2]);
@@ -557,13 +626,17 @@ int main(int argc,char** argv) {
                 DISK_GetFileSystem()->AddSearchPath((std::string(argv[1])+"/"+key).c_str(),"/",false);
         };
         auto play=[&](Sim& sim,freshproduction::LocalClient& client,stocksave::Session& slot) {
-            Exercise(host,mission,sim,client,slot,saved,intro,(wave || replies)?&trial:nullptr,checkpoint);
+            Exercise(host,mission,sim,client,slot,saved,intro,(wave || replies)?&trial:nullptr,checkpoint,observer);
         };
         if (checkpoint) {
             pending.reset();
             return stocksave::Run(true,play,argv[1],nullptr,nullptr,argv[4],nullptr,{},nullptr,loading);
         }
         if (stocksave::Run(true,play,argv[1],nullptr,nullptr,nullptr,nullptr,{},pending.get(),loading)) return 1;
+        if (observer) {
+            std::printf("stockmissions %s passed\n",observer->name);
+            return 0;
+        }
         if (wave) {
             std::puts("stockmissions wave passed");
             return 0;

@@ -12,6 +12,7 @@ BUILD = PORT / "build"
 LUA = ROOT / "third_party" / "lua51"
 sys.path.insert(0, str(PORT / "tools"))
 from preview_inputs import check_payload, verify_game
+from preview_dependencies import build_audio_helper, build_zlib, helper_flags
 
 
 def build(args, shaders):
@@ -31,13 +32,16 @@ def build(args, shaders):
         subprocess.run(cmd, cwd=PORT, env=env, check=True)
 
     if args.tests:
+        if zlib.suffix.lower() != ".dll":
+            env["SC2_ZLIB"] = str(build_zlib(tc, BUILD, zlib, tests=True))
         run(["cmd.exe", "/d", "/c", "build_port.bat"])
         return
-    for name in ("build_zlib.bat", "build_lua.bat"):
-        run(["cmd.exe", "/d", "/c", name])
+    compression = build_zlib(tc, BUILD, zlib)
+    helper = build_audio_helper(tc, BUILD)
+    run(["cmd.exe", "/d", "/c", "build_lua.bat"])
     out = BUILD / "preview-objects"
     out.mkdir(exist_ok=True)
-    flags = ["-std=c++17", "-O1", "-Wall", "-Wextra", "-static", "-Iinclude", "-I"+str(LUA),
+    flags = ["-std=c++17", "-O1", "-Wall", "-Wextra", "-static", "-DSC2_STATIC_ZLIB", "-Iinclude", "-I"+str(LUA),
              "-I"+str(ROOT / "third_party" / "pl_mpeg")]
     units = sorted((PORT / "src").glob("*/*.cpp"))
     if not units:
@@ -59,18 +63,18 @@ def build(args, shaders):
     archive.unlink(missing_ok=True)
     run([ar, "rcs", archive, "@"+str(manifest)])
     target = BUILD / "port64_stockplay.exe"
-    run([cxx, *flags, "-DSC2_BIN_PREVIEW", "-mwindows", "-Wl,--no-insert-timestamp", "-o", target,
+    run([cxx, *flags, *helper_flags(helper), "-DSC2_BIN_PREVIEW", "-mwindows", "-Wl,--no-insert-timestamp", "-o", target,
          "tests/port_stockplay.cpp", "tools/preview_launcher.cpp", archive,
-         BUILD / "liblua51.a", archive, BUILD / "libz.dll.a", "-lxinput1_3", "-lgdi32",
-         "-luser32", "-ld3d9", "-ld3dx9_42"])
-    check_payload({target.name: target.read_bytes()}, shaders)
-    print("Built", target)
+         BUILD / "liblua51.a", archive, compression, "-lxinput1_3", "-lgdi32",
+         "-luser32", "-ld3d9", "-ld3dx9_42", "-lbcrypt"])
+    check_payload({target.name: target.read_bytes(), helper.name: helper.read_bytes()}, shaders)
+    print("Built", target, "and", helper)
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--compiler", default=os.environ.get("SC2_TC"), help="llvm-mingw bin directory")
-    parser.add_argument("--zlib", default=os.environ.get("SC2_ZLIB"), help="x64 zlib1.dll path")
+    parser.add_argument("--zlib", default=os.environ.get("SC2_ZLIB"), help="path to the upstream zlib-1.4.tar.gz (or x64 zlib1.dll for --tests)")
     parser.add_argument("-j", "--jobs", type=int, default=2, help="parallel preview compiler jobs")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--prepare", action="store_true", help="only verify the local game revision")

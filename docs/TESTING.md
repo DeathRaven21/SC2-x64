@@ -10,7 +10,7 @@ The normal player build supports a hidden skirmish check. Run it after building 
 python -B port/tests/check_stockplay.py --game
 ```
 
-The display check simulates focus loss, retries a failed reset and resets the actual hidden Direct3D device. It checks movie playback and compares the skirmish before and after the reset. It leaves your desktop display mode alone. Exclusive fullscreen still needs a manual Alt+Tab check.
+The display check simulates focus loss, retries a failed reset and resets the actual hidden Direct3D device. It checks movie playback and compares the skirmish before and after the reset. It leaves your desktop display mode alone. For the separate exclusive mode check, run `python -B port/tests/check_stockfullscreen.py --help`. It briefly switches away from a visible game window and returns to the same match. The x64 and original PC builds both recovered at 2560 by 1440 and 60 Hz.
 
 ```powershell
 python -B port/tests/check_stockplaydisplay.py --game
@@ -30,11 +30,13 @@ python -B port/tests/check_stockfrontend.py --map-packs
 
 ## Installed player
 
-After [packaging](BUILD.md#create-a-drop-in-zip) and extracting the three files, you can test the installed copy. This starts the player in a hidden window with a temporary profile. It ignores `SC2_PCM_BANKS` for this check. Add `--expect-audio` to check for a nonzero title mix from your optional `sounds\fsb` folder without opening an audio device.
+After [packaging](BUILD.md#create-a-drop-in-zip), extract the three files into a clean copy of the PC game. Run this command to check the installed build. It uses a temporary profile, a hidden window and a device-free mixer. The check clears audio overrides for that process only.
 
 ```powershell
-python -B port/tests/check_preview_package.py ../SC2-preview 25 --installed "D:\Supreme Commander 2\bin"
+python -B port/tests/check_preview_package.py ../SC2-preview 26 --installed "D:\Supreme Commander 2\bin" --expect-stock
 ```
+
+The check verifies the helper against the embedded build hash, starts the title and requires a nonzero mix from the original projects. For an installation using an optional `sounds\fsb` folder, replace `--expect-stock` with `--expect-audio`. Omit both flags to allow a silent launch. You can run `python -B port/tests/test_preview_package.py` to test the package validation rules without a game installation.
 
 ## Optional audio check
 
@@ -43,6 +45,56 @@ If you have [compatible local banks](PLAYING.md#optional-audio), the hidden audi
 ```powershell
 python -B port/tests/check_stockplayeraudio.py --banks "D:\Local audio\fsb"
 ```
+
+<details>
+<summary>Developer check using the installed PC sound projects</summary>
+
+The following standalone checks exercise the event runtime built into the
+supported 32-bit game EXE. The x64 player
+sends event controls to a local helper and receives stereo blocks. The helper
+opens no sound device and needs no separate bank folder. Keep all original
+game files on your PC.
+
+Build the x64 player first. With the same compiler selected, run the following
+from the source root.
+
+```powershell
+python -B port/tests/build_pc_audio.py
+```
+
+The test programs are in `port/build/pc-audio-tests`. Use a private copy of
+the PC game. Put the four test EXEs in that copy's `bin` directory
+alongside the original game EXE. Use the normal player build for these
+instructions. Builds based on the comparison suite also need the x64
+`zlib1.dll` from `port/build`. Leave the files in
+`sounds/win/fmod` in place. From that `bin` directory, these two commands
+test playback without speakers.
+
+```powershell
+.\port64_projectframes.exe ..\sounds\win\fmod
+.\port64_stockeventplay.exe
+```
+
+To try the development player, open a **new** PowerShell window in that
+copy's `bin` folder and run the following. The switches apply only in that
+window. This step opens the game and uses your normal speakers.
+
+```powershell
+Remove-Item Env:SC2_PCM_BANKS -ErrorAction SilentlyContinue
+$env:SC2_USE_STOCK_AUDIO = "1"
+.\SC2-x64-Audio-Test.exe
+```
+
+The separate development player opts in with the switch above. The packaged
+player uses the verified helper automatically on a stock installation. The
+helper checks the original EXE and both event files against the supported
+PC build. Leave the supplied game files intact.
+
+The offline checks cover signal, mute and event timing in the mixer. A
+listener still needs to compare the menu, unit selection, movement, combat
+and results against the PC game at matching volume settings.
+
+</details>
 
 ## Data for script tests
 
@@ -102,6 +154,30 @@ python -B port/tests/check_stockalliance.py --defeat
 python -B port/tests/check_stockdelta.py
 python -B port/tests/check_stockdelta.py --full
 python -B port/tests/check_stockdelta.py --defeat
+python -B port/tests/check_stockoperations.py --mission I02
+python -B port/tests/check_stockoperations.py --mission I03
+python -B port/tests/check_stockoperations.py --mission I04
+python -B port/tests/check_stockoperations.py --mission I05
+python -B port/tests/check_stockoperations.py --mission I06
+python -B port/tests/check_stockoperations.py --mission C01
+python -B port/tests/check_stockoperations.py --mission C02
+python -B port/tests/check_stockoperations.py --mission C03
+python -B port/tests/check_stockoperations.py --mission C04
+python -B port/tests/check_stockoperations.py --mission C05
+python -B port/tests/check_stockoperations.py --mission C06
+python -B port/tests/check_stockmissions.py --landing
+python -B port/tests/check_stockmissions.py --colossus
+python -B port/tests/check_stockmissions.py --teleport
+python -B port/tests/check_stockmissions.py --cannon
+python -B port/tests/check_stockmissions.py --temple
+python -B port/tests/check_stockmissions.py --maddox
+python -B port/tests/check_stockmissions.py --brain
+python -B port/tests/check_stockmissions.py --rogue
+python -B port/tests/check_stockmissions.py --station
+python -B port/tests/check_stockmissions.py --soul
+python -B port/tests/check_stockmissions.py --carrier
+python -B port/tests/check_stockmissions.py --coil
+python -B port/tests/check_stockmissions.py --kraken
 python -B port/tests/check_stockmissions.py --intro --all
 python -B port/tests/check_stockmissions.py --all
 python -B port/tests/check_stockplaycontroller.py --game
@@ -164,6 +240,9 @@ checks the restart request after the commander goes down.
 Use `--full` to win with four goals or `--bridge` to also earn
 **None Shall Pass!**. Both routes check the score screen, the saved result
 in a private profile and the unlock of the first Illuminate mission.
+Use `--repeat-bridge` to play that route twice in separate profiles.
+It checks the orders and unit states on every tick and reports where
+the first difference occurs.
 Use `--nuke` for **Nuke King** and the missile defense check. Use
 `--defeat` for a loss that keeps Illuminate locked.
 
@@ -171,6 +250,99 @@ Use `--nuke` for **Nuke King** and the missile defense check. Use
 It checks two civilian captures and the first naval wave. Use `--full` for
 six waves, the Soul Ripper, four objectives and the next operation unlock.
 Use `--defeat` to let the fleet past the blockade and check Replay Operation.
+
+`check_stockoperations.py --mission I02` runs **Lethal Weapons**. It defends
+the starting base, researches the Bodaboom, destroys the six factories
+and intercepts the Colossus. The check verifies the transfer of the enemy
+buildings, four completed objectives and access to I03.
+
+Use `--mission I03` for **Back on the Chain Gang**. The commander
+researches teleport, sends an air group against the shields and gates
+and captures the prison. The test checks the stock Ctrl+T and C bindings,
+the resulting orders, ownership and progression to I04.
+
+Use `--mission I04` for **Steamed**. This route builds an experimental
+gantry through the construction panel and earns Experimental Fanatic.
+It verifies both stages of the commander objective, saved results and
+access to I05. The separate `check_stockmissions.py --cannon` trial sets
+up the northern cannon before the eastern commander falls. It checks the
+first ten tanks and distinguishes the brief layer changes at the launcher
+from the landings across the map.
+
+Use `check_stockmissions.py --maddox` to compare the three commander
+losses and the timing of the protection and Bot Lord objectives in I06.
+
+Use `check_stockmissions.py --brain` for the Cybran shield generator
+research, construction order, objective and five-point award on C01.
+
+Use `check_stockmissions.py --rogue` for a controlled **Master Thief**
+capture in C02. Compare `rogue.lua` and `rogue_ui.lua` results with
+`check_rogue_probe.py pc.log native.log`. The check covers transfer,
+the original unit's lifetime, the bonus and research income.
+
+Use `check_stockmissions.py --station` to follow the first attack on
+Dr. Snyder's station in **The Great Leap Forward**. Compare `station.lua`
+and `station_ui.lua` results with `check_station_probe.py pc.log native.log`.
+The test samples health, unit counts and the economy every five ticks.
+
+Use `check_stockmissions.py --soul` to test **Sultan of Soul** in C04.
+Compare `soul.lua` and `soul_ui.lua` results with `check_soul_probe.py
+pc.log native.log`. Removing one unit before the fourth is created
+checks that the bonus requires four active Soul Rippers.
+
+Use `check_stockmissions.py --carrier` to follow all three carriers in
+**Surface Tension**. Compare the `carrier.lua` and `carrier_ui.lua` run
+with `check_carrier_probe.py pc.log native.log`. This records exact patrol
+positions and stored aircraft before the attack.
+
+Use `check_stockmissions.py --coil` to check the four coils, research
+rewards and Gauge's defeat through the final score in **The Final Countdown**.
+For a PC comparison, run the private `campaign.lua`, `coil.lua` and
+`coil_ui.lua` probes in a visible window. Use `--coil --movie-log pc.log`
+to replay the three movie completion times. Compare the logs with
+`check_coil_probe.py pc.log native.log`. Both escape pod requests and the
+closing videos must occur in order.
+
+Use `check_stockmissions.py --temple` to check the commander's approach,
+Space Temple ownership, objective and delayed research award in I05.
+
+Use `--mission I05` for **Cliff Diving**. The commander teleports to the
+mesa under air cover. The test checks the four extractor sites, capture
+of the Space Temple, research, destruction of the science center and
+access to I06.
+
+Use `--mission I06` for **Prime Time**. The test produces a Darkenoid,
+researches the Loyalty Gun, defeats all three commanders and protects
+Maddox. It checks that the summary leads to the Cybran campaign and that
+Fact Finder is available from the catalog.
+
+Use `--mission C01` for **Fact Finder**. The test defends the Proto-Brain,
+checks the shield and research objectives, waits for the download and
+moves the commander to the quantum gate. It checks all four saved goals
+and access to C02.
+
+Use `--mission C02` for **The Trouble With Technology**. This route uses
+Ctrl+J to jump across the ridge and C to capture the Server Core. It
+checks the C03 unlock with research deliberately left unfinished. The
+summary must show one completed objective and one unchecked row.
+
+Use `--mission C03` for **The Great Leap Forward**. Keep Dr. Snyder's
+station alive through the Guardian's defeat and the dinosaur attack.
+Verify the transport research, both station objectives and both kills,
+then check that the results allow the player to continue to C04.
+
+Use `--mission C04` for **Gatekeeper**. Watch the enemy commander
+objective advance once per kill. Both allied commanders must survive
+and the player must finish Soul Ripper II research before entering C05.
+
+Use `--mission C05` for **Surface Tension**. Check that all three
+carriers are destroyed while Commander Stockwell is still alive.
+Verify Land Walking research, defeat Stockwell and check the C06 unlock.
+
+Use `--mission C06` for **The Final Countdown**. The test attacks all
+four coils and Gauge, researches the Cybranasaurus Rex and checks Master
+of Pawns. The campaign must end with four completed objectives, no next
+operation and a working return to the main menu.
 
 * **Campaign** includes a tutorial. The headless checks run the 15
   objectives on the first map and the five on the second separately.

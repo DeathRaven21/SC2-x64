@@ -1,5 +1,6 @@
 """Check campaign operation launches, playable objectives, saves and full openings."""
 import argparse
+import importlib
 import ctypes
 import io
 import json
@@ -162,7 +163,24 @@ def stage_restore(root, archive, reference):
     return text
 
 
-def check(executable, level, strict=False, intro=False, restore=None):
+OBSERVERS = {
+    "kraken": ("SC2_CA_U03", "trace a moving Kraken on U03 through the tick after death"),
+    "landing": ("SC2_CA_I02", "trace the I02 opening attack, objective counters and research award"),
+    "colossus": ("SC2_CA_I02", "trace the controlled I02 factory and base transfer triggers"),
+    "teleport": ("SC2_CA_I03", "track I03 commander teleports and charges while under fire"),
+    "cannon": ("SC2_CA_I04", "follow the surviving I04 commander and the first unit cannon volley"),
+    "temple": ("SC2_CA_I05", "compare I05 Space Temple capture and the research award"),
+    "maddox": ("SC2_CA_I06", "trace I06 commander deaths, Bot Lord and protection of Maddox"),
+    "brain": ("SC2_CA_C01", "check Cybran shield construction and the C01 research award"),
+    "rogue": ("SC2_CA_C02", "check Rogue Engineer ownership and the Master Thief reward in C02"),
+    "station": ("SC2_CA_C03", "compare the C03 opening wave, station damage and reinforcements"),
+    "soul": ("SC2_CA_C04", "verify the C04 Sultan of Soul active-unit threshold and research award"),
+    "carrier": ("SC2_CA_C05", "check the three C05 carrier patrols and their stored aircraft"),
+    "coil": ("SC2_CA_C06", "check the C06 coils, Gauge's protection and the final victory"),
+}
+
+
+def check(executable, level, strict=False, intro=False, restore=None, observer=None, movie_log=None):
     executable = executable.resolve()
     armies, title, commander, expected = evidence(level, intro)
     with tempfile.TemporaryDirectory(prefix=f"stockmissions-{level}-", dir=executable.parent) as folder:
@@ -180,6 +198,23 @@ def check(executable, level, strict=False, intro=False, restore=None):
         if restore:
             pc = stage_restore(root, *restore)
             command.extend(["--checkpoint", "mission.sav", "replies.txt"])
+        elif observer:
+            if observer not in OBSERVERS or OBSERVERS[observer][0] != level:
+                raise ValueError("Unknown observer for this mission")
+            name = observer + ".lua"
+            probe = Path(__file__).parent / "probes" / name
+            if movie_log:
+                if observer != "coil":
+                    raise ValueError("Movie timing requires --coil")
+                from check_coil_probe import finish_ticks
+                # Only validated integers enter the test script.
+                ticks = finish_ticks(movie_log.read_bytes().decode("utf-8-sig", "replace"))
+                times = ",".join(map(str, ticks))
+                (root / name).write_text(f"local SC2_FILM_TICKS={{{times}}}\n" +
+                                         probe.read_text(encoding="utf-8"), encoding="utf-8")
+            else:
+                shutil.copyfile(probe, root / name)
+            command.append("--" + observer)
         elif intro:
             command.append("--intro")
         run = subprocess.run(
@@ -199,6 +234,10 @@ def check(executable, level, strict=False, intro=False, restore=None):
         print(log, end="", flush=True)
         if run.returncode or re.search(r"callback_errors [1-9]|fatal [1-9]", log):
             raise RuntimeError(f"{level} failed with 0x{run.returncode & 0xffffffff:08x}")
+        if observer:
+            observations = importlib.import_module(f"check_{observer}_probe").observations
+            observations(log)
+            return False
         # Require the selected and effective rules on every launch, including
         # each retry that checks deterministic continuation of the same save.
         starts = 1 if intro else 2 + int("continuation differs, repeated load matched" in log)
@@ -287,10 +326,23 @@ if __name__ == "__main__":
                       help="play and verify the full opening instead of testing a checkpoint")
     mode.add_argument("--restore", nargs=2, type=Path, metavar=("SAVE", "PC_LOG"),
                       help="compare a private checkpoint and recorded PC dialogue in one --mission")
+    for name, (_, description) in OBSERVERS.items():
+        mode.add_argument("--" + name, action="store_const", dest="observer", const=name, help=description)
     mode.add_argument("--strict-continuation", action="store_true",
                       help="also fail if unit states or objectives differ from uninterrupted play")
     parser.add_argument("--executable", type=Path, default=BUILD / "port64_stockmissions.exe")
+    parser.add_argument("--movie-log", type=Path, metavar="PC_LOG",
+                        help="use the three recorded PC movie completion ticks with --coil")
     args = parser.parse_args()
+    if args.movie_log and args.observer != "coil":
+        parser.error("--movie-log requires --coil")
+    if args.observer:
+        observer = args.observer
+        level = OBSERVERS[observer][0]
+        if args.all or args.mission not in (None, [level]):
+            parser.error(f"--{observer} only supports {level}")
+        check(args.executable, level, observer=observer, movie_log=args.movie_log)
+        raise SystemExit(0)
     if args.restore:
         if not args.mission or len(args.mission) != 1:
             parser.error("--restore requires one --mission")

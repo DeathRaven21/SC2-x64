@@ -5,6 +5,7 @@
 #include "stock_play_cinematic.h"
 #include "../src/moho/CameraLua.h"
 #include "../src/moho/CameraStartup.h"
+#include "../src/moho/SharedRandom.h"
 #include "../src/moho/MauiFrame.h"
 #include "../src/moho/MauiKeyCode.h"
 #include "../src/moho/UIWorldView.h"
@@ -74,6 +75,9 @@ struct CampaignViewport {
     CMauiFrame& root;
     bool& space;
     int frames=0,ready=0,firstDialogue=0,firstObjective=0,active=0,updates=0;
+    // Camera shake affects the terrain point under the mouse. Keep its
+    // visual stream repeatable and separate from the simulation seed.
+    SharedRandom visual{1550000000,777};
 
     void Advance() {
         view.client.Advance();
@@ -84,7 +88,7 @@ struct CampaignViewport {
             camera.playable=area;
             camera.ClampFocus();
         }
-        cameras.Advance(*view.sim.mMap,1,.1f);
+        cameras.Advance(*view.sim.mMap,1,.1f,nullptr,false,&visual);
     }
     void DrawFrame() {
         root.OnFrame(.1f);
@@ -113,6 +117,7 @@ inline void PlayCampaignMap(LaunchHost& host,SessionLaunch& launch,RRuleGameRule
                             CDiskWatchHost& watch,const Mission& mission,PlayCampaign run,int clientHeight=720) {
     const bool tutorial=std::string(mission.faction)=="Tutorial";
     stockskirmish::Errors errors;
+    unsigned podCallbacks=0;
     auto& info=*launch.mInfo->AsNew();
     const auto scenario=info.mScenarioInfo;
     const auto teams=info.mTeamInfo;
@@ -247,6 +252,25 @@ inline void PlayCampaignMap(LaunchHost& host,SessionLaunch& launch,RRuleGameRule
                         frame.mNewArmies.size()==mission.armies && !frame.mSync.empty(),"first publication");
             }
             view.receiver.Apply(frame);
+            // Both C06 movies issue a selection request for a foreign
+            // escape pod. Verify its type and timing before accepting the
+            // corresponding protected UserSync error.
+            if (auto request=units.TakeForeignSelectionError()) {
+                auto& pod=stockskirmish::Actor(sim,request->value);
+                const auto& id=pod.GetUnitBlueprint()->mBlueprintId;
+                Require(std::string(mission.id)=="SC2_CA_C06" && !errors.fatal &&
+                        errors.count==podCallbacks+1 && !view.driver.mSelection.Contains(request->value),
+                        "unexpected foreign selection");
+                if (!podCallbacks) {
+                    Require(frame.mTick==4 && id=="uim0001" && view.orders.Selected().empty(),
+                            "opening escape pod");
+                } else {
+                    Require(podCallbacks==1 && id=="ucm0001","victory escape pod");
+                    Script(sim.mLua,"assert(ScenarioInfo.VictoryStarted and ScenarioInfo.S1_obj10.Complete)");
+                }
+                ++podCallbacks;
+                std::printf("unavailable enemy escape pod %u tick %d\n",request->value,frame.mTick);
+            }
             if (lua_gettop(L)) {
                 auto* message=lua_tostring(L,-1);
                 throw std::runtime_error(message?message:"unbalanced player stack");
@@ -284,10 +308,11 @@ inline void PlayCampaignMap(LaunchHost& host,SessionLaunch& launch,RRuleGameRule
             }
             if (!play.firstObjective && !view.objectives.items.empty()) play.firstObjective=play.frames;
             host.movie.Update();
-            Require(view.receiver.tick==play.frames && !errors.count,"campaign callback failure");
+            Require(view.receiver.tick==play.frames && errors.count==podCallbacks,"campaign callback failure");
         };
         run(play);
-        Require(!errors.count,"campaign callbacks");
+        Require(errors.count==podCallbacks && podCallbacks==(std::string(mission.id)=="SC2_CA_C06"?2u:0u),
+                "campaign callbacks");
         if (tutorial) {
             Script(L,"playerSync.clearMarkers()");
             Require(!meshes.Size(),"tutorial marker cleanup");
@@ -295,7 +320,7 @@ inline void PlayCampaignMap(LaunchHost& host,SessionLaunch& launch,RRuleGameRule
         WorldViewTracking::Get().Reset();
     }
     boot.DestroySession();
-    Require(!errors.count,"campaign shutdown");
+    Require(errors.count==podCallbacks,"campaign shutdown");
 }
 
 inline int RunCampaignMap(const char* gameData,const Mission& mission,unsigned previous,

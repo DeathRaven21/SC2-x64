@@ -6,6 +6,7 @@ scenario and UI scripts. It does not open a window or access a physical cursor.
 import argparse
 import os
 from pathlib import Path
+import re
 import subprocess
 import tempfile
 
@@ -13,7 +14,31 @@ from check_dds_archives import BUILD, GAME
 from stock_scripts import stock
 
 
-def check(executable, full=False, defeat=False, nuke=False, bridge=False):
+def trace(log):
+    frames = []
+    for row in log.splitlines():
+        if not row.startswith(b"BRIDGE "):
+            continue
+        pair = re.fullmatch(rb"BRIDGE ([0-9]+) ([a-fA-F0-9]{32})", row)
+        if not pair or int(pair[1]) != len(frames) + 1:
+            raise RuntimeError(f"Missing or invalid state at tick {len(frames) + 1}")
+        frames.append(pair[2])
+    victory = re.findall(rb"alliance victory SC2_CA_U06 goals 5 unlocked SC2_CA_I01 tick ([0-9]+)", log)
+    if not frames or len(victory) != 1 or int(victory[0]) != len(frames):
+        raise RuntimeError("Bridge trace must run from the first frame through victory")
+    return frames
+
+
+def compare(first, second):
+    for tick, (a, b) in enumerate(zip(first, second), 1):
+        if a != b:
+            raise RuntimeError(f"First different bridge state at tick {tick}")
+    if len(first) != len(second):
+        raise RuntimeError(f"Bridge runs ended at different ticks {len(first)} and {len(second)}")
+    print(f"Matched all {len(first)} bridge states across two private profiles")
+
+
+def check(executable, full=False, defeat=False, nuke=False, bridge=False, repeat=False):
     executable = executable.resolve()
     with tempfile.TemporaryDirectory(prefix="stockalliance-", dir=executable.parent) as folder:
         root = Path(folder)
@@ -34,13 +59,14 @@ def check(executable, full=False, defeat=False, nuke=False, bridge=False):
         if nuke:
             args.append("--nuke")
         if bridge:
-            args.append("--bridge")
+            args.append("--trace-bridge" if repeat else "--bridge")
         result = subprocess.run(
             args, cwd=root, timeout=900,
             stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
             creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
             env=env)
-        print(result.stdout.decode("utf-8", errors="replace"), end="", flush=True)
+        output = re.sub(rb"(?m)^BRIDGE .*\n", b"", result.stdout) if repeat else result.stdout
+        print(output.decode("utf-8", errors="replace"), end="", flush=True)
         if result.returncode:
             raise SystemExit(f"End of an Alliance exited with 0x{result.returncode & 0xffffffff:08x}")
         markers = [
@@ -79,9 +105,16 @@ def check(executable, full=False, defeat=False, nuke=False, bridge=False):
                         b"alliance SiloBuildNuke", b"alliance Nuke King", b"alliance west silo 5 to 4"]
         if bridge:
             markers += [b"alliance attack uux0111", b"alliance bridge protected"]
+            first = result.stdout.find(b"alliance Chain Reaction 1/3")
+            bridge_award = result.stdout.find(b"alliance bridge protected")
+            second = result.stdout.find(b"alliance Chain Reaction 2/3")
+            if not 0 <= first < bridge_award < second:
+                raise RuntimeError("Bridge interception occurred outside the first relay interval")
         for marker in markers:
             if marker not in result.stdout:
                 raise RuntimeError(f"Missing End of an Alliance output {marker!r}")
+        if repeat:
+            return trace(result.stdout)
 
 
 if __name__ == "__main__":
@@ -92,5 +125,9 @@ if __name__ == "__main__":
     group.add_argument("--defeat", action="store_true", help="Lose the commander and check the restart request")
     group.add_argument("--nuke", action="store_true", help="Use the silo commands to earn Nuke King")
     group.add_argument("--bridge", action="store_true", help="Stop all three King Kriptors before the bridge")
+    group.add_argument("--repeat-bridge", action="store_true", help="Compare every bridge tick in two fresh processes")
     args = parser.parse_args()
-    check(args.executable, args.full, args.defeat, args.nuke, args.bridge)
+    if args.repeat_bridge:
+        compare(check(args.executable, bridge=True, repeat=True), check(args.executable, bridge=True, repeat=True))
+    else:
+        check(args.executable, args.full, args.defeat, args.nuke, args.bridge)

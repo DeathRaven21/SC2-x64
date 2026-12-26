@@ -1,5 +1,6 @@
 #pragma once
 #include "stock_campaign_orders.h"
+#include <cstring>
 
 namespace stockstrike {
 using namespace Moho;
@@ -138,6 +139,34 @@ struct Operation : stockcampaign::CampaignOrders {
         production.Place(unit,"uub0702",{375,0,889});
         std::printf("strike fleet queued tick %d\n",view.sim.mTick);
     }
+    // The PC also releases BodyAim before a dying, moving Kraken sends
+    // Stopped. Attribute only that exact script line and only on the frame
+    // where the Kraken is dead and has no weapon. See check_kraken_probe.py.
+    struct KrakenCallbacks final : LuaCallObserver {
+        bool pending=false,observed=false,unexpected=false;
+        void OnError(const char* method,const char* text) noexcept override {
+            std::fprintf(stderr,"callback %s %s\n",method,text);
+            const auto* script=std::strstr(text,"\\Units\\Cybran\\UCX0113\\");
+            if (pending || observed || std::strcmp(method,"OnMotionHorzEventChange") || !script ||
+                std::strcmp(script,"\\Units\\Cybran\\UCX0113\\UCX0113_script.lua:91: "
+                                   "attempt to call method 'WeaponHasTarget' (a nil value)")) {
+                unexpected=true;
+                return;
+            }
+            pending=true;
+        }
+        void Check(stockworld::Session& view) {
+            Require(!unexpected,"unexpected Kraken callback error");
+            if (!pending) return;
+            Script(view.sim.mLua,R"lua(
+                local k=ScenarioInfo.P2_Kraken
+                assert(k and k:IsDead() and k.packed and k:GetWeapon("BodyAim")==nil)
+            )lua");
+            pending=false;
+            observed=true;
+            std::printf("strike Kraken PC stop callback after weapon cleanup tick %d\n",view.sim.mTick);
+        }
+    };
     void Kraken() {
         auto& goal=*view.objectives.items.at(3);
         Deploy("uua0101",528,580,true);
@@ -146,8 +175,12 @@ struct Operation : stockcampaign::CampaignOrders {
         // Enter the patrol area, watch the Kraken surface and follow its
         // dive after it takes damage. Use the actual vertical position.
         bool surfaced=false,dived=false;
+        KrakenCallbacks callbacks;
         for (int i=0;i<320 && goal.complete=="incomplete";++i) {
-            actions.Wait(10);
+            for (int n=0;n<10;++n) {
+                actions.step();
+                callbacks.Check(view);
+            }
             if (goal.complete!="incomplete") break;
             if (i%40==0) {
                 auto p=actions.Position("ScenarioInfo.P2_Kraken:GetPosition()");
@@ -156,9 +189,11 @@ struct Operation : stockcampaign::CampaignOrders {
                 if (surfaced && p.y<water-1.f) dived=true;
             }
             if (i%80==40) AttackContact("ucx0113");
+            callbacks.Check(view);
         }
         Require(surfaced && dived && goal.complete=="complete" && goal.progress=="(1/1)","Get Kraken");
         Script(S,"assert(ScenarioInfo.P2_Kraken:IsDead() and not ScenarioInfo.S1_obj10.Active)");
+        callbacks.Check(view);
         std::printf("strike Get Kraken surfaced and dived tick %d\n",view.sim.mTick);
     }
     // Issue a viewport order to a selected group. For the distant bay,
@@ -193,6 +228,12 @@ struct Operation : stockcampaign::CampaignOrders {
             Require(Read(S,living)=="no","Strike While Cold enemy mass extractor");
         }
         Deploy("uua0102",516,813);
+        // The destroyers can reach both distant deposits. Use the bombers'
+        // torpedoes while the fleet forms, then send in the first engineer.
+        for (int flight=0;flight<7 && !view.orders.Selected().empty();++flight) {
+            const bool found=AttackContact("ucs0103",1,735,887,2.f);
+            actions.Wait(found?120:65);
+        }
         Deploy("uus0102",517,812);
         Deploy("uus0104",550,818);
         Deploy("uua0101",512,796);
@@ -204,6 +245,7 @@ struct Operation : stockcampaign::CampaignOrders {
         for (auto marker:{"Mass 22","Mass 16"}) Claim(marker,builder);
         // Move the escort up to cover the engineer on the far island.
         Deploy("uus0104",507,799);
+        AttackContact("ucs0103",1,737,887,2.f);
         Deploy("uua0101",494,786);
         for (auto marker:{"Mass 14","Mass 20"}) Claim(marker,builder);
         // The objective counts simultaneous ownership. Replace any
@@ -280,12 +322,14 @@ struct Operation : stockcampaign::CampaignOrders {
         for (auto* field:actions.Own("uub0002")) {
             if (field==air.front()) continue;
             actions.Select(*field);
-            for (int i=0;i<27;++i) production.Queue(*field,"uua0103");
+            for (int i=0;i<42;++i) production.Queue(*field,"uua0103");
         }
-        for (int i=0;i<860 && Ready("uua0103")<51;++i) actions.Wait(10);
+        // Leave enough aircraft to fight the three veterancy-five
+        // Megaliths after Gauge escapes and the initial escort is lost.
+        for (int i=0;i<1200 && Ready("uua0103")<78;++i) actions.Wait(10);
         Buy("UAB_TRAINING3",5);
         Buy("USP_STACKEDCANNONS",6);
-        Require(Ready("uua0103")>=32 && Ready("uus0105")>0,"Strike While Cold combined assault");
+        Require(Ready("uua0103")>=78 && Ready("uus0105")>0,"Strike While Cold combined assault");
         std::printf("strike assault %d battleships %d fighters %d gunships tick %d\n",
                     Ready("uus0105"),Ready("uua0101"),Ready("uua0103"),view.sim.mTick);
     }
@@ -314,7 +358,8 @@ struct Operation : stockcampaign::CampaignOrders {
         Require(left.title.find("<LOC SCENARIO_0445>")==0,"Left Behind assignment");
         for (int i=0;i<460 && left.complete=="incomplete";++i) {
             actions.Wait(10);
-            if (i%50==5 && !actions.Camera().IsNISMode()) AttackContact("ucx0101");
+            if (i%10==5 && !actions.Camera().IsNISMode())
+                AttackContact("ucx0101",1,0,0,3.5f);
         }
         Require(left.complete=="complete" && left.progress=="(3/3)","Left Behind");
         Script(S,"assert(ScenarioInfo.VictoryTracker==3)");

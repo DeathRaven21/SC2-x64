@@ -1,6 +1,8 @@
 #include "stock_campaign_viewport.h"
 #include "stock_tutorial_research.h"
 #include "../src/moho/MainMenu.h"
+#include "../src/moho/CameraStartup.h"
+#include <cstdlib>
 
 namespace {
 using namespace Moho;
@@ -39,6 +41,33 @@ void DismissTip(LaunchHost& host,stockworld::Session& view,const char* operation
             "wrong tutorial instruction");
     ClickButton(host,*host.dialog.Current(),"b_1_1");
     Require(!host.dialog.IsOpen(),"tutorial OK response");
+}
+
+// Feed only the original pre-release pose to a second camera. This leaves
+// the lesson's active camera and its frame-dependent dialogue timing alone.
+const char* const* pcPose=nullptr;
+
+void ReleasePose(const STIMap& map,float fov) {
+    if (!pcPose) return;
+    float p[6];
+    for (unsigned i=0;i<6;++i) {
+        char* tail=nullptr;
+        p[i]=std::strtof(pcPose[i],&tail);
+        Require(tail!=pcPose[i] && !*tail && std::isfinite(p[i]),"invalid PC camera sample");
+    }
+    CameraImpl reference(1280,768);
+    ConfigureCampaignCamera(reference,map,{0,0},{1280,768});
+    reference.SetAbsoluteCoords(true);
+    reference.MoveTo({p[0],p[1],p[2]},p[4],p[5],p[3],fov,0);
+    reference.RefreshView(true);
+    auto sample=[&](const char* step) {
+        const auto pos=reference.Focus();
+        std::printf("tutorial camera %s %.9g %.9g %.9g %.9g %.9g %.9g\n",step,
+                    pos.x,pos.y,pos.z,reference.Distance(),reference.Yaw(),reference.Pitch());
+    };
+    sample("before");
+    reference.SetAbsoluteCoords(false);
+    sample("after");
 }
 
 void PlayTutorial(CampaignViewport& play) {
@@ -90,8 +119,21 @@ void PlayTutorial(CampaignViewport& play) {
     } else {
         int firstMarker=0,completed=0,next=0,drags=0;
         float origin=0;
+        auto eye=[&]() {
+            const auto& p=camera.View().inverseView.row[3];
+            return gpg::Vector3{p[0],p[1],p[2]};
+        };
+        gpg::Vector3 scriptedEye{};
         while (play.frames<850 && !next) {
             play.Advance();
+            if (play.frames==375) {
+                // The cinematic targets the commander. The following frame
+                // unlocks the camera and intersects the same ray with terrain.
+                Require(camera.IsNISMode() && std::abs(camera.Focus().x-433)<.1f &&
+                        std::abs(camera.Distance()-50)<.001f,"scripted opening zoom");
+                scriptedEye=eye();
+                ReleasePose(*sim.mMap,camera.Fov());
+            }
             if (play.frames==386) {
                 Require(play.ready==1 && play.firstDialogue==4 && play.firstObjective==376 && play.active==377,"opening event order");
                 Require(list.size()==1 && list[0]->title.find(mission.objective)==0 &&
@@ -104,7 +146,13 @@ void PlayTutorial(CampaignViewport& play) {
                     assert(math.abs(a[1]-b[1])<.001 and math.abs(a[2]-b[2])<.001)
                 )lua");
                 origin=camera.Focus().x;
-                Require(std::abs(origin-433)<.1f && std::abs(camera.Distance()-50)<.1f,"opening camera move");
+                const auto at=camera.Focus();
+                const auto correction=draw::Length(eye()-scriptedEye);
+                const auto onMap=sim.mMap->TraceSurfaceAt(at);
+                std::printf("tutorial returned camera %.6f %.6f %.6f zoom %.6f eye movement %.9g ground %.6f\n",
+                            at.x,at.y,at.z,camera.Distance(),double(correction),onMap);
+                Require(!camera.IsNISMode() && std::abs(origin-433)<.1f && correction<.001f &&
+                        std::abs(at.y-onMap)<.001f && camera.Distance()<50,"opening camera handoff");
                 DismissTip(host,view,mission.id,"TUT01_Obj_CameraPan_UI");
                 Script(sim.mLua,"assert(ScenarioInfo.Obj_CameraPan.Active and not ScenarioInfo.Obj_CameraRotate)");
             }
@@ -241,7 +289,8 @@ void PlayTutorial(CampaignViewport& play) {
 
 int main(int argc,char** argv) {
     const bool second=argc==3 && std::string(argv[2])=="--second";
-    if (argc!=2 && !second) return 2;
+    if (argc==9 && std::string(argv[2])=="--camera") pcPose=argv+3;
+    if (argc!=2 && !second && !pcPose) return 2;
     std::setvbuf(stdout,nullptr,_IONBF,0);
     try {
         const Mission& mission=second?stocktutorial::researchMission:Lookup("SC2_CA_TUT_01");

@@ -79,6 +79,13 @@ def check(executable, full=False, lynch=False, experimenter=False, defeat=False)
                 b"family victory SC2_CA_U05 " + (b"Lynch first" if lynch else b"silos first")
                 + b" goals 4 unlocked SC2_CA_U06",
             ]
+            if lynch:
+                markers.append(b"first wave of ")
+            commander = result.stdout.find(b"family Following Orders 1/1")
+            first = result.stdout.find(b"family Nuke Nuker 1/2")
+            second = result.stdout.find(b"family Nuke Nuker 2/2")
+            if not (commander < first < second if lynch else first < second < commander):
+                raise RuntimeError("Unexpected order of the commander and silo objectives")
         elif b"family victory" in result.stdout:
             raise RuntimeError("The defense check continued through victory")
         for marker in markers:

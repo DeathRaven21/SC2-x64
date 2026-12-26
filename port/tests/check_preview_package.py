@@ -39,28 +39,42 @@ foreach ($path in $env:SC2_CHECK_FILES.Split('|')) {
                    env=env, check=True, creationflags=subprocess.CREATE_NO_WINDOW)
 
 
+def filenames(version):
+    support = "SC2-StockAudio32.exe" if version >= 26 else "zlib1.dll"
+    return [f"SC2-x64-{version}.exe", support, "THIRD-PARTY-NOTICES.txt"]
+
+
 def check_images(files, version):
-    exe = f"SC2-x64-{version}.exe"
-    for name in (exe, "zlib1.dll"):
+    exe, support, _ = filenames(version)
+    for name in (exe, support):
         image = files[name]
         if len(image) < 64 or image[:2] != b"MZ":
             raise ValueError("Invalid Windows binary " + name)
         pe = int.from_bytes(image[60:64], "little")
-        if (pe + 94 > len(image) or image[pe:pe+6] != b"PE\0\0\x64\x86"
-                or image[pe+24:pe+26] != b"\x0b\x02"):
-            raise ValueError("Expected a Windows x64 image at " + name)
+        helper = name == "SC2-StockAudio32.exe"
+        machine, magic = ((b"\x4c\x01", b"\x0b\x01") if helper else (b"\x64\x86", b"\x0b\x02"))
+        if (pe + 94 > len(image) or image[pe:pe+6] != b"PE\0\0" + machine
+                or image[pe+24:pe+26] != magic):
+            raise ValueError("Incorrect Windows architecture at " + name)
         if bool(image[pe+23] & 0x20) != (name == "zlib1.dll"):
             raise ValueError("Incorrect DLL flag " + name)
         if name == exe and (image[pe+92:pe+94] != b"\x02\x00"
                             or f"SC2-x64-{version} combined Windows player".encode() not in image):
             raise ValueError("Build the matching combined GUI player with build.py first")
+        if version >= 26 and b"zlib1.dll\0" in image.lower():
+            raise ValueError("Unexpected zlib1.dll dependency in " + name)
+        if helper:
+            if b"--local-audio\0" not in image:
+                raise ValueError("Missing stock audio companion entry point")
+            if hashlib.sha256(image).hexdigest().encode("ascii") not in files[exe]:
+                raise ValueError("Mismatched player and stock audio helper")
 
 
 def verify(root, version):
     if version < 24:
         raise ValueError("The bin layout starts with Preview 24")
     archive = root / f"SC2 x64 - Preview {version}.zip"
-    files = [f"SC2-x64-{version}.exe", "zlib1.dll", "THIRD-PARTY-NOTICES.txt"]
+    files = filenames(version)
     check_access([archive, *(root / name for name in files)])
     with zipfile.ZipFile(archive) as z:
         if sorted(z.namelist()) != sorted(files) or z.testzip() is not None:
@@ -77,7 +91,7 @@ def verify(root, version):
     print(f"Preview {version} passed layout, x64 GUI, checksum and player access checks")
 
 
-def installed_check(executable, expect_audio):
+def installed_check(executable, expect_audio, expect_stock=False):
     """Exercise installed auto-discovery with a temporary profile and no audio device."""
     import tempfile
     if executable.parent.name.lower() != "bin":
@@ -88,6 +102,7 @@ def installed_check(executable, expect_audio):
         profile.mkdir()
         env = os.environ.copy()
         env.pop("SC2_PCM_BANKS", None)
+        env.pop("SC2_USE_STOCK_AUDIO", None)
         for key in ("USERPROFILE", "APPDATA", "LOCALAPPDATA", "HOME", "TEMP", "TMP"):
             env[key] = str(profile)
         image = work / "display.png"
@@ -101,12 +116,13 @@ def installed_check(executable, expect_audio):
         if (result.returncode or "Title movie resumed after reset" not in text
                 or "PC file index " not in text or "Player audio opened XAudio" in text):
             raise RuntimeError("Installed player did not reach the title\n" + text[-600:])
-        if expect_audio:
+        if expect_audio or expect_stock:
             import re
-            if ("Player audio source sounds/fsb\n" not in text
+            source = "stock PC projects" if expect_stock else "sounds/fsb"
+            if (f"Player audio source {source}\n" not in text
                     or "Player audio opened offline events " not in text
                     or not re.search(r"Player audio title frames \d+ signal [1-9]\d* .* missing 0 errors 0", text)):
-                raise RuntimeError("Expected mixer output from sounds/fsb\n" + text[-600:])
+                raise RuntimeError(f"Expected mixer output from {source}\n" + text[-600:])
         print("Installed bin launch passed, isolated profile, no output device")
 
 
@@ -115,14 +131,16 @@ if __name__ == "__main__":
     parser.add_argument("root", type=Path, help="directory containing the three files and ZIP")
     parser.add_argument("version", type=int)
     parser.add_argument("--installed", type=Path, help="also check an installed copy in this bin folder")
-    parser.add_argument("--expect-audio", action="store_true", help="require working sounds/fsb banks")
+    audio = parser.add_mutually_exclusive_group()
+    audio.add_argument("--expect-audio", action="store_true", help="require working sounds/fsb banks")
+    audio.add_argument("--expect-stock", action="store_true", help="require the original PC sound projects")
     args = parser.parse_args()
-    if args.expect_audio and not args.installed:
-        parser.error("--expect-audio requires --installed")
+    if (args.expect_audio or args.expect_stock) and not args.installed:
+        parser.error("Audio checks require --installed")
     verify(args.root.resolve(), args.version)
     if args.installed:
         folder = args.installed.resolve()
-        for name in (f"SC2-x64-{args.version}.exe", "zlib1.dll", "THIRD-PARTY-NOTICES.txt"):
+        for name in filenames(args.version):
             if (folder / name).read_bytes() != (args.root / name).read_bytes():
                 raise ValueError("Mismatched installed file " + name)
-        installed_check(folder / f"SC2-x64-{args.version}.exe", args.expect_audio)
+        installed_check(folder / f"SC2-x64-{args.version}.exe", args.expect_audio, args.expect_stock)

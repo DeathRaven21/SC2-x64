@@ -2,6 +2,14 @@
 
 The Windows x64 port is in active development. Each preview has a separate download and matching source archive on [GitHub Releases](https://github.com/DeathRaven21/SC2-x64/releases).
 
+## [Preview 26](https://github.com/DeathRaven21/SC2-x64/releases/tag/preview-26)
+
+- Stock sound now works on the supported Windows game installation. The player starts a small 32-bit companion to use the original sound runtime. Existing optional bank folders still work.
+- The x64 player includes zlib. Extract all three files into `bin` and launch `SC2-x64-26.exe`. Keep the original game EXE in place.
+- The player checks that its sound helper matches the build. If sound is unavailable, you can still play. [Check the launch log](docs/PLAYING.md#sound) for details.
+
+Use a separate save slot when trying the preview. Campaigns and original save imports are experimental. Online multiplayer remains unavailable. [Share feedback](https://github.com/DeathRaven21/SC2-x64/issues/new?template=feedback.md).
+
 ## [Preview 25](https://github.com/DeathRaven21/SC2-x64/releases/tag/preview-25)
 
 - Fixed the map path saved with skirmishes and campaign missions. The campaign browser can now open a copy of an original PC save and resume it with **Continue**.

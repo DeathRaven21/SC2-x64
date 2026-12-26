@@ -11,7 +11,7 @@ import zipfile
 TOOLS = Path(__file__).resolve().parent
 BUILD = TOOLS.parent / "build"
 sys.path.insert(0, str(TOOLS.parent / "tests"))
-from check_preview_package import check_images, verify
+from check_preview_package import check_images, filenames, verify
 from preview_inputs import check_payload, verify_game
 
 
@@ -24,10 +24,11 @@ def package(destination, player, revision=""):
     version = int(re.search(r"^#define PREVIEW_VERSION (\d+)$", source, re.M)[1])
     archive = f"SC2 x64 - Preview {version}.zip"
     notices = (TOOLS / "third_party_notices.txt").read_text(encoding="ascii")
+    exe, support, license_file = filenames(version)
     files = {
-        f"SC2-x64-{version}.exe": player.read_bytes(),
-        "zlib1.dll": player.with_name("zlib1.dll").read_bytes(),
-        "THIRD-PARTY-NOTICES.txt": notices.replace("\n", "\r\n").encode("ascii"),
+        exe: player.read_bytes(),
+        support: player.with_name(support).read_bytes(),
+        license_file: notices.replace("\n", "\r\n").encode("ascii"),
     }
     check_images(files, version)
     check_payload(files, verify_game())
@@ -53,7 +54,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("destination", type=Path, help="new output directory")
     parser.add_argument("--player", type=Path, default=BUILD / "port64_stockplay.exe",
-                        help="combined Windows player beside zlib1.dll")
+                        help="combined Windows player beside SC2-StockAudio32.exe")
     parser.add_argument("--revision", default="", help="optional source commit for the ZIP comment")
     args = parser.parse_args()
     try:

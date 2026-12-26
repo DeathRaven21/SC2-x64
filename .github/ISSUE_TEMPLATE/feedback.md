@@ -21,4 +21,4 @@ assignees: ''
 
 **Optional details**
 
-<!-- Map, faction, AI settings, match time, whether you loaded a save, graphics card and the exact error can help. Include only relevant lines from last-launch.log after removing personal details. -->
+<!-- Map, faction, AI settings, match time, whether you loaded a save, graphics card, installed language and the exact error can help. For sound issues include the Player audio source or skipped line. Include only relevant lines from last-launch.log after removing personal details. -->

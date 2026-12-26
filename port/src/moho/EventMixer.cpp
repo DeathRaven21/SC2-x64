@@ -25,6 +25,10 @@ bool EventMixer::Data::Bus::Contains(const Bus* child) const {
 void EventMixer::Data::Bus::StopAll() {
     for (auto& e:owner.instances)
         if (e->playing && Contains(&e->bus)) e->Stop(true);
+    if (owner.playback && this==owner.Find("master")) {
+        owner.buffered=0;
+        owner.playingChannels=0;
+    }
 }
 float EventMixer::Data::Bus::Gain() const {
     float result=1;
@@ -52,6 +56,15 @@ bool EventMixer::Data::Add(const std::filesystem::path& file,const std::filesyst
         }
         auto [it,created]=banks.try_emplace(name);
         if (!created) continue;
+        if (playback) {
+            std::error_code ec;
+            if (!std::filesystem::is_regular_file(samples/(name+".fsb"),ec)) {
+                error="Missing stock bank "+name;
+                return false;
+            }
+            ++stats.banks;
+            continue;
+        }
         if (!it->second.Open(samples/(name+".fsb"))) {
             error="Unable to open PC PCM bank "+name;
             return false;
@@ -77,7 +90,7 @@ bool EventMixer::Data::Add(const std::filesystem::path& file,const std::filesyst
     for (const auto& def:project.Definitions()) {
         for (const auto& wave:def.variants) {
             auto bank=banks.find(wave.bank);
-            if (bank==banks.end() || wave.index>=bank->second.Samples().size()) {
+            if (bank==banks.end() || (!playback && wave.index>=bank->second.Samples().size())) {
                 error="Invalid wave reference in "+def.name;
                 return false;
             }
@@ -205,6 +218,7 @@ void EventMixer::Update() {
     if (data) data->Collect();
 }
 int EventMixer::ChannelsPlaying() {
+    if (data && data->playback) return int(data->playingChannels);
     int n=0;
     if (data) for (const auto& e:data->instances) if (e->playing)
         for (const auto& t:e->tracks) n+=int(t.voice.Playing());
@@ -213,6 +227,7 @@ int EventMixer::ChannelsPlaying() {
 unsigned EventMixer::Render(float* out,unsigned frames) {
     if (!data || !out || !frames) return 0;
     std::fill_n(out,size_t(frames)*2,0.f);
+    if (data->playback) return data->RenderProjects(out,frames);
     std::array<Data::Instance*,Data::channelLimit> active;
     unsigned count=0,channels=Data::channelLimit;
     size_t layers=0;

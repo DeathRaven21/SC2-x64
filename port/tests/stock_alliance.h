@@ -200,7 +200,7 @@ struct Operation : stockcampaign::CampaignOrders {
         }
         return false;
     }
-    bool Relay(int count,float z,float next,bool fired,bool defend=false) {
+    bool Relay(int count,float z,float next,bool fired) {
         if (!fired) Strike("scb1602",z);
         auto progress="("+std::to_string(count)+"/3)";
         bool departing=false;
@@ -212,7 +212,7 @@ struct Operation : stockcampaign::CampaignOrders {
                 departing=true;
                 std::printf("alliance leaving relay %d tick %d\n",count,view.sim.mTick);
                 if (next) Strike("scb1602",next);
-                else MoveSelected("uux0102",defend?752:848,defend?248:181);
+                else MoveSelected("uux0102",848,181);
             }
             if (n%85==0) {
                 State();
@@ -483,7 +483,8 @@ struct Operation : stockcampaign::CampaignOrders {
         catalog.Shutdown();
         std::printf("alliance victory SC2_CA_U06 goals %zu unlocked SC2_CA_I01 tick %d\n",count,view.sim.mTick);
     }
-    // Intercept the southernmost contact first as the three groups converge.
+    // After the western relay, sweep from the nearest northern Kriptor
+    // toward the eastern relay before the groups can reach the bridge.
     void Bridge() {
         for (int n=0;n<700 && !Goal("<LOC SCENARIO_0494>","complete");++n) {
             if (!Ready("uux0102") || !Ready("uul0001")) break;
@@ -491,9 +492,9 @@ struct Operation : stockcampaign::CampaignOrders {
             for (auto& entry:view.orders.entities) {
                 auto* u=dynamic_cast<UserUnit*>(entry.second);
                 if (!u || u->mDead || !u->mBlueprint || u->mBlueprint->mBlueprintId!="uux0111") continue;
-                if (!front || u->mPosition.z>front->mPosition.z) front=u;
+                if (!front || u->mPosition.z<front->mPosition.z) front=u;
             }
-            if (front && n%35==0) {
+            if (front && n%14==0) {
                 float z=front->mPosition.z;
                 if (view.orders.Selected().empty()) Wing();
                 AttackContact("uux0111",-1,z-8,z+8,4.f);
@@ -549,15 +550,21 @@ struct Operation : stockcampaign::CampaignOrders {
         }
         State();
         Require(Ready("uux0102")>=8 && Ready("uub0012")==2,"alliance strike force");
+        if (bridge) Buy("UAB_TRAINING1",3);
         Deploy("uua0101",704,270);
         Wing();
-        bool departing=Relay(1,149,390,false);
+        bool departing=Relay(1,149,bridge?0:390,false);
+        if (bridge) {
+            Buy("UAB_TRAINING2",4);
+            Bridge();
+            Buy("UAB_TRAINING3",5);
+            departing=false;
+        }
         departing=Relay(2,390,229,departing);
-        Relay(3,229,0,departing,bridge);
+        Relay(3,229,0,departing);
         for (int n=0;n<500 && !Goal("<LOC SCENARIO_0488>","incomplete");++n) actions.step();
         Require(Goal("<LOC SCENARIO_0488>","incomplete","(0/1)"),"alliance Core Damage assignment");
         std::printf("alliance Core Damage assigned tick %d\n",view.sim.mTick);
-        if (bridge) Bridge();
         Strike("scb1601",182);
         for (int n=0;n<800 && !completion.host.dialog.IsOpen();++n) {
             actions.Wait(5);

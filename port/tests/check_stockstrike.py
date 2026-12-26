@@ -39,7 +39,7 @@ def check(executable, full=False):
             raise SystemExit(f"Strike While Cold exited with 0x{result.returncode & 0xffffffff:08x}")
         markers = (
             b"campaign viewport SC2_CA_U03 seed 73531", b"strike opening ready ",
-            b"strike research USU_BATTLESHIP ", b"strike mass attack (4/4)",
+            b"strike research USU_BATTLESHIP ", b"strike attack ucs0103 ", b"strike mass attack (4/4)",
             b"strike phase two ", b"strike research USU_ATLANTIS ",
             b"strike placement 15 combinations verified", b"strike selected Experimental tab",
             b"strike Master of the Seas", b"stockstrike passed SC2_CA_U03",
@@ -47,7 +47,7 @@ def check(executable, full=False):
         if full:
             markers += (
                 b"strike Get Kraken surfaced and dived ", b"strike Gauge escaped ",
-                b"strike Left Behind (3/3)", b"strike victory SC2_CA_U03 goals 6 unlocked SC2_CA_U04",
+                b"strike attack ucx0101 ", b"strike Left Behind (3/3)", b"strike victory SC2_CA_U03 goals 6 unlocked SC2_CA_U04",
             )
         for marker in markers:
             if marker not in result.stdout:

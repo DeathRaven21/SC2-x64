@@ -1,4 +1,4 @@
-// Windows entry point linked into the player. No second process or launcher.
+// Windows entry point linked into the player. Stock audio can use a separate 32-bit helper.
 #define WIN32_LEAN_AND_MEAN
 #define NOMINMAX
 #include <windows.h>
@@ -12,7 +12,7 @@
 #include <string>
 #include <vector>
 
-#define PREVIEW_VERSION 25
+#define PREVIEW_VERSION 26
 #define SC2_TEXT_(n) #n
 #define SC2_TEXT(n) SC2_TEXT_(n)
 

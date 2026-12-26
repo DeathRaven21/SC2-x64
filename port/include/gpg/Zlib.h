@@ -18,10 +18,16 @@ struct State {
     uint32_t adler, reserved;
 };
 static_assert(sizeof(State) == (sizeof(void*) == 8 ? 88 : 56));
+#ifdef SC2_STATIC_ZLIB
+#define SC2_ZLIB_API
+#else
+#define SC2_ZLIB_API __declspec(dllimport)
+#endif
 extern "C" {
-__declspec(dllimport) const char* zlibVersion();
-__declspec(dllimport) int inflateInit2_(State*, int, const char*, int);
-__declspec(dllimport) int inflate(State*, int);
-__declspec(dllimport) int inflateEnd(State*);
+SC2_ZLIB_API const char* zlibVersion();
+SC2_ZLIB_API int inflateInit2_(State*, int, const char*, int);
+SC2_ZLIB_API int inflate(State*, int);
+SC2_ZLIB_API int inflateEnd(State*);
 }
+#undef SC2_ZLIB_API
 } // namespace gpg::zlib

@@ -106,7 +106,8 @@ struct CampaignOrders {
         if (!tech.Load(1280,720)) throw std::runtime_error(tech.Error());
         auto click=[&](const char* key) {
             auto* node=tech.Find(key);
-            Require(node && node->enabled,"campaign research button");
+            if (!node || !node->enabled)
+                throw std::runtime_error(std::string("campaign research control unavailable: ")+key);
             auto rect=node->rect;
             auto* hit=tech.At((rect.x0+rect.x1)/2,(rect.y0+rect.y1)/2);
             Require(hit==node,"campaign research hit");
@@ -120,6 +121,7 @@ struct CampaignOrders {
         case 'L': tab="LAND"; button="rb_land"; break;
         case 'S': tab="NAVAL"; button="rb_naval"; break;
         case 'B': tab="STRUCTURES"; button="rb_structures"; break;
+        case 'C': tab="COMMANDER"; button="rb_commander"; break;
         default: throw std::runtime_error("unsupported campaign research category");
         }
         if (tech.Group()!=tab) click(button);

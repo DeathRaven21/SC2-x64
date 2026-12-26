@@ -312,6 +312,32 @@ struct Operation : stockcampaign::CampaignOrders {
         return {progress,destroyed,dead};
     }
 
+    void SendFirstWing() {
+        // Lynch's scripted blast reaches well beyond the gunships' range.
+        // Shift-select a first wing and leave the rest for the two silos.
+        auto group=actions.Own("uua0103");
+        Require(!group.empty(),"family gunship assembly");
+        Focus(group.front()->mPosition);
+        std::vector<EntId> available;
+        for (auto* u:actions.Own("uua0103"))
+            if (!u->mBeingBuilt) available.push_back(u->mId);
+        unsigned count=0;
+        for (auto id:available) {
+            auto* u=view.receiver.FindUnit(id);
+            if (!u || u->mDead) continue;
+            actions.Aim(u->mPosition);
+            u=view.receiver.FindUnit(id);
+            if (!u || u->mDead || Hover(actions.Camera().Project(u->mPosition)).target.Get()!=u) continue;
+            actions.Select(*u,false,count!=0);
+            if (++count==27) break;
+        }
+        auto selected=view.orders.Selected().size();
+        Require(selected==count && selected>=20 && selected<available.size(),"family split wing");
+        std::printf("family group uua0103 %zu first wave of %zu tick %d\n",selected,available.size(),view.sim.mTick);
+        for (int i=0;i<9 && actions.Camera().Distance()<800;++i) actions.Wheel(-1);
+        MoveSelected("uua0103",516,324);
+    }
+
     void Engage(bool lynchFirst) {
         for (int i=0;i<2;++i) Train();
         // Launch when the required force is ready. Idling under fire while
@@ -320,7 +346,8 @@ struct Operation : stockcampaign::CampaignOrders {
         for (int n=0;n<120 && Ready("uua0103")<strikeSize;++n) actions.Wait(10);
         Require(Ready("uua0103")>=strikeSize,"family strike force");
         Gather("uua0101",lynchFirst?507:424,lynchFirst?322:440);
-        Gather("uua0103",lynchFirst?516:426,lynchFirst?324:447);
+        if (lynchFirst) SendFirstWing();
+        else Gather("uua0103",426,447);
         Focus({435,view.sim.mMap->SurfaceHeight(435,425),425});
         int next=0;
         Targets targets;
@@ -331,8 +358,8 @@ struct Operation : stockcampaign::CampaignOrders {
             if (targets.progress==3 || ThirdTarget()) continue;
             Train();
             if (lynchFirst && targets.commander && !regroup) {
-                // The commander death blast can destroy the entire attacking wing.
-                if (Ready("uua0103")<45 || actions.Camera().IsNISMode()) continue;
+                // Send the reserve as soon as the cinematic releases the camera.
+                if (Ready("uua0103")<18 || actions.Camera().IsNISMode()) continue;
                 Gather("uua0103",426,447);
                 Focus({435,view.sim.mMap->SurfaceHeight(435,425),425});
                 regroup=true;

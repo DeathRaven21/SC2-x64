@@ -31,9 +31,14 @@ EventMixer::Data::Control::Control(const ParameterInfo& p):info(p),normalized(Fr
 void EventMixer::Data::Control::Set(float value) {
     if (!std::isfinite(value)) return;
     normalized=info.minimum==info.maximum?0:Fraction((value-info.minimum)/(info.maximum-info.minimum));
+    this->value=value;
+    reset=false;
+    if (!++revision) ++revision;
     released=false;
 }
 void EventMixer::Data::Control::Reset() {
+    reset=true;
+    if (!++revision) ++revision;
     if (info.mode==3 && info.velocity!=0) released=true;
     else normalized=Fraction(info.initial);
 }
@@ -85,7 +90,13 @@ void EventMixer::Data::Instance::Start() {
     id=std::exchange(nextId,0u);
     playing=true;
     ++owner.stats.starts;
-    if (admitted) for (const auto& layer:info.layers)
+    if (admitted && owner.playback && !owner.failed) {
+        // A restarted handle can replace the same name in a single frame.
+        if (!++owner.nextPlaybackId) ++owner.nextPlaybackId;
+        playbackId=owner.nextPlaybackId;
+        return;
+    }
+    if (admitted && !owner.playback) for (const auto& layer:info.layers)
         for (const auto& region:layer.regions) tracks.emplace_back(layer,region);
     if (tracks.empty()) Stop(true);
 }
