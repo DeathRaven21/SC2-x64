@@ -13,6 +13,7 @@ struct Trial {
     float x,y;
     bool defeated,rotate,reset,cursor,wet,cinematic,lockFocus,lockFov,spinPitch;
     int sample=-1;
+    bool singleZoom=false;
     bool Controller() const { return sample>=0 && sample%9!=0; }
     bool Slow() const { return sample>=0 && (sample&1); }
     bool MouseMode() const { return sample>=0 && (sample&2); }
@@ -68,6 +69,19 @@ int Run(int argc,char** argv,Test check) {
             t.range=boundaries[i%5];
             t.target=16;
             t.pitch=i%7==4?35*.01745329238474369f:(i%4?1.2f:.1f);
+        }
+        check(t,terrain);
+        // Compare the live PC precision separately. The first cases
+        // include the saved overview and the restored U01/U02 zooms.
+        t.singleZoom=true;
+        constexpr float fixed[]={55,140,150,1239.04004f,1239.04016f,149.999985f};
+        if (i<6) {
+            t.sample=0;
+            t.range=t.target=fixed[i];
+            t.width=16384;
+            t.height=720;
+            t.lockFocus=false;
+            t.farZoom=-1;
         }
         check(t,terrain);
         std::putchar('\n');

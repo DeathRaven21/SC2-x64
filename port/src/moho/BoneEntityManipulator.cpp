@@ -15,7 +15,7 @@ using namespace ani_fields;
 using Attachment=CBoneEntityManipulator;
 
 LuaMetatableFactory& AttachmentMethods() {                                     // 0x1577d3c
-    static LuaMetatableFactory factory;
+    static LuaMetatableFactory factory{LuaSaveSlot::Attachment};
     return factory;
 }
 

@@ -58,13 +58,14 @@ void LocalSaveView::Initialize(lua_State* L,SessionLaunchQueue& queue,ID3DDevice
     if (!data) data=std::make_unique<Data>(L,queue,device,painter,w,h);
 }
 
-bool LocalSaveView::Open(LocalSaveMenus::Write writer,bool campaign,LocalSaveMenus::Read read) {
+bool LocalSaveView::Open(LocalSaveMenus::Write writer,bool campaign,LocalSaveMenus::Read read,bool dlc) {
     if (!data) return false;
     auto& d=*data;
     d.Reset();
     auto& files=*d.files;
-    files.SetSkirmishReader(std::move(read));
-    if (!(writer?files.OpenSave(std::move(writer),campaign):files.OpenLoad(campaign))) return false;
+    if (campaign) files.SetCampaignReader(std::move(read));
+    else files.SetSkirmishReader(std::move(read));
+    if (!(writer?files.OpenSave(std::move(writer),campaign):files.OpenLoad(campaign,dlc))) return false;
     for (auto* scene:d.display.scenes) {
         if (!d.painter.PrepareLayers(*scene,d.lua)) throw std::runtime_error(d.painter.Error());
     }

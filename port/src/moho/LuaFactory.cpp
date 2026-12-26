@@ -18,6 +18,8 @@ struct StackGuard {
 };
 
 char userDataTypes;
+constexpr unsigned lastSaveSlot=static_cast<unsigned>(LuaSaveSlot::SkirmishBase);
+std::atomic<int> liveIndex[lastSaveSlot+1]{};
 
 int Finalize(lua_State* state) {                                               // 0x5090b0
     // This function is reachable through the metatable. Only inspect a
@@ -63,6 +65,32 @@ void LuaRegisterUserDataType(lua_State* state,gpg::RType* type) {
 LuaFactory::LuaFactory() {
     static std::atomic<int> next{0};                                         // 0x18ca4c4
     mIndex=++next;
+}
+
+LuaFactory::LuaFactory(LuaSaveSlot slot) : LuaFactory() {
+    liveIndex[static_cast<unsigned>(slot)]=mIndex;
+}
+
+LuaObject LuaFactory::SaveCache(const LuaObject& live) {
+    auto* L=live.State();
+    if (!L) throw LuaRuntimeError("missing factory cache");
+    StackGuard restore(L);
+    if (!live.Push() || !lua_istable(L,-1)) throw LuaRuntimeError("invalid factory cache");
+    // Keep the actual prototype tables. Other archived objects already
+    // refer to them. Only their keys in the outer lookup table change.
+    lua_createtable(L,lastSaveSlot,0);
+    bool mapped=false;
+    for (unsigned slot=1;slot<=lastSaveSlot;++slot) {
+        int index=liveIndex[slot];
+        if (!index) continue;
+        lua_rawgeti(L,-2,index);
+        if (lua_isnil(L,-1)) lua_pop(L,1);
+        else {
+            lua_rawseti(L,-2,slot);
+            mapped=true;
+        }
+    }
+    return mapped ? LuaObject(L,-1) : live;
 }
 
 LuaObject LuaFactory::Get(lua_State* state) const {                            // 0x500cb0

@@ -1,6 +1,6 @@
 # Playing the preview
 
-[Download SC2-x64-preview-24.zip](https://github.com/DeathRaven21/SC2-x64/releases/download/preview-24/SC2-x64-preview-24.zip). The archives labeled *Source code* are for developers.
+[Download SC2-x64-preview-25.zip](https://github.com/DeathRaven21/SC2-x64/releases/download/preview-25/SC2-x64-preview-25.zip). The archives labeled *Source code* are for developers.
 
 ## Where to extract
 
@@ -10,7 +10,7 @@ Open the `bin` folder in your Supreme Commander 2 installation. It contains the 
 Supreme Commander 2/
     bin/
         SupremeCommander2.exe       (original)
-        SC2-x64-24.exe              (preview)
+        SC2-x64-25.exe              (preview)
         zlib1.dll                   (preview)
         THIRD-PARTY-NOTICES.txt     (preview)
     gamedata/
@@ -21,17 +21,17 @@ Supreme Commander 2/
 
 Leave all original files in place. If `bin` already contains a different copy of a supporting file, back it up before installing. The preview requires the included x64 DLL.
 
-Double-click **SC2-x64-24.exe**. Press **Esc** to advance past the movies and legal screen. Select **Skirmish → Create Game**, open the second slot, choose **AI Normal** and click **Launch**. To explore alone, choose **Infinite War**.
+Double-click **SC2-x64-25.exe**. Press **Esc** to advance past the movies and legal screen. Select **Skirmish → Create Game**, open the second slot, choose **AI Normal** and click **Launch**. To explore alone, choose **Infinite War**.
 
 ## Update or remove the preview
 
-Preview 24 runs directly from `bin`. Ignore any old launcher, batch file or `engine` folder still present from an earlier installation. Shortcuts should point to the new numbered EXE.
+Preview 25 runs directly from `bin`. Ignore any old launcher, batch file or `engine` folder still present from an earlier installation. Shortcuts should point to the new numbered EXE.
 
-To remove Preview 24, close the game and remove `SC2-x64-24.exe`. Remove the two supporting files only if you added them and no other build needs them. Restore any files you backed up. Your [preview profile and saves](#saves-and-replays) stay separate.
+To remove Preview 25, close the game and remove `SC2-x64-25.exe`. Remove the two supporting files only if you added them and no other build needs them. Restore any files you backed up. Your [preview profile and saves](#saves-and-replays) stay separate.
 
 ## Language packs
 
-Leave your original `toc.win.bdf` and `gamedata\loc_*.scd` files in place. The preview uses the installed pack automatically. If you have several, English takes priority. To choose a specific installed pack, open Command Prompt in `bin` and run `SC2-x64-24.exe /language it` for Italian, replacing `it` with the code you want.
+Leave your original `toc.win.bdf` and `gamedata\loc_*.scd` files in place. The preview uses the installed pack automatically. If you have several, English takes priority. To choose a specific installed pack, open Command Prompt in `bin` and run `SC2-x64-25.exe /language it` for Italian, replacing `it` with the code you want.
 
 The PC index lists CN, CZ, DE, ES, FR, IT, JA, JP, KR, PL, RU, STAR and US. Detection has been tested using the English game files and test packages. Translation, font coverage and localized voices still need feedback from players. Please include your pack filename and the error shown. Keep your game files private.
 
@@ -51,7 +51,7 @@ The PC index lists CN, CZ, DE, ES, FR, IT, JA, JP, KR, PL, RU, STAR and US. Dete
 Open **Command Prompt** in `bin` for a windowed launch.
 
 ```bat
-SC2-x64-24.exe /windowed 1280 768
+SC2-x64-25.exe /windowed 1280 768
 ```
 
 New profiles open in a 1024 × 768 window. The player reads the saved window size and remembers where you moved it. To bring a window back on screen, add `/position 32 32` to the command above. The `/safe` switch requests 1024 × 768 fullscreen.
@@ -62,9 +62,19 @@ If you [report a problem](https://github.com/DeathRaven21/SC2-x64/issues), inclu
 
 ## Saves and replays
 
-Paste `%LOCALAPPDATA%\SC2-x64\Preview-24` into File Explorer. This folder holds `last-launch.log`, settings, saves and replays. Preview 24 leaves your original and previous preview profiles alone.
+Paste `%LOCALAPPDATA%\SC2-x64\Preview-25` into File Explorer. This folder holds `last-launch.log`, settings, saves and replays. Preview 25 leaves your original and previous preview profiles alone.
 
-Use **Menu → Save** during play and **Skirmish → Load Game** at the title. Keep more than one save. Movement and combat can change after loading. Compatibility with 32-bit saves and recordings is unverified.
+Use **Menu → Save** during play. To open a saved game, choose **Skirmish → Load Game** or use the **Campaign** menu. Keep more than one slot. Some unit movement after loading can differ from an uninterrupted match. We also observed this in the original game.
+
+### Try an original PC save
+
+1. Launch Preview 25 once to create its profile, then close the player.
+2. Copy one of your own `.SC2SaveGame` campaign saves or `.SC2SkirmishSaveGame` skirmish saves into `%LOCALAPPDATA%\SC2-x64\Preview-25`. Keep its extension and leave the original in place.
+3. Open the corresponding load menu. If the game loads, save your progress under a new name.
+
+Imports are experimental. The player reads the copy and writes new preview saves as `.sav`. It does not scan your Steam profile. A save that needs a different game version, mod or map may fail to load.
+
+### Replays
 
 New skirmishes started from the title record a replay. Select **Save Replay** on the results screen to name another copy. Open **Extras** at the title to watch it. A resumed game has only part of the match, so its replay button is disabled.
 
@@ -98,7 +108,7 @@ If you already have the nine compatible, decrypted PCM16 FSB4 banks, create **`f
 
 ```text
 Supreme Commander 2/
-    bin/SC2-x64-24.exe
+    bin/SC2-x64-25.exe
     sounds/
         win/fmod/         (original game files)
         fsb/
@@ -131,7 +141,7 @@ Look for `Player audio source` and `Player audio opened XAudio` in `last-launch.
 
 ## Optional launch switches
 
-Open Command Prompt in `bin` and add these arguments after `SC2-x64-24.exe`.
+Open Command Prompt in `bin` and add these arguments after `SC2-x64-25.exe`.
 
 | Arguments | Effect |
 | --- | --- |

@@ -753,6 +753,7 @@ flight 4096
 skirmexpand 384
 weaponser 1024
 circle 4096
+simprecision 4096
 skirmqueue 256
 attacktasks 512
 armyimpl 1024

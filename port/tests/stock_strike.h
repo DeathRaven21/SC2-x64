@@ -201,8 +201,20 @@ struct Operation : stockcampaign::CampaignOrders {
         const auto engineers=actions.Own("uul0002");
         Require(engineers.size()==2,"Strike While Cold engineers");
         auto builder=engineers.front()->mId;
-        for (auto marker:{"Mass 22","Mass 16","Mass 14","Mass 20"}) Claim(marker,builder);
+        for (auto marker:{"Mass 22","Mass 16"}) Claim(marker,builder);
+        // Move the escort up to cover the engineer on the far island.
+        Deploy("uus0104",507,799);
+        Deploy("uua0101",494,786);
+        for (auto marker:{"Mass 14","Mass 20"}) Claim(marker,builder);
+        // The objective counts simultaneous ownership. Replace any
+        // extractor lost to a raid while the engineer crossed the bay.
+        for (auto marker:{"Mass 14","Mass 20","Mass 16","Mass 22"}) {
+            if (HasExtractor(Deposit(marker))) continue;
+            std::printf("strike replacing %s tick %d\n",marker,view.sim.mTick);
+            Claim(marker,builder);
+        }
         auto& goal=*view.objectives.items.at(0);
+        std::printf("strike ownership %s %s tick %d\n",goal.progress.c_str(),goal.complete.c_str(),view.sim.mTick);
         for (int t=0;t<150 && goal.complete=="incomplete";++t) actions.step();
         Require(goal.complete=="complete" && goal.progress=="(4/4)" && view.sim.mTick<massDeadline,"Mass Attack");
         std::printf("strike mass attack %s tick %d\n",goal.progress.c_str(),view.sim.mTick);
@@ -335,6 +347,13 @@ struct Operation : stockcampaign::CampaignOrders {
         std::printf("strike victory SC2_CA_U03 goals %zu unlocked SC2_CA_U04 tick %d\n",
                     view.objectives.items.size(),view.sim.mTick);
     }
+    bool HasExtractor(gpg::Vector3 deposit) {
+        for (auto* u:actions.Own("uub0701")) {
+            auto p=u->mPosition;
+            if (!u->mBeingBuilt && std::abs(p.x-deposit.x)<.2f && std::abs(p.z-deposit.z)<.2f) return true;
+        }
+        return false;
+    }
     void Claim(const char* marker,EntId id) {
         const char* funds="return ArmyBrains[1]:GetEconomyStored('MASS')>=200 and 'yes' or 'no'";
         for (int t=0;t<180 && Read(S,funds)!="yes";++t) actions.Wait(10);
@@ -347,20 +366,13 @@ struct Operation : stockcampaign::CampaignOrders {
         if (!view.driver.mSelection.Contains(id.value)) actions.Select(builder);
         actions.Wheel(-2);
         production.Place(builder,"uub0701",deposit);
-        auto finished=[&] {
-            for (auto* u:actions.Own("uub0701")) {
-                auto p=u->mPosition;
-                if (!u->mBeingBuilt && std::abs(p.x-deposit.x)<.2f && std::abs(p.z-deposit.z)<.2f) return true;
-            }
-            return false;
-        };
-        for (int i=0;i<150 && !finished();++i) {
+        for (int i=0;i<150 && !HasExtractor(deposit);++i) {
             actions.Wait(10);
             auto* u=view.receiver.FindUnit(id);
             if (!u || u!=&builder || u->mDead)
                 throw std::runtime_error(std::string("Strike While Cold engineer lost at ")+marker);
         }
-        Require(finished(),"Strike While Cold island extractor");
+        Require(HasExtractor(deposit),"Strike While Cold island extractor");
         std::printf("strike claimed %s tick %d\n",marker,view.sim.mTick);
     }
 };

@@ -3,6 +3,23 @@
 
 namespace {
 using namespace stockcampaign;
+// The PC reference used a 1280 by 768 client before and after the
+// transport sequence. No input is sent while it owns the camera.
+void CheckCamera(CampaignViewport& play) {
+    auto pose=[&] {
+        auto& camera=play.viewport.CurrentCamera();
+        auto f=camera.Focus();
+        std::printf("Off Base pose %d %.9g %.9g %.9g %.9g %.9g %.9g\n",play.frames,
+                    f.x,f.y,f.z,camera.Distance(),camera.Yaw(),camera.Pitch());
+    };
+    play.Step();
+    pose();
+    while (play.frames<460) play.Step();
+    Require(play.ready==1 && play.active==449 && play.firstObjective==449 &&
+            !play.viewport.CurrentCamera().IsNISMode(),"Off Base camera handoff");
+    pose();
+}
+
 template<bool Full>
 void PlayOffBase(CampaignViewport& play) {
     while (play.frames<1600 && (!play.firstObjective || !play.active)) play.Step();
@@ -27,11 +44,13 @@ void PlayOffBase(CampaignViewport& play) {
 
 int main(int argc,char** argv) {
     const bool full=argc==3 && std::string(argv[2])=="--full";
-    if (argc!=2 && !full) return 2;
+    const bool camera=argc==3 && std::string(argv[2])=="--camera";
+    if (argc!=2 && !full && !camera) return 2;
     std::setvbuf(stdout,nullptr,_IONBF,0);
     try {
         int result=RunCampaignMap(argv[1],stockoffbase::level,1,nullptr,
-                                  full?PlayOffBase<true>:PlayOffBase<false>,73531u);
+                                  camera?CheckCamera:full?PlayOffBase<true>:PlayOffBase<false>,
+                                  73531u,camera?768:720);
         if (!result) std::printf("stockoffbase passed %s\n",stockoffbase::level.id);
         return result;
     } catch (const std::exception& e) {

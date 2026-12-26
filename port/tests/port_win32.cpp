@@ -14,10 +14,11 @@ static LONG CALLBACK Observe(EXCEPTION_POINTERS* p) {
         baseline = r->ExceptionFlags;
         return EXCEPTION_CONTINUE_EXECUTION;
     }
-    if (r->ExceptionCode == 0x406d1388 && r->NumberParameters == 3) {
+    constexpr unsigned words=sizeof(ULONG_PTR)==8?3:4;
+    if (r->ExceptionCode == 0x406d1388 && r->NumberParameters == words) {
         auto* info = r->ExceptionInformation;
         Event(r->ExceptionCode,r->ExceptionFlags ^ baseline,unsigned(info[0]),reinterpret_cast<const char*>(info[1]),
-              unsigned(info[2]),unsigned(info[2] >> 32));
+              unsigned(info[2]),words==4?unsigned(info[3]):unsigned(uint64_t(info[2]) >> 32));
     }
     // Let the thread-name function itself handle the exception.
     return EXCEPTION_CONTINUE_SEARCH;

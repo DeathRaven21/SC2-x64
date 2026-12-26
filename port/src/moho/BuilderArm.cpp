@@ -14,11 +14,11 @@ namespace Moho {
 using namespace gpg;
 
 LuaMetatableFactory& AniManipulatorMethods() {                                // 0x631740, 0x638f90
-    static LuaMetatableFactory factory;
+    static LuaMetatableFactory factory{LuaSaveSlot::Manipulator};
     return factory;
 }
 LuaMetatableFactory& BuilderArmMethods() {                                    // 0x631710, 0x638f70
-    static LuaMetatableFactory factory;
+    static LuaMetatableFactory factory{LuaSaveSlot::BuilderArm};
     return factory;
 }
 

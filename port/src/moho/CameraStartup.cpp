@@ -1,5 +1,6 @@
 #include "CameraStartup.h"
 #include "STIMap.h"
+#include <algorithm>
 
 namespace Moho {
 namespace {
@@ -44,8 +45,14 @@ void ConfigureWorldCamera(CameraImpl& camera,const STIMap& map,draw::Point2 orig
     // The supplied CameraDefaults.lua overrides the engine's near and far
     // pitch on the regular player view. The mini-map has its own setup.
     camera.settings=CameraSettings{};
+    camera.singlePrecisionZoom=false;
     camera.settings.nearPitch=30;
     camera.settings.farPitch=70;
+    FocusWorldCamera(camera,map,origin,size,point,range);
+}
+
+void FocusWorldCamera(CameraImpl& camera,const STIMap& map,draw::Point2 origin,draw::Point2 size,
+                      const gpg::Vector3* point,float range) {
     camera.tracking.name="WorldCamera";
     camera.SetExpanded(true);
     camera.SetViewport(origin,size);
@@ -62,5 +69,14 @@ void ConfigureWorldCamera(CameraImpl& camera,const STIMap& map,draw::Point2 orig
         camera.AlignFocus(map);
     }
     camera.RefreshView();
+}
+
+void ConfigureCampaignCamera(CameraImpl& camera,const STIMap& map,draw::Point2 origin,draw::Point2 size) {
+    // The initial range uses the full map with the pre-viewport aspect
+    // of one. The first displayed pitch uses the actual client aspect.
+    const float widthScale=CameraSettings{}.extraWidth;
+    const float zoom=std::max(widthScale*map.Width()*widthScale,float(map.Height()));
+    ConfigureWorldCamera(camera,map,origin,size,nullptr,zoom);
+    camera.singlePrecisionZoom=true;
 }
 } // namespace Moho

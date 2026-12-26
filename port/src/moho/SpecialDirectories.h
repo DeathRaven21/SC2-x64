@@ -17,6 +17,8 @@ struct SpecialDirectories {
 
     bool DLCEnabled() const;                                                   // 0xacbe10
     std::string SaveGames(lua_State*) const;                                   // 0xacbf30
+    static std::string CampaignExtension();
+    static std::string SkirmishExtension(bool dlc);
     std::string SaveExtension(bool campaign) const;                             // 0xacbfe0
     std::string Replays(lua_State*) const;                                     // 0xacc050
     std::string ReplayExtension() const;                                       // 0xacc100

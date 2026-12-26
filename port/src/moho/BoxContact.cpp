@@ -1,4 +1,5 @@
 #include "BoxContact.h"
+#include "SimPrecision.h"
 #include "../gpg/FloatMath.h"
 
 namespace Moho::draw {
@@ -12,12 +13,16 @@ Vector3 Negate(Vector3 p) { return {-p.x,-p.y,-p.z}; }
 Projection Project(const Box3f& box,Vector3 d) {
     // The center is an SSE projection. The radius stays on the x87
     // stack until all three weighted absolute dot products are added.
-    auto radiusOn=[&](int i) {
-        auto a=box.axis[i];
-        return std::fabs(double(a.y)*d.y+double(a.z)*d.z+double(a.x)*d.x)*box.extent[i];
+    auto projectRadius=[&](auto precision) {
+        using Real=decltype(precision);
+        auto radiusOn=[&](int i) {
+            auto a=box.axis[i];
+            return std::fabs(Real(a.y)*d.y+Real(a.z)*d.z+Real(a.x)*d.x)*box.extent[i];
+        };
+        return float(radiusOn(2)+radiusOn(1)+radiusOn(0));
     };
     const float center=DotYZX(box.center,d);
-    const float radius=float(radiusOn(2)+radiusOn(1)+radiusOn(0));
+    const float radius=SimPrecision::Single() ? projectRadius(0.f) : projectRadius(0.);
     return {center-radius,center+radius};
 }
 
@@ -64,7 +69,7 @@ bool Contact(const Box3f& a,const Box3f& b,BoxContact& result) {
         const auto d=axes[i];
         const float squared=d.Dot(d);
         if (squared<1.e-6f) continue;
-        const double scale=1.0/Sqrt(squared);
+        const double scale=SimPrecision::Single() ? 1.f/std::sqrt(squared) : 1./Sqrt(squared);
         const float overlap=overlaps[i]*float(scale);
         if (overlap<depth) {
             winner=i;

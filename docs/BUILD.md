@@ -58,7 +58,7 @@ python -B build.py -j 2
 
 The default target builds `port/build/port64_stockplay.exe` from source.
 It links the Windows startup code and game engine into one EXE. Packaging
-gives that file the release name `SC2-x64-24.exe`. The comparison target
+gives that file the release name `SC2-x64-25.exe`. The comparison target
 `--tests` uses a console entry point. Run the default target again before
 packaging if you built the comparison programs.
 The direct player uses the packages in `SC2 Game Copy`. It keeps its local
@@ -83,7 +83,7 @@ Use a new output directory. From the source root, run the following commands.
 
 ```powershell
 python -B port/tools/pack_preview.py ../SC2-preview
-python -B port/tests/check_preview_package.py ../SC2-preview 24
+python -B port/tests/check_preview_package.py ../SC2-preview 25
 ```
 
 The packager reads the combined Windows player, its x64 zlib DLL and the
@@ -94,7 +94,7 @@ a source commit in the comment, supply `--revision` and a Git commit hash.
 Extract only the three files from the ZIP into the game’s `bin` directory.
 Keep `SupremeCommander2.exe` in place. The preview finds the game relative
 to the running EXE and stores its profile, saves and `last-launch.log` in
-`%LOCALAPPDATA%\SC2-x64\Preview-24`. Neither the source release nor the
+`%LOCALAPPDATA%\SC2-x64\Preview-25`. Neither the source release nor the
 player ZIP includes game data, recordings or sound banks.
 
 ## Source layout

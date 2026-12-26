@@ -1,4 +1,5 @@
 #include "LuaVectorMath.h"
+#include "SimPrecision.h"
 #include "GridLine.h"
 #include "LuaVectors.h"
 #include <limits>
@@ -16,7 +17,8 @@ double Asin(float value) {
     const double x=value;
     if (std::isnan(x)) return x+x;
     if (x>1 || x< -1) return -std::numeric_limits<double>::quiet_NaN();
-    const double y=std::sqrt((1+x)*(1-x));
+    const double y=SimPrecision::Single() ? std::sqrt((1.f+value)*(1.f-value))
+                                          : std::sqrt((1+x)*(1-x));
     double result;
     __asm__ volatile("fldl %1\n\tfldl %2\n\tfpatan\n\tfstpl %0"
                      : "=m"(result) : "m"(x),"m"(y) : "st","st(1)");
@@ -28,7 +30,8 @@ double Acos(double x) {
     // sqrt((1+x)*(1-x)), x and returns the indefinite for domain errors.
     if (std::isnan(x)) return x+x;
     if (x>1 || x< -1) return -std::numeric_limits<double>::quiet_NaN();
-    const double y=std::sqrt((1+x)*(1-x));
+    const double y=SimPrecision::Single() ? std::sqrt(float(1+x)*float(1-x))
+                                          : std::sqrt((1+x)*(1-x));
     double result;
     __asm__ volatile("fldl %1\n\tfldl %2\n\tfpatan\n\tfstpl %0"
                      : "=m"(result) : "m"(y),"m"(x) : "st","st(1)");
@@ -59,12 +62,19 @@ Vec RotateX(Rotation q) {
 bool SetMagnitude(Vec& v,float magnitude) {
     const float square=v.Dot(v);
     if (!(square>0)) return false;
+    if (SimPrecision::Single()) {
+        v*=magnitude/std::sqrt(square);
+        return true;
+    }
     const double factor=double(magnitude)/Sqrt(square);
     v={float(v.x*factor),float(v.y*factor),float(v.z*factor)};
     return true;
 }
 
-double LengthSq(Point2 v) { return double(v.x)*v.x+double(v.y)*v.y; }
+double LengthSq(Point2 v) {
+    if (SimPrecision::Single()) return v.x*v.x+v.y*v.y;
+    return double(v.x)*v.x+double(v.y)*v.y;
+}
 float DistanceSq(Point2 a,Point2 b) {
     auto d=a-b;
     return d.x*d.x+d.y*d.y;
@@ -74,10 +84,13 @@ float DistanceSqXZ(Vec a,Vec b) {
     auto d=a-b;
     return d.z*d.z+d.x*d.x;
 }
-double LengthXZ(Vec v) { return Sqrt(LengthSqXZ(v)); }
-double DistanceXZ(Vec a,Vec b) { return Sqrt(DistanceSqXZ(a,b)); }
-double Length(Point2 v) { return Sqrt(v.x*v.x+v.y*v.y); }
-double Distance(Point2 a,Point2 b) { return Sqrt(DistanceSq(a,b)); }
+static double VectorRoot(float square) {
+    return SimPrecision::Single() ? std::sqrt(square) : Sqrt(square);
+}
+double LengthXZ(Vec v) { return VectorRoot(LengthSqXZ(v)); }
+double DistanceXZ(Vec a,Vec b) { return VectorRoot(DistanceSqXZ(a,b)); }
+double Length(Point2 v) { return VectorRoot(v.x*v.x+v.y*v.y); }
+double Distance(Point2 a,Point2 b) { return VectorRoot(DistanceSq(a,b)); }
 } // namespace draw
 
 namespace {
@@ -156,6 +169,7 @@ int VAngleBetween(State L) {                                                    
     // division. The cosine is not clamped even for parallel vectors.
     const float dot=float(draw::Dot(a,b));
     const float lb=float(draw::Sqrt(b.DotReverse(b)));
+    if (SimPrecision::Single()) return Return(L,float(draw::Acos(dot/(std::sqrt(a.DotReverse(a))*lb))));
     const double la=draw::Sqrt(a.DotReverse(a));
     return Return(L,float(draw::Acos(dot/(la*lb))));
 }

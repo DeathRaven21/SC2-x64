@@ -1,8 +1,8 @@
 #pragma once
 #include <cstdint>
 
-// Win64 ABI of zlib (https://zlib.net/manual.html). The project supplies
-// zlib1.dll with MinGit. These are declarations only, no compressor code.
+// Windows zlib ABI (https://zlib.net/manual.html). Pointers follow the
+// target architecture, while uLong and uInt stay 32 bits on Windows.
 namespace gpg::zlib {
 struct State {
     const uint8_t* in;
@@ -17,7 +17,7 @@ struct State {
     int type;
     uint32_t adler, reserved;
 };
-static_assert(sizeof(State) == 88);
+static_assert(sizeof(State) == (sizeof(void*) == 8 ? 88 : 56));
 extern "C" {
 __declspec(dllimport) const char* zlibVersion();
 __declspec(dllimport) int inflateInit2_(State*, int, const char*, int);

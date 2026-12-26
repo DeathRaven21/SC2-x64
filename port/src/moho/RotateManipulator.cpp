@@ -17,7 +17,7 @@ namespace {
 using Rot=CRotateManipulator;
 
 LuaMetatableFactory& RotateMethods() {                                       // 0x1577d5c
-    static LuaMetatableFactory factory;
+    static LuaMetatableFactory factory{LuaSaveSlot::Rotate};
     return factory;
 }
 

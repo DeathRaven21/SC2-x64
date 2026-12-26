@@ -118,7 +118,7 @@ LuaObject CLuaVectorMetatableFactory::Create(lua_State* state) const {
     return LuaObject(state,-1);
 }
 const CLuaVectorMetatableFactory& LuaVectorFactory() {
-    static const CLuaVectorMetatableFactory factory;
+    static const CLuaVectorMetatableFactory factory{LuaSaveSlot::Vector};
     return factory;
 }
 LuaObject SCR_VectorObject(lua_State* state,draw::Rotation q) {

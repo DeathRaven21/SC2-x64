@@ -1,4 +1,5 @@
 #pragma once
+#include "SimPrecision.h"
 
 namespace Moho::draw {
 
@@ -30,7 +31,7 @@ float MinimumDistance(Distance& query,float& chosenTime,float first,float last,V
     // float after the combined division and subtraction, as on the x87.
     int i=0;
     for (;i<query.MaxIterations;++i) {
-        const float next=float(first-double(d)/derivative);
+        const float next=SimPrecision::Single() ? first-d/derivative : float(first-double(d)/derivative);
         if (next>=last) break;
         const float value=sample(next);
         if (value<=query.ZeroThreshold) return result(next,0);

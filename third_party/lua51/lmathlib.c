@@ -107,7 +107,12 @@ static int math_sqrt (lua_State *L) {
 }
 
 static int math_pow (lua_State *L) {
+#if defined(SC2_GAME_NUMBERS)
+  lua_Number base = luaL_checknumber(L, 1);
+  lua_pushnumber(L, sc2_lua_pow(base, luaL_checknumber(L, 2)));
+#else
   lua_pushnumber(L, pow(luaL_checknumber(L, 1), luaL_checknumber(L, 2)));
+#endif
   return 1;
 }
 

@@ -193,7 +193,7 @@ bool SoundManager::LoadUserFEV() {
     if (!fs) return false;
     for (const auto& path:fs->List("/sounds/mod","*.fev",true)) {
         auto resolved=fs->Resolve(path.c_str());
-        if (host->LoadProject(resolved.c_str(),nullptr,1)) {
+        if (host->LoadProject(resolved.c_str(),audio::ProjectSource::User,1)) {
             log(gpg::STR_Printf("FMOD::LoadUserFEV: Loaded file [%s]",resolved.c_str()).c_str());
             return true;
         }
@@ -207,7 +207,7 @@ bool SoundManager::LoadFEV() {
     if (auto* fs=host->FileSystem()) {
         for (const char* path:{"/sounds/win/fmod/sc2.fev","/sounds/win/fmod/sc2_dlc1.fev"}) {
             auto resolved=fs->Resolve(path);
-            if (host->LoadProject(resolved.c_str(),"B2A7BB00",1))
+            if (host->LoadProject(resolved.c_str(),audio::ProjectSource::Game,1))
                 log(gpg::STR_Printf("FMOD::LoadFEV: Loaded file [%s]",resolved.c_str()).c_str());
         }
     }

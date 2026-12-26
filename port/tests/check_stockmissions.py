@@ -2,9 +2,11 @@
 import argparse
 import ctypes
 import io
+import json
 import os
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import tempfile
 import zipfile
@@ -139,7 +141,28 @@ def check_samples(log, different):
             raise RuntimeError(f"Unexpected {label} comparison at tick {tick}")
 
 
-def check(executable, level, strict=False, intro=False):
+def stage_restore(root, archive, reference):
+    from check_campaign_restore_probe import dialogue
+    from check_reload_probe import events
+
+    text = reference.read_text(encoding="utf-8-sig", errors="replace")
+    setup = events(text, "SC2LAB")
+    if not setup or len(setup[0]) != 2 or setup[0][0] != "LOAD":
+        raise ValueError("Missing PC campaign load")
+    rows, replies = dialogue(text, int(setup[0][1]))
+    if not rows:
+        raise ValueError("The PC reference needs the campaign dialogue observer")
+    with archive.open("rb") as src, (root / "mission.sav").open("xb") as dst:
+        shutil.copyfileobj(src, dst)
+    script = Path(__file__).with_name("probes") / "team_restore.lua"
+    shutil.copyfile(script, root / "team_restore.lua")
+    with (root / "replies.txt").open("x", encoding="ascii") as out:
+        for tick, number in replies:
+            print(tick, number, file=out)
+    return text
+
+
+def check(executable, level, strict=False, intro=False, restore=None):
     executable = executable.resolve()
     armies, title, commander, expected = evidence(level, intro)
     with tempfile.TemporaryDirectory(prefix=f"stockmissions-{level}-", dir=executable.parent) as folder:
@@ -154,13 +177,25 @@ def check(executable, level, strict=False, intro=False):
             env[key] = str(profile)
         env["PATH"] = str(BUILD) + os.pathsep + env["PATH"]
         command = [executable, GAME / "gamedata", level]
-        if intro:
+        if restore:
+            pc = stage_restore(root, *restore)
+            command.extend(["--checkpoint", "mission.sav", "replies.txt"])
+        elif intro:
             command.append("--intro")
         run = subprocess.run(
             command, cwd=root, env=env,
             stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
             creationflags=subprocess.CREATE_NO_WINDOW, timeout=1800)
         log = run.stdout.decode("utf-8", errors="replace").replace("\r", "")
+        if restore:
+            if run.returncode:
+                raise RuntimeError("Campaign checkpoint failed " + log[-500:])
+            from check_campaign_restore_probe import compare
+            report = compare(pc, log)
+            print(json.dumps(report, indent=2))
+            if report["status"] != "match" or report["operation"] != level:
+                raise RuntimeError("Campaign checkpoint differs from the PC reference")
+            return False
         print(log, end="", flush=True)
         if run.returncode or re.search(r"callback_errors [1-9]|fatal [1-9]", log):
             raise RuntimeError(f"{level} failed with 0x{run.returncode & 0xffffffff:08x}")
@@ -250,10 +285,17 @@ if __name__ == "__main__":
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--intro", action="store_true",
                       help="play and verify the full opening instead of testing a checkpoint")
+    mode.add_argument("--restore", nargs=2, type=Path, metavar=("SAVE", "PC_LOG"),
+                      help="compare a private checkpoint and recorded PC dialogue in one --mission")
     mode.add_argument("--strict-continuation", action="store_true",
                       help="also fail if unit states or objectives differ from uninterrupted play")
     parser.add_argument("--executable", type=Path, default=BUILD / "port64_stockmissions.exe")
     args = parser.parse_args()
+    if args.restore:
+        if not args.mission or len(args.mission) != 1:
+            parser.error("--restore requires one --mission")
+        check(args.executable, args.mission[0], restore=args.restore)
+        raise SystemExit(0)
     levels = args.mission or [level for level in LEVELS if args.all or not level.endswith("01")]
     changed = [level for level in levels if check(args.executable, level, args.strict_continuation, args.intro)]
     if args.intro:

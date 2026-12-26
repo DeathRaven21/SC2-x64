@@ -1,6 +1,7 @@
 #include "stock_campaign_launch.h"
 #include "stock_campaign_user.h"
 #include "stock_campaign_opening.h"
+#include "stock_campaign_wave.h"
 #include "../src/moho/WorldCursorLua.h"
 #include "stock_save_session.h"
 #include "stock_objective.h"
@@ -8,6 +9,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <fstream>
 #include <map>
 #include <string>
 #include <vector>
@@ -215,16 +217,30 @@ void OpenPrimary(ui::ObjectiveView& panel,stockworld::Session& view,const Missio
 }
 
 void Exercise(LaunchHost& host,const Mission& mission,Sim& sim,freshproduction::LocalClient& client,
-              stocksave::Session& slot,Comparison& saved,bool intro) {
+              stocksave::Session& slot,Comparison& saved,bool intro,WaveTrial* wave=nullptr,bool checkpoint=false) {
     const bool restored=slot.Loaded();
     const auto& game=slot.Manager().mGame;
     const std::string id=mission.id;
-    Require(slot.Campaign() && game.mUnknown48==id && game.mUnknown158==2 && bool(game.mUnknown15C)==!intro &&
-            game.mUnknown64=="/maps/"+id+"/"+id+"_scenario.lua","mission metadata");
+    int difficulty=game.mUnknown158,skip=int(game.mUnknown15C);
+    if (slot.ScriptCampaign()) {
+        Require(checkpoint && restored && slot.Operation()==id,"scripted campaign checkpoint");
+        auto* L=sim.mLua;
+        lua_getglobal(L,"ScenarioInfo");
+        lua_getfield(L,-1,"Options");
+        lua_getfield(L,-1,"Difficulty");
+        lua_getfield(L,-2,"NoNIS");
+        difficulty=int(lua_tointeger(L,-2));
+        skip=lua_toboolean(L,-1);
+        lua_pop(L,4);
+    } else {
+        Require(slot.Campaign() && game.mUnknown48==id &&
+                game.mUnknown64=="/maps/"+id+"/"+id+"_scenario.lua","mission metadata");
+    }
+    Require(difficulty==2 && bool(skip)==!intro,"campaign difficulty and cinematic settings");
     Require(sim.mArmies.size()==mission.armies,"campaign armies");
     CheckCampaignRules(mission.id,slot.Original(),*sim.mRules,sim.mLua);
     std::printf("%s %s tick %d armies %zu difficulty %d skip %d\n",restored?"loaded":"new",
-                id.c_str(),sim.mTick,sim.mArmies.size(),game.mUnknown158,int(game.mUnknown15C));
+                id.c_str(),sim.mTick,sim.mArmies.size(),difficulty,skip);
     stockworld::Session view(sim,client,&host.prefs);
     CTaskStage tasks;
     CampaignUnits units(view);
@@ -299,6 +315,63 @@ void Exercise(LaunchHost& host,const Mission& mission,Sim& sim,freshproduction::
             if (landing && saved.before.tick && !targets.completion) targets.Check(sim,view);
         }
     };
+    if (checkpoint) {
+        Require(restored && !ready && sim.mTick>0 && first,"expected restored campaign objectives");
+        const int start=sim.mTick;
+        if (wave) wave->Begin(sim,view.L,host.L);
+        else {
+            std::ifstream file("team_restore.lua",std::ios::binary);
+            std::string code{std::istreambuf_iterator<char>(file),std::istreambuf_iterator<char>()};
+            Require(!code.empty() && !file.bad(),"missing local save observer");
+            lua_pushcfunction(sim.mLua,[](lua_State* L) -> int {
+                std::puts(luaL_checkstring(L,1));
+                return 0;
+            });
+            lua_setglobal(sim.mLua,"SC2_TEST_LOG");
+            Script(sim.mLua,code.c_str());
+            lua_pushnil(sim.mLua);
+            lua_setglobal(sim.mLua,"SC2_TEST_LOG");
+        }
+        std::map<std::string,std::string> previous;
+        for (;;) {
+            std::map<std::string,std::string> current;
+            for (auto& item:view.objectives.items) {
+                auto value=item->type+"|"+item->title+"|"+item->progress+"|"+item->complete;
+                Require(current.emplace(item->tag,value).second,"duplicate objective");
+                auto old=previous.find(item->tag);
+                if (old==previous.end() || old->second!=value)
+                    std::printf("SC2CP STATE %d %s|%s\n",sim.mTick,item->tag.c_str(),value.c_str());
+            }
+            for (const auto& row:previous) if (!current.count(row.first))
+                std::printf("SC2CP REMOVED %d %s\n",sim.mTick,row.first.c_str());
+            previous=std::move(current);
+            if (sim.mTick==start+160) break;
+            if (wave) wave->BeforeTick(view.L,sim.mTick+1);
+            advance(sim.mTick+1);
+        }
+        if (wave) Require(wave->next==wave->schedule.size(),"unused checkpoint movie responses");
+        advance(start+161);
+        std::printf("SC2CP END %d\n",sim.mTick);
+        return;
+    }
+    if (wave) {
+        wave->Begin(sim,view.L,host.L);
+        while (sim.mTick<10000 && !host.dialog.IsOpen()) {
+            wave->BeforeTick(view.L,sim.mTick+1);
+            advance(sim.mTick+1);
+        }
+        Require(ready && first && active && host.dialog.IsOpen(),"missing Prime Target result");
+        Require(wave->next==wave->schedule.size(),"unused movie responses");
+        auto* notice=host.dialog.Current()->Find("t_dialog");
+        Require(notice && !notice->style.text.empty(),"empty result dialog");
+        std::printf("Wave dialog %d %s\n",sim.mTick,notice->style.text.c_str());
+        Script(view.L,R"lua(
+            local briefing=assert(GetFrontEndData("NextOpBriefing"))
+            assert(briefing.campaignID=="UEF" and briefing.opID=="SC2_CA_U02" and briefing.difficulty==2)
+        )lua");
+        std::puts("Wave briefing UEF SC2_CA_U02 2");
+        return;
+    }
     if (!restored) {
         if (!opening) advance(170);
         const int limit=opening?2100:600;
@@ -459,7 +532,9 @@ void Mount(const char* data) {
 
 int main(int argc,char** argv) {
     const bool intro=argc==4 && std::string(argv[3])=="--intro";
-    if (argc!=3 && !intro) return 2;
+    const bool wave=argc==6 && std::string(argv[3])=="--wave" && std::string(argv[2])=="SC2_CA_U01";
+    const bool checkpoint=(argc==5 || argc==6) && std::string(argv[3])=="--checkpoint";
+    if (argc!=3 && !intro && !wave && !checkpoint) return 2;
     std::setvbuf(stdout,nullptr,_IONBF,0);
     try {
         const auto& mission=Operation(argv[2]);
@@ -470,7 +545,11 @@ int main(int argc,char** argv) {
         if (intro) cameraQueries=std::make_unique<OpeningQueries>(host.groups.sim);
         auto pending=host.Start(mission,!intro,unsigned(std::string(mission.id).back()-'1'));
         Comparison saved;
-        pending->mInfo->AsNew()->mRandomSeed=73531;
+        WaveTrial trial;
+        const bool replies=checkpoint && argc==6;
+        if (wave) trial.Read(argv[4],argv[5]);
+        if (replies) trial.Read("team_restore.lua",argv[5],true);
+        pending->mInfo->AsNew()->mRandomSeed=wave?1234:73531;
         stockskirmish::Loading loading;
         loading.groups=&host.groups;
         loading.mountMission=[&] {
@@ -478,9 +557,17 @@ int main(int argc,char** argv) {
                 DISK_GetFileSystem()->AddSearchPath((std::string(argv[1])+"/"+key).c_str(),"/",false);
         };
         auto play=[&](Sim& sim,freshproduction::LocalClient& client,stocksave::Session& slot) {
-            Exercise(host,mission,sim,client,slot,saved,intro);
+            Exercise(host,mission,sim,client,slot,saved,intro,(wave || replies)?&trial:nullptr,checkpoint);
         };
+        if (checkpoint) {
+            pending.reset();
+            return stocksave::Run(true,play,argv[1],nullptr,nullptr,argv[4],nullptr,{},nullptr,loading);
+        }
         if (stocksave::Run(true,play,argv[1],nullptr,nullptr,nullptr,nullptr,{},pending.get(),loading)) return 1;
+        if (wave) {
+            std::puts("stockmissions wave passed");
+            return 0;
+        }
         if (intro) {
             std::puts("stockmissions intro passed");
             return 0;

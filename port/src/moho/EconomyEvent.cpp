@@ -25,7 +25,7 @@ void Progress(const LuaObject& callback,const LuaObject& unit,float progress) { 
 } // namespace
 
 LuaMetatableFactory& EconomyEventMethods() {
-    static LuaMetatableFactory factory;                                        // 0x8a7bd0
+    static LuaMetatableFactory factory{LuaSaveSlot::Economy};                  // 0x8a7bd0
     return factory;
 }
 

@@ -12,7 +12,7 @@
 
 namespace Moho {
 LuaMetatableFactory& SkirmishBaseMethods() {                                  // 0x925190
-    static LuaMetatableFactory factory;
+    static LuaMetatableFactory factory{LuaSaveSlot::SkirmishBase};
     return factory;
 }
 

@@ -33,7 +33,7 @@ LuaObject Prototype(lua_State* state) {                                       //
 } // namespace
 
 LuaMetatableFactory& PlatoonMethods() {
-    static LuaMetatableFactory factory;
+    static LuaMetatableFactory factory{LuaSaveSlot::Platoon};
     return factory;
 }
 

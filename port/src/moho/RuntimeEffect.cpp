@@ -62,7 +62,7 @@ void EFFECT_InitParticle(SWorldParticle& particle) {                           /
 }
 
 LuaMetatableFactory& EffectPrototype() {                                       // 0x69f600
-    static LuaMetatableFactory prototype;
+    static LuaMetatableFactory prototype{LuaSaveSlot::Effect};
     return prototype;
 }
 void RegisterRuntimeEffects() {

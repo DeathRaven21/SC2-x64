@@ -94,6 +94,46 @@ function probe(id)
     next=old
     return text..' / '..save(r)
 end
+
+-- Reusing a slot after collection can change the order of additions made
+-- by a simulation script. Sweep between changes, including empty slots.
+local modes={'','v','k','kv'}
+local function slots(i)
+    local mode=modes[i%4+1]
+    local flags={__mode=mode}
+    local seen=setmetatable({}, {__mode='v'})
+    local t=setmetatable({},flags)
+    do
+        local key, value={}, {}
+        seen[1],seen[2]=key,value
+        t[key]=value
+        if i%8<4 then t[key]=nil end
+    end
+    for n=1,3 do collectgarbage('collect') end
+    local held=(seen[1] and '1' or '0')..(seen[2] and '1' or '0')
+    for j=1,8 do t['extra'..j]=true end
+    collectgarbage('collect')
+    local after=(seen[1] and '1' or '0')..(seen[2] and '1' or '0')
+    local a=setmetatable({},flags)
+    local seed=i%65521
+    local function draw(n)
+        seed=(seed*129+19)%65521
+        return seed%n+1
+    end
+    for j=1,48 do
+        local id=draw(8)
+        local name='slot'..id
+        if j==26 or j==44 then collectgarbage('collect') end
+        if draw(5)<3 then a[name]=nil else a[name]=id end
+    end
+    local order={}
+    for k,v in pairs(a) do table.insert(order,v) end
+    return held..after..' '..table.concat(order,',')
+end
+local iter=probe
+function probe(id)
+    return iter(id)..' / slots '..slots(tonumber(id))
+end
 )lua";
 static int Run(int argc,char** argv) {
     unsigned count=argc>1 ? unsigned(std::atoi(argv[1])) : 1024;

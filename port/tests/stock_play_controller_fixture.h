@@ -151,6 +151,20 @@ void CheckController(Player& p) {
     for (int i=0;i<14;++i) frame();
     Require(answer==-1 && p.panels.Warning() && s.sim.mTick==tick,"Do not accept on opening release");
     p.CapturePanel(".warning.png");
+    // Lose the pad before the confirmation button can be released.
+    // Reconnecting with it held must not answer the pending question.
+    press(Pad::A,true);
+    state.connected=false;
+    frame();
+    Require(answer==-1 && p.panels.Warning() && !pad.Active() && !s.services.controller &&
+            s.sim.mTick==tick,"Preserve the warning on disconnect");
+    state.connected=true;
+    frame();
+    press(Pad::A,false);
+    frame();
+    Require(answer==-1 && p.panels.Warning() && s.sim.mTick==tick,
+            "Reconnected release cannot confirm");
+    std::puts("Controller warning stayed open across disconnect and held reconnect");
     press(Pad::B,true);
     press(Pad::B,false);
     Require(answer==1 && !hud.ConfirmingExit() && !pad.Active(),"Controller warning cancelled");

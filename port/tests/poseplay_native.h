@@ -28,8 +28,9 @@ struct Native {
         Check(out.mBones[0].mFlags&CAniPoseBone::Dirty);
         out.mBoneCount=count;
     }
-    void Add(U side,Source source) {
-        auto control=std::make_shared<AnimControl>(EAnimSampleMode(source.mode),clip,mesh);
+    void Add(U side,Source source) { Add(side,source,clip); }
+    void Add(U side,Source source,const std::shared_ptr<RScaResource>& animation) {
+        auto control=std::make_shared<AnimControl>(EAnimSampleMode(source.mode),animation,mesh);
         control->mId=source.id;
         control->mRate=source.rate;
         control->SetTime(source.previous);

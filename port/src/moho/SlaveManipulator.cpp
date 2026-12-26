@@ -13,7 +13,7 @@ namespace Moho {
 namespace {
 using Slave=CSlaveManipulator;
 LuaMetatableFactory& SlaveMethods() {                                          // 0x1577d64
-    static LuaMetatableFactory factory;
+    static LuaMetatableFactory factory{LuaSaveSlot::Slave};
     return factory;
 }
 

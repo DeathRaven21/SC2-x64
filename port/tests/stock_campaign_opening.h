@@ -25,9 +25,7 @@ struct Opening {
     explicit Opening(stockworld::Session& session)
         :view(session),controller(session.sim.mMap->Width(),session.sim.mMap->Height()) {
         auto& map=*view.sim.mMap;
-        auto p=view.sim.mArmies.at(view.view.army)->GetStartPosition();
-        gpg::Vector3 center{p.x,map.SurfaceHeight(p.x,p.y),p.y};
-        ConfigureWorldCamera(controller,map,{0,0},{1366,768},&center,55);
+        ConfigureCampaignCamera(controller,map,{0,0},{1366,768});
         auto frame=[this] { return GameTimeSource::Frame{view.receiver.tick,view.receiver.fraction}; };
         controller.InstallClocks(frame);
         controller.clocks[0]=std::make_unique<GameTimeSource>(frame);

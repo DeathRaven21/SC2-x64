@@ -61,7 +61,9 @@ struct Host : audio::Host {
     bool Init(int n,U flags) override { return InitializeTest(n,flags); }
     bool StartProfiling() override { return StartProfileTest(); }
     void StopProfiling() override { StopProfileTest(); }
-    bool LoadProject(const char* path,const char* key,U flags) override { return LoadTest(path,key,flags); }
+    bool LoadProject(const char* path,Moho::audio::ProjectSource source,U flags) override {
+        return LoadTest(path,source==Moho::audio::ProjectSource::Game,flags);
+    }
     int ProjectCount() override { return CountTest(); }
     Project* ProjectAt(int index) override {
         project.id=index;

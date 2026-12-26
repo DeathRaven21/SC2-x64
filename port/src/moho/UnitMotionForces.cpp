@@ -1,4 +1,5 @@
 #include "UnitMotion.h"
+#include "SimPrecision.h"
 #include "Camera.h"
 #include "CUnitCommand.h"
 #include "LuaVectorMath.h"
@@ -13,11 +14,17 @@ namespace Moho {
 using Vec=gpg::Vector3;
 using Quat=draw::Rotation;
 
-// Keep the scalar comparison and the 53-bit normalization used by 0x7bbdd0.
-// The original rounds acos to a float before doubling the angle.
+// 0x7bbdd0 rounds acos to a float before doubling the angle. The x87
+// CRT path at 0xf0e893 also rounds the radicand in the worker's mode.
 Vec MotionRotationVector(Quat q) {
     float square=q.x*q.x+q.y*q.y+q.z*q.z;
     if (!(square>1.e-6f)) return {};
+    if (SimPrecision::Single()) {
+        const float half=q.w> -1.f ? (q.w<1.f
+            ? float(draw::Atan2(std::sqrt((1.f+q.w)*(1.f-q.w)),q.w)) : 0.f) : draw::Pi;
+        const float gain=1.f/std::sqrt(square);
+        return Vec{q.x*gain,q.y*gain,q.z*gain}*(2.f*half);
+    }
     float half=q.w> -1.f ? (q.w<1.f ? float(draw::Acos(q.w)):0.f):draw::Pi;
     double gain=1./draw::Sqrt(square);
     Vec axis{float(q.x*gain),float(q.y*gain),float(q.z*gain)};

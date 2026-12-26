@@ -34,7 +34,7 @@ LuaObject Prototype(Unit& unit) {                                             //
 } // namespace
 
 const LuaFactory& AiNavigatorMethods() {
-    static LuaMetatableFactory factory;                                       // 0x1577cf4
+    static LuaMetatableFactory factory{LuaSaveSlot::Navigator};               // 0x1577cf4
     return factory;
 }
 

@@ -21,7 +21,7 @@ struct RestoreTop {
 };
 
 LuaMetatableFactory& Factory() {                                                // 0x1577cc4
-    static LuaMetatableFactory factory;
+    static LuaMetatableFactory factory{LuaSaveSlot::ScriptObject};
     return factory;
 }
 

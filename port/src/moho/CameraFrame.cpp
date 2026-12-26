@@ -19,15 +19,14 @@ namespace {
 constexpr float radians=.01745329238474369f;
 constexpr float pi=3.1415927410125732f;
 constexpr float infinity=std::numeric_limits<float>::infinity();
-}
 
-double CameraZoomLog(float value) {
-    // FYL2X leaves the natural logarithm on the x87 stack. The camera
-    // multiplies by the single-precision reciprocal before rounding to 53 bits.
+double ZoomLog(float value,bool single) {
+    // FYL2X keeps the logarithm on the x87 stack until the reciprocal
+    // multiplication rounds it at the current camera precision.
     constexpr float reciprocal=1.4426950216293335f;
     unsigned short saved;
     __asm__ volatile("fnstcw %0" : "=m"(saved));
-    const unsigned short control=(saved&~0x0300u)|0x0200u;
+    const unsigned short control=(saved&~0x0300u)|(single?0:0x0200u);
     double result;
     __asm__ volatile("fldcw %3\n\tflds %1\n\tfldln2\n\tfxch %%st(1)\n\t"
                      "fyl2x\n\tfmuls %2\n\tfstpl %0\n\tfldcw %4"
@@ -35,6 +34,10 @@ double CameraZoomLog(float value) {
                      : "st","st(1)");
     return result;
 }
+
+} // namespace
+
+double CameraZoomLog(float value) { return ZoomLog(value,false); }
 
 float CameraImpl::ZoomFraction() const {
     const float lo=float(std::log(double(controller?settings.controllerNearZoom:settings.nearZoom)));
@@ -99,19 +102,25 @@ void CameraImpl::Advance(const STIMap& map,float fraction,float elapsed) {
         return;
     }
     if (!lockFocus) {
-        const double current=CameraZoomLog(distance);
-        const double gap=CameraZoomLog(targetDistance)-current;
-        const double speed=controller && !pad.mouseMode
-            ? (double(pad.zoomScale)*settings.zoomRate*std::fabs(gap)+settings.minimumRate)*controls.joyZoomSpeed
-            : std::fabs(gap)*settings.zoomRate+settings.minimumRate;
-        const float rate=float(speed*elapsed);
-        const float step=std::copysign(std::min(float(std::fabs(gap)),rate),float(gap));
         const float old=distance;
-        if (!controller || !controls.zoomSlowDown)
-            distance=float(gpg::ExpX87((current+step)*.6931471824645996f));
-        else if (pad.mouseMode)
-            distance=float(gpg::ExpX87((step+float(current))*.6931471824645996f));
-        else if (joyStickDead) {
+        if (!controller || !controls.zoomSlowDown || pad.mouseMode) {
+            // Preserve x87 rounding at each stage of the log-space
+            // interpolation. Even a stationary zoom makes this round trip.
+            auto zoom=[&](auto current,auto target) {
+                const auto gap=target-current;
+                const auto speed=controller && !pad.mouseMode
+                    ? (decltype(current)(pad.zoomScale)*settings.zoomRate*std::fabs(gap)+settings.minimumRate)*controls.joyZoomSpeed
+                    : std::fabs(gap)*settings.zoomRate+settings.minimumRate;
+                const float rate=float(speed*elapsed);
+                const float step=std::copysign(std::min(float(std::fabs(gap)),rate),float(gap));
+                constexpr float ln2=.6931471824645996f;
+                if (controller && controls.zoomSlowDown)
+                    return float(gpg::ExpX87((step+float(current))*ln2,singlePrecisionZoom));
+                return float(gpg::ExpX87((current+step)*ln2,singlePrecisionZoom));
+            };
+            const double a=ZoomLog(distance,singlePrecisionZoom),b=ZoomLog(targetDistance,singlePrecisionZoom);
+            distance=singlePrecisionZoom?zoom(float(a),float(b)):zoom(a,b);
+        } else if (joyStickDead) {
             pad.blend=1;
             targetDistance=old;
         } else {

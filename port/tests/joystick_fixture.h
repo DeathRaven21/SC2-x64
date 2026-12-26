@@ -137,7 +137,37 @@ template<class Host> void Scenarios(U trial,floats::Random& r) {
     host.Stop();
     host.Dump();
 }
+// Send the warning's device changes through both PC and player polling.
+// The rendered test also checks the dialog and the simulation clock.
+template<class Host> void WarningInput() {
+    Host host(false,false);
+    host.Listen(true);
+    Frame input{};
+    auto next=[&](bool connected,bool accept,bool cancel) {
+        auto& pad=input.current[0];
+        input.previous[0]=pad;
+        pad.connected=connected;
+        pad.buttons[gpg::ial::Controller::A]=accept;
+        pad.buttons[gpg::ial::Controller::B]=cancel;
+        input.changes=1;
+        host.Load(input,1);
+        host.Tick(0);
+        host.Dispatch();
+        host.Dump();
+    };
+    next(true,false,false);
+    host.Select(0);
+    next(true,true,false);
+    next(false,true,false);
+    next(true,true,false);
+    next(true,false,false);
+    next(true,false,true);
+    next(true,false,false);
+}
+
 template<class Host> int Run(int argc,char** argv) {
+    std::puts("warning input");
+    WarningInput<Host>();
     auto n=argc>1?std::atoi(argv[1]):512;
     floats::Random r{0x9a3d50};
     for (int i=0;i<n;++i) {

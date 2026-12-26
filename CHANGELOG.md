@@ -2,6 +2,15 @@
 
 The Windows x64 port is in active development. Each preview has a separate download and matching source archive on [GitHub Releases](https://github.com/DeathRaven21/SC2-x64/releases).
 
+## [Preview 25](https://github.com/DeathRaven21/SC2-x64/releases/tag/preview-25)
+
+- Fixed the map path saved with skirmishes and campaign missions. The campaign browser can now open a copy of an original PC save and resume it with **Continue**.
+- Matched more of the PC game's movement, aircraft collisions, projectile trajectories and command timing. Fixed camera defaults when starting a skirmish or recentering the view.
+- Fixed campaign dialogue timers stalling during a pause. Corrected the handling of queued commands when pausing and resuming.
+- Fixed replay startup and the final observer view. Opening Options keeps the active player profile.
+
+Extract all three files into `bin` and run `SC2-x64-25.exe`. This preview uses its own [profile and save folder](docs/PLAYING.md#saves-and-replays). Keep backups. Campaign support is experimental and online multiplayer remains unavailable.
+
 ## [Preview 24](https://github.com/DeathRaven21/SC2-x64/releases/tag/preview-24) · December 23, 2026
 
 - Extract three files into the game’s **bin** folder. Launch **SC2-x64-24.exe** directly. The launcher and engine now run in a single process.

@@ -14,7 +14,7 @@ public:
     using Distance3f::Get;
     using Distance3f::GetSquared;
     float Get(float time,Vec v0,Vec v1) const override;                        // 0xda50d0
-    double Get() override { return Sqrt(GetSquared()); }                       // 0xda51f0
+    double Get() override { return DistanceRoot(GetSquared()); }                       // 0xda51f0
     float GetSquared(float time,Vec v0,Vec v1) const override;                 // 0xda5220
     float GetSquared() override;                                               // 0xda5340
 private:

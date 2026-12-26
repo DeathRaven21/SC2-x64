@@ -1,4 +1,5 @@
 #include "SimDriverRuntime.h"
+#include "SimPrecision.h"
 #include "CommandDecoder.h"
 #include "LaunchInfo.h"
 #include "SavedGameSimulation.h"
@@ -71,6 +72,7 @@ void SimDriverRuntime::Wait(unsigned ms) { mHost.WaitSignal(mWake,ms); }
 void SimDriverRuntime::RunSimulation() {
     try {
         mHost.ConfigureSimThread();
+        SimPrecision precision;
         auto boot=[&] {
             auto launch=std::move(mLaunch);
             auto launcher=std::move(mLauncher);

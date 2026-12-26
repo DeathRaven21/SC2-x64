@@ -29,7 +29,7 @@ InstanceCounter counter{"class Moho::CResearchCommand"};                       /
 using Channel=Broadcaster<EResearchCommandEvent>;
 
 LuaObject Prototype(Sim* sim) {                                               // 0x8b9f20
-    static LuaMetatableFactory factory;                                        // 0x1577df4
+    static LuaMetatableFactory factory{LuaSaveSlot::Research};                 // 0x1577df4
     return sim && sim->mLua ? factory.Get(sim->mLua) : LuaObject{};
 }
 

@@ -130,5 +130,37 @@ template<class Driver,class Rules,class UI> void DispatchOrders(Rules rules,U n,
         driver.Dispatch(event,samples.data(),ui);
         std::putchar('\n');
     }
+    // The live window test queues three formation moves and clicks the
+    // middle waypoint with Shift held. Include each possible click here
+    // so the original produces both queue types and cursor confirmation.
+    for (U clicked=0;clicked<3;++clicked) {
+        Plan p(2);
+        Event event(1);
+        event.action=1; // RULEUCC_Move
+        event.modifiers=1;
+        event.id=42+clicked;
+        event.target=-1;
+        event.controller=event.reverse=event.dragging=event.replaceLast=false;
+        event.water=event.hidden=event.underConstruction=event.load=false;
+        event.cargo=0;
+        for (U j=0;j<3;++j) {
+            auto& unit=p.units[j];
+            unit.category=1;
+            unit.selected=j==0;
+            unit.dead=unit.factory=false;
+            unit.queued=true;
+            unit.move=0;
+            unit.path=1;
+            unit.count=j==0?3:0;
+            unit.orders[0]=0;unit.orders[1]=1;unit.orders[2]=2;
+            p.types[j]=4; // UNITCOMMAND_FormMove
+        }
+        grids.Apply(2);
+        Driver driver(grids,rules);
+        driver.Apply(p);
+        Text("click");Show(clicked);
+        driver.Dispatch(event,samples.data(),ui);
+        std::putchar('\n');
+    }
 }
 } // namespace worldselect

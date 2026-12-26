@@ -71,6 +71,29 @@ struct Operation : stockcampaign::CampaignOrders {
         State();
         Require(view.driver.mSelection.Contains(actions.commander.mId.value),"alliance selected commander");
         actions.Wheel(-4);
+        // The mission gives the player the surviving allied base. Which
+        // structures survive the relief fight depends on the engagement.
+        Script(S,R"lua(
+            local framework=import('/lua/sim/ScenarioFramework.lua')
+            local give=framework.GiveUnitToArmy
+            local watched={uub0001=0,uub0002=0,uub0801=0,uub0702=0,uub0701=0}
+            baseTransfer={counts=watched,restore=function() framework.GiveUnitToArmy=give end}
+            function framework.GiveUnitToArmy(unit,army)
+                if not unit or unit:IsDead() or army~=ScenarioInfo.ARMY_PLAYER or
+                        unit:GetArmy()~=ScenarioInfo.ARMY_ALLY01 then
+                    return give(unit,army)
+                end
+                local id=unit:GetBlueprint().BlueprintId
+                local built=watched[id] and unit:GetFractionComplete()==1
+                local moved=give(unit,army)
+                if built then
+                    assert(moved and not moved:IsDead() and moved:GetArmy()==army)
+                    assert(moved:GetBlueprint().BlueprintId==id and moved:GetFractionComplete()==1)
+                    watched[id]=watched[id]+1
+                end
+                return moved
+            end
+        )lua");
         MoveSelected("uul0001",438,548);
         Deploy("uul0101",434,556);
         Deploy("uul0103",429,562);
@@ -96,8 +119,13 @@ struct Operation : stockcampaign::CampaignOrders {
                 "alliance expanded battlefield");
         Require(Goal("<LOC SCENARIO_0490>","incomplete","(0/1)") &&
                 view.objectives.items.size()==3,"alliance research assignment");
-        Require(Ready("uub0001")==2 && Ready("uub0002")==1 && Ready("uub0801")==1 &&
-                Ready("uub0702")==2 && Ready("uub0701")==6,"alliance transferred base");
+        Script(S,"baseTransfer.restore()");
+        for (auto id:{"uub0001","uub0002","uub0801","uub0702","uub0701"}) {
+            int gifts=std::stoi(Read(S,std::string("return tostring(baseTransfer.counts.")+id+")"));
+            std::printf("alliance base %s transferred %d ready %d\n",id,gifts,Ready(id));
+            Require(gifts>0 && gifts==Ready(id),"alliance transferred base");
+        }
+        Script(S,"baseTransfer=nil");
         auto objective=Read(S,"return table.concat(ScenarioInfo.ResearchData.ObjectiveUnlock,',')");
         Require(objective=="UBU_NOAHUNITCANNON","alliance research technology");
         std::printf("alliance Greer rescued, Chain Reaction 0/3, technology %s tick %d\n",
@@ -394,11 +422,21 @@ struct Operation : stockcampaign::CampaignOrders {
             assert(i.P2_ReactorStructure:IsDead() and i.P2_ReactorSwitch_West:IsDead() and
                    i.P2_ReactorSwitch_Central:IsDead() and i.P2_ReactorSwitch_East:IsDead())
         )lua");
-        Script(S,bridge?
-            "assert(ScenarioInfo.KriptorsKilled and ScenarioInfo.H2_obj10.Complete)":
-            "assert(ScenarioInfo.P2_FailedHiddenObj2 and not ScenarioInfo.H2_obj10)");
+        // U06 also awards the hidden objective when the reactor is
+        // destroyed before any surviving King Kriptor crosses the bridge.
+        const bool held=Read(S,R"lua(
+            local i=ScenarioInfo
+            if i.P2_FailedHiddenObj2 then
+                assert(not i.KriptorsKilled and not i.H2_obj10)
+                return 'no'
+            end
+            assert(i.KriptorsKilled and i.H2_obj10.Complete)
+            return 'yes'
+        )lua")=="yes";
+        Require(!bridge || held,"alliance bridge protection");
+        std::printf("alliance bridge award %d\n",int(held));
         auto count=view.objectives.items.size();
-        Require(count==(bridge?5u:4u) && Goal("<LOC SCENARIO_0494>","complete")==bridge &&
+        Require(count==(held?5u:4u) && Goal("<LOC SCENARIO_0494>","complete")==held &&
                 Goal("<LOC SCENARIO_0484>","complete","(1/1)") &&
                 Goal("<LOC SCENARIO_0486>","complete","(3/3)") &&
                 Goal("<LOC SCENARIO_0488>","complete","(1/1)") &&
@@ -493,7 +531,9 @@ struct Operation : stockcampaign::CampaignOrders {
         Build("uub0801",447,498);
         Build("uub0801",437,498);
         Build("uub0702",423,515);
-        Build("uub0702",431,515);
+        // Leave the passage between the two rows clear for the
+        // commander on the way to the second gantry.
+        Build("uub0702",417,507);
         Gantry(448,540);
         Buy("UBB_INCREASEHEALTH",3);
         Buy("UBU_SHIELDGENERATOR",4);

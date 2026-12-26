@@ -70,6 +70,16 @@ void Check(const Trial& t,terrain32::Map& terrain) {
         Word(c+0x10dc)=Bits(t.Threshold());
         Word(c+0x10e0)=Bits(.1f);
         for (int frame=0;frame<3;++frame) {
+            if (t.singleZoom) {
+                unsigned short saved;
+                __asm__ volatile("fnstcw %0":"=m"(saved));
+                const unsigned short control=saved&~0x300;
+                __asm__ volatile("fldcw %0"::"m"(control));
+                Call(0x9bec00,{},{c,Bits(.25f),Bits(t.dt)});
+                __asm__ volatile("fldcw %0"::"m"(saved));
+                Print(Word(c+0xb70));
+                continue;
+            }
             Call(0x9bec00,{},{c,Bits(.25f),Bits(t.dt)});
             for (U offset:{0xb70,0xb74,0xb58,0xb60,0xb68}) Print(Word(c+offset));
             for (U offset:{0xbb4,0xb94,0xbd8,0xbe4}) Print(*reinterpret_cast<Vector3*>(c+offset));

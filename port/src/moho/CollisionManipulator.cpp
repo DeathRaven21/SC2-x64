@@ -14,7 +14,7 @@ namespace {
 using namespace gpg;
 
 LuaMetatableFactory& CollisionMethods() {                                     // 0x1577d44
-    static LuaMetatableFactory factory;
+    static LuaMetatableFactory factory{LuaSaveSlot::Collision};
     return factory;
 }
 

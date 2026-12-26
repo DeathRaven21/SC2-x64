@@ -16,7 +16,7 @@ namespace Moho {
 namespace {
 using Turn=CTurnManipulator;
 LuaMetatableFactory& TurnMethods() {                                           // 0x1577d84
-    static LuaMetatableFactory factory;
+    static LuaMetatableFactory factory{LuaSaveSlot::Turn};
     return factory;
 }
 

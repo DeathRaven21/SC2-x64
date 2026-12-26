@@ -42,14 +42,15 @@ def check(root):
     # publication reports the stop without another running simulation tick.
     beats = 930
     frames = [line for line in lines if line.startswith("frame ")]
-    if len(frames) != beats * 4:
+    count = beats + 1  # include the published tick-zero frame
+    if len(frames) != count * 4:
         raise SystemExit(f"Unexpected number of replay frames: {len(frames)}")
-    for beat, expected in enumerate(frames[:beats], 1):
+    for beat, expected in enumerate(frames[:count]):
         tick = min(927, beat - min(2, max(0, beat - 635)))
         if not expected.startswith(f"frame {tick} "):
             raise SystemExit(f"Unexpected tick at beat {beat}: {expected}")
         for run in range(1, 4):
-            actual = frames[run * beats + beat - 1]
+            actual = frames[run * count + beat]
             if expected != actual:
                 raise SystemExit(f"Replay {run} differs at beat {beat}\n{expected}\n{actual}")
     manual = root / "Late.SC2Replay"

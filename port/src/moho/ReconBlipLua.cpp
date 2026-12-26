@@ -10,7 +10,7 @@
 namespace Moho {
 namespace {
 LuaMetatableFactory& BlipMethods() {                                         // 0x6876f0, 0x106f4e0
-    static LuaMetatableFactory methods;
+    static LuaMetatableFactory methods{LuaSaveSlot::Blip};
     return methods;
 }
 

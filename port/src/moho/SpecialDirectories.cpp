@@ -44,9 +44,16 @@ std::string SpecialDirectories::SaveGames(lua_State* L) const {
 }
 
 std::string SpecialDirectories::SaveExtension(bool campaign) const {
-    auto& prefix=GamePathNames::Get().prefix;
-    if (campaign) return prefix+campaignSave;
-    return prefix+(DLCEnabled()?skirmishSaveDLC:skirmishSave);
+    if (campaign) return CampaignExtension();
+    return SkirmishExtension(DLCEnabled());
+}
+
+std::string SpecialDirectories::CampaignExtension() {
+    return GamePathNames::Get().prefix+campaignSave;
+}
+
+std::string SpecialDirectories::SkirmishExtension(bool dlc) {
+    return GamePathNames::Get().prefix+(dlc?skirmishSaveDLC:skirmishSave);
 }
 
 std::string SpecialDirectories::Replays(lua_State* L) const {

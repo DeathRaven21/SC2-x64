@@ -11,7 +11,7 @@
 
 namespace Moho {
 LuaMetatableFactory& ScriptTaskMethods() {
-    static LuaMetatableFactory factory;                                       // 0x6f8fb0
+    static LuaMetatableFactory factory{LuaSaveSlot::ScriptTask};              // 0x6f8fb0
     return factory;
 }
 

@@ -23,10 +23,11 @@ public:
     // The backend must publish the finished .sav without replacing a file.
     using Write=std::function<bool(const std::string& filename,std::string& error)>;
 
-    // Accept a skirmish only when its owner has retained the decoded launch.
+    // Accept a save only when its owner has retained the decoded launch.
     // The owner can then leave the current world without reopening the slot.
     using Read=std::function<bool(const std::string& filename)>;
     void SetSkirmishReader(Read);
+    void SetCampaignReader(Read);
     LocalSaveMenus(ui::SceneRuntime&,lua_State*,SessionLaunchQueue&,UIDialog* shared=nullptr);
     ~LocalSaveMenus();
     LocalSaveMenus(const LocalSaveMenus&)=delete;
@@ -41,7 +42,7 @@ public:
     void BindReplays(FrontendSkirmish&,ReplayCheck={});
     std::unique_ptr<LocalReplay> TakeReplay();
     bool OpenSave(Write,bool campaign=false);
-    bool OpenLoad(bool campaign=false);
+    bool OpenLoad(bool campaign=false,bool dlc=false);
     bool ContinueCampaign();
     void Close();
     bool Visible() const;

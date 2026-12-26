@@ -1,4 +1,4 @@
-// Windows entry point linked into the x64 player. No second process or launcher.
+// Windows entry point linked into the player. No second process or launcher.
 #define WIN32_LEAN_AND_MEAN
 #define NOMINMAX
 #include <windows.h>
@@ -12,7 +12,7 @@
 #include <string>
 #include <vector>
 
-#define PREVIEW_VERSION 24
+#define PREVIEW_VERSION 25
 #define SC2_TEXT_(n) #n
 #define SC2_TEXT(n) SC2_TEXT_(n)
 
@@ -21,6 +21,16 @@ int RunSC2Player(int argc,char** argv);
 namespace {
 namespace fs=std::filesystem;
 using std::wstring;
+
+#ifdef _WIN64
+constexpr auto title=L"Supreme Commander 2  |  x64 preview";
+constexpr auto profileFolder=L"SC2-x64";
+constexpr auto banner="SC2-x64-" SC2_TEXT(PREVIEW_VERSION) " combined Windows player\n";
+#else
+constexpr auto title=L"Supreme Commander 2  |  x86 preview";
+constexpr auto profileFolder=L"SC2-x86";
+constexpr auto banner="SC2-x86-" SC2_TEXT(PREVIEW_VERSION) " combined Windows player\n";
+#endif
 
 wstring Wide(const std::string& text) {
     if (text.empty()) return {};
@@ -39,7 +49,7 @@ wstring Wide(const std::string& text) {
 
 int Fail(const wstring& message,bool hidden,int code=1) {
     if (hidden) std::fwprintf(stderr,L"%ls\n",message.c_str());
-    else MessageBoxW(nullptr,message.c_str(),L"Supreme Commander 2  |  x64 preview",
+    else MessageBoxW(nullptr,message.c_str(),title,
                      MB_OK|MB_ICONERROR|MB_SETFOREGROUND);
     return code;
 }
@@ -98,13 +108,13 @@ int main(int argc,char** argv) {
         const wchar_t* local=_wgetenv(L"LOCALAPPDATA");
         if (!local || !*local || !fs::path(local).is_absolute())
             return Fail(L"Cannot find your local application data folder.",hidden);
-        auto work=fs::path(local)/L"SC2-x64"/(L"Preview-"+std::to_wstring(PREVIEW_VERSION));
+        auto work=fs::path(local)/profileFolder/(L"Preview-"+std::to_wstring(PREVIEW_VERSION));
         fs::create_directories(work);
         log=work/L"last-launch.log";
         if (!OpenLog(log))
             return Fail(L"Cannot open the launch log. Check whether this preview is already running.\n\n"+
                         log.wstring(),hidden);
-        std::fprintf(stderr,"SC2-x64-" SC2_TEXT(PREVIEW_VERSION) " combined Windows player\n");
+        std::fputs(banner,stderr);
         fs::current_path(work);
         for (const auto& required:{bin/L"SupremeCommander2.exe",root/L"toc.win.bdf",
                                    root/L"gamedata"/L"maps.scd"}) {

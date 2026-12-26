@@ -73,6 +73,23 @@ struct BlendDriver : Original {
         Word(p+0x20)=Bits(-55.f);
         Word(p+0x24)=Bits(3.25f);
     }
+    void Scaffold(Source live,const float* position) {
+        anim32::Clip door(doorName);
+        Add(0,live,door);
+        const U pose=a.p,controls=Word(pose+0x44);
+        Check(Word(pose+0x48)-controls==16);
+        Emit(Word(Word(controls)+0x64));
+        Emit(Word(Word(controls+8)+0x64));
+        float origin[]{1.f,-0.f,-0.f,-0.f,position[0],position[1],position[2]};
+        std::memcpy(reinterpret_cast<void*>(pose+12),origin,sizeof origin);
+        for (U i:scaffoldBones) {
+            U local=pose32::Bone(pose,i)+0x1c;
+            Check(Call(0x5f06a0,{},{pose,i,pose+0x40,local})&255);
+            Emit(reinterpret_cast<void*>(local),7);
+            Emit(reinterpret_cast<void*>(Call(0x5effb0,{i,pose})),7);
+        }
+        Check(Call(0x5f03d0,{pose,0,U(live.id)})&255);
+    }
     void Raw(U i) {
         U result[7]{};
         Emit(Call(0x5f06a0,{},{p,i,p+0x40,P(result)})&255);
@@ -117,5 +134,5 @@ int main(int argc,char** argv) {
     if (!LoadOriginal(OriginalPath(argc,argv))) return 2;
     ClassicLocale32 locale;
     using namespace poseplay;
-    return animtest::Run<BlendDriver,TraceBlend<BlendDriver>>(argc,argv);
+    return RunBlends<BlendDriver>(argc,argv);
 }

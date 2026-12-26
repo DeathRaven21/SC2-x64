@@ -6,7 +6,7 @@
 
 namespace Moho {
 LuaMetatableFactory& ScriptEventMethods() {
-    static LuaMetatableFactory factory;                                        // 0x8a7bf0
+    static LuaMetatableFactory factory{LuaSaveSlot::ScriptEvent};              // 0x8a7bf0
     return factory;
 }
 

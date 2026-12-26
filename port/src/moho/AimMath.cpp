@@ -1,6 +1,7 @@
 #include "AimMath.h"
 #include "LuaVectorMath.h"
 #include "ProjectileBlueprint.h"
+#include "SimPrecision.h"
 #include <limits>
 
 namespace Moho {
@@ -12,9 +13,15 @@ bool SPhysConstants::BallisticAngles(Vec source,Vec target,float speed,float* hi
     float drop=-(mGravity.y*square)/(speed*speed*2);
     float delta=square-(drop-(source.y-target.y))*drop*4;
     if (delta<0) return false;
-    double root=draw::Sqrt(delta);
-    if (high) *high=-float(std::atan((root+distance)/(drop*2)));
-    if (low) *low=-float(std::atan((distance-root)/(drop*2)));
+    // 0x693520 keeps the root on the x87 stack. In the simulation
+    // worker the subtraction for a shallow trajectory loses precision
+    // before the divide and FPATAN.
+    auto angles=[&](auto root) {
+        if (high) *high=-float(std::atan(double((root+distance)/(drop*2))));
+        if (low) *low=-float(std::atan(double((distance-root)/(drop*2))));
+    };
+    if (SimPrecision::Single()) angles(std::sqrt(delta));
+    else angles(draw::Sqrt(delta));
     return true;
 }
 
@@ -48,23 +55,24 @@ Vec DirectLead(Vec source,float speed,Vec target,Vec velocity) {
     float scale=((square*.00761f-.16605f)*square+1)*angle*distance*magnitude;
     float delta=scale*scale-diff*distance*distance;
     if (delta<0) return target;
-    float time=float((scale-Sqrt(delta))/diff);
+    float time=SimPrecision::Single() ? (scale-std::sqrt(delta))/diff : float((scale-Sqrt(delta))/diff);
     return target+velocity*time;
 }
 
 // 0x7083e0. Resolve time along the horizontal projection only, but apply
 // the final time to all three components of the target velocity.
+template<class Real>
 Vec GravityLead(const Pose& muzzle,float speed,Vec target,Vec velocity) {
     auto [w,x,y,z]=muzzle.rotation;
     float fx=(z*x+w*y)*2,fz=1-(y*y+x*x)*2;
-    double horizontal=Sqrt(fx*fx+fz*fz)*speed;
+    Real horizontal=std::sqrt(Real(fx*fx+fz*fz))*speed;
     if (!(horizontal>.001f)) return target;
-    float reciprocal=float(1./horizontal);
-    auto timeTo=[&](Vec point) { return LengthXZ(muzzle.position-point)*reciprocal; };
+    float reciprocal=float(Real(1)/horizontal);
+    auto timeTo=[&](Vec point) { return Real(LengthXZ(muzzle.position-point))*reciprocal; };
     float time=float(timeTo(target));
     for (int i=0;i<10;++i) {
-        double next=timeTo(target+velocity*time);
-        double change=std::abs(next-time);
+        Real next=timeTo(target+velocity*time);
+        Real change=std::abs(next-time);
         time=float(next);
         if (!(change>.1f)) break;
     }
@@ -74,8 +82,9 @@ Vec GravityLead(const Pose& muzzle,float speed,Vec target,Vec velocity) {
 
 Vec LeadTarget(const RProjectileBlueprintPhysics* physics,const Pose& muzzle,
                float speed,Vec target,Vec velocity) {
-    return physics && physics->mUseGravity ? GravityLead(muzzle,speed,target,velocity)
-                                            : DirectLead(muzzle.position,speed,target,velocity);
+    if (!physics || !physics->mUseGravity) return DirectLead(muzzle.position,speed,target,velocity);
+    return SimPrecision::Single() ? GravityLead<float>(muzzle,speed,target,velocity)
+                                  : GravityLead<double>(muzzle,speed,target,velocity);
 }
 
 bool AimAngles(const gpg::Matrix3& m,VEulers3& out) {

@@ -1,5 +1,6 @@
 #pragma once
 #include "stock_save_session.h"
+#include "gpg/Str.h"
 #include "../src/moho/CollisionBeam.h"
 #include "../src/moho/CommandQueue.h"
 #include "../src/moho/CUnitCommand.h"
@@ -123,6 +124,12 @@ struct TeamSaveCheck {
                 Require(sim.mTick==times[n] && !lua_gettop(sim.mLua),"Team save tick");
                 expected[n]=Snapshot(sim);
                 if (!slot.Save(File(n).c_str(),s)) throw std::runtime_error(slot.LastError());
+                // Test the serialized name. The local loader can still find
+                // the map via the scenario when the header is wrong.
+                ScriptState user;
+                auto saved=stocksave::detail::ReadSlot(File(n),user.Get());
+                Require(gpg::STR_ToLower(saved.mName.c_str())==match.Base()+".scmap",
+                        "Wrong team save map in launch header");
                 std::printf("Team save %d at %s\n",sim.mTick,File(n).c_str());
             }
         };

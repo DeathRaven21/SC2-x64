@@ -1,4 +1,5 @@
 #include "AimManipulator.h"
+#include "SimPrecision.h"
 #include "AimMath.h"
 #include "AniActor.h"
 #include "BlueprintType.h"
@@ -21,7 +22,7 @@ namespace Moho {
 using Vec=gpg::Vector3;
 
 LuaMetatableFactory& AimMethods() {
-    static LuaMetatableFactory factory;
+    static LuaMetatableFactory factory{LuaSaveSlot::Aim};
     return factory;
 }
 
@@ -52,7 +53,9 @@ CAimManipulator::CAimManipulator(UnitWeapon& w,Sim& sim,const char* label,int ya
     if (auto* pose=w.mUnit->CurrentPose()) {
         if (auto* source=pose->SourceBone(yaw)) {
             double heading=draw::AimHeading(source->inverse.rotation);
-            mYawCenter=float(heading+double(mBlueprint->mHeadingArcCenter)*draw::RadiansPerDegree);
+            mYawCenter=SimPrecision::Single()
+                ? float(heading+mBlueprint->mHeadingArcCenter*draw::RadiansPerDegree)
+                : float(heading+double(mBlueprint->mHeadingArcCenter)*draw::RadiansPerDegree);
             mYawRange=mBlueprint->mHeadingArcRange*draw::RadiansPerDegree;
         }
     }
@@ -107,10 +110,11 @@ unsigned CAimManipulator::Turn(CAniPoseBone& bone,Vec direction,float center,flo
         delta=(limited+center)-current;
     }
     if (std::abs(delta)>step) delta=std::copysign(step,delta);
-    current=draw::WrapAngle(double(current)+delta);
+    current=draw::WrapAngle(SimPrecision::Single() ? current+delta : double(current)+delta);
     unsigned status=(flags&1) && std::abs(delta)>.001f ? 2:0;
     if ((flags&2) && mBlueprint && mBlueprint->mYawOnlyOnTarget) return status;
-    return status | unsigned(std::abs(draw::WrapAngle(double(current)-desired))>tolerance);
+    double error=SimPrecision::Single() ? current-desired : double(current)-desired;
+    return status | unsigned(std::abs(draw::WrapAngle(error))>tolerance);
 }
 
 bool CAimManipulator::Track(const Vec& direction,unsigned flags) {
@@ -202,7 +206,8 @@ Vec GravityIntercept(const SPhysConstants& constants,const RWeaponBlueprint& bp,
     float projection=float(draw::Sqrt(fx*fx+fz*fz));
     float horizontal=speed*projection;
     if (!(horizontal>.001f)) return point;
-    float time=float(draw::DistanceXZ(muzzle.position,point)/horizontal);
+    double initial=draw::DistanceXZ(muzzle.position,point);
+    float time=SimPrecision::Single() ? float(initial)/horizontal : float(initial/horizontal);
     for (int i=0;i<10;++i) {
         auto next=velocity*time+point;
         float distance=float(draw::DistanceXZ(muzzle.position,next));
@@ -210,7 +215,8 @@ Vec GravityIntercept(const SPhysConstants& constants,const RWeaponBlueprint& bp,
         float high=0,low=0;
         if (constants.BallisticAngles(muzzle.position,next,speed,&high,&low)) {
             auto v=draw::BallisticDirection(muzzle.position,next,bp.mBallisticArc==RULEUBA_HighArc ? high:low);
-            horizontal=float(draw::Sqrt(v.x*v.x+v.z*v.z)*speed);
+            double magnitude=draw::Sqrt(v.x*v.x+v.z*v.z);
+            horizontal=SimPrecision::Single() ? float(magnitude)*speed : float(magnitude*speed);
         } else horizontal=speed*projection;
         float previous=time;
         time=distance/horizontal;
@@ -249,12 +255,16 @@ Vec CAimManipulator::AimDirection(const CAiTarget& target,float& speed) const {
             Vec candidate{};
             for (int i=0;i<6;++i) {
                 candidate=draw::LeadTarget(mPhysics,muzzle,speed,point,velocity);
-                double updated=distance*double(.3f)+draw::DistanceXZ(muzzle.position,candidate)*.7f;
-                speed=bp.mMuzzleVelocityReduceDistance>updated ?
-                    float(std::sqrt(updated/bp.mMuzzleVelocityReduceDistance)*bp.mMuzzleVelocity) :
-                    bp.mMuzzleVelocity;
-                if (!(std::abs(distance-updated)>3)) break;
-                distance=float(updated);
+                auto refine=[&](auto current) {
+                    using Real=decltype(current);
+                    Real updated=current*.3f+Real(draw::DistanceXZ(muzzle.position,candidate))*.7f;
+                    speed=bp.mMuzzleVelocityReduceDistance>updated ?
+                        float(std::sqrt(updated/bp.mMuzzleVelocityReduceDistance)*bp.mMuzzleVelocity) :
+                        bp.mMuzzleVelocity;
+                    distance=float(updated);
+                    return std::abs(current-updated)>3;
+                };
+                if (!(SimPrecision::Single() ? refine(distance) : refine(double(distance)))) break;
             }
             point=candidate;
         }

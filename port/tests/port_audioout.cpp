@@ -2,7 +2,9 @@
 #include "XAudioBackend.h"
 #include <algorithm>
 #include <array>
+#include <chrono>
 #include <cstdio>
+#include <thread>
 #include <cstring>
 #include <stdexcept>
 #include <utility>
@@ -425,6 +427,55 @@ void Transitions() {
                 f.trace.retired,f.trace.destroyed);
 }
 
+// Opt-in hardware exercise. Only submit zeros. Neither an output capture
+// nor a microphone is opened, and no per-device volume setting is changed.
+void SilentDevice() {
+    using Clock=std::chrono::steady_clock;
+    using namespace std::chrono_literals;
+    Output out;
+    auto require=[&](bool ok,const char* step) {
+        if (!ok) throw std::runtime_error(std::string(step)+" "+out.Error());
+    };
+    require(out.Open(),"opening default device");
+    auto deadline=Clock::now()+10s;
+    auto wait=[&] {
+        require(Clock::now()<deadline,"device playback timeout");
+        std::this_thread::sleep_for(2ms);
+    };
+    for (int pass=0;pass<2;++pass) {
+        unsigned sent=0;
+        const unsigned goal=Output::SampleRate;
+        auto zeros=[&](float* data,unsigned frames) {
+            const unsigned count=std::min(frames,goal-sent);
+            std::fill_n(data,Output::Channels*count,0.f);
+            sent+=count;
+            return count;
+        };
+        const auto start=Clock::now();
+        require(out.Pump(zeros),"initial fill");
+        if (pass==0) {
+            require(out.Pause(true),"pause");
+            // Give the current hardware processing pass time to retire.
+            std::this_thread::sleep_for(45ms);
+            auto held=out.Queued();
+            std::this_thread::sleep_for(80ms);
+            require(held && out.Queued()==held && !out.Writable(),"paused queue");
+            require(out.Pause(false),"resume");
+        }
+        while (sent<goal || out.Queued()) {
+            wait();
+            require(out.Pump(zeros),"playback");
+        }
+        auto ms=std::chrono::duration_cast<std::chrono::milliseconds>(Clock::now()-start).count();
+        require(sent==goal && ms>=800 && out.Writable()==Output::QueueBlocks &&
+                out.Error().empty(),"draining stereo queue");
+        require(out.Stop() && !out.Queued(),"stopping default device");
+        std::printf("Silent device pass %d frames %u elapsed %lld ms pause %d drained\n",
+                    pass+1,sent,static_cast<long long>(ms),pass==0);
+    }
+    out.Close();
+}
+
 void Lifetime() {
     Trace log;
     {
@@ -437,8 +488,13 @@ void Lifetime() {
 }
 } // namespace audioout
 
-int main() {
+int main(int argc,char** argv) {
     try {
+        if (argc==2 && !std::strcmp(argv[1],"--silent-device")) {
+            audioout::SilentDevice();
+            return 0;
+        }
+        if (argc!=1) throw std::runtime_error("usage: audioout [--silent-device]");
         audioout::Stereo();
         audioout::Errors();
         audioout::Movies();

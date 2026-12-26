@@ -143,7 +143,9 @@ inline void Review(const char* data,const Inspect& inspect,unsigned beats,int fo
         if (title->ui.stack.Find("tutorial_dialog")) title->ui.stack.Remove("tutorial_dialog");
         Require(title->display.scenes.empty() && !title->prefs.HasFile(),"title cleanup");
     }
-    Require(stream->beats==beats && stream->commands==4 && stream->header.mInfo &&
+    const auto reports=(beats+49)/50;
+    Require(stream->beats==beats && stream->initialSync &&
+            stream->commands==4+reports && stream->header.mInfo &&
             stream->header.mInfo->mRandomSeed==1234,
             "late replay metadata");
     std::printf("selected replay %s focus %d\n",stream->header.mName.c_str(),focus);

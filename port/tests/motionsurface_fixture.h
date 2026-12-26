@@ -42,6 +42,29 @@ struct Sample : Trial {
         depth=hover ? 0:-float(Next()%16)*.0625f;
     }
 };
+// A short ascent accumulates the rounding differences that can survive
+// at the apex and through the whole descent.
+template<class Driver> void Ascent() {
+    Sample t(0);
+    t.jump=true;
+    t.hover=t.fall=t.linked=t.agent=false;
+    t.movement=8;
+    t.states=2048;
+    t.layer=1;
+    t.goal=16;
+    t.ceiling=8.6028471f;
+    t.altitude=0;
+    t.climb=3.61199975f;
+    t.pose.position.y=19.5810528f;
+    Driver d;
+    d.Init(t);
+    for (U j=0;j<16;++j) {
+        Word(~0u);Word(j);
+        d.Step(t,j);
+        std::puts("");
+    }
+}
+
 template<class Driver> int Run(U n) {
     for (U i=0;i<n;++i) {
         Sample t(i);

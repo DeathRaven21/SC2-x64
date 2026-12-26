@@ -47,8 +47,15 @@ struct Operation {
         auto& camera=actions.Camera();
         auto& unit=actions.commander;
         const auto area=camera.playable;
-        Require(!camera.IsNISMode() && std::abs(camera.Focus().x-unit.mPosition.x)<.2f &&
-                std::abs(camera.Focus().z-unit.mPosition.z)<.2f && std::abs(camera.Distance()-140)<.1f &&
+        // The PC restores the commander position and then intersects
+        // the camera ray with the slope below the unit.
+        auto f=camera.Focus();
+        const float offset=(unit.mPosition.y-f.y)/std::tan(camera.Pitch());
+        std::printf("off base focus %.9g %.9g %.9g zoom %.9g heading %.9g pitch %.9g\n",
+                    f.x,f.y,f.z,camera.Distance(),camera.Yaw(),camera.Pitch());
+        Require(!camera.IsNISMode() && std::abs(f.x-unit.mPosition.x)<.01f &&
+                std::abs(camera.Pitch()-1.163547f)<.0001f && std::abs(camera.Yaw()-3.141593f)<.0001f &&
+                std::abs(f.z+offset-unit.mPosition.z)<.01f && std::abs(camera.Distance()-140)<.1f &&
                 area.x0==272 && area.y0==496 && area.x1==844 && area.y1==812,"Off Base handoff");
         // The transport must actually drop its commander on the
         // plateau. An unboarded commander remains on the original cliff.
@@ -311,10 +318,11 @@ struct Finale {
         auto& factory=*Airfield();
         actions.Select(factory);
         for (int i=0;i<14;++i) production.Queue(factory,"uua0101");
-        for (int i=0;i<10;++i) production.Queue(factory,"uua0103");
+        for (int i=0;i<22;++i) production.Queue(factory,"uua0103");
+        for (int i=0;i<8;++i) production.Queue(factory,"uua0101");
         TrainArmor();
         Focus(Airfield()->mPosition);
-        for (int i=0;i<460 && Wasps()<13;++i) actions.Wait(10);
+        for (int i=0;i<240 && Wasps()<10;++i) actions.Wait(10);
         game.SelectGroup("uua0101");
         actions.Wheel(-3);
         gpg::Vector3 patrol{445,0,369};
@@ -325,7 +333,17 @@ struct Finale {
     }
     void Launch() {
         Focus(Airfield()->mPosition);
-        for (int i=0;i<220 && game.Ready()<8;++i) actions.Wait(10);
+        // Replace casualties through the production bar before the
+        // next sortie. A complete flight can be lost over the west.
+        const int needed=12-game.Ready();
+        if (needed>0) {
+            auto& factory=*Airfield();
+            actions.Select(factory);
+            for (int i=0;i<needed;++i) production.Queue(factory,"uua0103");
+            std::printf("off base replacements %d tick %d\n",needed,view.sim.mTick);
+        }
+        for (int i=0;i<280 && game.Ready()<12;++i) actions.Wait(10);
+        Require(game.Ready()>0,"Off Base western reinforcements");
         std::printf("off base launch %d ready tick %d\n",game.Ready(),view.sim.mTick);
         game.SelectGroup("uua0103");
         actions.Wheel(-3);
@@ -418,7 +436,7 @@ struct Finale {
             actions.Select(*factory);
             std::printf("off base armor factory %u at %.1f %.1f tick %d\n",factory->mId.value,
                         factory->mPosition.x,factory->mPosition.z,view.sim.mTick);
-            for (int i=0;i<25;++i) production.Queue(*factory,"uul0101");
+            for (int i=0;i<14;++i) production.Queue(*factory,"uul0101");
         }
     }
 
@@ -442,14 +460,27 @@ struct Finale {
         Prepare();
         EconomicMeltdown();
         SecureWest();
-        Claim("Mass 08");
+        // Both extractors must exist at once. Cross the exposed
+        // northern site first, then build the southern one on return.
         Claim("Mass 09");
+        Claim("Mass 08");
         auto& list=view.objectives.items;
         for (int i=0;i<500 && list.size()<6;++i) actions.step();
         Require(list.size()==6 && list.back()->complete=="complete" &&
                 list.back()->title.find("<LOC SCENARIO_0436>")==0,"Economic Opportunist");
         Script(game.S,"assert(ScenarioInfo.H1_obj10 and not ScenarioInfo.S2_obj10.Active and ScenarioInfo.M2_obj10.Active)");
         std::printf("off base Economic Opportunist tick %d\n",view.sim.mTick);
+        // Return to the plateau before the counterattack. Reinforce
+        // the three tank groups while the commander moves to safety.
+        Require(view.driver.mSelection.Contains(actions.commander.mId.value),"Off Base commander still selected");
+        actions.RightClick(actions.Marker("INTRONIS_Transport_Group_Formup_01"),RULEUCC_Move);
+        TrainArmor();
+        for (int count=0;count<325;++count) {
+            int ready=0;
+            for (auto* tank:actions.Own("uul0101")) if (!tank->mBeingBuilt) ++ready;
+            if (ready>=81) break;
+            actions.Wait(10);
+        }
         stocktutorial::Completion completion(host,production);
         Assault();
         bool boarding=false;

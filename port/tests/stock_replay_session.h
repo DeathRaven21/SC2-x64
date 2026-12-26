@@ -19,9 +19,18 @@ public:
     // decoder before stockworld::Session::Prepare dispatches the first beat.
     // A null name allows SaveCopy while playing without auto-saving on exit.
     bool Start(const char* name,Client& client) {
-        if (client.beat || client.sim.mTick || client.initialFrame)
+        if (client.beat || client.sim.mBeat || client.sim.mTick || client.initialFrame || client.replayBeats)
             return Fail("Start recording before the first local beat.");
-        return LocalReplayRecording::Start(name,client.decoder);
+        if (!LocalReplayRecording::Start(name,client.decoder)) return false;
+        // Peer dispatch publishes a frame after each agreed beat. Its
+        // two sources already provide the sync reports through this
+        // decoder. Adding the single-player opening would shift the replay.
+        if (client.peerBeat) return true;
+        // The original writes a sync for the opening frame and then every
+        // simulation checksum period. A spectator only reads these reports.
+        client.openingFramePending=true;
+        client.sendSyncReports=true;
+        return true;
     }
 };
 
@@ -109,6 +118,7 @@ class Playback {
     Client& mClient;
     const stockskirmish::Match& mMatch;
     bool mPaused=false,mEnded=false;
+    unsigned mTailFrames=0;
 public:
     Playback(Client& client,const stockskirmish::Match& choice,unsigned total)
         : mClient(client),mMatch(choice) { mClient.replayBeats=total; }
@@ -124,6 +134,23 @@ public:
     void Pause(bool paused) { mPaused=paused; }
     void Speed(int level) { mClient.clients.RequestGameSpeed(ui::ReplayControls::Limit(level)); }
     void End() { mEnded=true; }
+    unsigned TailFrames() const { return mTailFrames; }
+    // When a recording cuts off during play, the PC client queues a quit
+    // and a final advance at EOF. Dispatch it, then publish the stop. These
+    // are observer frames and do not change the file's recorded beat count.
+    void FinishStream(CSimDriver* observer=nullptr) {
+        if (mEnded || mTailFrames || !mClient.AtReplayEnd() || mClient.publishedStop) return;
+        while (mTailFrames<2 && !mEnded && !mClient.publishedStop) {
+            mClient.send.Advance(1);
+            mClient.clients.DispatchBeat(Beat()+(++mTailFrames));
+            InputSnapshot state;
+            if (observer) {
+                if (mClient.sim.mStopped) observer->SetFocusArmy(-1);
+                state.Capture(*observer);
+            }
+            mClient.Publish(false,observer ? &state : nullptr);
+        }
+    }
     bool Apply(ui::ReplayAction action) {
         if (Finished() && action!=ui::ReplayAction::End) return false;
         int current=Speed();
@@ -172,6 +199,7 @@ inline int Run(LocalReplay& stream,Observer observe,const char* gameData=nullptr
             // no restored frame and no command authority of its own.
             client.launch=&launch;
             client.initialFrame=false;
+            client.openingFramePending=stream.initialSync;
             Playback control(client,choice,stream.beats);
             observe(sim,client,control);
             client.onFrame={};

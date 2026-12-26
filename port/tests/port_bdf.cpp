@@ -36,7 +36,10 @@ static bool NativeChecks() {
     auto load = [&] { return f.Load("test",t,n); };
     unsigned saved = seed;
     mem.data = Generate(2);
-    if (load() != File::Ok || uintptr_t(f.Data(0)) <= UINT32_MAX) return false;
+    if (load() != File::Ok || !f.Data(0)) return false;
+#if UINTPTR_MAX > UINT32_MAX
+    if (uintptr_t(f.Data(0)) <= UINT32_MAX) return false;
+#endif
     {
         File copy(f);
         if (copy.Resolve(0,5) != f.Data(0) || f.Resolve(1,5) != f.Data(1)) return false;

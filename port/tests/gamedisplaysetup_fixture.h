@@ -35,14 +35,16 @@ inline int Integer(const char* name) {
     if (!std::strcmp(name,"vsync")) return int((trial/51)%3);
     Check(!std::strcmp(name,"antialiasing"));
     constexpr int aa[]={0,1,31,32,33,138,129,74,-1,-33,0x1ff};
-    return aa[trial%11];
+    // Reopen the player profile with 2x AA and VSync off on two different devices.
+    return trial==7 || trial==8 ? 64 : aa[trial%11];
 }
 inline const char* Text(const char* name) {
     std::printf(" T%s",name);
     constexpr const char* primary[]{"windowed","1440,900,59","windowed","800,0,75","",
                                     "WINDOWED","2560,1440,120","1080x1200","2048,1024,0","1024,768,85"};
     constexpr const char* secondary[]{"disabled","1600,900,75","disabled","640,480,0","INVALID","disabled",""};
-    if (!std::strcmp(name,"primary_adapter")) return primary[(trial/9)%10];
+    if (!std::strcmp(name,"primary_adapter"))
+        return trial==7 || trial==8 ? "1024,768,100" : primary[(trial/9)%10];
     Check(!std::strcmp(name,"secondary_adapter"));
     return secondary[(trial/73)%7];
 }

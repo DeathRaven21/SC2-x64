@@ -97,4 +97,52 @@ template<class Driver> void TraceBlend(const std::string& path,const std::string
     for (U i=0;i<bones;++i) d.Skin(i,1.f);
     snapshot();
 }
+
+// The eight-army save check restores UCB0021 while its deploy clip is
+// active. The door starts later. Its ID sorts below the saved control
+// in a new process and above it after the match created 5443 controls.
+// Sample the root, each build point and its emitter in parent-first order.
+inline constexpr U scaffoldBones[]{0,1,2,4,5,7,8,10,11,13,14,16,17};
+inline constexpr char doorName[]="/units/cybran/ucb0021/ucb0021_adoor01.sca";
+
+template<class Driver> void TraceTeam(const std::string& path,const std::string& name,bool valid) {
+    Check(binary && valid && trial==0 && Get(scmtest::file.data()+44)>17);
+    U length=0;
+    Check(std::fread(&length,4,1,stdin)==1 && length>=36 && length<=32u<<20);
+    std::vector<char> door(length);
+    Check(std::fread(door.data(),1,length,stdin)==length && Get(door.data())==Get("ANIM"));
+
+    // Last samples at 4227, 5914 and 5921, just before each group spawns.
+    struct Site { int saved,live; float scale; float position[3]; };
+    constexpr Site sites[]{
+        {3063,381,.12f, {645.f,19.6953125f,127.f}},
+        {5430,856,.055f,{773.f,18.78125f,165.f}},
+        {5404,871,.055f,{344.f,19.375f,682.f}}
+    };
+    for (const auto& site:sites) {
+        float time=0,deploy=1;
+        for (int step=0;step<5;++step) {
+            time+=.1f;
+            deploy+=.1f;
+            float weight=step ? 1.f : .5f;
+            for (int prior:{0,5443}) {
+                Driver d(path,name,site.scale);
+                // Replay measured IDs without manipulating the engine counter.
+                d.Add(0,{site.saved,0,0,deploy,1.f-weight,1.f,false});
+                file.swap(door);
+                d.Scaffold({site.live+prior,0,0,time,weight,1.f,false},site.position);
+                file.swap(door);
+            }
+        }
+    }
+}
+
+template<class Driver> int RunBlends(int argc,char** argv) {
+    if (argc>1 && std::string(argv[1])=="--team-saves") {
+        char input[]="--input";
+        char* args[]{argv[0],input};
+        return animtest::Run<Driver,TraceTeam<Driver>>(2,args);
+    }
+    return animtest::Run<Driver,TraceBlend<Driver>>(argc,argv);
+}
 } // namespace poseplay

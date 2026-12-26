@@ -59,14 +59,15 @@ def validate(root, *, game=False):
             raise SystemExit(f"Invalid configuration was not rejected early {args}\n{report}")
 
 
-def inspect(root, folder, name, size, i, all_ai, crossing=False, *, game=False):
+def inspect(root, folder, name, size, i, all_ai, crossing=False, *, game=False, paired=False):
     w, h, slots = size
     sides = list(FACTIONS)
-    side, other = sides[(i + 1) % 3], sides[(i + 2) % 3]
+    side_index = i if paired else i + 1
+    side, other = sides[side_index % 3], sides[(side_index + 1) % 3]
     generator, builds, land, tabs = FACTIONS[side]
-    ai = all_ai or i % 2
+    ai = paired or all_ai or i % 2
     first, second = (1, 2)
-    if i % 4 == 1 and not crossing:
+    if i % 4 == 1 and not crossing and not paired:
         first, second = slots, 1
     label = name + ("-crossing" if crossing else "")
     image = folder / f"{label}.png"
@@ -111,7 +112,7 @@ def inspect(root, folder, name, size, i, all_ai, crossing=False, *, game=False):
     print(name, side, first, "vs", other, second, "AI" if ai else "idle", bounds[0], flush=True)
 
 
-def check(root, ids, all_ai=False, *, game=False):
+def check(root, ids, all_ai=False, *, game=False, paired=False):
     if not game:
         stage(root)
         bundle(root, False)
@@ -119,7 +120,7 @@ def check(root, ids, all_ai=False, *, game=False):
     unknown = set(ids) - set(available)
     if unknown:
         raise SystemExit("Unknown maps " + ", ".join(sorted(unknown)))
-    folder = BUILD / "stockmaps"
+    folder = BUILD / ("stockmaps-paired" if paired else "stockmaps")
     folder.mkdir(exist_ok=True)
     validate(root, game=game)
     failed = []
@@ -128,9 +129,9 @@ def check(root, ids, all_ai=False, *, game=False):
         if ids and name not in ids:
             continue
         try:
-            inspect(root, folder, name, available[name], i, all_ai, game=game)
+            inspect(root, folder, name, available[name], i, all_ai, game=game, paired=paired)
             runs += 1
-            if name == "sc2_mp_103":
+            if name == "sc2_mp_103" and not paired:
                 inspect(root, folder, name, available[name], i, True, crossing=True, game=game)
                 runs += 1
         except (RuntimeError, subprocess.TimeoutExpired, OSError) as exc:
@@ -146,7 +147,8 @@ if __name__ == "__main__":
     parser.add_argument("maps", nargs="*", type=str.lower, help="map IDs, e.g. SC2_MP_001")
     parser.add_argument("--ai", action="store_true", help="run the Normal AI on every map")
     parser.add_argument("--game", action="store_true", help="read the PC packages directly without staging")
+    parser.add_argument("--paired", action="store_true", help="use PC reference seats 1 and 2 with Normal AI")
     args = parser.parse_args()
     ctypes.windll.kernel32.SetErrorMode(0x8003)
     with tempfile.TemporaryDirectory(prefix="map-play-", dir=BUILD) as work:
-        check(Path(work), args.maps, args.ai, game=args.game)
+        check(Path(work), args.maps, args.ai, game=args.game, paired=args.paired)

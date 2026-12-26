@@ -33,7 +33,7 @@ python -B port/tests/check_stockfrontend.py --map-packs
 After [packaging](BUILD.md#create-a-drop-in-zip) and extracting the three files, you can test the installed copy. This starts the player in a hidden window with a temporary profile. It ignores `SC2_PCM_BANKS` for this check. Add `--expect-audio` to check for a nonzero title mix from your optional `sounds\fsb` folder without opening an audio device.
 
 ```powershell
-python -B port/tests/check_preview_package.py ../SC2-preview 24 --installed "D:\Supreme Commander 2\bin"
+python -B port/tests/check_preview_package.py ../SC2-preview 25 --installed "D:\Supreme Commander 2\bin"
 ```
 
 ## Optional audio check
@@ -182,8 +182,8 @@ Use `--defeat` to let the fleet past the blockade and check Replay Operation.
   **Continue**. The first UEF operation has been exercised from the title
   through a save, a second launch and **Restart**. Scripted opening and
   checkpoint tests cover all 18 missions. The rendered test has completed
-  Prime Target and entered Off Base. CPU tests have completed all six UEF
-  operations and Delta Force. Later missions need full playthroughs.
+  Prime Target and entered Off Base. Several later missions have native
+  checks through victory. Further full playthroughs are still needed.
   Movement and combat can change after loading.
   In the 18 opening saves, all 3,527 units matched the fields checked at
   load. Seven seconds later, 16 missions differed from uninterrupted play.
@@ -193,5 +193,15 @@ Use `--defeat` to let the fleet past the blockade and check Replay Operation.
   uninterrupted run with the test seed. All three runs produced six new
   targets and credited the five research points 73 ticks after the last
   opening kill.
+
+  Openings and short restores on all 18 operations now have reference
+  checks against the original PC player. The restore checks compare the
+  first 161 frames per operation and use recorded dialogue replies when
+  needed. They do not verify every battle or the timing of every cutscene.
+  Use `check_stockcampaignfiles.py --game --pc-save FILE` with a copy of
+  your own early Prime Target save in a playable state. The test checks
+  both title paths, the five queued ticks when pausing, a UI timer while
+  paused, and the first frame after the game resumes. The file is copied
+  to a private test directory and checked for changes.
 
 </details>

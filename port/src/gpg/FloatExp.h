@@ -3,12 +3,12 @@
 namespace gpg {
 // 0x66dcb0, 0x66dce0 and the inlined camera calculation at 0x9bedb1.
 // Preserve the x87 stack result until the caller chooses float or double.
-inline long double ExpX87(long double v) {
-    // The x86 runtime rounds arithmetic to 53 significand bits even when
-    // the host x87 control word defaults to extended precision.
+inline long double ExpX87(long double v,bool single=false) {
+    // Most callers use the 53-bit x86 runtime. The in-game camera
+    // runs the same instructions with the 24-bit control word.
     unsigned short saved;
     __asm__ volatile("fnstcw %0" : "=m"(saved));
-    unsigned short precise=(saved&~0x0300u)|0x0200u;
+    unsigned short precise=(saved&~0x0300u)|(single?0:0x0200u);
     long double result;
     __asm__ volatile(
         "fldcw %2\n\tfldt %1\n\tfldl2e\n\tfmulp\n\t"

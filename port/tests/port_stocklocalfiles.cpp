@@ -4,6 +4,7 @@
 #include "stock_simulation_native.h"
 #include "stock_save_session.h"
 #include "stock_local_files.h"
+#include <algorithm>
 #include <filesystem>
 
 namespace {
@@ -11,6 +12,20 @@ using namespace Moho;
 using stockskirmish::Require;
 
 using stockfiles::Controls;
+namespace fs=std::filesystem;
+
+// The source is the x64 save produced by this test. These aliases exercise
+// filename handling independently of the retail archive compatibility test.
+constexpr auto pcFile="Native.SC2SkirmishSaveGame";
+constexpr auto dlcFile="Native.SC2SkirmishSaveGameDLC";
+constexpr auto spacedFile="First match.sC2SkirmishSaveGame";
+
+int FindRow(Controls& controls,const std::string& name) {
+    auto& rows=controls.Rows().items;
+    auto found=std::find(rows.begin(),rows.end(),name);
+    if (found==rows.end()) throw std::runtime_error("Missing save label "+name);
+    return int(found-rows.begin());
+}
 
 void Setup(ui::SceneRuntime& ui,lua_State* state) {
     ui.host.width=1280;
@@ -109,7 +124,7 @@ void Observe(Sim& sim,freshproduction::LocalClient& client,stocksave::Session& s
     std::printf("saved %s tick %d research balance %d\n",launch.c_str(),sim.mTick,balance);
 }
 
-void Title() {
+std::unique_ptr<SavedGameLaunch> Title() {
     stockfrontend::Context ctx;
     LocalSaveMenus files(ctx.ui,ctx.L,ctx.launches);
     FrontendSkirmish frontend(ctx.ui,ctx.exit,ctx.prefs,ctx.L,ctx.maps,ctx.launches);
@@ -146,9 +161,80 @@ void Title() {
     controls.Click(*files.Current(),"lb_manager",0);
     controls.Click(*files.Current(),"b_01");
     Require(files.TakeLoad()==launch && !ctx.launches.Pending(),"title selection");
+
+    for (auto* leaf:{pcFile,dlcFile,spacedFile})
+        Require(fs::copy_file(launch,leaf),"private imported save");
+    using Slots=LocalSaveSlots;
+    constexpr auto kind=Slots::Kind::Skirmish;
+    // This file has a valid header and a real skirmish, even though its
+    // suffix and stem look like the older campaign. Keep their rows apart.
+    constexpr auto campaign=Slots::Kind::Campaign;
+    constexpr auto mislabeled="A_first.SC2SaveGame";
+    Require(fs::copy_file(launch,mislabeled),"private wrong-mode save");
+    Require(Slots::Resolve("A_first",campaign)=="A_first.sav" &&
+            Slots::Resolve(mislabeled,campaign)==mislabeled &&
+            Slots::Resolve(mislabeled,kind,true).empty(),"campaign resolution precedence");
+    Require(files.OpenSave([](const std::string&,std::string&) {return false;},true) &&
+            controls.Rows().Count()==2,"PC campaign in write list");
+    files.Close();
+    files.SetCampaignReader([&](const std::string& file) {
+        Require(file==mislabeled,"resolved the wrong campaign leaf");
+        return bool(stocksave::Session::ReadCampaign(file));
+    });
+    Require(!files.ContinueCampaign() && files.TakeLoad().empty(),"continued a mislabeled skirmish");
+    Require(files.OpenLoad(true) && controls.Rows().Count()==3,"campaign collisions");
+    FindRow(controls,"A_first");
+    controls.Click(*files.Current(),"lb_manager",FindRow(controls,"A_first (PC)"));
+    controls.Click(*files.Current(),"b_01");
+    controls.Error();
+    Require(files.Visible() && files.TakeLoad().empty(),"closed on wrong campaign type");
+    files.Close();
+    std::puts("Campaign collision and wrong-mode import rejected in place");
+    Require(Slots::Resolve("Native",kind,true)==launch &&
+            Slots::Resolve(pcFile,kind)==pcFile &&
+            Slots::Resolve(dlcFile,kind).empty() && Slots::Resolve(dlcFile,kind,true)==dlcFile &&
+            Slots::Resolve("First match",kind)=="First match.SC2SkirmishSaveGame",
+            "bare and explicit slot selection");
+    for (auto* path:{"../Native.SC2SkirmishSaveGame","NUL.SC2SkirmishSaveGame",
+                     " First match.SC2SkirmishSaveGame","First match .SC2SkirmishSaveGame",
+                     "Native.sav.SC2SkirmishSaveGame","Native.SC2SaveGame","First match.sav"})
+        Require(Slots::Resolve(path,kind,true).empty(),"accepted invalid import name");
+    Require(files.OpenSave([](const std::string&,std::string&) {return false;}) &&
+            controls.Rows().Count()==1 && controls.Rows().items[0]=="Native",
+            "PC imports leaked into the write list");
+    files.Close();
+    Require(files.OpenLoad(false,true) && controls.Rows().Count()==4,"DLC import list");
+    FindRow(controls,"Native");
+    FindRow(controls,"Native (PC)");
+    controls.Click(*files.Current(),"lb_manager",FindRow(controls,"Native (PC DLC)"));
+    controls.Click(*files.Current(),"b_01");
+    Require(files.TakeLoad()==dlcFile,"DLC label resolved to another save");
+    Require(files.OpenLoad() && controls.Rows().Count()==3,"DLC disabled");
+    controls.Click(*files.Current(),"lb_manager",FindRow(controls,"Native (PC)"));
+    fs::rename(pcFile,"Vanished.tmp");
+    controls.Click(*files.Current(),"b_01");
+    controls.Error();
+    Require(files.TakeLoad().empty() && fs::exists(launch),"fell back to the wrong save");
+    fs::rename("Vanished.tmp",pcFile);
+    files.Close();
+
+    std::unique_ptr<SavedGameLaunch> prepared;
+    files.SetSkirmishReader([&](const std::string& path) {
+        prepared=stocksave::ReadSkirmish(path);
+        return bool(prepared);
+    });
+    controls.Click(main,"rb_loadsavedgame");
+    Require(controls.Rows().Count()==3,"title imported slot count");
+    controls.Click(*files.Current(),"lb_manager",FindRow(controls,"First match"));
+    controls.Click(*files.Current(),"b_01");
+    launch=files.TakeLoad();
+    Require(launch==spacedFile && prepared && files.TakeLoad().empty() &&
+            !ctx.launches.Pending(),"title did not prepare the selected import");
+    std::puts("PC label collisions, missing file, DLC and spaces verified");
     frontend.Shutdown();
     Require(ctx.display.scenes.empty() && !ctx.prefs.HasFile(),"title release");
     std::puts("title chose the same private slot");
+    return prepared;
 }
 } // namespace
 
@@ -161,11 +247,14 @@ int main(int argc,char** argv) {
                 paths::is_directory("Save3.sav") && !paths::exists("Native.sav"),"private stage");
         UserUnit::RegisterReflection();
         if (stocksave::Run(true,Observe,argv[1],nullptr,nullptr)!=0) return 1;
+        std::unique_ptr<SavedGameLaunch> prepared;
         {
             stockfiles::Mount mount(argv[1]);
-            Title();
+            DISK_GetFileSystem()->AddSearchPath("data","/",true);
+            prepared=Title();
         }
-        if (stocksave::Run(true,Observe,argv[1],nullptr,nullptr,launch.c_str())!=0) return 1;
+        if (stocksave::Run(true,Observe,argv[1],nullptr,nullptr,launch.c_str(),nullptr,
+                           {},nullptr,{},std::move(prepared))!=0) return 1;
         std::puts("stocklocalfiles passed");
         return 0;
     } catch (const std::exception& error) {

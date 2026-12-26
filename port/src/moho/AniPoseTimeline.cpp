@@ -1,4 +1,5 @@
 #include "AniPose.h"
+#include "SimPrecision.h"
 #include "AnimControl.h"
 #include "SimulationTime.h"
 #include "STIEntityInfo.h"
@@ -100,11 +101,12 @@ bool CAniPose::UpdateUserAnimations(unsigned tick,float fraction) {           //
     float offset=fraction*SecondsPerTick;
     for (auto& v:mUserAnims) {
         if (!v.mControl) continue;
-        // The x87 path rounds the tick to float, subtracts in extended
-        // precision, truncates and uses the unsigned low word of the result.
-        double elapsed=double(float(tick))-v.mStartTick;
+        // Round the tick first, subtract at the caller's precision
+        // and use the low word of the truncated result.
+        double elapsed=SimPrecision::Single() ? float(tick)-v.mStartTick : double(float(tick))-v.mStartTick;
         unsigned count=elapsed>=-0x1p63 && elapsed<0x1p63 ? unsigned(std::int64_t(elapsed)) : 0;
-        v.mControl->SetTime(float(double(count)*SecondsPerTick+offset));
+        v.mControl->SetTime(SimPrecision::Single() ? float(count)*SecondsPerTick+offset
+                                                   : float(double(count)*SecondsPerTick+offset));
     }
     return !mUserAnims.empty();
 }

@@ -1,3 +1,4 @@
+#include "../src/moho/SimPrecision.h"
 #include "contact_fixture.h"
 #include "../src/moho/NavigationContact.h"
 
@@ -58,4 +59,8 @@ struct Native {
     }
 };
 } // namespace contact
-int main(int argc,char** argv) { return contact::Run<contact::Native>(argc,argv); }
+int main(int argc,char** argv) {
+    if (contact::Run<contact::Native>(argc,argv)) return 1;
+    Moho::SimPrecision precision;
+    return contact::Run<contact::Native>(argc,argv);
+}

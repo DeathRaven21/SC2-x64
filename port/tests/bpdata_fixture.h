@@ -23,7 +23,7 @@ inline std::string Table(std::vector<std::string> rows) {
 // Serialize a table back from the VM. Sorting rows gives both implementations
 // a canonical, byte-for-byte result independent of the table's hash order.
 inline std::string Export(State L,int index) {
-#ifdef _WIN64
+#if defined(_WIN64) || defined(SC2_PORT_RUNTIME)
     switch (lua_type(L,index)) {
     case LUA_TBOOLEAN: return lua_toboolean(L,index) ? "\x03" : "\x04";
     case LUA_TNUMBER: return Number(lua_tonumber(L,index));
@@ -52,7 +52,7 @@ inline std::string Export(State L,int index) {
 #endif
     Check(index==-1);
     std::vector<std::string> rows;
-#ifdef _WIN64
+#if defined(_WIN64) || defined(SC2_PORT_RUNTIME)
     lua_pushnil(L);
     while (lua_next(L,-2)) {
 #else

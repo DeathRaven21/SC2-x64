@@ -40,17 +40,22 @@ def exercise(executable, root):
     if result.returncode or re.search(r"(?m)^callback |callback_errors [1-9]", report):
         raise SystemExit(f"stocklocalfiles exited with 0x{result.returncode & 0xffffffff:08x}")
     for line in ("saved Native.sav tick 11", "title chose the same private slot",
+                 "PC label collisions, missing file, DLC and spaces verified",
                  "campaign menu and Continue exclude newer skirmish",
+                 "Campaign collision and wrong-mode import rejected in place",
                  "research complete at tick 41", "stocklocalfiles passed"):
         if line not in report:
             raise RuntimeError(f"missing {line}")
     for filename, contents in sentinels.items():
         if (root / filename).read_bytes() != contents:
             raise RuntimeError(f"changed {filename}")
-    if {p.name for p in root.iterdir()} != before | {"Native.sav"}:
+    aliases = {"A_first.SC2SaveGame", "Native.SC2SkirmishSaveGame", "Native.SC2SkirmishSaveGameDLC",
+               "First match.sC2SkirmishSaveGame"}
+    if {p.name for p in root.iterdir()} != before | {"Native.sav"} | aliases:
         raise RuntimeError("unexpected files left after the local save")
-    if (root / "Native.sav").stat().st_size <= 0x2028:
-        raise RuntimeError("empty archive")
+    original = (root / "Native.sav").read_bytes()
+    if len(original) <= 0x2028 or any((root / name).read_bytes() != original for name in aliases):
+        raise RuntimeError("empty archive or changed imported save")
 
 
 def check(executable):

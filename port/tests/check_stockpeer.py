@@ -65,6 +65,8 @@ def both(exe, roots):
 
 def verify_commands(data, frames):
     # Decode the original fields independently of the C++ reader.
+    if len(frames) != 600:
+        raise SystemExit("Incomplete peer frame reference")
     prefix = b"Supreme Commander v1.26\0\r\n\0Replay v1.9\r\nSkirmish\0\r\n\x1a\0"
     if not data.startswith(prefix):
         raise SystemExit("Missing replay format")
@@ -84,8 +86,8 @@ def verify_commands(data, frames):
 
     if blob() or not blob():
         raise SystemExit("Missing scenario data")
-    take(b"\x02Player 1\0" + struct.pack("<I", 0) +
-         b"Player 2\0" + struct.pack("<IBB", 1, 0, 2))
+    take(b"\x02Player 1\0" + struct.pack("<I", 3) +
+         b"Player 2\0" + struct.pack("<IBB", 3, 0, 2))
     for seat in (0, 1):
         if not blob():
             raise SystemExit("Missing player record")
@@ -95,7 +97,10 @@ def verify_commands(data, frames):
     sender = None
     checks = [[], []]
     orders = [[], []]
+    pauses = []
     while pos < len(data):
+        if len(data) - pos < 3:
+            raise SystemExit("Incomplete peer packet header")
         kind, length = struct.unpack_from("<BH", data, pos)
         if length < 3 or pos + length > len(data):
             raise SystemExit("Incomplete packet")
@@ -112,11 +117,19 @@ def verify_commands(data, frames):
         elif sender is None:
             raise SystemExit("Missing command source")
         elif kind == 3:
+            if len(payload) != 20:
+                raise SystemExit("Unexpected peer sync length")
             digest, index = struct.unpack("<16sI", payload)
-            if index != beat-1 or digest.hex() != frames[index].split()[5]:
+            if index != beat-1 or index >= len(frames) or digest.hex() != frames[index].split()[5]:
                 raise SystemExit(f"Checksum {index} from player {sender} differs")
             checks[sender].append(index)
+        elif kind in (4, 5):
+            if payload:
+                raise SystemExit("Unexpected pause data")
+            pauses.append((sender, beat, kind))
         elif kind == 15:
+            if len(payload) < 17:
+                raise SystemExit("Incomplete peer order")
             count, unit, command, _, action = struct.unpack_from("<IIIIB", payload)
             sequence = len(orders[sender]) + 1
             if count != 1 or unit >> 20 != sender or command != (sender << 24) + sequence:
@@ -128,6 +141,9 @@ def verify_commands(data, frames):
             raise SystemExit(f"Unrecognized command {kind}")
     if beat != 600 or any(row != list(range(0, 600, 50)) for row in checks):
         raise SystemExit("Missing synchronization checks")
+    if pauses != [(0, 110, 4), (0, 112, 5), (0, 200, 4), (0, 201, 5), (0, 230, 4),
+                  (0, 231, 5), (0, 260, 4), (1, 410, 4), (1, 412, 5)]:
+        raise SystemExit(f"Wrong pause ownership, boundaries or order {pauses}")
     if orders != [[10, 9, 2], [10, 9, 2]]:
         raise SystemExit(f"Unexpected order streams {orders}")
 
@@ -142,7 +158,8 @@ def check(root):
     counts = []
     wire = []
     for i, report in enumerate(reports):
-        for line in ("agreed 600 checks 12 disconnected", "finished 600 callback_errors 0 fatal 0",
+        for line in ("agreed 600 checks 12 disconnected", "finished 594 callback_errors 0 fatal 0",
+                     "peer pause frames 600 ticks 594 held 6",
                      "result 0 uub0001", "result 1 ucb0001", "released"):
             if line not in report:
                 raise SystemExit(f"Missing peer {i} result {line}")
@@ -172,7 +189,8 @@ def check(root):
                           stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=540)
     report = play.stdout.decode("utf-8", errors="replace")
     print("\n".join(s for s in report.splitlines() if not s.startswith("frame ")))
-    if play.returncode or "released" not in report or "replay finished 600 beats 600" not in report:
+    if (play.returncode or "released" not in report or "replay finished 594 beats 600" not in report
+            or "peer pause frames 600 ticks 594 held 6" not in report):
         raise SystemExit("Replay failed")
     compare(reference, frames(report))
     if (roots[0] / "Battle.SC2Replay").read_bytes() != wire[0]:

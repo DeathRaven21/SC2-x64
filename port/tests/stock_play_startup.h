@@ -35,7 +35,7 @@ struct PCStartup {
         return !id.empty() && id.size()<=64 &&
                id.find_first_not_of("abcdefghijklmnopqrstuvwxyz0123456789_-")==std::string::npos;
     }
-    bool Begin(int argc,const char* const* argv,MenuLoad& load) {
+    bool Begin(int argc,const char* const* argv,MenuLoad& load,bool dlc=false) {
         using namespace Moho;
         ctx.command=CommandLine(argc,argv);
         std::vector<std::string> arg;
@@ -65,8 +65,8 @@ struct PCStartup {
         };
         app.openSave=[&](std::string name,bool campaign) {
             using Kind=LocalSaveSlots::Kind;
-            if (name.find('.')==std::string::npos) name+=".sav";
-            if (LocalSaveSlots::Inspect(name)!=(campaign?Kind::Campaign:Kind::Skirmish)) return false;
+            name=LocalSaveSlots::Resolve(name,campaign?Kind::Campaign:Kind::Skirmish,dlc);
+            if (name.empty()) return false;
             // Read the original launch before leaving the title. A bad
             // header must follow GameStartup's normal failure path.
             try {

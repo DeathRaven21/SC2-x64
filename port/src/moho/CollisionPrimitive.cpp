@@ -1,4 +1,5 @@
 #include "CollisionPrimitive.h"
+#include "SimPrecision.h"
 #include "BoxContact.h"
 #include "BoxSphere.h"
 #include "PointBoxDistance.h"
@@ -28,7 +29,10 @@ bool Segment(const Sphere& s,Vec start,Vec end,CollisionHit& hit) {             
     if (c>epsilon && b>epsilon) return false;
     const float discriminant=b*b-c;
     if (discriminant< -epsilon) return false;
-    const double root=-b-draw::Sqrt(discriminant);
+    // 0x52fec0 subtracts the x87 square root before storing the
+    // contact parameter. This also sets a projectile's impact fraction.
+    const double root=SimPrecision::Single() ? -b-std::sqrt(discriminant)
+                                             : -b-draw::Sqrt(discriminant);
     const float t=float(root);
     if (root<0 || t>length) return false;
     hit.position=start+dir*t;
@@ -64,7 +68,7 @@ bool Segment(const Box& b,Vec start,Vec end,CollisionHit& hit) {                
 
 bool Penetration(float squared,float radius,float& depth) {
     if (!(radius*radius>squared)) return false;
-    depth=float(radius-draw::Sqrt(squared));
+    depth=SimPrecision::Single() ? radius-std::sqrt(squared) : float(radius-draw::Sqrt(squared));
     return true;
 }
 } // namespace

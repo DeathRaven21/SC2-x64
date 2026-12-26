@@ -1,6 +1,6 @@
 #pragma once
 #include "bpdata_fixture.h"
-#ifdef _WIN64
+#if defined(_WIN64) || defined(SC2_PORT_RUNTIME)
 #include "blueprint_types.h"
 #include "../src/moho/LuaReflect.h"
 #include "../src/moho/ScriptState.h"
@@ -10,7 +10,7 @@
 
 namespace bptest {
 struct Environment {
-#ifdef _WIN64
+#if defined(_WIN64) || defined(SC2_PORT_RUNTIME)
     Moho::ScriptState vm;
 #else
     script32::State vm;
@@ -20,7 +20,7 @@ struct Environment {
     // Only embedded, synthetic fixtures use this method. Archive inputs
     // below are literal tables pushed by the bounded data reader.
     void Synthetic(const std::string& table) {
-#ifdef _WIN64
+#if defined(_WIN64) || defined(SC2_PORT_RUNTIME)
         Check(vm.Run("input="+table,"@fixture")==0);
         lua_getglobal(L,"input");
 #else
@@ -30,7 +30,7 @@ struct Environment {
         Check(bpdata::Stack{L}.Top()==1);
     }
     bool Next(std::string& path,std::string& kind) { return bpdata::Read(stdin,L,path,kind); }
-#ifdef _WIN64
+#if defined(_WIN64) || defined(SC2_PORT_RUNTIME)
     bool Apply(gpg::RRef ref) {
         Moho::LuaObject input(L,-1);
         lua_pop(L,1);

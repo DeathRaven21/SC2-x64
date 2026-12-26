@@ -1,4 +1,5 @@
 #include "orig32.h"
+#include <float.h>
 #include <initializer_list>
 #include "../projectilerng_fixture.h"
 
@@ -35,5 +36,9 @@ struct Original {
 } // namespace projectile
 int main(int argc,char** argv) {
     if (!LoadOriginal(OriginalPath(argc,argv))) return 2;
-    return projectile::Run<projectile::Original>(argc>1 ? std::atoi(argv[1]) : 8192);
+    const int count=argc>1 ? std::atoi(argv[1]) : 8192;
+    _controlfp(_PC_53,_MCW_PC);
+    projectile::Run<projectile::Original>(count);
+    _controlfp(_PC_24,_MCW_PC);
+    return projectile::Run<projectile::Original>(count);
 }

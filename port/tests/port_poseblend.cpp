@@ -53,6 +53,22 @@ struct BlendDriver : Native {
         b.mBoundingRadius=end;
         out.mTransform.position={12.5f,-55.f,3.25f};
     }
+    void Scaffold(Source live,const float* position) {
+        auto door=std::make_shared<RScaResource>();
+        Check(door->Load(doorName,gpg::CopyMemBuffer(file.data(),U(file.size()))));
+        Add(0,live,door);
+        Check(a.mControls.size()==2);
+        Emit(U(a.mControls[0]->mId));
+        Emit(U(a.mControls[1]->mId));
+        a.mTransform={{1.f,-0.f,-0.f,-0.f},{position[0],position[1],position[2]}};
+        for (U i:scaffoldBones) {
+            auto& bone=a.mBones[i];
+            Check(a.Blend(int(i),a.mControls,bone.mLocal));
+            Emit(&bone.mLocal,7);
+            Emit(&bone.World(),7);
+        }
+        Check(a.RemoveControl(live.id));
+    }
     void Raw(U i) {
         VTransform result{};
         Emit(out.Blend(i,out.mControls,result));
@@ -96,5 +112,5 @@ struct BlendDriver : Native {
 }
 int main(int argc,char** argv) {
     using namespace poseplay;
-    return animtest::Run<BlendDriver,TraceBlend<BlendDriver>>(argc,argv);
+    return RunBlends<BlendDriver>(argc,argv);
 }

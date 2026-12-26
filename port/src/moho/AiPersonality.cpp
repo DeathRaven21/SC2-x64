@@ -86,7 +86,7 @@ void Strings(lua_State* L,int index,std::vector<std::string>& out,const std::vec
 } // namespace
 
 LuaMetatableFactory& AiPersonalityMethods() {
-    static LuaMetatableFactory factory;
+    static LuaMetatableFactory factory{LuaSaveSlot::Personality};
     return factory;
 }
 

@@ -13,7 +13,7 @@ namespace Moho {
 namespace {
 using Storage=CStorageManipulator;
 LuaMetatableFactory& StorageMethods() {                                        // 0x1577d74
-    static LuaMetatableFactory factory;
+    static LuaMetatableFactory factory{LuaSaveSlot::Storage};
     return factory;
 }
 

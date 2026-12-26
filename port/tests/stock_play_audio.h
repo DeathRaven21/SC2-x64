@@ -20,6 +20,7 @@
 #include <stdexcept>
 extern "C" {
 #include <lua.h>
+#include <lauxlib.h>
 }
 
 namespace stockplay {
@@ -149,6 +150,65 @@ public:
     static void BindMovie(MovieRuntime& runtime) {
         if (current && current->movies)
             runtime.audio=[player=current] { return MovieXAudio::Create(player->output.Movies()); };
+    }
+    // Compare named requests with the PC UI probe. Both sides resolve
+    // event names from the installed unit definitions. No output device.
+    static void CombatCheck(lua_State* L) {
+        auto* audio=current;
+        if (!audio || !audio->hidden || audio->device)
+            throw std::runtime_error("Combat check needs the offline mixer");
+        auto before=audio->mixer.Stats();
+        lua_pushcfunction(L,[](lua_State* vm) {
+            std::printf("SC2MIX %s\n",luaL_checkstring(vm,1));
+            return 0;
+        });
+        lua_setglobal(L,"RecordCombatAudio");
+        stockskirmish::Script(L,R"lua(
+local record=RecordCombatAudio
+RecordCombatAudio=nil
+-- UI seconds include the render interpolation fraction, even during OnSync.
+record("TICK "..tostring(GameTick()))
+SetVolume("master",0)
+assert(GetVolume("master")==0)
+record("MUTE 0")
+local function play(key,path)
+    assert(type(path)=="string" and path~="",key)
+    local handle=PlaySound(path)
+    record("PLAY "..key.." "..tostring(handle~=nil).." "..path)
+    assert(handle,key)
+    return handle
+end
+-- The registered blueprint stores references to weapons. Read the original
+-- definitions in a private environment to find their inline audio events.
+local function definition(id)
+    local unit
+    doscript(GetUnitBlueprintByName(id).Source,{UnitBlueprint=function(bp) unit=bp end})
+    return assert(unit)
+end
+local commander=definition("uul0001")
+local tank=definition("uul0101")
+play("select",commander.Audio.UISelection)
+play("move",commander.Audio.StartMove)
+play("step",commander.Audio.FootFallGeneric)
+play("halt",commander.Audio.StopMove)
+play("commander",commander.Weapons[1].Audio.Fire)
+local tracks=play("track",tank.Audio.AmbientMove)
+play("tank",tank.Weapons[1].Audio.RackSalvoBeginFire)
+play("blast",tank.Audio.Killed)
+play("destroy",commander.Audio.Killed)
+StopSound(tracks,true)
+record("STOP track")
+record("END")
+)lua");
+        auto started=audio->mixer.Stats().starts-before.starts;
+        std::printf("Combat audio starts %llu\n",static_cast<unsigned long long>(started));
+        Pump("muted",.1f);
+        if (audio->audible) throw std::runtime_error("Muted audio reached the offline buffer");
+        stockskirmish::Script(L,"SetVolume('master',1)");
+        for (int i=0;i<10;++i) Pump("audible",.1f);
+        auto end=audio->mixer.Stats();
+        if (started!=9 || !audio->audible || end.readErrors || end.missing)
+            throw std::runtime_error("Combat audio check failed");
     }
     static void EndSession() {
         if (!current) return;

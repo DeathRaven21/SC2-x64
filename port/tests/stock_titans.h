@@ -217,8 +217,10 @@ struct Operation : stockcampaign::CampaignOrders {
         }
         Require(force>=30 && close>=int(force)*8/10,"Titans of Industry northern rendezvous");
         std::printf("titans northern flight %d of %zu tick %d\n",close,force,view.sim.mTick);
-        if (Ready("uua0101")) Gather("uua0101",719,159);
-        Gather("uua0103",722,153);
+        // Keep the selected flight together. Double clicking again
+        // here loses the ships that have yet to enter the view.
+        Require(view.orders.Selected().size()>=30,"titans northern survivors");
+        MoveSelected("uua0103",722,153);
         for (int i=0;i<45;++i) {
             actions.Wait(10);
             if (NearFlight("uua0103",709,152,72)>15 || view.orders.Selected().empty()) break;

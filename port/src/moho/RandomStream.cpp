@@ -1,4 +1,5 @@
 #include "RandomStream.h"
+#include "SimPrecision.h"
 #include "../gpg/FloatMath.h"
 #include "gpg/MD5.h"
 #include <cmath>
@@ -62,14 +63,30 @@ double CRandomStream::Gaussian() { // 0x4118c0 (esi = this)
         return mSpare;
     }
 
+    // At 0x411950 and 0x4119b1 the worker rounds the scaled
+    // integer before subtracting one. Small changes here persist in
+    // mSpare even for shots with zero spin or spread.
+    const bool single=SimPrecision::Single();
+    auto draw=[&]() {
+        const auto value=mTwister.Next();
+        if (single) return float(value)*0x1p-31f-1.f;
+        return float(value*0x1p-31-1.);
+    };
     float x, y, radius;
     do {
-        x = static_cast<float>(mTwister.Next() * 0x1p-31 - 1.0);
-        y = static_cast<float>(mTwister.Next() * 0x1p-31 - 1.0);
+        x = draw();
+        y = draw();
         radius = y * y + x * x;
     } while (radius >= 1.0f);
-    // A zero radius passes the original test. The scale is rounded to
-    // float before FSQRT (0x4123f0), then multiplied at double precision.
+    // A zero radius passes the original test. Both paths store the
+    // scale before FSQRT (0x4123f0), and then use the caller's precision.
+    if (single) {
+        const float scale=float(NaturalLog(radius)*-2.)/radius;
+        const float factor=std::sqrt(scale);
+        mHasSpare=true;
+        mSpare=y*factor;
+        return x*factor;
+    }
     const float scale = static_cast<float>((NaturalLog(radius) * -2.0) / radius);
     const double factor = std::sqrt(static_cast<double>(scale));
     mHasSpare = true;

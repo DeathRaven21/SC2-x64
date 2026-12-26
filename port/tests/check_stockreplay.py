@@ -13,12 +13,13 @@ import tempfile
 from check_skirmish import BUILD, GAME, stage
 
 
-def launch(root, mode, name):
+def launch(root, mode, name, *, game_root=None):
     exe = BUILD / "port64_stockreplay.exe"
     env = os.environ.copy()
     for key in ("USERPROFILE", "APPDATA", "LOCALAPPDATA", "HOME", "TEMP", "TMP"):
         env[key] = str((root / "profile").resolve())
-    process = subprocess.run([exe, GAME / "gamedata", mode, name], cwd=root, env=env,
+    source = ["--game", game_root] if game_root else [GAME / "gamedata"]
+    process = subprocess.run([exe, *source, mode, name], cwd=root, env=env,
                              stderr=subprocess.STDOUT, stdout=subprocess.PIPE,
                              timeout=3600 if mode in ("teamgame", "teamwatch", "longsave", "longload") else 540)
     log = process.stdout.decode("utf-8", errors="replace")
@@ -56,10 +57,10 @@ def team_result(log, frames):
         raise SystemExit("Missing team result")
     tick, victory, stopped, beats = map(int, result.groups())
     # Game end publishes one final simulation frame without advancing time.
-    if (tick < 5900 or len(frames) != beats or beats != tick + stopped
+    if (tick < 5900 or len(frames) != beats+1 or beats != tick + stopped
             or (stopped and not 0 < victory <= tick) or (not stopped and tick != 18000)):
         raise SystemExit("Unexpected team match duration or terminal frame")
-    for beat, row in enumerate(frames, 1):
+    for beat, row in enumerate(frames):
         if not row.startswith(f"frame {min(beat, tick)} "):
             raise SystemExit(f"Unexpected simulation tick at beat {beat}")
     return tick, victory, stopped, beats
@@ -76,7 +77,7 @@ def check_team_game(root):
     actual, replay = launch(root, "teamwatch", file.name)
     if result != replay or len(baseline) != len(actual):
         raise SystemExit(f"Team outcome changed from {result} to {replay}")
-    for beat, (live, played) in enumerate(zip(baseline, actual), 1):
+    for beat, (live, played) in enumerate(zip(baseline, actual)):
         if live != played:
             raise SystemExit(f"First team difference at beat {beat}\n{live}\n{played}")
     if file.read_bytes() != data or set(root.iterdir()) != before | {file} or list(profile.iterdir()):
@@ -106,8 +107,9 @@ def check_long_game(root):
     print(f"Distance between the two arrival positions {math.dist(endpoint, reloaded):.6f}")
 
 
-def verify_wire(data, armies):
-    prefix = b"Supreme Commander v1.26\0\r\n\0Replay v1.9\r\nSkirmish\0\r\n\x1a\0"
+def verify_wire(data, armies, map_id="SC2_MP_001"):
+    title = f"/maps/{map_id}/{map_id}.scmap".encode("ascii")
+    prefix = b"Supreme Commander v1.26\0\r\n\0Replay v1.9\r\n"+title+b"\0\r\n\x1a\0"
     if not data.startswith(prefix):
         raise SystemExit("Unexpected product, format or game name")
     at = len(prefix)
@@ -132,7 +134,8 @@ def verify_wire(data, armies):
     if struct.unpack_from("<I", data, at) != (73531,):
         raise SystemExit("Missing launch seed")
     at += 4
-    orders = []
+    header = data[:at]
+    orders, reports = [], []
     beats = 0
     while at < len(data):
         kind, length = struct.unpack_from("<BH", data, at)
@@ -143,9 +146,15 @@ def verify_wire(data, armies):
             if payload != struct.pack("<I", 1):
                 raise SystemExit("Unexpected advance")
             beats += 1
+        elif kind == 3:
+            if len(payload) != 20 or struct.unpack_from("<I", payload, 16)[0] != beats:
+                raise SystemExit("Invalid replay sync report")
+            reports.append(beats)
         else:
             orders.append((beats, kind, payload))
         at += length
+    if reports != list(range(0, beats, 50)):
+        raise SystemExit(f"Wrong replay sync beats {reports}")
     types = [(0, 1), (10, 15)] + [(278, 15)] * 5 + [(278, 18), (290, 15), (290, 18), (305, 15)]
     if beats != 485 or [(b, t) for b, t, _ in orders] != types or orders[0][2] != b"\0":
         raise SystemExit("Wrong order kinds or beat boundaries")
@@ -153,12 +162,13 @@ def verify_wire(data, armies):
             any(b"uul0101\0" not in p for _, _, p in orders[2:7]) or
             b"uul0002\0" not in orders[8][2]):
         raise SystemExit("Wrong factory or queue")
+    return header
 
 
 def compare(wanted, actual):
     if len(actual) != len(wanted):
         raise SystemExit(f"Expected {len(wanted)} ticks, got {len(actual)}")
-    for index, (a, b) in enumerate(zip(wanted, actual), 1):
+    for index, (a, b) in enumerate(zip(wanted, actual)):
         if a != b or not a.startswith(f"frame {index} "):
             raise SystemExit(f"First mismatch at tick {index}\n{a}\n{b}")
 
@@ -168,11 +178,68 @@ def fixture(path, value):
         stream.write(value)
 
 
+def check_recording_end(root, header, frames):
+    # Use a generated launch and the first idle beat. The PC writes its
+    # closing packet before dropping the recording stream. The observer
+    # must not turn that packet or the client's EOF into an extra frame.
+    def packet(kind, payload=b""):
+        return struct.pack("<BH", kind, 3 + len(payload)) + payload
+
+    source = packet(1, b"\0")
+    beat = packet(0, struct.pack("<I", 1))
+    sync = packet(3, struct.pack("<16sI", bytes(16), 1))
+    stop, eject = packet(0x1d), packet(0x1e)
+    first = source + beat
+    # The PC issues the initial sync before its first advance. The menu
+    # receives one complete tick-zero frame even with duplicate reports.
+    zero = packet(3, struct.pack("<16sI", bytes(16), 0))
+    legacy = None
+    for idx, (packets, opening) in enumerate(((zero, True), (zero + zero, True), (sync, False))):
+        file = root / f"Opening{idx}.SC2ReplayDLC"
+        data = header + source + packets + beat + stop
+        fixture(file, data)
+        observed = launch(root, "play", file.name)
+        if opening:
+            compare(frames[:2], observed)
+        else:
+            # Earlier previews began immediately at tick one. Their first
+            # checksum period resets there, and their independent world
+            # transcript must still match the current recording at tick one.
+            if len(observed) != 1:
+                raise SystemExit("Unexpected frame in a legacy replay")
+            start, step, old = (row.split() for row in (*frames[:2], observed[0]))
+            if (old[5] != start[5] or old[5] == step[5] or
+                    old[:5] != step[:5] or old[6:] != step[6:]):
+                raise SystemExit("Wrong legacy first tick or checksum period")
+            legacy = observed
+        if file.read_bytes() != data:
+            raise SystemExit("Playback modified the input recording")
+    for idx, tail in enumerate((stop, source + stop, sync + stop, eject, zero + stop)):
+        file = root / f"Complete{idx}.SC2ReplayDLC"
+        data = header + first + tail
+        fixture(file, data)
+        if launch(root, "play", file.name) != legacy:
+            raise SystemExit("Closing packet changed legacy playback")
+        if file.read_bytes() != data:
+            raise SystemExit("Playback modified the input recording")
+
+    # A control marker cannot salvage an incomplete beat or a damaged stream.
+    bad = (source + stop, beat + stop, first + stop[:-1], first + stop + beat,
+           first + packet(0x1d, b"\0"), first + packet(0x1e, b"\0"),
+           first + packet(1, b"\xff") + stop, first + packet(3, bytes(19)) + stop,
+           first + packet(4) + stop, first + source, first + sync, source + zero + stop)
+    for idx, stream in enumerate(bad):
+        file = root / f"Incomplete{idx}.SC2Replay"
+        fixture(file, header + stream)
+        launch(root, "reject-ending", file.name)
+    print("PC recording close and eject packets stop at the last complete beat")
+
+
 def check_rule_selection(root):
     name = "Rules.SC2Replay"
     fresh = launch(root, "rules", name)
     data = (root / name).read_bytes()
-    if len(fresh) != 100 or (root / "RulesCopy.SC2Replay").read_bytes() != data:
+    if len(fresh) != 101 or (root / "RulesCopy.SC2Replay").read_bytes() != data:
         raise SystemExit("Incomplete rule selection recording")
     compare(fresh, launch(root, "playrules", name))
     print("Recorded rule selection reached both simulations and all 100 ticks matched")
@@ -183,7 +250,7 @@ def check_menu(root):
     before = set(root.iterdir())
     name = "Menu.SC2Replay"
     fresh = launch(root, "menu", name)
-    if len(fresh) != 100:
+    if len(fresh) != 101:
         raise SystemExit("Incomplete menu recording")
     data = (root / name).read_bytes()
     if (root / "MenuCopy.SC2Replay").read_bytes() != data:
@@ -201,15 +268,15 @@ def check_menu(root):
         prefix = (root / copy).read_bytes()
         if not early_source.startswith(prefix) or not prefix.endswith(struct.pack("<BHI", 0, 7, 1) * beats):
             raise SystemExit("Save Replay did not end on a complete beat")
-        compare(memory[:beats], launch(root, "play", copy))
+        compare(memory[:beats+1], launch(root, "play", copy))
     # The wire format allows a single advance to cover several beats.
     grouped = "Grouped.SC2Replay"
     first = (root / "First.SC2Replay").read_bytes()
     fixture(root / grouped, first[:-7] + struct.pack("<BHI", 0, 7, 9))
-    compare(memory[:9], launch(root, "play", grouped))
+    compare(memory[:10], launch(root, "play", grouped))
     no_team = "NoTeam.SC2Replay"
     unassigned = launch(root, "noteam", no_team)
-    if len(unassigned) != 100 or (root / no_team).read_bytes() != (root / "NoTeamCopy.SC2Replay").read_bytes():
+    if len(unassigned) != 101 or (root / no_team).read_bytes() != (root / "NoTeamCopy.SC2Replay").read_bytes():
         raise SystemExit("Incomplete unassigned team recording")
     compare(unassigned, launch(root, "play", no_team))
     print("Controller unassigned team matched all 100 ticks")
@@ -234,8 +301,8 @@ def check(root, multi):
     fixture(marker, b"unrelated")
     baseline = launch(root, "multi" if multi else "record", name)
     data = (root / name).read_bytes()
-    verify_wire(data, 3 if multi else 2)
-    if marker.read_bytes() != b"unrelated" or len(baseline) != 485:
+    header = verify_wire(data, 3 if multi else 2)
+    if marker.read_bytes() != b"unrelated" or len(baseline) != 486:
         raise SystemExit("Reserved file changed or incomplete recording")
     compare(baseline, launch(root, "play", name))
     # Ambiguous stems must use the exact filename, including its extension.
@@ -253,14 +320,15 @@ def check(root, multi):
     if not data.startswith((root / partial).read_bytes()):
         raise SystemExit("The in-progress copy differs from the recorded prefix")
     if not multi:
-        compare(baseline[:290], launch(root, "play", partial))
+        compare(baseline[:291], launch(root, "play", partial))
         fixture(root / "Short.SC2Replay", data[:-1])
         fixture(root / "Foreign.SC2Replay", b"?" + data[1:])
         fixture(root / "BadFrame.SC2Replay", data[:-7] + b"\x00\x02\x00")
         launch(root, "reject", name)
+        check_recording_end(root, header, baseline)
         check_menu(root)
         check_rule_selection(root)
-    print(f"{name} matched all {len(baseline)} ticks")
+    print(f"{name} matched all {len(baseline)} frames")
 
 
 if __name__ == "__main__":

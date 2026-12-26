@@ -47,7 +47,7 @@ struct Host : System {
     static U __stdcall GetLow(Host*,U* out) { *out=123; return 0; }
     static U __stdcall Load(Host*,const char* file,U* info,U result) {
         Check(!result && info[0]==24 && !info[2] && !info[3] && !info[5]);
-        return !LoadTest(file,reinterpret_cast<const char*>(info[1]),info[4]);
+        return !LoadTest(file,info[1]!=0,info[4]);
     }
     static U __stdcall ProjectAt(Host* host,int index,Project** out) {
         host->project.id=index;

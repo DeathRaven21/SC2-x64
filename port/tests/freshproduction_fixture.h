@@ -129,7 +129,7 @@ options.PrebuiltUnits='Off' options.NoRushOption='Off'
 
 template<class Session>
 void ReadCatalog(Session& catalog,int units=2,int props=0) {
-#ifdef _WIN64
+#if defined(_WIN64) || defined(SC2_PORT_RUNTIME)
     auto* L=catalog.rules->State();
 #else
     auto L=runtime32::State(catalog.rules);
@@ -142,7 +142,7 @@ void ReadCatalog(Session& catalog,int units=2,int props=0) {
     for (int i=0;i<units+props;++i) {
         std::string name,kind;
         Verify(bpdata::Read(stdin,L,name,kind) && kind==(i<units ? "UnitBlueprint":"PropBlueprint"));
-#ifdef _WIN64
+#if defined(_WIN64) || defined(SC2_PORT_RUNTIME)
         lua_setglobal(L,"input");
 #else
         U obj[5]{};

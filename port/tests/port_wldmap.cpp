@@ -23,8 +23,24 @@ struct Native {
         DISK_SetFileSystem(DISK_CreateFileSystem({},"."));
         DISK_GetFileSystem()->AddSearchPath(dir,"/lua/common",true);
         DISK_GetFileSystem()->AddSearchPath(dir,"/maps",true);
+        CheckSimulationSurface();
     }
     ~Native() { DISK_SetFileSystem({}); }
+    void CheckSimulationSurface() {
+        Generate(worldload::field,info,1);
+        worldload::Collision(1);
+        const gpg::Vector3 point{.5f,810,.5f};
+        auto mapOnly=STIMap::LoadTerrain("/maps/level.scmap",&input);
+        Verify(mapOnly && mapOnly->HighestAt(point)==1301.f);
+        STIMap copy(*mapOnly);
+        mapOnly.reset();
+        Verify(copy.HighestAt(point)==1301.f);
+
+        auto bare=STIMap::LoadTerrain("/maps/empty.scmap",&input);
+        Verify(bare && bare->HighestAt(point)==float(bare->TerrainHeight(point.x,point.z)));
+        worldload::Collision(1,3);
+        Verify(!STIMap::LoadTerrain("/maps/level.scmap",&input));
+    }
     void Begin(U i) {
         WLD_IgnorePropsWhenLoading=int(i%5);
         map=std::make_unique<CWldMap>(&watch,&input);

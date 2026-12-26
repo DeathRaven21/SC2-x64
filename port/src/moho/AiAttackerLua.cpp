@@ -128,7 +128,7 @@ const std::array<LuaBinding,17> AiAttackerLuaBindings::entries{{
 AiAttackerLuaBindings::AiAttackerLuaBindings(LuaInitGroups& groups) {
     ATTACKER_RegisterTypes();
     Unit::RegisterReflection();
-    static LuaMetatableFactory factory;
+    static LuaMetatableFactory factory{LuaSaveSlot::Attacker};
     constexpr auto type="CAiAttackerImpl";
     mForms.push_back(std::make_unique<CScrLuaClassBinder>(groups.sim,"moho.CAiAttackerImpl_methods",factory,type));
     for (auto& entry:entries)

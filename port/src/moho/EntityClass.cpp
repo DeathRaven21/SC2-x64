@@ -11,15 +11,15 @@ extern "C" {
 
 namespace Moho {
 LuaMetatableFactory& UnitMethods() {
-    static LuaMetatableFactory factory;                                        // 0x6acd40, 0x1070280
+    static LuaMetatableFactory factory{LuaSaveSlot::Unit};                     // 0x6acd40, 0x1070280
     return factory;
 }
 LuaMetatableFactory& ProjectileMethods() {
-    static LuaMetatableFactory factory;                                        // 0x768800, 0x1078270
+    static LuaMetatableFactory factory{LuaSaveSlot::Projectile};               // 0x768800, 0x1078270
     return factory;
 }
 LuaMetatableFactory& PropMethods() {
-    static LuaMetatableFactory factory;                                        // 0x768820, 0x1078290
+    static LuaMetatableFactory factory{LuaSaveSlot::Prop};                     // 0x768820, 0x1078290
     return factory;
 }
 

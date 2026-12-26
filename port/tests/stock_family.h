@@ -314,8 +314,11 @@ struct Operation : stockcampaign::CampaignOrders {
 
     void Engage(bool lynchFirst) {
         for (int i=0;i<2;++i) Train();
-        for (int n=0;n<120 && Ready("uua0103")<62;++n) actions.Wait(10);
-        Require(Ready("uua0103")>=55,"family strike force");
+        // Launch when the required force is ready. Idling under fire while
+        // waiting for seven extra gunships can lose the whole attack group.
+        constexpr int strikeSize=55;
+        for (int n=0;n<120 && Ready("uua0103")<strikeSize;++n) actions.Wait(10);
+        Require(Ready("uua0103")>=strikeSize,"family strike force");
         Gather("uua0101",lynchFirst?507:424,lynchFirst?322:440);
         Gather("uua0103",lynchFirst?516:426,lynchFirst?324:447);
         Focus({435,view.sim.mMap->SurfaceHeight(435,425),425});

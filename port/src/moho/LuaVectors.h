@@ -6,6 +6,7 @@
 namespace Moho {
 
 struct CLuaVectorMetatableFactory final : LuaFactory {                         // 0x5046e0
+    using LuaFactory::LuaFactory;
     LuaObject Create(lua_State*) const override;                             // 0x504650
 };
 const CLuaVectorMetatableFactory& LuaVectorFactory();                          // 0x1066630

@@ -19,7 +19,7 @@ namespace {
 using Thrust=CThrustManipulator;
 
 LuaMetatableFactory& ThrustMethods() {                                        // 0x1577d7c
-    static LuaMetatableFactory factory;
+    static LuaMetatableFactory factory{LuaSaveSlot::Thrust};
     return factory;
 }
 

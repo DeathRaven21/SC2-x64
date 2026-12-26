@@ -5,6 +5,7 @@
 #include "stock_play_cinematic.h"
 #include "stock_play_results.h"
 #include "../src/moho/UserSessionLua.h"
+#include "../src/moho/CameraStartup.h"
 #include "../src/moho/TransmissionView.h"
 #include "stock_play_frontend.h"
 #include "../src/moho/UIDialogLua.h"
@@ -42,6 +43,7 @@ struct CampaignPlayer {
     CommandLine& command;
     std::unique_ptr<MatchLoading>& loading;
     bool test,restoring;
+    bool virtualTime=test;
     CTaskStage tasks;
     UserSessionLuaBindings clocks{s.groups,s.orders};
     Controls* controls=nullptr;
@@ -122,15 +124,20 @@ struct CampaignPlayer {
         s.frameServices.cameras=&cameras;
         controls->commanderForHome=setup.commander;
         auto& view=controls->v;
-        auto start=s.sim.mArmies.at(s.view.army)->GetStartPosition();
-        view.Focus(start.x,start.y,55);
+        if (restoring || menu.campaign=="SC2_CA_TUT_01" || menu.campaign=="SC2_CA_TUT_02") {
+            auto start=s.sim.mArmies.at(s.view.army)->GetStartPosition();
+            view.Focus(start.x,start.y,55);
+        } else {
+            ConfigureCampaignCamera(view.controller,*view.world.map,{0,0},{float(width),float(height)});
+            view.SyncCamera();
+        }
         auto frame=[this] { return GameTimeSource::Frame{s.receiver.tick,s.receiver.fraction}; };
         view.controller.InstallClocks(frame);
         // The hidden runner advances dialogue and rendering without waiting
         // for wall time. Its system clock follows the same virtual seconds.
-        if (test) view.controller.clocks[0]=std::make_unique<GameTimeSource>(frame);
+        if (virtualTime) view.controller.clocks[0]=std::make_unique<GameTimeSource>(frame);
         stockcampaign::PlayerHooks hooks;
-        hooks.virtualTime=test;
+        hooks.virtualTime=virtualTime;
         hooks.beforeInit=[this](lua_State*) { controls->BindCamera(); };
         hooks.afterInit=[&](lua_State* L) {
             stockskirmish::Script(L,R"lua(
@@ -143,7 +150,7 @@ struct CampaignPlayer {
                                     "CurrentCameraDefaults",&cameras);
         };
         stockcampaign::ConfigurePlayer(*this,s,tasks,hooks);
-        units.Bind(test);
+        units.Bind(virtualTime);
         stockskirmish::Script(s.L,R"lua(
             local previous=import
             function import(name)
@@ -186,7 +193,7 @@ struct CampaignPlayer {
             const char* msg=lua_tostring(s.L,-1);
             throw std::runtime_error(msg?msg:"Campaign Lua stack");
         }
-        tasks.Tick();
+        if (virtualTime) tasks.Tick();
         if (!restoring && loading && loading->screen.enabled) {
             readyTick=s.sim.mTick;
             std::printf("Campaign ready tick %d\n",readyTick);
@@ -194,6 +201,9 @@ struct CampaignPlayer {
             loading.reset();
         }
         movie.Update();
+        ReadFlags();
+    }
+    void ReadFlags() {
         lua_getglobal(s.L,"playerSync");
         auto flag=[this](const char* key) {
             lua_getfield(s.L,-1,key);
@@ -210,6 +220,14 @@ struct CampaignPlayer {
     bool Modal() const { return dialog.IsOpen() || results.summary.active; }
     void UpdateCapture() {
         if (controls) controls->SuspendWorld(movie.Active() || Modal() || locked || inactive);
+    }
+    void DisplayFrame() {
+        // Run once after all SimFrames are delivered, including updates
+        // with no beat. A WaitSeconds started in OnSync begins this frame.
+        // Scripted checks use one virtual display frame per beat instead.
+        if (virtualTime) return;
+        tasks.Tick();
+        ReadFlags();
     }
     void Advance(float seconds) {
         UpdateCapture();

@@ -1,6 +1,8 @@
 """Round trip through pause, title load, Continue and restart in Prime Target."""
 import argparse
 import ctypes
+import hashlib
+import shutil
 from pathlib import Path
 import re
 import tempfile
@@ -8,6 +10,36 @@ import tempfile
 from check_stockcampaign import check_rules
 from check_stockframe import BUILD, launch
 from check_stockmenu import capture, loading
+
+
+def check_import(root, source, *, game=False):
+    """Use a private copy of an early Prime Target save, with live commander."""
+    target = root / "PC mission.SC2SaveGame"
+    with source.open("rb") as src, target.open("xb") as dst:
+        shutil.copyfileobj(src, dst)
+    before = hashlib.sha256(target.read_bytes()).digest()
+    report = launch(root, "stockplay", ["--test-campaign-import", root / "import.png"],
+                    timeout=1200, game=game).replace("\r", "")
+    if hashlib.sha256(target.read_bytes()).digest() != before or any(root.glob("*.sav")):
+        raise RuntimeError("Read-only campaign import changed the local files")
+    if (report.count("Title selected PC mission.SC2SaveGame\n") != 1
+            or report.count("Title continued PC mission.SC2SaveGame\n") != 1
+            or re.search(r"(?m)^callback |callback_errors [1-9]|fatal [1-9]|Sim stack tick ", report)):
+        raise RuntimeError("Incomplete title load and Continue from a PC save")
+    visits = re.findall(r"(?m)^Imported campaign (\w+) tick (\d+) to (\d+)$", report)
+    if ([v[0] for v in visits] != ["Load", "Continue"] or visits[0][1:] != visits[1][1:]
+            or int(visits[0][2]) != int(visits[0][1]) + 15):
+        raise RuntimeError("Campaign visits did not resume the same ticks")
+    pause = re.findall(r"(?m)^Campaign UI pause (\d+) held (\d+) resumed (\d+) frames 32 timer ([0-9.]+)$",
+                       report)
+    if len(pause) != 1:
+        raise RuntimeError("Missing live campaign pause and UI clock check")
+    request, held, resumed = map(int, pause[0][:3])
+    if (request != int(visits[1][2]) or held != request + 5 or resumed != held + 1
+            or float(pause[0][3]) < .3499):
+        raise RuntimeError("Unexpected live campaign pause, timer or resume")
+    print(f"PC campaign Load and Continue matched ticks {visits[0][1]} through {visits[0][2]}")
+    print(f"Pause at {request}, held at {held} for 32 UI frames, resumed at {resumed}")
 
 
 def check(root, *, game=False):
@@ -77,7 +109,11 @@ def check(root, *, game=False):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--game", action="store_true", help="read the PC packages directly without staging")
+    parser.add_argument("--pc-save", type=Path, help="also check a private early Prime Target checkpoint")
     args = parser.parse_args()
     ctypes.windll.kernel32.SetErrorMode(0x8003)
     with tempfile.TemporaryDirectory(prefix="missionfiles-", dir=BUILD) as folder:
         check(Path(folder), game=args.game)
+    if args.pc_save:
+        with tempfile.TemporaryDirectory(prefix="missionimport-", dir=BUILD) as folder:
+            check_import(Path(folder), args.pc_save, game=args.game)

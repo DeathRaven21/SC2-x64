@@ -45,6 +45,21 @@ static void Test(unsigned n) {
     }
     Check(lua_gettop(state)==1 && lua_isnil(state,1));
     Check(!vm.Run(verify,"@verify"));
+    // The fixture deliberately registered these in slots 1..5. A PC
+    // archive expects 30, 31, 32 and 37. Its tables must still be the
+    // same objects as the ones already attached to live userdata.
+    {
+        lua_getglobal(state,"__factory_objects");
+        LuaObject live(state,-1);
+        lua_pop(state,1);
+        auto saved=LuaFactory::SaveCache(live);
+        Check(lua_gettop(state)==1 && saved.Push());
+        lua_setglobal(state,"saved");
+        Check(!vm.Run("local live=__factory_objects "
+                      "assert(saved~=live and saved[30]==live[1] and saved[31]==live[2]) "
+                      "assert(saved[32]==live[3] and saved[37]==live[4] and saved[5]==nil) "
+                      "saved=nil","@save-factories"));
+    }
     for (unsigned i=0;i<Count(n);++i) {
         const auto& factory=*factories[(n+i)%5];
         auto table=factory.Get(state);

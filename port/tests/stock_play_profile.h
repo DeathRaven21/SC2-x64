@@ -2,6 +2,7 @@
 #include "../src/moho/UserPrefsStore.h"
 #include <cstdio>
 #include <filesystem>
+#include <exception>
 
 namespace stockplay {
 // The native store adds the original publisher, game and Game.prefs path.
@@ -12,6 +13,19 @@ public:
     MenuPreferences(const std::filesystem::path& gameData,bool persistent)
         :enabled(persistent),root(std::filesystem::current_path()/"x64-profile"),
          files(root.wstring(),(gameData.parent_path()/"bin").u8string()),store(files) {}
+
+    ~MenuPreferences() {
+        // GameApplicationLifecycle::Shutdown saves file-backed preferences
+        // after the frontend closes. Leaving the lobby can update the profile
+        // without a pending frame save. Do not publish a failed startup.
+        auto* prefs=store.Current();
+        if (!enabled || !prefs || !prefs->HasFile() || std::uncaught_exceptions()) return;
+        try {
+            prefs->Save();
+        } catch (const std::exception& e) {
+            std::fprintf(stderr,"Could not save the local Game.prefs on exit: %s\n",e.what());
+        }
+    }
 
     Moho::CUserPrefs& Open() {
         if (!enabled || store.Current()) return store.Get();

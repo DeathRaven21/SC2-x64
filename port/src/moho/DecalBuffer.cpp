@@ -63,7 +63,7 @@ void CDecalHandle::RegisterReflection() {
         [](BlueprintType<CDecalHandle>& t) { t.Defaults();t.Base<CScriptObject>(); });
 }
 LuaMetatableFactory& CDecalHandle::Factory() {
-    static LuaMetatableFactory factory;
+    static LuaMetatableFactory factory{LuaSaveSlot::Decal};
     return factory;
 }
 int CDecalHandle::InstanceCount() { return counter.Update(0); }

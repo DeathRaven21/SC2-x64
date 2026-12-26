@@ -15,7 +15,7 @@ InstanceCounter counter{"class Moho::CUnitCommand"};                           /
 using Channel=Broadcaster<ECommandEvent>;
 
 LuaObject CommandPrototype(Sim* sim) {                                         // 0x7f76f0
-    static LuaMetatableFactory factory;                                        // 0x1577dc4
+    static LuaMetatableFactory factory{LuaSaveSlot::Command};                  // 0x1577dc4
     return sim->mLua ? factory.Get(sim->mLua) : LuaObject{};
 }
 

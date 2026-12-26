@@ -1,4 +1,5 @@
 #include "NavigationContact.h"
+#include "SimPrecision.h"
 #include "NavigationSteer.h"
 #include "PathSearch.h"
 #include <cmath>
@@ -129,7 +130,10 @@ void ResolveContact(Agent& a,Agent& b) {
     Avoidance steer(a,b);
     bool touching=radius*radius>=sq;
     if (!touching && !steer.first && !steer.second) return;
-    auto exactLength=std::sqrt(static_cast<long double>(sq));
+    // 0xb45990 keeps the root on the x87 stack for the overlap depth.
+    // In PC worker mode it is rounded before subtracting from the radius.
+    auto exactLength=SimPrecision::Single() ? std::sqrt(sq)
+                                            : std::sqrt(static_cast<long double>(sq));
     float length=float(exactLength);
     Vec n=Normal(delta,length);
     if (touching) Separate(a,b,n,length,radius,float(radius-exactLength));

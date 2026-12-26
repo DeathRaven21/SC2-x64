@@ -22,6 +22,10 @@ struct MenuLoad {
             prepared=stocksave::ReadSkirmish(name);
             return bool(prepared);
         });
+        panel.SetCampaignReader([this](const std::string& name) {
+            prepared=stocksave::Session::ReadCampaign(name);
+            return bool(prepared);
+        });
     }
 
     // LocalReplay checks the command stream. A well-formed recording

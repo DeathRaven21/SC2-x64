@@ -13,7 +13,7 @@
 
 namespace Moho {
 LuaMetatableFactory& CollisionBeamMethods() {
-    static LuaMetatableFactory factory;
+    static LuaMetatableFactory factory{LuaSaveSlot::CollisionBeam};
     return factory;
 }
 

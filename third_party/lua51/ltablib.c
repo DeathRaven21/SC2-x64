@@ -190,6 +190,79 @@ static int sort_comp (lua_State *L, int a, int b) {
     return lua_lessthan(L, a, b);
 }
 
+#ifdef SC2_GAME_NUMBERS
+/*
+** The game's LuaPlus sort leaves its median in the array while scanning
+** from both ends. Equal scores can exchange places during both the median
+** selection and the partition. The order of those ties affects which
+** skirmish strategy a seeded random draw selects.
+**
+** Process the left partition first, as observed by Lua comparators.
+** Defer right bounds on the Lua stack to avoid unbounded C recursion.
+*/
+static void auxsort (lua_State *L, int l, int u) {
+  int base = lua_gettop(L);
+  for (;;) {
+    while (l < u) {
+      int i, j, mid;
+      luaL_checkstack(L, 8, "sorting table");
+      lua_rawgeti(L, 1, l);
+      lua_rawgeti(L, 1, u);
+      if (sort_comp(L, -1, -2))
+        set2(L, l, u);
+      else
+        lua_pop(L, 2);
+      if (u-l == 1) break;
+      mid = l + (u-l)/2;
+      lua_rawgeti(L, 1, mid);
+      lua_rawgeti(L, 1, l);
+      if (!sort_comp(L, -1, -2))
+        set2(L, mid, l);
+      else {
+        lua_pop(L, 1);
+        lua_rawgeti(L, 1, u);
+        if (!sort_comp(L, -2, -1))
+          set2(L, mid, u);
+        else
+          lua_pop(L, 2);
+      }
+      if (u-l == 2) break;
+      lua_rawgeti(L, 1, mid);  /* keep pivot alive even if its slot moves */
+      i = l+1;
+      j = u-1;
+      while (i <= j) {
+        while (lua_rawgeti(L, 1, i), sort_comp(L, -1, -2)) {
+          if (i >= u) luaL_error(L, "invalid order function for sorting");
+          lua_pop(L, 1);
+          ++i;
+        }
+        while (lua_rawgeti(L, 1, j), sort_comp(L, -3, -1)) {
+          if (j <= l) luaL_error(L, "invalid order function for sorting");
+          lua_pop(L, 1);
+          --j;
+        }
+        if (i > j) {
+          lua_pop(L, 2);
+          break;
+        }
+        set2(L, i, j);
+        ++i;
+        --j;
+      }
+      lua_pop(L, 1);
+      if (i < u) {
+        lua_pushinteger(L, i);
+        lua_pushinteger(L, u);
+      }
+      u = j;
+    }
+    if (lua_gettop(L) == base) break;
+    l = (int)lua_tointeger(L, -2);
+    u = (int)lua_tointeger(L, -1);
+    lua_pop(L, 2);
+  }
+}
+#else
 static void auxsort (lua_State *L, int l, int u) {
   while (l < u) {  /* for tail recursion */
     int i, j;
@@ -252,6 +325,7 @@ static void auxsort (lua_State *L, int l, int u) {
     auxsort(L, j, i);  /* call recursively the smaller one */
   }  /* repeat the routine for the larger one */
 }
+#endif
 
 static int sort (lua_State *L) {
   int n = aux_getn(L, 1);

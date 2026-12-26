@@ -5,11 +5,11 @@
 
 namespace Moho {
 LuaMetatableFactory& FallMethods() {                                           // 0x784270
-    static LuaMetatableFactory methods;
+    static LuaMetatableFactory methods{LuaSaveSlot::Fall};
     return methods;
 }
 LuaMetatableFactory& SinkMethods() {                                           // 0x785490
-    static LuaMetatableFactory methods;
+    static LuaMetatableFactory methods{LuaSaveSlot::Sink};
     return methods;
 }
 

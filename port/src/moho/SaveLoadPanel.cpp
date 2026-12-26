@@ -111,7 +111,8 @@ struct SaveLoadPanel::Data {
         error.clear();
         model={};
         model.mode=mode;
-        if (!slots.Scan(model.entries)) {
+        using List=LocalSaveSlots::List;
+        if (!slots.Scan(model.entries,LocalSaveSlots::Kind::Skirmish,mode==Mode::Save?List::Write:List::Load)) {
             error="Could not list local saves.";
             return false;
         }
@@ -223,7 +224,8 @@ struct SaveLoadPanel::Data {
         auto result=model.Accept(1);
         if (result.action==Action::None) return {};
         if (result.action==Action::Load) {
-            if (LocalSaveSlots::Readable(result.name)) return result;
+            result.name=slots.Selected(model.Name(model.selected),LocalSaveSlots::Kind::Skirmish);
+            if (!result.name.empty()) return result;
             model.selected=-1;
             error="Save is no longer available.";
         } else if (!ValidSaveSlot(result.name)) error="Enter a valid name.";

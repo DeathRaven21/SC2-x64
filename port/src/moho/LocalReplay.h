@@ -44,6 +44,9 @@ class LocalReplay {
 public:
     ReplayHeader header;
     unsigned beats=0,commands=0;
+    // A recorded CheckSync(0) before the first advance belongs to the
+    // opening frame published by the PC simulation driver.
+    bool initialSync=false;
     bool Open(const std::string& name);
     std::unique_ptr<IClientManager> MakeClients();
 };

@@ -2,16 +2,16 @@
 
 **Work in progress.** This unofficial Windows x64 port is in active development for offline skirmishes. You’ll need your own PC copy of the game.
 
-**[Download Preview 24 for Windows x64](https://github.com/DeathRaven21/SC2-x64/releases/download/preview-24/SC2-x64-preview-24.zip)** · [Release notes](https://github.com/DeathRaven21/SC2-x64/releases/tag/preview-24)
+**[Download Preview 25 for Windows x64](https://github.com/DeathRaven21/SC2-x64/releases/download/preview-25/SC2-x64-preview-25.zip)** · [Release notes](https://github.com/DeathRaven21/SC2-x64/releases/tag/preview-25)
 
 ## Play a skirmish
 
 1. Open the game’s **`bin`** folder containing `SupremeCommander2.exe`.
 2. Extract **all three files** from the ZIP there. Keep the original EXE in place.
-3. Double-click **`SC2-x64-24.exe`**. Press **Esc** to skip the opening movies.
+3. Double-click **`SC2-x64-25.exe`**. Press **Esc** to skip the opening movies.
 4. Choose **Skirmish → Create Game**, add an AI opponent in the second slot and click **Launch**.
 
-The player runs directly from `bin`. Older previews can stay installed.
+Preview 25 uses a [separate profile and save folder](docs/PLAYING.md#saves-and-replays). Older previews can stay installed.
 
 ## Sound
 
@@ -19,8 +19,8 @@ The preview runs silently with the standard game banks. For sound, put the nine 
 
 ## Known limits
 
-- Keep several save slots. Movement can change after a reload.
-- Multiplayer is unavailable. Campaign support is experimental.
+- Keep more than one save slot. Some units can move differently after loading.
+- Campaigns and [original save imports](docs/PLAYING.md#try-an-original-pc-save) are experimental. Online multiplayer is unavailable.
 
 ## Help improve the preview
 

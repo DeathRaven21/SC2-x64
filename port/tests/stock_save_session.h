@@ -1,7 +1,7 @@
 #pragma once
 #include "../src/moho/StockGameData.h"
 #include "stock_world_input.h"
-#include "../src/moho/SaveSlot.h"
+#include "../src/moho/LocalSaveSlots.h"
 #include "../src/moho/SessionLaunch.h"
 #include "../src/moho/SimArchive.h"
 #include "../src/moho/SavedGameLaunch.h"
@@ -61,8 +61,11 @@ inline void Register() {
     SESSION_RegisterSavedGame();
     gpg::SER_RunHelpers();
 }
-inline SavedGameLaunch ReadSlot(const std::string& path,lua_State* user) {
-    Require(ValidSaveSlot(path) && fs::is_regular_file(fs::symlink_status(path)),
+inline SavedGameLaunch ReadSlot(const std::string& path,lua_State* user,bool skirmish=false) {
+    const bool preview=ValidSaveSlot(path);
+    auto expected=skirmish?LocalSaveSlots::Kind::Skirmish:LocalSaveSlots::Kind::Campaign;
+    Require((preview || LocalSaveSlots::Inspect(path)==expected) &&
+            fs::is_regular_file(fs::symlink_status(path)),
             "missing local save");
     Register();
     SavedGameReader reader(path);
@@ -97,7 +100,7 @@ inline std::string ScriptOperation(const LuaObject& scenario) {
 inline std::unique_ptr<SavedGameLaunch> ReadSkirmish(const std::string& path) {
     try {
         ScriptState scratch;
-        auto saved=detail::ReadSlot(path,scratch.Get());
+        auto saved=detail::ReadSlot(path,scratch.Get(),true);
         auto scenario=LuaDecode(saved.mInfo->mScenarioInfo,scratch.Get());
         auto map=detail::Field(scenario,"map");
         if (detail::Field(scenario,"type")=="campaign" || !STIMap::HasTerrain(map.c_str())) return {};
@@ -161,9 +164,14 @@ class Session {
             Require(id.size()>7 && id.compare(0,7,"SC2_CA_")==0 &&
                     id.find_first_not_of("ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_")==std::string::npos &&
                     map=="/maps/"+id+"/"+id+".scmap","campaign manager and map disagree");
-        } else if (!manager.mPresent && name.compare(0,7,"SC2_CA_")==0) {
+            name=id;
+        } else if (!manager.mPresent && (name.compare(0,7,"SC2_CA_")==0 ||
+                    detail::Field(savedScenario,"type")=="campaign")) {
             scriptOperation=detail::ScriptOperation(savedScenario);
-            Require(scriptOperation==name,"saved operation and map disagree");
+            // Earlier previews stored the operation ID instead of the map.
+            Require(!scriptOperation.empty() && (scriptOperation==name || map==name),
+                    "saved operation and map disagree");
+            name=scriptOperation;
         }
         return map;
     }
@@ -206,8 +214,13 @@ class Session {
         for (auto& team:original->mTeamInfo)
             armies.push_back(detail::Field(LuaDecode(team,user.Get()),"PlayerName"));
         Require(armies.size()==sim.mArmies.size(),"saved army settings");
-        auto header=CaptureGameHeader(name,int(sim.mFocusArmy),armies,
-                                      LuaDecode(scenario,user.Get()),original);
+        auto savedScenario=LuaDecode(scenario,user.Get());
+        // The retail world loader opens mSessionName as the terrain path.
+        // Use the same terrain field for both session types. The preamble
+        // keeps the menu caption (operation ID for local campaign saves).
+        const auto sessionName=detail::Field(savedScenario,"map");
+        Require(!sessionName.empty(),"missing map in save header");
+        auto header=CaptureGameHeader(sessionName,int(sim.mFocusArmy),armies,savedScenario,original);
         auto groups=std::make_shared<SSessionSaveData>();
         groups->mVersion2=true;
         for (auto& [id,record]:view.receiver.Entries()) {
@@ -236,6 +249,17 @@ class Session {
     }
 
 public:
+    // A PC campaign filename identifies its menu only. Decode the launch
+    // and verify its operation before leaving the current title or battle.
+    static std::unique_ptr<SavedGameLaunch> ReadCampaign(const std::string& file) {
+        try {
+            Session check;
+            auto saved=std::make_unique<SavedGameLaunch>();
+            auto map=check.Prepare(file,*saved);
+            if (check.Campaign() && STIMap::HasTerrain(map.c_str())) return saved;
+        } catch (const std::exception&) {}
+        return {};
+    }
     bool Loaded() const { return bool(data); }
     bool ScriptCampaign() const { return !scriptOperation.empty(); }
     bool Campaign() const { return ScriptCampaign() || IsMission(manager); }
@@ -372,7 +396,6 @@ inline int Run(bool ai,Observer observe,const char* gameData,const char* shaders
             auto& sim=boot.State();
             Require(sim.mTick==0 && sim.mArmies.size()==info.mTeamInfo.size(),"frontend armies");
             capture(info);
-            // The launch name is also the title in the local file's preamble.
             // Keep the actual skirmish manager and its local player index,
             // as SavedGameRequests does when writing the session preamble.
             if (pending->mManager && !pending->mManager->IsCampaign()) {

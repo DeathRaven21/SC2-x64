@@ -110,7 +110,7 @@ struct CampaignViewport {
 using PlayCampaign=void (*)(CampaignViewport&);
 
 inline void PlayCampaignMap(LaunchHost& host,SessionLaunch& launch,RRuleGameRulesImpl& rules,
-                            CDiskWatchHost& watch,const Mission& mission,PlayCampaign run) {
+                            CDiskWatchHost& watch,const Mission& mission,PlayCampaign run,int clientHeight=720) {
     const bool tutorial=std::string(mission.faction)=="Tutorial";
     stockskirmish::Errors errors;
     auto& info=*launch.mInfo->AsNew();
@@ -148,10 +148,10 @@ inline void PlayCampaignMap(LaunchHost& host,SessionLaunch& launch,RRuleGameRule
         auto& cameras=CameraList::Get();
         draw::ViewportList views;
         WorldViewSession session{view.orders,view.services,cameras,views};
-        WorldPointer::Point pointer{640,360};
+        WorldPointer::Point pointer{640,clientHeight/2};
         session.pointer.read=[&] { return pointer; };
         session.pointer.move=[&](WorldPointer::Point p) { pointer=p; };
-        session.pointer.window=[](unsigned) { return gpg::Rect2i{0,0,1280,720}; };
+        session.pointer.window=[clientHeight](unsigned) { return gpg::Rect2i{0,0,1280,clientHeight}; };
         session.receiver=&view.receiver;
         bool space=false;
         view.keyboard.windows={{1,1}};
@@ -180,7 +180,7 @@ inline void PlayCampaignMap(LaunchHost& host,SessionLaunch& launch,RRuleGameRule
                 stockHandler=import('/lua/user/UserCamera.lua')
             )lua");
             layers.Initialize(L);
-            layers.frame->SetSize(1280,720);
+            layers.frame->SetSize(1280,clientHeight);
         };
         ConfigurePlayer(host,view,tasks,hooks);
         auto* L=view.L;
@@ -215,24 +215,26 @@ inline void PlayCampaignMap(LaunchHost& host,SessionLaunch& launch,RRuleGameRule
         viewport.input.selection.scene=&view.receiver.Scene();
         WorldCursorLua cursor(viewport,viewport.input,viewport.world,view.services,viewport.cursor,&view.orders);
         viewport.mLeft.Set(0);viewport.mTop.Set(0);
-        viewport.mRight.Set(1280);viewport.mBottom.Set(720);
-        viewport.mWidth.Set(1280);viewport.mHeight.Set(720);
+        viewport.mRight.Set(1280);viewport.mBottom.Set(clientHeight);
+        viewport.mWidth.Set(1280);viewport.mHeight.Set(clientHeight);
         auto& camera=viewport.CurrentCamera();
         // Match the rendered runner's initial focus and both time sources.
         // The game clock is installed when the native view creates the camera.
-        const auto start=sim.mArmies.at(view.view.army)->GetStartPosition();
-        gpg::Vector3 center{start.x,sim.mMap->SurfaceHeight(start.x,start.y),start.y};
-        ConfigureWorldCamera(camera,*sim.mMap,{0,0},{1280,720},&center,55);
+        if (tutorial) {
+            const auto start=sim.mArmies.at(view.view.army)->GetStartPosition();
+            gpg::Vector3 center{start.x,sim.mMap->SurfaceHeight(start.x,start.y),start.y};
+            ConfigureWorldCamera(camera,*sim.mMap,{0,0},{1280,float(clientHeight)},&center,55);
+        } else ConfigureCampaignCamera(camera,*sim.mMap,{0,0},{1280,float(clientHeight)});
         camera.clocks[0]=std::make_unique<GameTimeSource>(session.time);
         cameras.Defaults().Load(L,camera,"/lua/system/CameraDefaults.lua","CurrentCameraDefaults",&cameras);
         Require(lua_gettop(L)==0,"player stack after camera setup");
         Script(L,R"lua(
             layer.Project=moho.UIWorldView.Project
-            assert(layer.Width()==1280 and layer.Height()==720)
             assert(GetCamera('WorldCamera'),'missing camera')
             assert(SyncPlayableRect,'missing rectangle')
             assert(layer.Project,'missing projector')
         )lua");
+        Script(L,("assert(layer.Width()==1280 and layer.Height()=="+std::to_string(clientHeight)+")").c_str());
         if (tutorial) Script(L,"assert(import('/lua/ui/game/worldview.lua').viewLeft==world and world.Width()==1280)");
         CampaignViewport play{host,mission,view,viewport,session,pointer,meshes,cameras,root,space};
         client.onFrame=[&](const SimFrame& frame) {
@@ -297,7 +299,8 @@ inline void PlayCampaignMap(LaunchHost& host,SessionLaunch& launch,RRuleGameRule
 }
 
 inline int RunCampaignMap(const char* gameData,const Mission& mission,unsigned previous,
-                          void (*start)(LaunchHost&),PlayCampaign play,std::optional<unsigned> seed={}) {
+                          void (*start)(LaunchHost&),PlayCampaign play,std::optional<unsigned> seed={},
+                          int clientHeight=720) {
     return RunHosted(gameData,mission,false,previous,start,
         [&](LaunchHost& host,SessionLaunch& launch,RRuleGameRulesImpl& rules,CDiskWatchHost& watch) {
             // The campaign menu clock alone does not set the simulation seed.
@@ -307,7 +310,7 @@ inline int RunCampaignMap(const char* gameData,const Mission& mission,unsigned p
                 info.mRandomSeed=*seed;
                 std::printf("campaign viewport %s seed %u\n",mission.id,info.mRandomSeed);
             }
-            PlayCampaignMap(host,launch,rules,watch,mission,play);
+            PlayCampaignMap(host,launch,rules,watch,mission,play,clientHeight);
         });
 }
 } // namespace stockcampaign

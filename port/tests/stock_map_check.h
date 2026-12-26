@@ -32,6 +32,9 @@ void CheckMap(Player& p,const Launch& launch,const char* output,bool localSessio
             [&](const auto& slot) {return slot.army==seat.army;});
         Require(marker!=map.starts.end(),"Missing launch marker");
         auto army=stockskirmish::Actor(s.sim,index<<20).GetPosition();
+        // The launch summary rounds coordinates to tenths. Some starts are
+        // fractional, so retain enough digits for a PC spawn comparison.
+        std::printf("Map spawn %u %.9g %.9g\n",index+1,army.x,army.z);
         Require(std::hypot(army.x-marker->x,army.z-marker->z)<2,"Army start position");
         auto& state=s.sim.mArmies.at(index)->mVariable;
         Require(state.mFaction==seat.faction-1,"Army faction");

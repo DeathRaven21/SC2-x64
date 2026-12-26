@@ -1,4 +1,5 @@
 #include "AnimationManipulator.h"
+#include "SimPrecision.h"
 #include "AiReconDB.h"
 #include "AnimBlueprint.h"
 #include "AnimControl.h"
@@ -42,7 +43,7 @@ void Sound(Unit& unit,const std::string& name) {                             // 
 }
 
 LuaMetatableFactory& AnimationManipulatorMethods() {
-    static LuaMetatableFactory factory;
+    static LuaMetatableFactory factory{LuaSaveSlot::Animation};
     return factory;
 }
 
@@ -98,7 +99,8 @@ float CAnimationManipulator::MovementScale() const {
     if (!unit || !unit->GetUnitBlueprint()) return 0;
     auto v=unit->GetVelocity();
     float speed=float(draw::Sqrt(v.x*v.x+v.y*v.y+v.z*v.z));
-    float scale=float((double(speed)/unit->GetUnitBlueprint()->mPhysics.mMaxSpeed)*10.);
+    const float maxSpeed=unit->GetUnitBlueprint()->mPhysics.mMaxSpeed;
+    float scale=SimPrecision::Single() ? (speed/maxSpeed)*10.f : float((double(speed)/maxSpeed)*10.);
     auto& state=unit->mVariable;
     if (std::memcmp(&state.mTransform28.rotation,&state.mTransform44.rotation,16))
         scale=scale>.25f?scale:.25f;

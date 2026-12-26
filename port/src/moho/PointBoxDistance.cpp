@@ -1,4 +1,5 @@
 #include "PointBoxDistance.h"
+#include "SimPrecision.h"
 #include "MinimumDistance.h"
 #include "../gpg/FloatMath.h"
 #include <limits>
@@ -15,6 +16,7 @@ void Distance3f::SetDifferenceStep(float step) {
 float Distance3f::GetDerivative(float t,Vec v0,Vec v1) const {
     const float after=Get(t+mStep,v0,v1);
     const float before=Get(t-mStep,v0,v1);
+    if (SimPrecision::Single()) return (after-before)*mInvStep;
     return float((double(after)-before)*mInvStep);
 }
 float Distance3f::GetDerivativeSquared(float t,Vec v0,Vec v1) const {
@@ -63,7 +65,7 @@ float DistVector3Box3::GetSquared() {
             closest[i]=e;
             delta=value-e;
         } else continue;
-        square=float(double(delta)*delta+square);
+        square=SimPrecision::Single() ? delta*delta+square : float(double(delta)*delta+square);
     }
     mClosest[0]=mPoint;
     mClosest[1]=mBox.center;

@@ -138,9 +138,10 @@ void OptionsMenu::LoadValues() {
         return;
     }
     EnsureUserProfile(host.lua,"Default");
-    // The player already selected its profile during startup. Selecting it
-    // again could overwrite identity fields even on a canceled edit.
-    if (!host.inGame || GetUserProfileName(host.lua)!=host.profileName)
+    // An empty account name keeps the active local profile. Selecting
+    // another name here would create a new profile just by opening the menu.
+    // In a running game, avoid overwriting an already selected identity.
+    if (!host.profileName.empty() && (!host.inGame || GetUserProfileName(host.lua)!=host.profileName))
         host.preferences->SelectProfile(host.lua,host.profileName,host.profileAccountId);
     values.clear();
     auto options=LuaImportedField(host.lua,"/lua/ui/options/options.lua","options");

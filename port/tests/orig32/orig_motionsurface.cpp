@@ -1,4 +1,5 @@
 #include "motion_terrain_original.h"
+#include <float.h>
 #include "../motionsurface_fixture.h"
 
 namespace motionsurface {
@@ -52,5 +53,10 @@ int main(int argc,char** argv) {
     bvser32::Redirect();
     HookJump(0x766990,reinterpret_cast<void*>(motionsurface::Changed));
     for (unsigned f:{0x1098040,0x1098090,0x1098220}) Call(f);
-    return motionsurface::Run<motionsurface::Driver>(argc>1 ? std::atoi(argv[1]):4096);
+    _controlfp(_PC_53,_MCW_PC);
+    unsigned n=argc>1 ? std::atoi(argv[1]):4096;
+    motionsurface::Run<motionsurface::Driver>(n);
+    _controlfp(_PC_24,_MCW_PC);
+    motionsurface::Ascent<motionsurface::Driver>();
+    return motionsurface::Run<motionsurface::Driver>(n);
 }

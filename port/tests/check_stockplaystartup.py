@@ -3,6 +3,7 @@ import argparse
 import ctypes
 from pathlib import Path
 import re
+import stat
 import tempfile
 
 from check_stockframe import BUILD, launch, run_packages
@@ -29,6 +30,54 @@ def require(log, *events):
         if pos < 0:
             raise RuntimeError(f"Missing or out of order {event}")
         start = pos + len(event)
+
+
+def import_names(saved):
+    """Exercise PC filenames with a known x64 archive, independently of PC save decoding."""
+    data = saved.read_bytes()
+    reports = []
+    pc = "First match.sC2SkirmishSaveGame"
+    # A valid sibling must never rescue an explicit missing or disabled name.
+    cases = (
+        (pc, [pc], True),
+        ("First match", [pc], True),
+        ("Same.SC2SkirmishSaveGameDLC", ["Same.SC2SkirmishSaveGameDLC", "Same.sav"], False),
+        ("Same.SC2SkirmishSaveGame", ["Same.sav"], False),
+    )
+    for request, names, valid in cases:
+        with tempfile.TemporaryDirectory(prefix="pc-import-", dir=BUILD) as temp:
+            root = Path(temp)
+            copies = [root / name for name in names]
+            for copy in copies:
+                copy.write_bytes(data)
+                copy.chmod(stat.S_IREAD)
+            try:
+                image = root / "loaded.png"
+                args = ["--test-startup", image, "/loadskirmish", request]
+                code, log = run_packages(root, "stockplay", args, 900)
+                log = log.replace("\r", "")
+                if valid:
+                    if code or re.search(r"(?m)^callback |callback_errors [1-9]|fatal [1-9]|Sim stack tick ", log):
+                        raise RuntimeError(f"Import of {request} failed\n{log[-700:]}")
+                    require(log, "Loading complete ", "PC restore sc2_mp_105 tick 30 manager 1",
+                            "Loading complete ", "PC restart sc2_mp_105 tick 10 manager 1")
+                    if not image.is_file() or not Path(f"{image}.restart.png").is_file():
+                        raise RuntimeError("Import did not produce both game frames")
+                elif (code != 1 or f"Unable to load saved game from {request}" not in log
+                      or "Loading movie " in log or "PC restore " in log or image.exists()):
+                    raise RuntimeError(f"Wrong import failure for {request}\n{log[-700:]}")
+                inputs = {p for p in root.iterdir() if p.suffix.lower() in
+                          (".sav", ".sc2skirmishsavegame", ".sc2skirmishsavegamedlc", ".writing")}
+                if (inputs != set(copies) or any(p.read_bytes() != data or p.stat().st_mode & stat.S_IWRITE
+                                                 for p in copies)):
+                    raise RuntimeError("Startup changed a read-only input or created a new save")
+                reports.append(log)
+            finally:
+                for copy in copies:
+                    if copy.is_file():
+                        copy.chmod(stat.S_IWRITE | stat.S_IREAD)
+    print("Read-only PC filenames, spaces, disabled DLC and exact name selection passed")
+    return "".join(reports)
 
 
 def restore(saved, case, operation, tick, managed, game):
@@ -131,6 +180,8 @@ def check(root, case="ffa", game=False):
         file, = root.glob("Later_*.sav" if campaign else "Menu_*.sav")
         later = restore(file, case, "SC2_CA_U01" if campaign else "sc2_mp_105",
                         240 if campaign else 30, True, game)
+        if not campaign and game:
+            later += import_names(file)
     else:
         campaign = case == "campaign"
         if campaign:

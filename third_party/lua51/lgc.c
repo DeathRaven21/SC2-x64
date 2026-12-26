@@ -191,6 +191,12 @@ static int traversetable (global_State *g, Table *h) {
   while (i--) {
     Node *n = gnode(h, i);
     lua_assert(ttype(gkey(n)) != LUA_TDEADKEY || ttisnil(gval(n)));
+#if defined(SC2_GAME_NUMBERS)
+    /* LuaPlus keeps strong keys even after t[key] = nil. Reusing the
+       slot before a rehash preserves the order observed by pairs(). */
+    if (!weakkey && ttype(gkey(n)) != LUA_TDEADKEY) markvalue(g, gkey(n));
+    if (!weakvalue) markvalue(g, gval(n));
+#else
     if (ttisnil(gval(n)))
       removeentry(n);  /* remove empty entries */
     else {
@@ -198,6 +204,7 @@ static int traversetable (global_State *g, Table *h) {
       if (!weakkey) markvalue(g, gkey(n));
       if (!weakvalue) markvalue(g, gval(n));
     }
+#endif
   }
   return weakkey || weakvalue;
 }
@@ -388,11 +395,24 @@ static void cleartable (GCObject *l) {
     i = sizenode(h);
     while (i--) {
       Node *n = gnode(h, i);
+#if defined(SC2_GAME_NUMBERS)
+      /* Empty slots can still have a weak key. Retire it only when
+         the key itself dies, never just because its value died. */
+      if (ttype(gkey(n)) == LUA_TDEADKEY) continue;
+      if (iscleared(key2tval(n), 1)) {
+        setnilvalue(gval(n));
+        removeentry(n);
+      }
+      else if (iscleared(gval(n), 0)) {
+        setnilvalue(gval(n));
+      }
+#else
       if (!ttisnil(gval(n)) &&  /* non-empty entry? */
           (iscleared(key2tval(n), 1) || iscleared(gval(n), 0))) {
         setnilvalue(gval(n));  /* remove value ... */
         removeentry(n);  /* remove entry from table */
       }
+#endif
     }
     l = h->gclist;
   }

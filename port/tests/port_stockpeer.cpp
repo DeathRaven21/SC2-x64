@@ -1,6 +1,6 @@
 #include "stock_peer_fixture.h"
 namespace localpeer {
-static void RunPeer(Pipes& pipes,Sim& sim,LocalReplayRecording& recording) {
+static void RunPeer(Pipes& pipes,Sim& sim,freshproduction::LocalClient& client,LocalReplayRecording& recording) {
     Check(sim.mArmies.size()==2 && sim.mConsole.mNames.size()==2,"two players");
     for (unsigned i=0;i<2;++i) {
         auto& sources=sim.mArmies.at(i)->mVariable.mSetC0;
@@ -11,11 +11,11 @@ static void RunPeer(Pipes& pipes,Sim& sim,LocalReplayRecording& recording) {
     Check(recording.Start(filename,decoder),"recording failed");
     Session peer(pipes,decoder);
     CMarshaller send(peer.Clients());
-    SimFramePublisher frames(sim);
     send.SetCommandSource(pipes.seat);
     Orders commands{pipes.seat};
     Observation result;
     SimChecksum last;
+    client.onFrame=[&](const SimFrame& frame) { last=result.Inspect(sim,frame); };
     unsigned checks=0;
     for (unsigned beat=1;beat<=steps;++beat) {
         if (beat>1 && (beat-2)%SIM_ChecksumPeriod(sim)==0) {
@@ -25,8 +25,11 @@ static void RunPeer(Pipes& pipes,Sim& sim,LocalReplayRecording& recording) {
         commands.Submit(sim,send);
         send.Advance(1);
         peer.Dispatch(beat);
-        last=result.Inspect(sim,frames.Publish());
+        // Use the player's publication path so the score observer and
+        // the peer see the same Sync payload before it is consumed.
+        client.Publish();
     }
+    client.onFrame={};
     peer.Stop(steps,sim.mCommandSequence,last);
     result.Finish(sim);
     Check(checks==12 && commands.submitted==3,"peer input count");
@@ -59,7 +62,7 @@ int main(int argc,char** argv) {
             stockskirmish::Match match;
             match.sides.at(1).personality.clear();
             LocalReplayRecording record;
-            auto game=[&](Sim& sim,freshproduction::LocalClient&) { RunPeer(pipes,sim,record); };
+            auto game=[&](Sim& sim,freshproduction::LocalClient& client) { RunPeer(pipes,sim,client,record); };
             auto launch=[&](LaunchInfoNew& info) { Check(record.Capture(info),"launch capture"); };
             status=stockskirmish::Run(false,game,argv[1],nullptr,nullptr,true,&match,launch);
             Check(pipes.Closed() && pipes.fragments,"transport release");

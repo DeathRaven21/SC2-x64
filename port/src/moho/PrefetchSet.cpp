@@ -52,7 +52,7 @@ struct CPrefetchSetTypeInfo final : gpg::RType {
 };
 
 LuaMetatableFactory& Factory() {                                              // 0x10655c0
-    static LuaMetatableFactory factory;
+    static LuaMetatableFactory factory{LuaSaveSlot::Prefetch};
     return factory;
 }
 

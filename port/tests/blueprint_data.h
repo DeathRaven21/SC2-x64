@@ -1,4 +1,6 @@
 #pragma once
+// The native player can also be built for Win32. Only an original-PC
+// fixture needs the binary comparison harness on that target.
 // Typed fixture data produced by blueprint_data.py. This format contains
 // strings, finite numbers, booleans and literal tables, never Lua source.
 #include <cmath>
@@ -8,7 +10,7 @@
 #include <stdexcept>
 #include <string>
 #include <string_view>
-#ifdef _WIN64
+#if defined(_WIN64) || defined(SC2_PORT_RUNTIME)
 extern "C" {
 #include <lua.h>
 }
@@ -24,7 +26,7 @@ inline void Check(bool ok) {
     if (!ok) throw std::runtime_error("invalid blueprint fixture");
 }
 
-#ifdef _WIN64
+#if defined(_WIN64) || defined(SC2_PORT_RUNTIME)
 using State=lua_State*;
 struct Stack {
     State state;

@@ -12,7 +12,7 @@
 
 namespace Moho {
 LuaMetatableFactory& ShieldMethods() {                                        // 0x8ab4f0
-    static LuaMetatableFactory factory;
+    static LuaMetatableFactory factory{LuaSaveSlot::Shield};
     return factory;
 }
 

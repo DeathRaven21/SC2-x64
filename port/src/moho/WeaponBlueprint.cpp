@@ -2,9 +2,11 @@
 #include "BlueprintType.h"
 #include "GameRules.h"
 #include "RandomStream.h"
+#include "SimPrecision.h"
 #include "SerializedEnum.h"
 #include "gpg/RVectorType.h"
 #include <cmath>
+#include <limits>
 
 namespace Moho {
 
@@ -61,6 +63,29 @@ void RWeaponBlueprint::PostLoad() {
 }
 
 double RWeaponBlueprint::MuzzleVelocity(float distance,CRandomStream* rng) const {
+    // 0x5a8920 retains the random offset and distance reduction on
+    // the x87 stack. The simulation worker rounds each operation.
+    if (SimPrecision::Single()) {
+        // _PC_24 limits the significand only. A tiny distance ratio
+        // can still have a representable root after the division.
+        auto single=[](double v) -> double {
+            using limits=std::numeric_limits<float>;
+            if (v==0 || (std::abs(v)>=limits::min() && std::abs(v)<=limits::max()))
+                return float(v);
+            if (!std::isfinite(v)) return v;
+            int exponent;
+            float fraction=float(std::frexp(v,&exponent));
+            return std::ldexp(double(fraction),exponent);
+        };
+        double velocity=mMuzzleVelocity;
+        if (rng && mMuzzleVelocityRandom!=0)
+            velocity=single(velocity+single(rng->Gaussian()*mMuzzleVelocityRandom));
+        if (mMuzzleVelocityReduceDistance>distance) {
+            double ratio=single(double(distance)/mMuzzleVelocityReduceDistance);
+            velocity=single(velocity*single(std::sqrt(ratio)));
+        }
+        return velocity;
+    }
     double velocity=mMuzzleVelocity;
     if (rng && mMuzzleVelocityRandom!=0) velocity+=rng->Gaussian()*mMuzzleVelocityRandom;
     if (mMuzzleVelocityReduceDistance>distance)

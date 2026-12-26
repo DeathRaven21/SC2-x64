@@ -1,5 +1,6 @@
 #pragma once
 #include "DrawBox.h"
+#include "SimPrecision.h"
 
 namespace Moho::draw {
 
@@ -8,6 +9,9 @@ namespace Moho::draw {
 class Distance3f {
 public:
     using Vec=gpg::Vector3;
+    static double DistanceRoot(float square) {
+        return SimPrecision::Single() ? std::sqrt(square) : Sqrt(square);
+    }
     Distance3f();                                                              // 0xda30c0
     virtual ~Distance3f()=default;                                             // 0xda28f0, 0xda41a0
     virtual float Get(float first,float last,Vec v0,Vec v1);                   // 0xda2910
@@ -50,7 +54,7 @@ public:
     using Distance3f::Get;
     using Distance3f::GetSquared;
     float Get(float time,Vec v0,Vec v1) const override;                        // 0xd99860
-    double Get() override { return Sqrt(GetSquared()); }                       // 0xd99980
+    double Get() override { return DistanceRoot(GetSquared()); }                       // 0xd99980
     float GetSquared(float time,Vec v0,Vec v1) const override;                 // 0xd999b0
     float GetSquared() override;                                               // 0xd99ad0
 

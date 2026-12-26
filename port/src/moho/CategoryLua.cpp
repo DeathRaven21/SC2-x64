@@ -10,7 +10,7 @@ namespace Moho {
 namespace {
 
 LuaMetatableFactory& Factory() {                                              // 0x5d5240, 0x106a3b0
-    static LuaMetatableFactory factory;
+    static LuaMetatableFactory factory{LuaSaveSlot::EntityCategory};
     return factory;
 }
 

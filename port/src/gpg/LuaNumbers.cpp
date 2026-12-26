@@ -1,6 +1,8 @@
 #include "gpg/LuaNumbers.h"
 #include "gpg/Decimal.h"
 #include "FloatText.h"
+#include "../moho/SimPrecision.h"
+#include <cmath>
 #include <cerrno>
 #include <cstdint>
 #include <cstring>
@@ -50,4 +52,37 @@ extern "C" int sc2_lua_parse(const char* text, size_t size, float* value) {
 extern "C" void sc2_lua_format(char* out, float value) {
     gpg::FloatText text(value,gpg::FloatFormat::General14);
     std::memcpy(out,text.data,std::strlen(text.data)+1);
+}
+
+// The PC float power helper (0x499490) is shared by the Lua operator and
+// math.pow. The sim worker rounds the fractional log and the reconstructed
+// mantissa to 24 bits. Even raising a coordinate to 2 can differ from x*x.
+extern "C" float sc2_lua_pow(float base,float exponent) {
+    if (!Moho::SimPrecision::Single() || base==0 || !std::isfinite(base) ||
+        !std::isfinite(exponent) || (base<0 && std::trunc(exponent)!=exponent))
+        return float(std::pow(double(base),double(exponent)));
+    const float magnitude=std::abs(base);
+    float result;
+#if defined(__i386__) || defined(__x86_64__)
+    // Keep the control word change and its restoration inside one block.
+    // No change to SSE precision or to subsequent camera and UI work.
+    unsigned short saved;
+    constexpr unsigned short single=0x007f;
+    __asm__ volatile(
+        "fnstcw %1\n\tfldcw %4\n\t"
+        "flds %3\n\tflds %2\n\tfyl2x\n\t"
+        "fld %%st(0)\n\tfrndint\n\tfxch %%st(1)\n\t"
+        "fsub %%st(1), %%st(0)\n\tf2xm1\n\tfld1\n\tfaddp\n\t"
+        "fscale\n\tfstp %%st(1)\n\tfstps %0\n\tfldcw %1"
+        : "=&m"(result),"=&m"(saved)
+        : "m"(magnitude),"m"(exponent),"m"(single)
+        : "st","st(1)","st(2)");
+#else
+    const double power=std::log2(double(magnitude))*double(exponent);
+    if (power>128 || power<-151) return float(std::pow(double(base),double(exponent)));
+    const double whole=std::nearbyint(power);
+    const float mantissa=float(std::exp2(double(float(power-whole))));
+    result=std::ldexp(mantissa,int(whole));
+#endif
+    return base<0 && std::fmod(exponent,2.f)!=0 ? -result : result;
 }

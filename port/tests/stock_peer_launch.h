@@ -31,6 +31,10 @@ inline void Resolve(const SkirmishSetup& catalog,Match& choice) {
             [&](const auto& start){ return start.army==side.army; }),"unknown start");
     }
     for (const auto& item:choice.settings) {
+        if (item.first=="Timeouts") {
+            choice.Timeouts();
+            continue;
+        }
         const auto& options=catalog.Options();
         auto match=std::find_if(options.begin(),options.end(),
             [&](const auto& opt){ return opt.key==item.first; });
@@ -91,7 +95,7 @@ inline Match Decode(const std::string& bytes,const SkirmishSetup& catalog) {
         side.personality.clear();
     }
     auto count=get();
-    Require(count<=catalog.Options().size(),"invalid option count");
+    Require(count<=catalog.Options().size()+1,"invalid option count");
     for (unsigned i=0;i<count;++i) {
         auto key=text();
         Require(choice.settings.emplace(key,text()).second,"duplicate local option");

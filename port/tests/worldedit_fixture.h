@@ -50,5 +50,24 @@ template<class Driver,class Rules> void EditCases(Rules rules,U count) {
         driver.Edit(p,heights.data());
         std::putchar('\n');
     }
+    // Edit one queued formation move and drag its target five units
+    // along Z. Compare release with cancelling that same gesture.
+    for (bool cancel:{false,true}) {
+        EditPlan p(1);
+        p.tracked=true;p.entity=false;p.pad=false;
+        p.id=44;p.abort=cancel;p.motions=2;
+        p.p.types[2]=4; // UNITCOMMAND_FormMove
+        p.p.units[0].count=1;
+        p.p.units[0].orders[0]=2;
+        p.p.target[2][0]=p.end[0]=p.point[0];
+        p.p.target[2][1]=p.end[1]=p.point[1];
+        p.p.target[2][2]=p.point[2];
+        p.end[2]=p.point[2]+5;
+        Driver driver(grids,rules);
+        driver.Apply(p.p);
+        Text("drag");Show(cancel);
+        driver.Edit(p,heights.data());
+        std::putchar('\n');
+    }
 }
 } // namespace worldselect

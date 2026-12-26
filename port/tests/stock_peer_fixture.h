@@ -44,6 +44,16 @@ struct Orders {
     unsigned side;
     unsigned submitted=0;
     void Submit(Sim& sim,CMarshaller& send) {
+        // Both transports use this schedule. The first player exhausts
+        // three timeouts and tries a fourth. The second still has three.
+        const auto beat=sim.mBeat;
+        if (side==0) {
+            if (beat==110 || beat==200 || beat==230 || beat==260) send.Pause();
+            if (beat==112 || beat==201 || beat==231) send.Resume();
+        } else {
+            if (beat==410) send.Pause();
+            if (beat==412) send.Resume();
+        }
         auto& actor=stockskirmish::Actor(sim,side<<20);
         if (!submitted && sim.mTick==10) {
             auto* bp=sim.mRules->FindUnit(RResId(factoryId[side]));
@@ -78,11 +88,24 @@ struct Orders {
 // The two runs independently observe production progress, order queues,
 // resources and positions. Compare these separately from the engine digest.
 struct Observation {
-    unsigned queued[2]{},partial[2]{},seen=0;
+    unsigned queued[2]{},partial[2]{},seen=0,ticks=0;
+    SimChecksum previous{};
     gpg::Vector3 moveStart[2]{};
     SimChecksum Inspect(Sim& sim,const SimFrame& frame) {
-        Check(frame.mBeat==seen && ++seen==unsigned(sim.mTick) &&
-              frame.mTick==sim.mTick && sim.mBeat==seen,"frame or tick mismatch");
+        const int paused=(seen==110 || seen==111 || seen==200 || seen==230)?0:
+                         (seen==410 || seen==411)?1:-1;
+        if (paused<0) ++ticks;
+        if (seen>=110) {
+            auto& players=SIM_Control(sim).players;
+            const int first=seen<200?2:seen<230?1:0;
+            Check(players.size()==2 && players[0].pauses==first && players[1].pauses==(seen<410?3:2),
+                  "per-player timeout allowance");
+        }
+        Check(frame.mBeat==seen && unsigned(sim.mTick)==ticks && frame.mTick==sim.mTick &&
+              sim.mBeat==seen+1,"frame or tick mismatch");
+        Check(frame.mPausedBy==paused && sim.mPausedBy==paused &&
+              frame.mTickComplete==(paused<0),"pause owner or completion mismatch");
+        ++seen;
         Check(!lua_gettop(sim.mLua) && SIM_Control(sim).discrepancies.empty(),"sync discrepancy");
         gpg::MD5Context state;
         state.Init();
@@ -133,13 +156,16 @@ struct Observation {
         }
         SimChecksum result;
         state.Final(result.data());
+        if (paused>=0) Check(result==previous,"orders, units or economy changed while paused");
+        previous=result;
         auto& sync=SIM_Control(sim).history[frame.mBeat&127];
-        std::printf("frame %u %u %u %u %s %s\n",seen,sim.mCommandSequence,units,orders,
+        std::printf("frame %u %u %u %u %s %s\n",frame.mBeat,sim.mCommandSequence,units,orders,
                     gpg::MD5Context::Hex(sync.data()).c_str(),gpg::MD5Context::Hex(result.data()).c_str());
         return result;
     }
     void Finish(Sim& sim) {
-        Check(seen==steps,"incomplete run");
+        Check(seen==steps && ticks==steps-6,"incomplete run");
+        std::printf("peer pause frames %u ticks %u held %u\n",seen,ticks,seen-ticks);
         for (unsigned i=0;i<2;++i) {
             auto* factory=FindBuilt(sim,i,factoryId[i]);
             auto* vehicle=FindBuilt(sim,i,productId[i]);

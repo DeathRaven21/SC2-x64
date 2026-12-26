@@ -54,6 +54,10 @@ def check(executable, full=False, defeat=False, nuke=False, bridge=False):
             b"stockalliance passed SC2_CA_U06",
         ]
         if full or bridge:
+            held = b"alliance bridge award 1" in result.stdout
+            crossed = b"alliance bridge award 0" in result.stdout
+            if held == crossed or (bridge and not held):
+                raise SystemExit("Inconsistent bridge objective outcome")
             markers += [
                 b"alliance research UAU_AC1000TERROR", b"alliance research UBB_MASSINCOME",
                 b"alliance move uua0101", b"alliance group uux0102",
@@ -64,7 +68,7 @@ def check(executable, full=False, defeat=False, nuke=False, bridge=False):
                 b"alliance attack scb1602", b"alliance attack scb1601",
                 b"alliance Chain Reaction 1/3", b"alliance Chain Reaction 2/3",
                 b"alliance Chain Reaction 3/3", b"alliance Core Damage",
-                b"alliance summary 5 completed goals" if bridge else b"alliance summary 4 completed goals",
+                b"alliance summary 5 completed goals" if held else b"alliance summary 4 completed goals",
                 b"tutorial summary requested SC2_CA_I01",
                 b"alliance victory SC2_CA_U06 goals ", b"unlocked SC2_CA_I01",
             ]

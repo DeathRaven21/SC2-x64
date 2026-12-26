@@ -1,4 +1,5 @@
 #include "DrawBounds.h"
+#include "SimPrecision.h"
 #include <cmath>
 #include <limits>
 
@@ -19,6 +20,7 @@ bool Overlaps(const gpg::AxisAlignedBox& box,const gpg::Sphere& s) {
 
 double Power(float base,float exponent) { return std::pow(double(base),double(exponent)); }
 double LengthSquared(gpg::Vector3 v) {
+    if (SimPrecision::Single()) return v.x*v.x+v.y*v.y+v.z*v.z;
     return double(v.x)*v.x+double(v.y)*v.y+double(v.z)*v.z;
 }
 gpg::Vector4 Broadcast(float x) { return {x,x,x,x}; }

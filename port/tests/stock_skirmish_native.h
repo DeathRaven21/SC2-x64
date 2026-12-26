@@ -132,6 +132,18 @@ struct Match {
         auto found=settings.find(key);
         return found==settings.end()?std::string{}:found->second;
     }
+    bool TwoHumans() const {
+        return sides.size()==2 && sides[0].personality.empty() && sides[1].personality.empty();
+    }
+    // lobbyOptions.lua lists None, Three (default) and Infinite. This
+    // multiplayer-only key has no index on the skirmish options screen.
+    int Timeouts() const {
+        const auto it=settings.find("Timeouts");
+        if (it==settings.end() || it->second=="3") return 3;
+        if (it->second=="0") return 0;
+        if (it->second=="-1") return -1;
+        throw std::runtime_error("invalid multiplayer timeout allowance");
+    }
     // SinglePlayerLaunch.lua leaves FFA at Team=1. The lobby can also
     // send Team=0. Only values above 1 form teams in simInit.lua.
     void ValidateSeats(bool serialized=false) const {
@@ -172,6 +184,10 @@ inline void Players(LaunchInfoNew& launch,lua_State* L,bool ai,const Match* choi
     )lua");
     lua_getglobal(L,"ScenarioInfo");
     lua_getfield(L,-1,"Options");
+    if (!ai && choice && match.TwoHumans()) {
+        lua_pushnumber(L,match.Timeouts());
+        lua_setfield(L,-2,"Timeouts");
+    }
     // These are keys from the PC lobby. Preserve the numeric unit cap and
     // other launch defaults whose Lua types differ from the menu labels.
     for (auto* key:{"Victory","TeamSpawn","NoRushOption","FogOfWar","GameSpeed"}) {
@@ -443,8 +459,14 @@ inline int Run(bool ai,std::function<void(Sim&,freshproduction::LocalClient&)> c
     launch.mUnknown6c=Moho::StockGameData::Language();
     launch.mRandomSeed=choice?choice->seed:73531;
     launch.mUnknown68=0;
-    launch.mCommandSources.push_back({0,"Player 1",0});
-    if (!ai && (!choice || choice->sides.size()>1)) launch.mCommandSources.push_back({1,"Player 2",1});
+    // GSMSessionDetail::BuildSources stores the timeout allowance in
+    // the last source field. Only the index is a player number.
+    // Preserve the unconfigured skirmish fixture's historical header.
+    const bool peers=!ai && choice && choice->TwoHumans();
+    const unsigned timeouts=peers?unsigned(choice->Timeouts()):0u;
+    launch.mCommandSources.push_back({0,"Player 1",timeouts});
+    if (!ai && (!choice || choice->sides.size()>1))
+        launch.mCommandSources.push_back({1,"Player 2",peers?timeouts:1u});
     SimBoot boot;
     auto& sim=boot.State();
     SimInit init;

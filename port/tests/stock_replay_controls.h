@@ -44,6 +44,8 @@ public:
     const ui::Element* Pressed() const { return pressed; }
 
     void Refresh() {
+        if (playback.Finished() && !world.receiver.stopped && !playback.EndRequested())
+            playback.FinishStream(&world.driver);
         hud.Update(world.receiver.tick,Fraction(),Speed(),Finished());
     }
     bool Apply(ui::ReplayAction action) {
@@ -78,6 +80,9 @@ public:
         if (dt>0 && std::isfinite(dt) && !Paused() && !Finished()) {
             fraction+=dt*10.*GameSpeedMultiplier(Speed());
             while (fraction>=1. && !Finished()) {
+                // The PC replay player releases the followed army when
+                // the stopped frame replaces the last active tick.
+                if (world.sim.mStopped) world.driver.SetFocusArmy(-1);
                 world.driver.SetCameras({world.camera});
                 InputSnapshot state;
                 state.Capture(world.driver);

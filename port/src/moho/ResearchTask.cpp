@@ -174,7 +174,7 @@ CResearchScriptTask::CResearchScriptTask(CResearchTask& parent,CResearchCommand*
 CResearchScriptTask::~CResearchScriptTask() { Unsubscribe(); }
 
 LuaObject CResearchScriptTask::Metatable(lua_State* state) {
-    static LuaMetatableFactory factory;                                        // 0x1577dfc
+    static LuaMetatableFactory factory{LuaSaveSlot::ResearchTask};             // 0x1577dfc
     return factory.Get(state);
 }
 

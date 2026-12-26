@@ -1,4 +1,5 @@
 #include "UnitMotion.h"
+#include "SimPrecision.h"
 #include "../gpg/FloatMath.h"
 #include "BoundsTree.h"
 #include "DrawMath.h"
@@ -38,7 +39,8 @@ bool CUnitMotion::AdvanceDive() {
     float phase=std::fabs(mSurfaceOffset/target);
     float speed=mUnit->GetUnitBlueprint()->mPhysics.mDiveSurfaceSpeed*.1f;
     if (phase>.5f) phase=1.f-phase;
-    float step=float(draw::Sine(static_cast<long double>(phase)*3.1415927f)*speed);
+    long double angle=SimPrecision::Single() ? phase*3.1415927f : static_cast<long double>(phase)*3.1415927f;
+    float step=float(draw::Sine(angle)*speed);
     mDiveSpeed=speed*.1f>step ? speed*.1f:step;
     if (mUnit->HasState(UNITSTATE_MovingUp)) {
         mSurfaceOffset=gpg::AddOrdered(mSurfaceOffset,mDiveSpeed);
@@ -123,7 +125,16 @@ void CUnitMotion::AdvanceJumpAltitude(VTransform& pose) {
     float speed=mVerticalSpeed*.1f;
     if (mUnit->HasState(UNITSTATE_MovingUp)) {
         float progress=std::fabs(mVerticalOffset/mJumpHeight);
-        float lift=float(speed+speed*draw::Sine(static_cast<long double>(progress)*3.1415927f));
+        // 0x7be976 multiplies the phase before FSIN. The worker rounds
+        // that angle and the sine product to 24 bits before adding speed.
+        float lift;
+        if (SimPrecision::Single()) {
+            float angle=progress*3.1415927f;
+            float extra=float(draw::Sine(angle)*speed);
+            lift=speed+extra;
+        } else {
+            lift=float(speed+speed*draw::Sine(static_cast<long double>(progress)*3.1415927f));
+        }
         float next=mVerticalOffset+lift;
         mVerticalOffset=next<mJumpHeight ? next:mJumpHeight;
         // The frame reaching the top switches layer without another Y step.

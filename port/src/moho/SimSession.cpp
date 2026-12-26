@@ -1,4 +1,5 @@
 #include "SimBoot.h"
+#include "SimPrecision.h"
 #include "LuaCallObserver.h"
 #include "AiConstructionUtility.h"
 #include "AiReconDB.h"
@@ -140,6 +141,7 @@ SimBoot::SimBoot()=default;
 
 void SimBoot::Launch(LaunchInfoNew& launch,RRuleGameRulesImpl& rules,const SimInit& init,
                      const SimSessionOptions& options) {
+    SimPrecision precision;
     InitializeMap(launch,rules,init);
     SetupSession(launch,options);
     // The game's lua_gc(L,10,0) first completes any partial collection

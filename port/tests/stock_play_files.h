@@ -18,6 +18,7 @@ struct SessionChange {
 
 struct LocalFiles {
     stocksave::Session* session=nullptr;
+    bool dlc=false;
     SessionChange change;
     ui::LocalSaveView panel;
     unsigned modifiers=0;
@@ -40,10 +41,11 @@ struct LocalFiles {
             return true;
         };
         auto read=[this](const std::string& file) {
-            change.prepared=stocksave::ReadSkirmish(file);
+            change.prepared=session->Campaign()?stocksave::Session::ReadCampaign(file):
+                                               stocksave::ReadSkirmish(file);
             return bool(change.prepared);
         };
-        if (!panel.Open(std::move(save),session->Campaign(),read)) throw std::runtime_error(panel.LastError());
+        if (!panel.Open(std::move(save),session->Campaign(),read,dlc)) throw std::runtime_error(panel.LastError());
     }
     void Collect() {
         auto file=panel.TakeLoad();

@@ -2,6 +2,7 @@
 #include "Disk.h"
 #include "DiskBdf.h"
 #include "HeightMap.h"
+#include "MapCollision.h"
 #include "Path.h"
 #include "LuaObject.h"
 #include "gpg/Bdf.h"
@@ -100,8 +101,8 @@ bool STIMap::HasTerrain(const char* mapName) {
            !TerrainPath(*fs,mapName,"info").empty();
 }
 
-// Load just the simulation's two terrain sections. Both go through the
-// same VFS platform suffix lookup used by SimulationMap::LoadCosts.
+// Flight altitude uses the higher of the height field and the collision
+// surface. Some maps provide only the height field and water settings.
 std::unique_ptr<STIMap> STIMap::LoadTerrain(const char* mapName,gpg::BdfIO* io) {
     auto* fs=DISK_GetFileSystem();
     if (!fs || !mapName || !*mapName) return {};
@@ -119,6 +120,12 @@ std::unique_ptr<STIMap> STIMap::LoadTerrain(const char* mapName,gpg::BdfIO* io) 
     if (!result) return {};
     gpg::Bdf info(io ? *io : disk);
     if (!read(info,"info") || !result->ReadWater(info)) return {};
+    auto collision=TerrainPath(*fs,mapName,"collision2");
+    if (!collision.empty()) {
+        gpg::Bdf file(io ? *io : disk);
+        if (DISK_LoadBdf(file,collision.c_str())!=gpg::Bdf::Ok ||
+            !mapgeometry::ReadCollision(file,result->mGeometry)) return {};
+    }
     return result;
 }
 

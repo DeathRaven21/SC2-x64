@@ -159,6 +159,32 @@ void Observe(Sim& sim,freshproduction::LocalClient& client,stocksave::Session& s
     Require(panel.Key(VK_RETURN).name=="X.sav","Replace highlighted name");
     panel.Close();
     Require(!panel.Visible() && draw()==blank && fs::is_regular_file(write.name),"Closed");
+
+    // All links have the same timestamp, so the last page is sorted by
+    // filename. A PC import with a matching stem must keep its own action.
+    const char* pc="Play_1.SC2SkirmishSaveGame";
+    const char* spaced="A First Match.SC2SkirmishSaveGame";
+    for (auto* name:{pc,spaced,"ZZZ.SC2SkirmishSaveGameDLC","ZZZ.SC2SaveGame"})
+        fs::create_hard_link(write.name,name);
+    Require(panel.Open(Mode::Load),"Open imported slots");
+    panel.Key(VK_HOME);
+    Require(element("save_row_0").style.text=="A First Match" &&
+            panel.Key(VK_RETURN).name==spaced,"Import with spaces");
+    panel.Key(VK_END);
+    Require(panel.Key(VK_RETURN).name==write.name,"Unexpected campaign or DLC row");
+    panel.Key(VK_UP);
+    Require(panel.Key(VK_RETURN).name==pc,"Identical stems resolved to one file");
+    fs::rename(pc,"Moved.tmp");
+    Require(panel.Key(VK_RETURN).action==Action::None &&
+            panel.LastError()=="Save is no longer available." &&
+            !element("b_01").enabled && panel.Visible(),"Missing import fell back to .sav");
+    fs::rename("Moved.tmp",pc);
+    panel.Close();
+    Require(panel.Open(Mode::Save),"Write list after import");
+    panel.Key(VK_HOME);
+    Require(element("save_row_0").style.text=="Local_Match_100","Write list includes a PC file");
+    panel.Close();
+    std::puts("Imported rows preserve paths, refuse fallback and exclude DLC from base game");
     unsigned changed=0;
     for (unsigned i=0;i<load.size();++i) changed+=load[i]!=blank[i];
     Require(changed>100000,"Missing manager pixels");

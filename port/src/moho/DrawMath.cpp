@@ -1,4 +1,5 @@
 #include "DrawMath.h"
+#include "SimPrecision.h"
 #include "../gpg/FloatMath.h"
 
 namespace Moho::draw {
@@ -25,11 +26,13 @@ gpg::Vector3 Cross(gpg::Vector3 a,gpg::Vector3 b) {
 }
 
 double Dot(gpg::Vector3 a,gpg::Vector3 b) {
+    if (SimPrecision::Single()) return b.z*a.z+b.y*a.y+b.x*a.x;
     return double(b.z)*a.z+double(b.y)*a.y+double(b.x)*a.x;
 }
 
 double Length(gpg::Vector3 v) {
-    return Sqrt(v.Dot(v));
+    const float squared=v.Dot(v);
+    return SimPrecision::Single() ? std::sqrt(squared) : Sqrt(squared);
 }
 
 gpg::Vector3 Unit(gpg::Vector3 v) {
@@ -38,7 +41,7 @@ gpg::Vector3 Unit(gpg::Vector3 v) {
 }
 
 double Normalize(gpg::Vector3& v) {
-    double n=Length(v);
+    const double n=Length(v);
     if (n>1.e-6f) {
         v*=1.f/float(n);
         return n;
@@ -50,6 +53,10 @@ double Normalize(gpg::Vector3& v) {
 bool LimitMagnitude(gpg::Vector3& v,float max) {
     float squared=v.Dot(v);
     if (max*max>=squared) return false;
+    if (SimPrecision::Single()) {
+        v*=max/std::sqrt(squared);
+        return true;
+    }
     auto scale=max/std::sqrt(static_cast<long double>(squared));
     v={float(v.x*scale),float(v.y*scale),float(v.z*scale)};
     return true;

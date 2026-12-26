@@ -174,7 +174,10 @@ struct Operation : stockcampaign::CampaignOrders {
         }
     }
     void Support() {
-        Advance("uil0105",480,490);
+        // Intercept the Soul Ripper on the approach. The default rally
+        // can leave mobile AA south of the blockade when the lane fills.
+        if (launched>=3 && !destroyed) Advance("uil0105",474,475);
+        else Advance("uil0105",480,490);
         Advance("uil0101",486,492);
         Advance("uil0104",476,495);
     }

@@ -3,6 +3,7 @@
 #include "GameRules.h"
 #include "DrawMath.h"
 #include "SharedRandom.h"
+#include "SimPrecision.h"
 #include "PrefetchSet.h"
 
 namespace Moho {
@@ -191,8 +192,10 @@ void ResolveMesh(RResId& mesh,const std::string& source) {
     if (!mesh.mName.empty()) mesh.Assign(ResolveResourcePath(mesh.mName.c_str(),source.c_str()).c_str());
 }
 double Offset(CMersenneTwister& random,float center,float radius) {
-    // X87 keeps the sampled offset and the subsequent add in double precision.
-    return RandomRange(random,-radius,radius)+center;
+    // The final FADD (e.g. 0x57954c) still uses the caller's precision.
+    const auto delta=RandomRange(random,-radius,radius);
+    if (SimPrecision::Single()) return RoundRangeValue(static_cast<long double>(delta)+center);
+    return delta+center;
 }
 } // namespace
 

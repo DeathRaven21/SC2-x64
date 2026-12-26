@@ -15,7 +15,7 @@ from check_stockmenu import capture, loading
 
 def check_victory(report):
     stages = (
-        r"Courtyard result first 170 complete 2514 at tick (\d+)",
+        r"Courtyard result first 170 complete 2668 at tick (\d+)",
         r"Research objective assigned tick (\d+)",
         r"Campaign research LAND 11 points 24 nodes tick (\d+)",
         r"Campaign confirmed range and artillery tick (\d+)",
@@ -37,10 +37,10 @@ def check_victory(report):
     if ticks != sorted(set(ticks)) or "Sim stack tick " in report:
         raise SystemExit("Out-of-order mission sequence or unbalanced Lua stack")
     # x64 regression for the hidden 1280x720 Normal run with CampaignBranch.
-    # The initial group survives, earning Survivor. Keep the camera pitch
-    # from immediate commander selection and the move click at (825, 223).
-    expected = [2534, 3096, 3136, 3171, 3748, 4066, 4201, 4246, 5247, 6685, 6704, 7017]
-    if ticks != expected or not re.search(r"^Summary label_score 11600$", report, re.M):
+    # Opening at 41 earns Survivor. After the first experimental falls,
+    # select the surviving land units again and intercept the second.
+    expected = [2688, 3247, 3287, 3322, 3867, 4217, 4353, 4398, 5275, 6833, 6851, 7165]
+    if ticks != expected or not re.search(r"^Summary label_score 11733$", report, re.M):
         raise SystemExit(f"Prime Target seed 1234 changed stage ticks or score. Ticks {ticks}")
     for marker in (
         "Survivor  complete",
@@ -48,9 +48,11 @@ def check_victory(report):
         "Research Technology (1/1) complete",
         "Experimental Invasion (0/2) incomplete",
         "Second wave Lua depth 0",
-        "Defense move to 573.0 478.0 on screen 825.2 223.2",
-        "Defense order target 572.980225 110.023438 477.936951",
+        "Defense move to 573.0 478.0 on screen 839.6 148.0",
+        "Campaign pose 1280 720 547.5 110.031227 507.5 149.999924 3.14159274 1.16354704",
+        "Campaign order tick 41 type 4 target 538.473877 110.031242 507.50061",
         "Defense orders 40",
+        "Intercept orders 33",
         "Defense strategic marker 40 at ",
         "Result notice Operation completed",
         "Result action b_1_1 hit b_1_1",
@@ -71,6 +73,18 @@ def check_victory(report):
             raise SystemExit(f"Campaign progression missing {marker}")
     # Skipping the briefing still boards, warps and unloads the transport.
     # The first two events occur before the player finishes startup at tick 10.
+    defense = set()
+    for name, tick, count, target in (
+        ("Defense", 4398, 40, "573.042603 110.023438 478.007538"),
+        ("Intercept", 5275, 33, "602.955505 110.055832 471.072968"),
+    ):
+        rows = re.findall(rf"^{name} unit (\d+) tick (\d+) type (\d+) target (.+)$", report, re.M)
+        ids = {int(row[0]) for row in rows}
+        if (len(ids) != count or len(rows) != count or 0 in ids
+                or any((int(t), kind, p) != (tick, "4", target) for _, t, kind, p in rows)
+                or defense and not ids.issubset(defense)):
+            raise SystemExit(f"Incorrect {name} group, order or destination")
+        defense = ids
     arrival = [line for line in report.splitlines()
                if line.startswith(("Off Base ", "Next mission player "))]
     if arrival != [

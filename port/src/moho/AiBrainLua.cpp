@@ -13,7 +13,7 @@
 
 namespace Moho {
 LuaMetatableFactory& AiBrainMethods() {                                        // 0x63ab30, 0x639300
-    static LuaMetatableFactory factory;
+    static LuaMetatableFactory factory{LuaSaveSlot::Brain};
     return factory;
 }
 

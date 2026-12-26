@@ -1,4 +1,6 @@
 #include "WeaponBeam.h"
+#include "SharedRandom.h"
+#include "SimPrecision.h"
 #include "CollisionBeam.h"
 #include "AiAttackerImpl.h"
 #include "BuildOccupancy.h"
@@ -116,7 +118,11 @@ void TraceWeaponBeam(UnitWeapon& w,std::vector<BeamHit>& hits,Vec origin,Vec dir
     if (spread>0 && sim.mRandom) {
         // Z consumes the first random number. The second is X. The
         // unnormalized endpoint is also the end of the entity query.
-        auto jitter=[&] { return float(sim.mRandom->mTwister.Unit()*(2.*spread)-spread); };
+        auto jitter=[&] {
+            auto& rng=sim.mRandom->mTwister;
+            if (SimPrecision::Single()) return float(RandomRange(rng,-spread,spread));
+            return float(rng.Unit()*(2.*spread)-spread);
+        };
         end.z+=jitter();
         end.x+=jitter();
         direction=(end-origin)*.5f;

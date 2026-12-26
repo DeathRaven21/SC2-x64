@@ -5,6 +5,8 @@
 
 namespace Moho {
 
+// Round one operation in an x87 simulation range calculation.
+double RoundRangeValue(long double);
 double RandomRange(CMersenneTwister&,float low,float high);                   // 0x50f390
 
 // The audio and UI generators share this process-wide stream. The

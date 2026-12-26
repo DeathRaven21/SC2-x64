@@ -60,8 +60,14 @@ struct Orders {
         for (int i=0;i<18;++i) {
             auto pixel=Camera().Project(point);
             if (pixel.x>200 && pixel.x<1080 && pixel.y>145 && pixel.y<575) return pixel;
+            auto old=Camera().Focus();
             drag(std::clamp(int(640-pixel.x),-260,260),std::clamp(int(360-pixel.y),-260,260));
             Wait(5);
+            // At a playable boundary a drag can leave the target behind
+            // the HUD. Tighten the view to move the boundary inwards.
+            auto moved=Camera().Focus();
+            if (Camera().Distance()>175 && std::hypot(moved.x-old.x,moved.z-old.z)<.1f)
+                Wheel(1);
         }
         throw std::runtime_error("tutorial camera could not see target");
     }

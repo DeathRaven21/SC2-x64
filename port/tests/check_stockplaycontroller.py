@@ -14,6 +14,7 @@ def check(root, game=False):
     report = launch(root, "stockplay", ["--test-controller", image], timeout=900, game=game)
     if ("Controller center, Guard/Assist and cancel passed" not in report
             or "Controller right trigger waypoint and ability focus passed" not in report
+            or "Controller warning stayed open across disconnect and held reconnect" not in report
             or not re.search(r"Controller warning, mouse, reconnect latch and disconnect passed [1-9]\d+ polls", report)
             or not re.search(r"finished \d+ callback_errors 0 fatal 0", report)):
         raise SystemExit("Controller test did not finish")

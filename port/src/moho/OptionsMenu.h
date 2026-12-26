@@ -18,7 +18,7 @@ enum class OptionsAction {
 struct OptionsMenuHost : FrontendMenuHost<OptionsAction> {
     lua_State* lua=nullptr;
     CUserPrefs* preferences=nullptr;
-    std::string profileName="Default";
+    std::string profileName="Default";  // Empty keeps the selected local profile.
     unsigned profileAccountId=0;
     bool* navigationChanged=nullptr;
     bool inGame=false,pauseBlocked=false,gesturesHidden=false;

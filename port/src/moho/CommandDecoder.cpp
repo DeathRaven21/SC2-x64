@@ -1,4 +1,5 @@
 #include "CommandDecoder.h"
+#include "SimPrecision.h"
 #include "GameRules.h"
 #include "LuaTransfer.h"
 #include "../gpg/FloatMath.h"
@@ -157,6 +158,7 @@ CDecoder::~CDecoder()=default;
 
 void CDecoder::Receive(CMessage& message,CMessageDispatcher&) {
     if (mReplay) mReplay->WriteBlock(message.Data(),message.Size());
+    SimPrecision precision;
     Decode(message);
 }
 

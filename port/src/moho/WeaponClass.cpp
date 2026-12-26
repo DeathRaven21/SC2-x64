@@ -14,7 +14,7 @@ extern "C" {
 
 namespace Moho {
 LuaMetatableFactory& UnitWeaponMethods() {
-    static LuaMetatableFactory factory;                                        // 0x7e8d40, 0x107c980
+    static LuaMetatableFactory factory{LuaSaveSlot::Weapon};                   // 0x7e8d40, 0x107c980
     return factory;
 }
 

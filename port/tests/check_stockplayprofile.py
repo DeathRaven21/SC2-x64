@@ -36,6 +36,10 @@ def check(root, campaign=False, *, game=False):
                 or report.count("Local profile retained Display Tooltips off") != 2
                 or b"wheel_sensitivity" not in data or b"tooltips" not in data):
             raise SystemExit("The title did not retain accepted settings")
+        choices = re.findall(r"^Local lobby (selected|reopened) map (\S+) victory (\S+)$", report, re.M)
+        if ([x[0] for x in choices] != ["selected", "reopened"] or choices[0][1:] != choices[1][1:]
+                or b"LastScenario" not in data or b"Victory" not in data):
+            raise SystemExit("Lobby map and victory rule did not survive closing the title")
         for label in ("before", "reopened"):
             capture(Path(f"{path}.{label}.png"), "profile-" + label, frames)
         samples = re.findall(r"^Local profile retained VSync 0 sampling (\d+)$", report, re.M)
@@ -50,7 +54,15 @@ def check(root, campaign=False, *, game=False):
             new = Path(work)
             prefs = new / saved.relative_to(root)
             prefs.parent.mkdir(parents=True)
-            prefs.write_bytes(data)
+            # Reopen the same data under an existing named profile. Neither
+            # startup nor an options refresh should replace it with Default.
+            renamed = re.sub(rb"(?m)^(\s*)Name = 'Default'", rb"\1Name = 'Test Pilot'", data)
+            renamed = renamed.replace(b"NetName = 'Default'", b"NetName = 'Pilot'")
+            renamed = renamed.replace(b"SteamId = '0'", b"SteamId = '1234567'")
+            if not all(field in renamed for field in (b"Name = 'Test Pilot'", b"NetName = 'Pilot'",
+                                                       b"SteamId = '1234567'")):
+                raise SystemExit("Could not prepare the named profile test")
+            prefs.write_bytes(renamed)
             restored = launch(new, "stockplay", ["--test-display", new / "screen"],
                               timeout=900, game=game).replace("\r", "")
             packed = int(samples[0])
@@ -66,7 +78,16 @@ def check(root, campaign=False, *, game=False):
                 if expected not in restored or "exclusive 0" not in restored:
                     raise SystemExit(f"Player did not request the saved resolution {primary[0]}")
                 capture(new / "screen.display.png", "profile-resolution", set(), size=(w, h))
+            reopened = prefs.read_bytes()
+            names = re.findall(rb"(?m)^\s*Name = '([^']*)'", reopened)
+            if (names != [b"Test Pilot"] or not re.search(rb"(?m)^\s*current = 1\b", reopened)
+                    or b"NetName = 'Pilot'" not in reopened or b"SteamId = '1234567'" not in reopened):
+                raise SystemExit("Opening the title changed the active player profile")
+            if (f"antialiasing = {packed}".encode() not in reopened or b"vsync = 0" not in reopened
+                    or b"wheel_sensitivity = 45" not in reopened or b"tooltips = false" not in reopened):
+                raise SystemExit("The named profile lost its saved options")
             report += restored
+            print("Reopened the named profile without changing its identity")
     (BUILD / ("profile-wave.txt" if campaign else "profile-options.txt")).write_text(report, encoding="utf-8")
     print("Local campaign profile passed" if campaign else "Local options profile passed")
 

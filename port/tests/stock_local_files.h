@@ -1,4 +1,5 @@
 #pragma once
+#include "../src/moho/StockGameData.h"
 #include "stock_frontend_native.h"
 #include "../src/moho/LocalSaveMenus.h"
 #include "../src/moho/UIDialog.h"
@@ -9,6 +10,10 @@ using stockskirmish::Require;
 
 struct Mount {
     explicit Mount(const char* gameData) {
+        if (auto stock=Moho::StockGameData::Open()) {
+            DISK_SetFileSystem(std::move(stock));
+            return;
+        }
         auto fs=DISK_CreateFileSystem({},".");
         for (auto* key:{"bp.scd","lua.old","loc_US.scd"}) fs->AddSearchPath(key,"/",false);
         for (auto* key:{"ui.scd","fonts.scd"})

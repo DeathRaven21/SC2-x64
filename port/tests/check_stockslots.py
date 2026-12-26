@@ -21,6 +21,7 @@ def check(root):
     report = launch(root, "stockslots", [image])
     for pattern in (
         r"Local slots 41 sizes 1280x720 1366x768 changed [1-9]\d{5,}",
+        r"Imported rows preserve paths, refuse fallback and exclude DLC from base game",
         r"Programs \d+ additional permutations 0",
         r"finished \d+ callback_errors 0 fatal 0",
     ):
@@ -30,10 +31,13 @@ def check(root):
         raise SystemExit("The manager modified a reserved name")
     saved = root / "Play_1.sav"
     links = [root / f"Local_Match_{i}.sav" for i in range(100, 140)]
+    imports = {root / name for name in ("Play_1.SC2SkirmishSaveGame", "A First Match.SC2SkirmishSaveGame",
+                                       "ZZZ.SC2SkirmishSaveGameDLC", "ZZZ.SC2SaveGame")}
     if (not saved.is_file() or saved.stat().st_size < 0x2028 or
             (root / "Play_1.sav.writing").exists() or
+            (root / "Moved.tmp").exists() or set(root.glob("*.SC2*")) != imports or
             set(root.glob("*.sav")) != {marker, saved, *links} or
-            not all(link.samefile(saved) for link in links)):
+            not all(link.samefile(saved) for link in [*links, *imports])):
         raise SystemExit("Unexpected set of local save files")
     save = image.read_bytes()
     load = image.with_name(image.name + ".load.png").read_bytes()

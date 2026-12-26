@@ -1,4 +1,6 @@
 #include "ProjectileLua.h"
+#include "SimPrecision.h"
+#include "SharedRandom.h"
 #include "AniLuaInternal.h"
 #include "EntityClass.h"
 #include "EntityBoneLua.h"
@@ -88,7 +90,9 @@ int SetBallisticAcceleration(State L) {
 int GetCurrentSpeed(State L) {
     auto v=Shot(L).GetVelocity();
     auto square=[](double x) { return x*x; };
-    lua_pushnumber(L,float(std::sqrt(square(v.y)+square(v.z)+square(v.x))));
+    auto speed=SimPrecision::Single() ? std::sqrt(v.y*v.y+v.z*v.z+v.x*v.x)
+                                      : float(std::sqrt(square(v.y)+square(v.z)+square(v.x)));
+    lua_pushnumber(L,speed);
     return 1;
 }
 int GetVelocity(State L) { return Components(L,Shot(L).GetVelocity()); }
@@ -201,7 +205,10 @@ int SetVelocityRandomUpVector(State L) {
     if (!stream) throw LuaRuntimeError("projectile velocity requires a simulation random stream");
     auto& random=stream->mTwister;
     // Draws precede the receiver cast. All three components are nonnegative.
-    Vec v{float(random.Unit()),float(random.Unit()*.95f+.05f),float(random.Unit())};
+    const float x=float(random.Unit());
+    const float y=SimPrecision::Single() ? float(RandomRange(random,.05f,1.f))
+                                          : float(random.Unit()*.95f+.05f);
+    Vec v{x,y,float(random.Unit())};
     auto& p=Shot(L);
     auto* bp=p.GetProjectileBlueprint();
     if (!bp) throw LuaRuntimeError("projectile velocity requires a blueprint");

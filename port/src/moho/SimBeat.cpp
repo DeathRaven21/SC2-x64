@@ -1,4 +1,5 @@
 #include "SimBeat.h"
+#include "SimPrecision.h"
 #include "AiReconDB.h"
 #include "AiSkirmishGlobalUtility.h"
 #include "CommandGroups.h"
@@ -152,6 +153,7 @@ void SIM_SortDirtyEntities(Sim& sim) {
 }
 
 void SIM_Advance(Sim& sim,unsigned /*delta*/) {
+    SimPrecision precision;
     auto* driver=sim.mBeatServices;
     if (!driver) throw std::logic_error("missing simulation beat services");
     SIM_Log(sim,"********** beat %d **********\n",int(sim.mBeat));

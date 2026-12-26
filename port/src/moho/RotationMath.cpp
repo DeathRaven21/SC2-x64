@@ -1,4 +1,5 @@
 #include "RotationMath.h"
+#include "SimPrecision.h"
 #include "DrawBounds.h"
 #include "../gpg/FloatMath.h"
 #include <cmath>
@@ -34,7 +35,8 @@ double Dot(const Rotation& a,const Rotation& b) {
 }
 double Length(const Rotation& q) { return std::sqrt(Dot(q,q)); }
 void Normalize(Rotation& q) {
-    const double n=Length(q);
+    const double n=SimPrecision::Single()
+        ? std::sqrt(q.w*q.w+q.x*q.x+q.y*q.y+q.z*q.z) : Length(q);
     if (n>1.e-6f) {
         const float f=1.f/float(n);
         q={q.w*f,q.x*f,q.y*f,q.z*f};
@@ -63,7 +65,7 @@ Rotation ToRotation(const VAxes3& axes) {
     const auto* m=axes.row;
     const float trace=m[0].x+m[1].y+m[2].z;
     if (trace>0) {
-        const double root=std::sqrt(double(trace)+1.);
+        const double root=SimPrecision::Single() ? std::sqrt(trace+1.f) : std::sqrt(double(trace)+1.);
         const float k=.5f/float(root);
         return {float(root*.5),(m[1].z-m[2].y)*k,(m[2].x-m[0].z)*k,(m[0].y-m[1].x)*k};
     }
@@ -71,7 +73,9 @@ Rotation ToRotation(const VAxes3& axes) {
     if (m[2].z>m[i][i]) i=2;
     constexpr int next[]{1,2,0};
     const int j=next[i],k=next[j];
-    const double root=std::sqrt(double(m[i][i])-(double(m[k][k])+m[j][j])+1.);
+    const double root=SimPrecision::Single()
+        ? std::sqrt(m[i][i]-(m[k][k]+m[j][j])+1.f)
+        : std::sqrt(double(m[i][i])-(double(m[k][k])+m[j][j])+1.);
     const float s=.5f/float(root);
     gpg::Vector3 v;
     v[i]=float(root*.5);

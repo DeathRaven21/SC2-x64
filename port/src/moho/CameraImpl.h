@@ -158,11 +158,12 @@ public:
     int mode=0;
     gpg::Vector3 goal{};
     bool lockFov=false,lockFocus=false;
+    bool singlePrecisionZoom=false;
     float targetYaw=0,targetPitch=0;
     CameraShakeState shake;
 private:
     friend struct CameraDefaults;
-    friend void ConfigureWorldCamera(CameraImpl&,const STIMap&,draw::Point2,draw::Point2,
+    friend void FocusWorldCamera(CameraImpl&,const STIMap&,draw::Point2,draw::Point2,
                                      const gpg::Vector3*,float);
     void NotifyTracking(bool value);
     void BeginMotion(float seconds,float rotationSeconds=0);                    // 0x9bb4b0

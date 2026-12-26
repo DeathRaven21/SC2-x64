@@ -1,4 +1,5 @@
 #include "DebugDraw.h"
+#include "SimPrecision.h"
 #include "../gpg/FloatMath.h"
 #include <algorithm>
 
@@ -43,16 +44,20 @@ double HeightField::Sample(float x,float z) const {
     if (!data || width<=0 || height<=0) return 0;
     int ix=Truncate(std::floor(x)),iz=Truncate(std::floor(z));
     float fx=x-float(ix),fz=z-float(iz);
-    auto value=[&](int col,int row) {
-        auto offset=std::size_t(std::clamp(row,0,height-1))*width+std::clamp(col,0,width-1);
-        return data[offset]*(1./128.);
+    // 0x455747 interpolates along Z and then X on the x87 stack.
+    auto sample=[&](auto scale) {
+        auto value=[&](int col,int row) {
+            auto offset=std::size_t(std::clamp(row,0,height-1))*width+std::clamp(col,0,width-1);
+            return data[offset]*scale;
+        };
+        auto interpolate=[&](int col) {
+            auto first=value(col,iz);
+            return (value(col,iz+1)-first)*fz+first;
+        };
+        auto a=interpolate(ix);
+        return (interpolate(ix+1)-a)*fx+a;
     };
-    auto interpolate=[&](int col) {
-        double first=value(col,iz);
-        return (value(col,iz+1)-first)*fz+first;
-    };
-    double a=interpolate(ix);
-    return (interpolate(ix+1)-a)*fx+a;
+    return SimPrecision::Single() ? sample(1.f/128.f) : sample(1./128.);
 }
 
 // 0x457eb0, 0x458b00. The original copies the six coordinates via x87.

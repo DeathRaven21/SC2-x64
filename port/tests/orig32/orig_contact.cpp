@@ -1,3 +1,4 @@
+#include <float.h>
 #include "orig32.h"
 #include "../contact_fixture.h"
 
@@ -43,5 +44,7 @@ struct Original {
 } // namespace contact
 int main(int argc,char** argv) {
     if (!LoadOriginal(OriginalPath(argc,argv))) return 2;
+    if (contact::Run<contact::Original>(argc,argv)) return 1;
+    _controlfp(_PC_24,_MCW_PC);
     return contact::Run<contact::Original>(argc,argv);
 }

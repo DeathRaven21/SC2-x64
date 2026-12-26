@@ -36,7 +36,7 @@ const LuaBinding methods[]={
 } // namespace
 
 LuaMetatableFactory& DamageMethods() {
-    static LuaMetatableFactory factory;
+    static LuaMetatableFactory factory{LuaSaveSlot::Damage};
     return factory;
 }
 DamageLuaBindings::DamageLuaBindings(LuaInitGroups& groups)

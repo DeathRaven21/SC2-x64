@@ -40,6 +40,12 @@ struct MenuLaunchState {
         :files(data,effects),context(&profile.Open()),packs(available) {
         Movies(data);
         settings.Bind(context.L,dialog.playback);
+        // This local launcher has no account change to apply. The display
+        // already reads the selected player's settings before the title.
+        const int current=context.prefs.ReadInt("profile.current",0);
+        if (context.prefs.HasFile() && current>0 &&
+            !context.prefs.ReadString("profile.profiles."+std::to_string(current)+".Name","").empty())
+            options.host.profileName.clear();
         // The PC profile creator supplies a fullscreen default. Start new
         // preview profiles in a window, without replacing a saved selection.
         if (LuaIsNil(context.prefs.Option("primary_adapter"))) {
@@ -62,6 +68,14 @@ prefs.SetToCurrentProfile('options', video)
     void Movies(const char* data) {
         auto movies=std::filesystem::path(data).parent_path()/"movies";
         DISK_GetFileSystem()->AddSearchPath(movies.string().c_str(),"/movies",true);
+    }
+    bool SkirmishDLC() const {
+        if (!packs.Available()) return false;
+        auto enabled=context.prefs.Option("DLCEnabled");
+        if (LuaIsNil(enabled) || !enabled.Push()) return false;
+        bool result=lua_toboolean(enabled.State(),-1)!=0;
+        lua_pop(enabled.State(),1);
+        return result;
     }
     void Recover(Launch& launch,stockskirmish::Match seats) {
         // A direct launch, saved game or replay may arrive without a trip
@@ -604,7 +618,8 @@ struct FrontendWindow {
         Click(menu.menu,mission?"rb_campaign":"rb_skirmish");
         if (resume) {
             Click(menu.menu,"rb_continue");
-            Require(!load.panel.Visible() && !dialog.IsOpen() && load.file==expected,"Continue latest operation");
+            Require(!load.panel.Visible() && !dialog.IsOpen() && load.file==expected && load.prepared,
+                    "Continue latest operation");
             std::printf("Title continued %s\n",load.file.c_str());
             return;
         }
@@ -612,8 +627,9 @@ struct FrontendWindow {
         Require(load.panel.Visible() && !dialog.IsOpen(),"Title Load Game");
         auto* items=load.Control("lb_manager");
         auto* rows=items?frontend.List(*items):nullptr;
-        Require(rows && rows->Count()==2,"Title save list");
-        int row=1;
+        bool imported=mission && expected=="PC mission.SC2SaveGame";
+        Require(rows && rows->Count()==(imported?1:2),"Title save list");
+        int row=imported?0:1;
         if (!mission) {
             int bad=rows->items[0]=="MissingLaunch"?0:1;
             Require(rows->items[bad]=="MissingLaunch","Missing launch row");
@@ -627,11 +643,11 @@ struct FrontendWindow {
             std::puts("Bad save kept title save list");
             row=1-bad;
         }
-        Require(rows->items[row]+".sav"==expected,"Save list order");
+        Require(rows->items[row]+(imported?".SC2SaveGame":".sav")==expected,"Save list order");
         Pick(*rows,row);
         Draw(".load.png");
         Click(load.panel.Current(),"b_01");
-        Require(!load.panel.Visible() && load.file==expected && (mission || load.prepared) &&
+        Require(!load.panel.Visible() && load.file==expected && load.prepared &&
                 !IsWindowVisible(host.window),
                 "Local save selected in title menu");
         std::printf("Title selected %s\n",load.file.c_str());
@@ -793,6 +809,30 @@ struct FrontendWindow {
         std::printf("Local profile retained VSync 0 sampling %d\n",aa);
         std::puts("Local profile retained Display Tooltips off");
         std::printf("Local profile %s wheel 45\n",read?"reopened and cancelled":"accepted");
+        // Backing out of a skirmish writes the profile object without
+        // requesting a frame save. Reopen from disk before testing it.
+        Click(menu.menu,"rb_skirmish");
+        Click(menu.menu,"rb_creategame");
+        Require(setup.active && setup.loaded && ctx.maps.Maps().size()>1,"Profile skirmish lobby");
+        auto* victory=setup.FindOption("Victory");
+        Require(victory && victory->index && victory->values.size()>1,"Profile victory choices");
+        const auto map=ctx.maps.Maps()[1].id;
+        const auto rule=victory->values[1].key;
+        if (!read) {
+            Require(setup.map && setup.map->id!=map && victory->selected!=1,"Fresh lobby selections");
+            Pick(setup.mapList,1);
+            auto control="opt"+std::to_string(victory->index)+"_btn";
+            Click(setup.menu,control.c_str());
+            Pick(setup.optionList,1);
+        }
+        Require(setup.map && setup.map->id==map && victory->selected==1,
+                read?"Reopen saved map and victory rule":"Change map and victory rule");
+        Click(setup.menu,"btn_back");
+        Require(menu.active && !setup.active && !ctx.prefs.SavePending() &&
+                ctx.prefs.ReadString("profile.profiles.1.options.LastScenario","")==map &&
+                ctx.prefs.ReadString("profile.profiles.1.options.Victory","")==rule,
+                "Skirmish choices at title close");
+        std::printf("Local lobby %s map %s victory %s\n",read?"reopened":"selected",map.c_str(),rule.c_str());
         library.Verify();
         background.Close(frontend);
         frontend.Shutdown();
@@ -1095,6 +1135,10 @@ struct FrontendWindow {
     bool Run(Launch& launch,bool& ai,bool test,const std::string& expected={},int faction=1,int campaignMode=0,
              bool replayTest=false) {
         Open(test);
+        // Loading an existing archive does not select a new faction.
+        // gamemain_pc.LoadDialog falls back to the default loading movie
+        // when a clean profile has no LoadingFaction entry yet.
+        const int previousFaction=test?ctx.prefs.ReadInt("profile.LoadingFaction",0):0;
         if (!session.startup.message.empty()) Unavailable(session.startup.message.c_str());
         if (replayTest && campaignMode>=0) ExerciseReplay();
         else if (test && !expected.empty()) ExerciseLoad(expected,campaignMode!=0,campaignMode==3);
@@ -1117,7 +1161,8 @@ struct FrontendWindow {
         if (campaignMode<0) return true;
         if (load.replay) return true;
         if (load.file.empty()) session.Prepare(launch,ai,test);
-        if (test) Require(ctx.prefs.ReadInt("profile.LoadingFaction",0)==faction,
+        if (test) Require(ctx.prefs.ReadInt("profile.LoadingFaction",0)==
+                          (load.file.empty()?faction:previousFaction),
                           "Loading faction persisted in the player profile");
         launch.inspect=test;
         return true;

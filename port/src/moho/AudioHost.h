@@ -22,6 +22,9 @@ struct Processor {
     virtual void Set(unsigned parameter,float value)=0;
 };
 
+// Hosts only need to distinguish game projects from user projects.
+enum class ProjectSource { Game, User };
+
 // One host manages a single mixer and its device. Every returned pointer
 // is borrowed until Release. Release must finish outstanding callbacks.
 // File and allocation hooks use the typed operations in AudioFiles.h.
@@ -43,7 +46,7 @@ struct Host {
     virtual bool StartProfiling()=0;
     virtual void StopProfiling()=0;
 
-    virtual bool LoadProject(const char* path,const char* key,unsigned flags)=0;
+    virtual bool LoadProject(const char* path,ProjectSource source,unsigned flags)=0;
     virtual int ProjectCount()=0;
     virtual Project* ProjectAt(int)=0;
     virtual Group* FindGroup(const char*)=0;

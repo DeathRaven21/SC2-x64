@@ -1,4 +1,5 @@
 #include "PhysBody.h"
+#include "SimPrecision.h"
 #include "LuaVectorMath.h"
 #include "RotationMath.h"
 #include <cmath>
@@ -47,9 +48,14 @@ void SPhysBody::AdvanceFall(float dt,float density) {
     mVelocity=mVelocity+dv;
     // The speed cap uses the full gravity and the falling mass. Only the
     // vertical velocity increment above has a fallback for zero gravity.
-    auto numerator=-static_cast<long double>(gravity.y)*dt*mFallingMass*2;
-    auto denominator=static_cast<long double>(mDragArea)*density*.5L;
-    draw::LimitMagnitude(mVelocity,float(std::sqrt(numerator/denominator)));
+    auto terminal=[&](auto area) {
+        using Real=decltype(area);
+        auto numerator=-Real(gravity.y)*dt*mFallingMass*2;
+        auto denominator=area*density*Real(.5);
+        return float(std::sqrt(numerator/denominator));
+    };
+    draw::LimitMagnitude(mVelocity,SimPrecision::Single() ? terminal(mDragArea)
+                                                         : terminal(static_cast<long double>(mDragArea)));
     mPosition=mPosition+(mVelocity+previous)*(dt*.5f);
 }
 

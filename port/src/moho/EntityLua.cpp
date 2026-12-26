@@ -7,7 +7,7 @@
 
 namespace Moho {
 LuaMetatableFactory& EntityMethods() {                                        // 0x6812e0, 0x106f500
-    static LuaMetatableFactory factory;
+    static LuaMetatableFactory factory{LuaSaveSlot::Entity};
     return factory;
 }
 

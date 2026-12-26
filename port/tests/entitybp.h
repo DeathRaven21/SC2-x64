@@ -2,7 +2,7 @@
 #include "blueprint_vm.h"
 #include <cstring>
 
-#ifdef _WIN64
+#if defined(_WIN64) || defined(SC2_PORT_RUNTIME)
 #include "../src/moho/EntityBlueprint.h"
 #include "../src/moho/BatchFactory.h"
 #include "gpg/Log.h"
@@ -21,7 +21,7 @@ inline bool LoadIcon(const char* name) {
     trace+=")";
     return !std::strstr(name,"/missing") && !std::strstr(name,"partial_over");
 }
-#ifdef _WIN64
+#if defined(_WIN64) || defined(SC2_PORT_RUNTIME)
 using namespace Moho;
 struct Host final : ResourceFactoryHost {
     void Register(ResourceFactoryBase&) override {}

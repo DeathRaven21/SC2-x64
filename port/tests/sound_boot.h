@@ -51,12 +51,9 @@ inline bool InitializeTest(int channels,U flags) {
 }
 inline bool StartProfileTest() { std::printf(" profile"); return Failure()!=15; }
 inline void StopProfileTest() { std::printf(" unprofile"); }
-inline bool LoadTest(const char* path,const char* key,U flags) {
-    std::printf(" project(%s:%d:%u)",path,!!key,flags);
-    if (key) {
-        Check(!std::strcmp(key,"B2A7BB00"));
-        return (attempt%3==0) || std::strstr(path,"dlc1");
-    }
+inline bool LoadTest(const char* path,bool gameProject,U flags) {
+    std::printf(" project(%s:%d:%u)",path,int(gameProject),flags);
+    if (gameProject) return (attempt%3==0) || std::strstr(path,"dlc1");
     return attempt%5!=1 && (attempt%3==0 || std::strstr(path,"second"));
 }
 inline int CountTest() { std::printf(" projects"); return 3; }

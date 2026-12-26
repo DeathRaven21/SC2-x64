@@ -38,13 +38,17 @@ struct CampaignOrders {
 
     // Several units can overlap on screen when they leave the factory.
     // Double-click a visible member of the required type.
-    std::size_t SelectGroup(const char* blueprint) {
+    std::size_t SelectGroup(const char* blueprint,UserUnit* preferred=nullptr) {
         auto units=actions.Own(blueprint);
         Require(!units.empty(),"campaign unit group unavailable");
         auto& camera=actions.Camera();
         std::vector<EntId> ids;
         for (auto* u:units)
             if (!u->mBeingBuilt) ids.push_back(u->mId);
+        if (preferred) {
+            auto p=std::find_if(ids.begin(),ids.end(),[&](EntId v) { return v.value==preferred->mId.value; });
+            if (p!=ids.end()) std::rotate(ids.begin(),p,p+1);
+        }
         for (auto id:ids) {
             auto* u=view.receiver.FindUnit(id);
             if (!u || u->mDead) continue;
@@ -169,8 +173,24 @@ struct CampaignOrders {
     void Deploy(const char* id,float x,float z,bool terrain=false,const char* target=nullptr) {
         auto group=actions.Own(id);
         Require(Ready(id)>0,"campaign escort availability");
-        Focus(group.front()->mPosition);
-        SelectGroup(id);
+        // At the map edge the camera clamp can leave the first unit
+        // behind the HUD. Double-click an interior member of the same
+        // group when the first one lies against that edge.
+        auto area=actions.Camera().playable;
+        auto margin=[&](auto* unit) {
+            auto p=unit->mPosition;
+            return std::min({p.x-area.x0,area.x1-p.x,p.z-area.y0,area.y1-p.z});
+        };
+        auto* anchor=group.front();
+        if (margin(anchor)<10.f || anchor->mBeingBuilt) {
+            for (auto* unit:group) {
+                if (!unit->mBeingBuilt && (anchor->mBeingBuilt || margin(unit)>margin(anchor)))
+                    anchor=unit;
+            }
+        }
+        auto preferred=anchor->mId;
+        Focus(anchor->mPosition);
+        SelectGroup(id,view.receiver.FindUnit(preferred));
         actions.Wheel(-3);
         if (target && AttackContact(target)) return;
         MoveSelected(id,x,z,terrain);

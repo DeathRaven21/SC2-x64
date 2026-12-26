@@ -46,6 +46,7 @@ struct PlayerControls {
         if (!s.frameServices.cameras) {
             BindCamera();
             Require(CameraList::Get().Defaults().Load(s.L,v.controller),"World camera defaults");
+            v.cameraDefaultsLoaded=true;
         }
         // This view owns the world input directly. Use the same two script
         // tables as the primary Maui viewport, including pivot and zoom.

@@ -169,38 +169,64 @@ bool LocalReplay::Open(const std::string& name) {
     header={};
     mInput.reset();
     beats=commands=0;
+    initialSync=false;
     auto source=std::make_unique<Input>();
     if (!ValidReplayName(name) || !source->Load(name)) return false;
     ReplayHeader decoded;
     if (!ReadReplayHeader(*source,decoded)) return false;
     auto start=source->mReadPos;
     unsigned count=0,actions=0;
-    bool advance=false,valid=false;
+    // The local recorder flushes at an advance. A PC recording may also
+    // close there with a source switch or sync report and a final control
+    // packet. Neither marker contributes a beat to the observer's limit.
+    enum class Tail { Pending, Advance, Metadata, Closed };
+    Tail tail=Tail::Pending;
+    bool valid=false,opening=false;
     CMessage packet(0);
     while (!source->AtEnd()) {
         if (!packet.Read(*source) || packet.Type()>0x1e) return false;
         CMessageStream fields(packet);
-        advance=packet.Type()==0;
-        if (advance) {
+        if (packet.Type()==0) {
             unsigned n;
             if (packet.PayloadSize()!=4 || !fields.ReadUInt32(n) || !n ||
                 n>unsigned(std::numeric_limits<int>::max())-count) return false;
             count+=n;
+            tail=Tail::Advance;
         } else if (packet.Type()==1) {
             if (packet.PayloadSize()!=1) return false;
             valid=decoded.mSources.Contains(std::uint8_t(fields.GetByte()));
             if (!valid) return false;
+            if (tail==Tail::Advance) tail=Tail::Metadata;
         } else {
             if (!valid) return false;
+            // CDecoder writes the message before closing the stream for
+            // StopRecording (0x7ef9d0) or EjectOthers (0x7ef9f0).
+            if (packet.Type()==0x1d || packet.Type()==0x1e) {
+                if (packet.PayloadSize() || !source->AtEnd() || tail==Tail::Pending) return false;
+                tail=Tail::Closed;
+                break;
+            }
+            if (packet.Type()==3) {
+                if (packet.PayloadSize()!=20) return false; // 16-byte sync digest and beat
+                if (!count) {
+                    char digest[16];
+                    unsigned beat;
+                    if (fields.ReadBlock(digest,sizeof digest)!=sizeof digest || !fields.ReadUInt32(beat))
+                        return false;
+                    opening|=beat==0;
+                }
+                if (tail==Tail::Advance) tail=Tail::Metadata;
+            } else tail=Tail::Pending;
             ++actions;
         }
     }
-    if (!count || !advance) return false;
+    if (!count || (tail!=Tail::Advance && tail!=Tail::Closed)) return false;
     source->mReadPos=start;
     mInput=std::move(source);
     header=std::move(decoded);
     beats=count;
     commands=actions;
+    initialSync=opening;
     return true;
 }
 

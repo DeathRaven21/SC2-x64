@@ -19,7 +19,7 @@ using namespace ani_fields;
 using Foot=CFootPlantManipulator;
 
 LuaMetatableFactory& FootMethods() {                                           // 0x1577d4c
-    static LuaMetatableFactory factory;
+    static LuaMetatableFactory factory{LuaSaveSlot::FootPlant};
     return factory;
 }
 

@@ -286,9 +286,86 @@ struct Original {
         if (i<42 || i%16==0) LoadCallbacks(path,i);
     }
 };
+
+// Optional private comparison using a supplied PC skirmish. The byte stream
+// includes seat data. Keep the output local and compare it as binary.
+// Only the map, seat tables and local command-source layout leave the reader.
+static void Describe(const char* stage,U root,U fresh) {
+    U p=Word(root+0x1c), seats=Word(fresh+0xa4);
+    const auto n=(Word(fresh+0xa8)-seats)/28;
+    auto armies=Word(p+0x48);
+    Check(n>=2 && n<=8 && (Word(p+0x4c)-armies)==n*32);
+    Check(Word(root+0x30)==0);
+    auto c=Word(root+0x28);
+    Check(c && Call(0x5db790,{0,c})==1);
+    auto map=saveheader::Text(root);
+    std::printf("%s map %s seats %u local %u\n",stage,map.c_str(),n,Word(root+0x30));
+    for(U i=0;i<n;++i) {
+        auto block=saveheader::Text(seats+28*i);
+        U set=armies+i*32;
+        Check((Call(0x4045a0,{0,0,set})&255) && Call(0x4012e0,{},{set})==1);
+        std::printf("seat %u source 0 bytes %u\n",i,unsigned(block.size()));
+        std::fwrite(block.data(),1,block.size(),stdout);
+        std::putchar('\n');
+    }
+}
+int ReadSlot(const std::string& path) {
+    Original original;
+    script32::State state;
+    Word(0x18ca654)=P(state.wrapper);
+    Check(!state.Run("__active_mods='old'"));
+    closed=0;
+    scenarioCalls=0;
+    currentName=&path;
+    reftest::Text name,error,detail;
+    saveheader::Assign(P(&name),path);
+    Word(0x18ca630)=9;
+    auto ok=Call(0xa7a020,{},{P(&name),P(&error),P(&detail)})&255;
+    if(!ok) {
+        std::fprintf(stderr,"PC menu rejected save\n");
+        return 3;
+    }
+    U root=Word(0x18f069c),p=Word(root+0x1c);
+    Check(root && p && scenarioCalls==1 && !closed);
+    U fresh=Word(p+0xa8);
+    Check(fresh && !Word(root+0x30) && !(Word(root+0x24)&0xffffff));
+    Describe("load",root,fresh);
+    U session[0x568/4]{},s=P(session),copy[2]{};
+    Word(0x18ca63c)=s;
+    Word(0x18f069c)=0;
+    Word(s+0x58)=15;
+    saveheader::Assign(s+0x40,saveheader::Text(root));
+    Word(s+0x4ac)=Word(p+0x58);
+    Word(s+0x4b8)=Word(root+0x30);
+    clients::Byte(s+0x4bd)=clients::Byte(root+0x24);
+    Word(s+0x564)=Word(root+0x2c);
+    Call(Slot(p,3),{0,p},{P(copy)});
+    Check(copy[0] && copy[1]);
+    Call(0xa80d00,{P(copy),0,0,0,s});
+    Call(0x5e5560,{P(copy)});
+    Call(0xa81390);
+    Check(Word(0x18ca630)==12);
+    Call(0xa82160);
+    U next=Word(0x18f069c);
+    Check(next && Word(next+0x1c)==Word(s+0x38));
+    Describe("restart",next,Word(next+0x1c));
+    Word(0x18f069c)=Word(0x18ca63c)=0;
+    Call(0xa75020,{P(&next)});
+    Call(0x5e5560,{s+0x38});
+    Call(0x4034a0,{0,s+0x40});
+    Call(0xa75020,{P(&root)});
+    Check(closed==1);
+    Word(0x18ca654)=0;
+    currentName=nullptr;
+    return 0;
+}
 } // namespace launchsave
 
 int main(int argc,char** argv) {
+    if (argc==4 && !std::strcmp(argv[1],"--slot")) {
+        if (!LoadOriginal(argv[3])) return 2;
+        return launchsave::ReadSlot(argv[2]);
+    }
     if (!LoadOriginal(OriginalPath(argc,argv))) return 2;
     return launchsave::Run<launchsave::Original>(argc>1 ? std::atoi(argv[1]):128,"loadgame32-");
 }

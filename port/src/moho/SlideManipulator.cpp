@@ -12,7 +12,7 @@ namespace Moho {
 namespace {
 using Slider=CSlideManipulator;
 LuaMetatableFactory& SlideMethods() {                                          // 0x1577d6c
-    static LuaMetatableFactory factory;
+    static LuaMetatableFactory factory{LuaSaveSlot::Slide};
     return factory;
 }
 

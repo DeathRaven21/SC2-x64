@@ -81,6 +81,25 @@ function check(n)
     debug.setmetatable(hole,tag)
     emit(getmetatable(hole)==tag)
     emit(debug.getinfo(1,'S').source)
+    -- A tied score determines which strategy gets the next random draw.
+    -- Check the comparator call sequence as well as the order of equal keys.
+    local len=n%64
+    local scores={}
+    local order={}
+    local trace={}
+    for i=1,len do
+        order[i]=i
+        scores[i]=(i*i*(n+3)+i*17+n)%(1+math.floor(n/64))
+    end
+    if n==7 then scores={38,35,36,47,47,27,7} end
+    table.sort(order,function(x,y)
+        table.insert(trace,x..'/'..y)
+        return scores[x]>scores[y]
+    end)
+    emit(table.concat(order,','))
+    emit(table.concat(trace,','))
+    table.sort(scores)
+    emit(table.concat(scores,','))
     result=table.concat(r,' ')
 end
 )";

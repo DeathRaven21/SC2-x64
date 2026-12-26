@@ -184,8 +184,52 @@ struct Native {
         if (i<42 || i%16==0) LoadCallbacks(path,i);
     }
 };
+
+// Optional private comparison using a supplied PC skirmish. The byte stream
+// includes seat data. Keep the output local and compare it as binary.
+static void Describe(const char* stage,const SessionLaunch& pending,const LaunchInfoNew& fresh) {
+    const auto& loaded=*pending.mInfo;
+    const unsigned count=unsigned(fresh.mTeamInfo.size());
+    Check(count>=2 && count<=8 && count==loaded.mArmies.size());
+    Check(!pending.mLocalIndex && pending.mClients && pending.mClients->ClientCount()==1);
+    std::printf("%s map %s seats %u local %u\n",stage,pending.mName.c_str(),count,pending.mLocalIndex);
+    for (unsigned i=0;i<count;++i) {
+        const auto& block=fresh.mTeamInfo[i];
+        const auto& sources=loaded.mArmies[i].mCommandSources;
+        Check(sources.Contains(0) && sources.GetNext(0)==sources.Max());
+        std::printf("seat %u source 0 bytes %u\n",i,unsigned(block.size()));
+        std::fwrite(block.data(),1,block.size(),stdout);
+        std::putchar('\n');
+    }
+}
+int ReadSlot(const std::string& path) {
+    SESSION_RegisterSavedGame();
+    SER_RunHelpers();
+    SessionPhase phase;
+    SessionLaunchQueue queue(phase);
+    SavedGameSession session(queue);
+    ScriptState state;
+    std::string error,detail;
+    if (!session.Launch(path,state.Get(),error,detail)) {
+        std::fprintf(stderr,"native menu rejected save\n");
+        return 3;
+    }
+    auto loaded=queue.Take();
+    Check(loaded && loaded->mInfo);
+    auto* saved=loaded->mInfo->AsLoad();
+    Check(saved && saved->mOriginal);
+    Describe("load",*loaded,*saved->mOriginal);
+    SessionRestartData restart;
+    restart.Capture(*loaded);
+    Check(restart.Begin(queue));
+    auto next=queue.Take();
+    Check(next && next->mInfo && next->mInfo->AsNew());
+    Describe("restart",*next,*next->mInfo->AsNew());
+    return 0;
+}
 } // namespace launchsave
 
 int main(int argc,char** argv) {
+    if (argc==3 && !std::strcmp(argv[1],"--slot")) return launchsave::ReadSlot(argv[2]);
     return launchsave::Run<launchsave::Native>(argc>1 ? std::atoi(argv[1]):128,"loadgame64-");
 }

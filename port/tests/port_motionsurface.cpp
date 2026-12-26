@@ -1,4 +1,5 @@
 #include "motion_terrain_native.h"
+#include "../src/moho/SimPrecision.h"
 #include "motionsurface_fixture.h"
 
 namespace motionsurface {
@@ -52,5 +53,9 @@ struct Driver final : Native {
 };
 } // namespace motionsurface
 int main(int argc,char** argv) {
-    return motionsurface::Run<motionsurface::Driver>(argc>1 ? std::atoi(argv[1]):4096);
+    unsigned n=argc>1 ? std::atoi(argv[1]):4096;
+    motionsurface::Run<motionsurface::Driver>(n);
+    Moho::SimPrecision worker;
+    motionsurface::Ascent<motionsurface::Driver>();
+    return motionsurface::Run<motionsurface::Driver>(n);
 }

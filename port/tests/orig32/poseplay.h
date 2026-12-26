@@ -34,9 +34,10 @@ struct Original {
         Check(pose32::Flags(pose32::Bone(p,0))&1);
         Word(p+0x80)=n;
     }
-    void Add(U side,Source source) {
+    void Add(U side,Source source) { Add(side,source,clip); }
+    void Add(U side,Source source,const anim32::Clip& animation) {
         U c=Call(0xefe00e,{},{128});
-        anim32::Init(c,clip,mesh,source.mode);
+        anim32::Init(c,animation,mesh,source.mode);
         Word(c+0x64)=U(source.id);
         Word(c+0x3c)=Bits(source.rate);
         Call(0xb319a0,{0,0,0,0,c,0,Bits(source.previous)});

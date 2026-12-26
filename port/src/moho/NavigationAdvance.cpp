@@ -1,4 +1,5 @@
 #include "NavigationSteer.h"
+#include "SimPrecision.h"
 #include "NavigationRoute.h"
 #include "AimMath.h"
 #include "DrawMath.h"
@@ -201,12 +202,13 @@ bool GroupReady(const NavigationAgent& a) {                                    /
 }
 } // namespace
 
-// 0xb46800 and 0xb468c0. Compare the unrounded length, then normalize
-// using its rounded single-precision value for the reciprocal.
+// 0xb46800 and 0xb468c0 compare the x87 root with the 0.001f threshold.
+// Worker precision can put the root exactly on the boundary.
 void AddPointVelocity(const NavigationAgent& a,Vec& v,Vec point,bool away) {
     float x=away ? a.mPosition.x-point.x : point.x-a.mPosition.x;
     float z=away ? a.mPosition.z-point.z : point.z-a.mPosition.z;
-    double length=draw::Sqrt(z*z+x*x);
+    float square=z*z+x*x;
+    double length=SimPrecision::Single() ? std::sqrt(square) : draw::Sqrt(square);
     if (!(length>.001f)) return;
     float inv=1.f/float(length),speed=a.mSteering.mMaxSpeed;
     v.x=gpg::AddOrdered(v.x,speed*(inv*x));

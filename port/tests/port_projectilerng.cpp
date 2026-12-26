@@ -1,4 +1,5 @@
 #include "projectilerng_fixture.h"
+#include "../src/moho/SimPrecision.h"
 #include "../src/moho/ProjectileBlueprint.h"
 #include "../src/moho/RandomStream.h"
 
@@ -61,5 +62,8 @@ struct Native : ISpec {
 };
 } // namespace projectile
 int main(int argc,char** argv) {
-    return projectile::Run<projectile::Native>(argc>1 ? std::atoi(argv[1]) : 8192);
+    const int count=argc>1 ? std::atoi(argv[1]) : 8192;
+    projectile::Run<projectile::Native>(count);
+    Moho::SimPrecision worker;
+    return projectile::Run<projectile::Native>(count);
 }

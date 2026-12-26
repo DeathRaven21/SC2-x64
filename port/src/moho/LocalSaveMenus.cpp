@@ -25,11 +25,11 @@ struct LocalSaveMenus::Data final : UserDirectories, SpecialFileSearch {
     std::unique_ptr<LocalReplay> playback;
     ReplayCheck checkReplay;
     Write write;
-    Read read;
+    Read read,campaignRead;
     FrontendFileMenus files;
 
-    // Project one virtual profile for SaveLoadRows. Neither the profile
-    // name nor the game's extension is part of a local filesystem path.
+    // Project one virtual profile for SaveLoadRows. Only a validated row
+    // from this scan can resolve to a local filename.
     bool Documents(std::wstring&) const override { return false; }
     void Create(const std::wstring&) const override {}
     Handle First(const wchar_t* pattern,Entry& out) override {
@@ -121,12 +121,14 @@ struct LocalSaveMenus::Data final : UserDirectories, SpecialFileSearch {
         error.clear();
         ShowReplays(false);
     }
-    bool Open(bool saving,bool campaign,Write backend={}) {
+    bool Open(bool saving,bool campaign,Write backend={},bool dlc=false) {
         if (!load.empty() || playback || ReplaysVisible()) return false;
         if (files.saves.Active()) Hide();
         error.clear();
         mode=campaign?Kind::Campaign:Kind::Skirmish;
-        if (!slots.Scan(names,mode)) {
+        using List=LocalSaveSlots::List;
+        auto list=saving?List::Write:dlc?List::LoadDLC:List::Load;
+        if (!slots.Scan(names,mode,list)) {
             error="Could not list local saves.";
             return false;
         }
@@ -162,10 +164,11 @@ struct LocalSaveMenus::Data final : UserDirectories, SpecialFileSearch {
     }
     void Select(const std::string& stem) {
         if (files.saves.Mode()!=1 || !files.saves.Active()) return;
-        auto file=stem+".sav";
-        if (LocalSaveSlots::Inspect(file)!=mode) return Fail("Save is no longer available.");
+        auto file=slots.Selected(stem,mode);
+        if (file.empty()) return Fail("Save is no longer available.");
         // SaveLoadManager::Load (0xc8d9d0) deactivates only on success.
-        if (mode==Kind::Skirmish && read && !read(file)) {
+        const auto& reader=mode==Kind::Campaign?campaignRead:read;
+        if (reader && !reader(file)) {
             auto text=files.saveHost.localize("save_load_menu","InvalidFormat");
             if (text.empty() || text=="InvalidFormat") text="\"%s\" is not a valid savegame";
             return Fail(gpg::STR_Printf(text.c_str(),stem.c_str(),""));
@@ -181,6 +184,7 @@ LocalSaveMenus::LocalSaveMenus(ui::SceneRuntime& ui,lua_State* state,SessionLaun
     : data(std::make_unique<Data>(ui,state,queue,shared)) {}
 LocalSaveMenus::~LocalSaveMenus()=default;
 void LocalSaveMenus::SetSkirmishReader(Read read) { data->read=std::move(read); }
+void LocalSaveMenus::SetCampaignReader(Read read) { data->campaignRead=std::move(read); }
 
 void LocalSaveMenus::Bind(FrontendSkirmish& frontend) {
     auto& main=frontend.mainHost;
@@ -190,11 +194,12 @@ void LocalSaveMenus::Bind(FrontendSkirmish& frontend) {
     frontend.BindFiles(data->files);
     main.resume=std::move(resume);
     main.replays=std::move(replays);
-    main.savedGames=[this,prior=std::move(saved)](int mode,bool campaign,bool visible) {
+    main.savedGames=[this,&frontend,prior=std::move(saved)](int mode,bool campaign,bool visible) {
         if (campaign || mode!=1) {
             if (prior) prior(mode,campaign,visible);
         } else if (!visible) Close();
-        else if (!OpenLoad() && !data->error.empty()) data->Fail(data->error);
+        else if (!OpenLoad(false,frontend.host.dlcAvailable && frontend.front.dlcEnabled) &&
+                 !data->error.empty()) data->Fail(data->error);
     };
 }
 
@@ -216,7 +221,7 @@ std::unique_ptr<LocalReplay> LocalSaveMenus::TakeReplay() { return std::move(dat
 bool LocalSaveMenus::OpenSave(Write fn,bool campaign) {
     return fn && data->Open(true,campaign,std::move(fn));
 }
-bool LocalSaveMenus::OpenLoad(bool campaign) { return data->Open(false,campaign); }
+bool LocalSaveMenus::OpenLoad(bool campaign,bool dlc) { return data->Open(false,campaign,{},dlc); }
 bool LocalSaveMenus::ContinueCampaign() {
     if (Visible() || data->playback || !data->load.empty()) return false;
     data->error.clear();
@@ -227,7 +232,12 @@ bool LocalSaveMenus::ContinueCampaign() {
     }
     if (data->names.empty()) return false;
     // As in SaveLoadManager::Continue, pick the most recent campaign.
-    data->load=data->names.front()+".sav";
+    auto file=data->slots.Selected(data->names.front(),data->mode);
+    if (file.empty() || (data->campaignRead && !data->campaignRead(file))) {
+        data->error="Could not read the latest campaign save.";
+        return false;
+    }
+    data->load=std::move(file);
     return true;
 }
 void LocalSaveMenus::Close() {
@@ -247,7 +257,7 @@ const std::string& LocalSaveMenus::LastError() const { return data->error; }
 const std::string& LocalSaveMenus::LastSaved() const { return data->saved; }
 std::string LocalSaveMenus::TakeLoad() {
     auto result=std::exchange(data->load,{});
-    bool prepared=data->mode==Data::Kind::Skirmish && data->read;
+    bool prepared=bool(data->mode==Data::Kind::Campaign?data->campaignRead:data->read);
     if (!result.empty() && !prepared && LocalSaveSlots::Inspect(result)!=data->mode) {
         data->Fail("Save is no longer available.");
         result.clear();

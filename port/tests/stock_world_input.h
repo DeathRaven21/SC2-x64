@@ -105,7 +105,16 @@ local modules={
     },
     ['/lua/ui/game/ping.lua']={DisplayPing=function(value) playerSync.ping=value end},
     ['/lua/user/usercamera.lua']={
-        ProcessCameraRequests=function() playerSync.cameras=Sync.CameraRequests end,
+        ProcessCameraRequests=function()
+            playerSync.cameras=Sync.CameraRequests
+            -- OnPopulate can send overrides before the world view is
+            -- registered. Update the module read by the first camera bind.
+            for _,request in ipairs(Sync.CameraRequests or {}) do
+                if request.Type=='CAMERA_UPDATE_DEFAULTS' then
+                    import('/lua/system/CameraDefaults.lua').UpdateCurrentCameraDefaults(request.Data)
+                end
+            end
+        end,
     },
     ['/lua/ui/game/multifunction.lua']={FocusArmyChanged=function() end},
     ['/lua/ui/game/diplomacy.lua']={
@@ -280,6 +289,7 @@ struct Session {
     stockprofile::Profile profile{groups};
     UIKeyMapBindings keyBindings{groups,UIKeyMap::Get()};
     UIClock clock;
+    float syncFraction=0;
     UIClockBindings times{groups,clock};
     CategoryLuaBindings categories{groups};
     UserOrderLuaBindings bindings{groups,orders};
@@ -425,16 +435,22 @@ actions.ShowEscapeDialog=source.ShowEscapeDialog
         Script(L,"assert(type(GetActiveBuildTemplate)=='function')");
         auto tick=mission?mission->tick:std::function<void()>{};
         client.onFrame=[this,receive=std::move(receive),tick=std::move(tick)](const SimFrame& frame) {
-            // Deliver scripted moves at the start of this beat, before the
-            // renderer advances the interpolation fraction within the beat.
+            // Live OnSync runs before the clock consumes this beat. The
+            // initial frame and scripted mission checks start at zero.
             if (tick) {
-                receiver.ApplyAt(frame,0);
+                receiver.ApplyAt(frame,syncFraction);
                 tick();
             } else receiver.Apply(frame);
             state.Tick();
-            driver.mBeat=frame.mBeat+1;
+            driver.mBeat=frame.mBeat+1+client.queued;
             if (receive) receive(frame);
         };
+        // Fresh PC skirmishes publish tick zero before accepting the
+        // first beat, even if creating the recording failed. A saved game
+        // and a replay each provide their own initial frame policy.
+        if (!mission && !launch.replay && client.launch && !client.peerBeat &&
+            !client.initialFrame && !client.beat && !sim.mBeat && !sim.mTick)
+            client.openingFramePending=true;
         const bool restored=client.PublishRestored();
         if (!restored) while (sim.mTick<10) {
             if (launch.replay) {

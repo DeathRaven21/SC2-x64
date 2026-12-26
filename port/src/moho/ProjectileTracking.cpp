@@ -1,4 +1,5 @@
 #include "Projectile.h"
+#include "SimPrecision.h"
 #include "ProjectileCollision.h"
 #include "BeamGeometry.h"
 #include "FootPlantManipulator.h"
@@ -26,7 +27,8 @@ Vec Lead(Vec position,Vec aim,Vec velocity,float speed) {
     // Both estimates start at the current target position. The second uses
     // the travel time to the first estimate, in simulation ticks.
     auto travel=[&](Vec destination) {
-        return float(draw::Sqrt(draw::DistanceSq(position,destination))*inv);
+        const float square=draw::DistanceSq(position,destination);
+        return SimPrecision::Single() ? std::sqrt(square)*inv : float(draw::Sqrt(square)*inv);
     };
     return aim+velocity*travel(aim+velocity*travel(aim));
 }
@@ -88,6 +90,8 @@ Vec Projectile::ProjectVelocity(Vec axis,Vec v) {
 Vec Projectile::RedirectRotation(Vec axis,Vec spin) {
     const float sq=axis.x*axis.x+axis.y*axis.y+axis.z*axis.z;
     if (!(sq>0)) return spin;
+    if (SimPrecision::Single())
+        return axis*std::sqrt((spin.x*spin.x+spin.y*spin.y+spin.z*spin.z)/sq);
     const double factor=std::sqrt((double(spin.x)*spin.x+double(spin.y)*spin.y+
                                    double(spin.z)*spin.z)/sq);
     return {float(axis.x*factor),float(axis.y*factor),float(axis.z*factor)};

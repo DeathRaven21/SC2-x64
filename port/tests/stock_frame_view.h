@@ -19,6 +19,7 @@ struct View {
     TerrainRenderData gpu;
     draw::TerrainView target;
     CameraImpl controller;
+    bool cameraDefaultsLoaded=false;
     draw::UnitScene scene;
     draw::TerrainFrame frame;
 
@@ -58,7 +59,9 @@ struct View {
     }
     void Focus(float x,float z,float zoom) {
         gpg::Vector3 center{x,world.map->SurfaceHeight(x,z),z};
-        ConfigureWorldCamera(controller,*world.map,{0,0},{float(width),float(height)},&center,zoom);
+        // Bringing the camera home must preserve map and player settings.
+        auto focus=cameraDefaultsLoaded?FocusWorldCamera:ConfigureWorldCamera;
+        focus(controller,*world.map,{0,0},{float(width),float(height)},&center,zoom);
         SyncCamera();
     }
     void SyncArea() {

@@ -24,6 +24,7 @@
 #include "stock_replay_continuity.h"
 #include "../src/moho/CommandQueue.h"
 #include "../src/moho/SimEconomy.h"
+#include "../src/moho/SimChecksum.h"
 
 namespace playreplay {
 using namespace Moho;
@@ -168,7 +169,7 @@ static int TeamGame(const char* data,const char* name,bool replay) {
     return stocksave::Run(true,[&](Sim& sim,freshproduction::LocalClient& client,stocksave::Session&) {
         run(sim,client,nullptr);
     },data,nullptr,nullptr,nullptr,&match,
-        [&](LaunchInfoNew& info){ Require(record.Capture(info),"capture team match"); });
+        [&](LaunchInfoNew& info){ Require(record.Capture(info,match.Base()+".scmap"),"capture team match"); });
 }
 
 // Keep the stock team replay fixture unchanged. Use a separate Infinite War
@@ -522,10 +523,26 @@ static void Watch(Sim& sim,freshproduction::LocalClient& client,stockreplay::Pla
     stockobjective::Assets assets;
     ui::GameHud game(assets);
     ui::GamePauseBinding menuKey(s.groups,&game.PauseMenu());
+    const bool opening=client.openingFramePending;
+    unsigned starts=0;
     s.Prepare("factory={}",[&](const SimFrame& frame) {
+        if (!control.Beat()) {
+            SimChecksum sum{};
+            Require(opening && !starts && !frame.mBeat && !frame.mTick &&
+                    !frame.mNewArmies.empty() && !frame.mNewUnits.empty() &&
+                    SIM_ReadChecksum(sim,0,sum) && sum!=SimChecksum{},
+                    "initial PC replay frame");
+            ++starts;
+        }
         watch.Observe(frame);
-        Inspect(sim,frame);
+        if (control.TailFrames()) {
+            Require(frame.mBeat==control.Beat()+starts+control.TailFrames()-1 &&
+                    frame.mTick==int(control.Beat())+1 && sim.mOthersEjected &&
+                    frame.mStopped==(control.TailFrames()==2),"PC end-of-stream publication");
+        } else Inspect(sim,frame);
     });
+    Require(starts==unsigned(opening) && !client.openingFramePending &&
+            sim.mBeat==control.Beat()+starts,"one opening publication per PC replay");
     Require(control.Beat()==std::min(10u,control.TotalBeats()) && s.db.mSource==255 &&
             s.driver.mFocusArmy==-1 && s.receiver.FocusArmy()==~0u,"observer startup");
     Script(s.L,"assert(SessionIsReplay() and IsObserver() and GetFocusArmy()==-1) "
@@ -559,7 +576,8 @@ static void Watch(Sim& sim,freshproduction::LocalClient& client,stockreplay::Pla
         client.Advance();
         watch.Update(60.);
         Require(watch.Finished() && watch.hud.Finished() && watch.Fraction()==1.f &&
-                control.Beat()==control.TotalBeats() && sim.mTick==int(control.Beat()) &&
+                control.Beat()==control.TotalBeats() && sim.mTick==int(control.Beat())+1 &&
+                control.TailFrames()==2 && sim.mStopped && s.receiver.stopped &&
                 s.receiver.tick==sim.mTick && !watch.ReturnToTitle() && !watch.Apply(Action::Pause) &&
                 !watch.Apply(Action::SpeedUp) && !watch.Focus(0),"short replay final frame");
         if (control.TotalBeats()<10)
@@ -753,7 +771,10 @@ static void Watch(Sim& sim,freshproduction::LocalClient& client,stockreplay::Pla
         watch.Update(.25);
         Require(first<control.Beat(),"stalled replay clock");
     }
-    Require(control.Beat()==control.TotalBeats() && watch.Fraction()==1.f &&
+    watch.Refresh();
+    Require(control.TailFrames()==2 && sim.mStopped && s.receiver.stopped &&
+            sim.mTick==int(control.Beat())+1 && sim.mBeat==control.Beat()+starts+2 &&
+            control.Beat()==control.TotalBeats() && watch.Fraction()==1.f &&
             watch.hud.Finished() && !watch.ReturnToTitle() && !watch.Apply(Action::Pause) &&
             !watch.Apply(Action::SpeedDown) && !watch.Focus(0),"hold replay final frame");
     finishedToggle();
@@ -794,10 +815,21 @@ static void Replay(Sim& sim,freshproduction::LocalClient& client,stockreplay::Pl
 int main(int argc,char** argv) {
     using namespace Moho;
     using namespace playreplay;
+    const bool full=argc==5 && std::string(argv[1])=="--game";
+    if (full) { --argc; ++argv; }
     if (argc!=4) return 2;
     std::setvbuf(stdout,nullptr,_IONBF,0);
     try {
         UserUnit::RegisterReflection();
+        // The original player uses the recording title as the terrain path.
+        // For cross-engine checks, mount the same full PC game at both ends.
+        std::unique_ptr<StockGameData> game;
+        std::string archives;
+        if (full) {
+            game=std::make_unique<StockGameData>(argv[1]);
+            archives=std::string(argv[1])+"/gamedata";
+            argv[1]=archives.data();
+        }
         const auto instances=[] {
             return std::array<long long,8>{Entity::InstanceCount(),ActiveUnitInstances(),
                 ActivePropInstances(),Projectile::InstanceCount(),CDecalHandle::InstanceCount(),
@@ -817,7 +849,7 @@ int main(int argc,char** argv) {
             result=stocksave::Run(true,[&](Sim& sim,freshproduction::LocalClient& client,
                                            stocksave::Session&) { Record(sim,client,record,argv[3]); },
                                   argv[1],nullptr,nullptr,nullptr,&match,
-                                  [&](LaunchInfoNew& info){ Require(record.Capture(info),"capture"); });
+                                  [&](LaunchInfoNew& info){ Require(record.Capture(info,match.Base()+".scmap"),"capture"); });
         } else if (mode=="menu" || mode=="menufail" || mode=="noteam") {
             result=stockrecord::Record(argv[1],*argv[3]?argv[3]:nullptr,mode=="menufail",Inspect,mode=="noteam");
         } else if (mode=="rules") {
@@ -838,7 +870,12 @@ int main(int argc,char** argv) {
             auto stream=stockreplay::Browse(argv[1],argv[3]);
             if (stream) result=stockreplay::Run(*stream,Watch,argv[1]);
         } else if (mode=="play") result=stockreplay::Run(argv[3],Replay,argv[1]);
-        else if (mode=="reject") {
+        else if (mode=="reject-ending") {
+            LocalReplay stream;
+            Require(!stream.Open(argv[3]) && !stream.header.mInfo && !stream.beats &&
+                    !stream.commands && !stream.initialSync && !stream.MakeClients(),
+                    "invalid recording ending accepted");
+        } else if (mode=="reject") {
             LocalReplay stream;
             Require(stream.Open(argv[3]) && !stream.Open("Short.SC2Replay") &&
                     !stream.MakeClients() && !stream.Open("Foreign.SC2Replay") &&

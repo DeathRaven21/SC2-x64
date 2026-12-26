@@ -1,4 +1,5 @@
 #include "Orientation.h"
+#include "SimPrecision.h"
 #include "LuaVectorMath.h"
 #include "WirePrimitives.h"
 
@@ -48,14 +49,25 @@ Rotation Inverse(Rotation q) {
 }
 
 // The original evaluates this polynomial on the x87 stack. Its constants
-// are single precision. The vector overload keeps the quotient in double.
+// are single precision. The worker rounds each multiply and addition.
+namespace {
+template<class Real>
+Real ArcPolynomial(Real x) {
+    Real polynomial=((-0.0187293f*x+0.074261f)*x-0.2121144f)*x+1.5707288f;
+    return polynomial*std::sqrt(Real(1)-x);
+}
+} // namespace
+
 double ApproxAcos(double x) {
-    double polynomial=((-0.0187293f*x+0.074261f)*x-0.2121144f)*x+1.5707288f;
-    return polynomial*std::sqrt(1.-x);
+    return SimPrecision::Single() ? ArcPolynomial(float(x)) : ArcPolynomial(x);
 }
 
-double ApproxAsin(float x) { return HalfPi-ApproxAcos(x); }
+double ApproxAsin(float x) {
+    if (SimPrecision::Single()) return HalfPi-ArcPolynomial(x);
+    return HalfPi-ApproxAcos(x);
+}
 double Pitch(Vec direction) {
+    if (SimPrecision::Single()) return -ApproxAsin(direction.y/float(Length(direction)));
     return -(HalfPi-ApproxAcos(double(direction.y)/Length(direction)));
 }
 double Pitch(Rotation orientation) {
@@ -73,11 +85,14 @@ Rotation AlignDirections(Vec from,Vec to) {
         auto axis=Cross(from,half);
         return {w,axis.x,axis.y,axis.z};
     }
+    auto inverseLength=[](float square) {
+        return SimPrecision::Single() ? 1.f/std::sqrt(square) : 1./Sqrt(square);
+    };
     if (std::fabs(from.x)>=std::fabs(from.y)) {
-        double k=1./Sqrt(from.x*from.x+from.z*from.z);
+        double k=inverseLength(from.x*from.x+from.z*from.z);
         return {w,-float(k*from.z),0,float(k*from.x)};
     }
-    double k=1./Sqrt(from.y*from.y+from.z*from.z);
+    double k=inverseLength(from.y*from.y+from.z*from.z);
     return {w,0,float(k*from.z),-float(k*from.y)};
 }
 
