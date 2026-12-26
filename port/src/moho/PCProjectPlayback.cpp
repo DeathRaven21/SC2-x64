@@ -26,7 +26,7 @@ struct Attributes {
 class Player final : public ProjectPlayback {
     Handle child,request,response;
     Page* page=nullptr;
-    uint32_t serial=0;
+    uint32_t serial=0,speakers=2;
     bool ok=false;
 
     bool Exchange(Page::Action action,DWORD deadline) {
@@ -36,7 +36,7 @@ class Player final : public ProjectPlayback {
         HANDLE handles[]{response.h,child.h};
         return WaitForMultipleObjects(2,handles,FALSE,deadline)==WAIT_OBJECT_0 &&
                page->completed==serial && page->protocol==Page::version &&
-               page->bytes==sizeof(Page) && !page->status;
+               page->bytes==sizeof(Page) && page->speakers==speakers && !page->status;
     }
 public:
     ~Player() override {
@@ -53,6 +53,13 @@ public:
         }
         if (page) UnmapViewOfFile(page);
     }
+    unsigned Speakers() const override { return speakers; }
+    bool RetryStereo() const {
+        // Only retry a device format or event-system initialization failure.
+        // A missing project, invalid executable or dead process stays failed.
+        return speakers!=2 && page && serial && page->completed==serial &&
+               (page->status==16 || page->status==17);
+    }
     ProjectFrame& Frame() override { return page->frame; }
     bool Submit() override {
         if (ok) ok=Exchange(Page::Mix,5000);
@@ -60,7 +67,9 @@ public:
             TerminateProcess(child.h,1);
         return ok;
     }
-    bool Start(const std::filesystem::path& bin,std::string& error) {
+    bool Start(const std::filesystem::path& bin,std::string& error,unsigned layout) {
+        if (!ProjectFrame::Supported(layout)) { error="Unsupported speaker configuration";return false; }
+        speakers=layout;
         std::error_code ec;
         const auto exe=bin/L"SC2-StockAudio32.exe";
         // A data path supplied to a test is never an executable search path.
@@ -98,6 +107,7 @@ public:
         page=::new(view) Page{};
         page->protocol=Page::version;
         page->bytes=sizeof(Page);
+        page->speakers=speakers;
 
         SIZE_T length=0;
         InitializeProcThreadAttributeList(nullptr,1,0,&length);
@@ -138,15 +148,19 @@ public:
     }
 };
 }
-std::unique_ptr<ProjectPlayback> OpenPCPlayback(const std::filesystem::path& bin,std::string& error) {
+std::unique_ptr<ProjectPlayback> OpenPCPlayback(const std::filesystem::path& bin,std::string& error,unsigned speakers) {
     auto player=std::make_unique<Player>();
-    if (player->Start(bin,error)) return player;
+    if (player->Start(bin,error,speakers)) return player;
+    if (player->RetryStereo()) {
+        player=std::make_unique<Player>();
+        if (player->Start(bin,error,2)) return player;
+    }
     return nullptr;
 }
 } // namespace Moho::audio
 #else
 namespace Moho::audio {
-std::unique_ptr<ProjectPlayback> OpenPCPlayback(const std::filesystem::path&,std::string& error) {
+std::unique_ptr<ProjectPlayback> OpenPCPlayback(const std::filesystem::path&,std::string& error,unsigned) {
     error="The stock PC event runtime requires Windows";
     return nullptr;
 }

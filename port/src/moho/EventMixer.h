@@ -34,6 +34,10 @@ public:
     const std::string& Error() const { return error; }
     Statistics Stats() const;
     unsigned Render(float* stereo,unsigned frames);
+    // A stock project may use a surround device. Reject a mismatched output
+    // width before touching the caller's buffer or advancing any voice.
+    unsigned Speakers() const;
+    unsigned RenderInterleaved(float* out,unsigned frames,unsigned speakers);
 
     Category* FindCategory(const char*) override;
     int CategoryCount() override;

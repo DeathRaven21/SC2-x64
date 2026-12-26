@@ -71,18 +71,21 @@ class PlayerAudio {
         elapsed=std::clamp(elapsed,0.f,.25f);
         SoundManager::Get().Update(elapsed);
         if (device) {
-            if (!output.Pump([this](float* data,unsigned count) { return mixer.Render(data,count); })) {
+            if (!output.Pump([this](float* data,unsigned count) {
+                    return mixer.RenderInterleaved(data,count,output.Speakers());
+                })) {
                 std::fprintf(stderr,"Audio queue stopped %s\n",output.Error().c_str());
                 output.Stop();
                 device=false;
             }
         } else {
             // Use the same event lifetimes and mixer even after device loss.
-            std::array<float,2*audio::XAudioOutput::BlockFrames> samples;
+            std::array<float,audio::XAudioOutput::MaxSpeakers*audio::XAudioOutput::BlockFrames> samples;
+            auto speakers=mixer.Speakers();
             remainder+=double(elapsed)*audio::XAudioOutput::SampleRate;
             while (remainder>=1) {
                 unsigned count=std::min(unsigned(remainder),audio::XAudioOutput::BlockFrames);
-                mixer.Render(samples.data(),count);
+                mixer.RenderInterleaved(samples.data(),count,speakers);
                 if (hidden) {
                     frames+=count;
                     for (unsigned i=0;i<count;++i)
@@ -133,13 +136,27 @@ public:
                     return false;
                 }
 #endif
-                auto host=audio::OpenPCPlayback(bin,error);
-                if (!host) return false;
-                if (!mixer.OpenProjects(events,std::move(host))) {
-                    error=mixer.Error();
+                // Query the same master that will consume the returned frames.
+                // Offline checks always request stereo, even on surround PCs.
+                using Buffering=audio::XAudioOutput::Buffering;
+                if (!hidden && !output.Open(Buffering::PCSpeakers) && !output.Open(Buffering::PCEvents)) {
+                    error=output.Error();
                     return false;
                 }
+                auto host=audio::OpenPCPlayback(bin,error,output.Speakers());
+                if (!host) { output.Close();return false; }
+                if (host->Speakers()!=output.Speakers()) {
+                    output.Close();
+                    if (!output.Open(Buffering::PCEvents)) { error=output.Error();return false; }
+                }
+                if (!mixer.OpenProjects(events,std::move(host))) {
+                    error=mixer.Error();
+                    output.Close();
+                    return false;
+                }
+                device=!hidden;
                 std::puts("Player audio source stock PC projects");
+                std::printf("Player audio layout %u speakers\n",mixer.Speakers());
                 return true;
             };
             if (requireStock) {
@@ -164,7 +181,9 @@ public:
                 return;
             }
         }
-        if (!hidden && !output.Open()) { Failed(output.Error());return; }
+        if (!hidden && !device && !output.Open(audio::XAudioOutput::Buffering::PCEvents)) {
+            Failed(output.Error());return;
+        }
         if (!mixer.Connect()) { Failed(mixer.Error());return; }
         device=!hidden;
         if (device) movies=output.Movies().Acquire();

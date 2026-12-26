@@ -8,13 +8,15 @@ namespace Moho::audio {
 // A private page shared only with the local PC event runner. The protocol
 // is synchronous. Each signal transfers ownership of the frame.
 struct PCPlaybackPage {
-    static constexpr uint32_t version=0x53430202;
+    static constexpr uint32_t version=0x53430203;
     enum Action : uint32_t { Initialize, Mix, Quit };
     uint32_t protocol,bytes,serial,completed,status;
     Action action;
+    uint32_t speakers;
     ProjectFrame frame;
 };
 static_assert(std::is_trivially_copyable_v<PCPlaybackPage>);
 
-std::unique_ptr<ProjectPlayback> OpenPCPlayback(const std::filesystem::path& bin,std::string& error);
+std::unique_ptr<ProjectPlayback> OpenPCPlayback(const std::filesystem::path& bin,std::string& error,
+                                                unsigned speakers=2);
 } // namespace Moho::audio

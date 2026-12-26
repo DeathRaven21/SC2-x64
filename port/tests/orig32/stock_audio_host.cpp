@@ -44,7 +44,7 @@ struct Session {
         if (result) { answer(result);return int(result); }
         ClassicLocale32 locale;
         Events events;
-        result=events.runtime.open();
+        result=events.runtime.open(page->speakers);
         if (!answer(result)) return int(result);
         while (receive(INFINITE)) {
             if (page->action==Page::Quit) break;

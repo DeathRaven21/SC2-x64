@@ -18,7 +18,8 @@ void require(bool ok,const char* error) {
 
 struct Fixture final : ProjectPlayback {
     ProjectFrame frame{};
-    unsigned blocks=0;
+    unsigned blocks=0,speakers=2;
+    unsigned Speakers() const override { return speakers; }
     bool fail=false;
     ProjectFrame::Status result=ProjectFrame::Playing;
     ProjectFrame& Frame() override { return frame; }
@@ -29,8 +30,14 @@ struct Fixture final : ProjectPlayback {
         out.channels=frame.input.voiceCount;
         std::fill_n(out.state,out.channels,result);
         for (unsigned i=0;i<ProjectFrame::frames;++i) {
-            out.samples[i*2]=float((blocks-1)*512+i)/4096.f;
-            out.samples[i*2+1]=-out.samples[i*2];
+            const auto frameNumber=(blocks-1)*512+i;
+            if (speakers==2) {
+                out.samples[i*2]=float(frameNumber)/4096.f;
+                out.samples[i*2+1]=-out.samples[i*2];
+            } else {
+                for (unsigned channel=0;channel<speakers;++channel)
+                    out.samples[i*speakers+channel]=float(frameNumber*8+channel+1)/16384.f;
+            }
         }
         return true;
     }
@@ -39,6 +46,48 @@ unsigned completions=0;
 void finished(Event*,unsigned type,unsigned id) {
     require(type==4 && id==9,"completion callback");
     ++completions;
+}
+void layout(const std::filesystem::path& projects,unsigned width) {
+    EventMixer mixer;
+    auto player=std::make_unique<Fixture>();
+    auto& fake=*player;
+    fake.speakers=width;
+    const bool ok=mixer.OpenProjects(projects,std::move(player));
+    if (width!=6 && width!=8) {
+        require(!ok,"unsupported layout accepted");
+        return;
+    }
+    require(ok && mixer.Speakers()==width,"open speaker layout");
+    std::array<float,8*1024+1> out;
+    out.fill(3);
+    require(!mixer.Render(out.data(),1) && !mixer.RenderInterleaved(out.data(),1,16) &&
+            out[0]==3 && fake.blocks==0,"reject mismatched output buffer");
+    unsigned offset=0;
+    for (unsigned count:{1u,511u,13u,777u}) {
+        out.fill(3);
+        require(mixer.RenderInterleaved(out.data(),count,width)==count && out[count*width]==3,
+                "multichannel block guard");
+        for (unsigned i=0;i<count;++i)
+            for (unsigned ch=0;ch<width;++ch)
+                require(out[i*width+ch]==float((offset+i)*8+ch+1)/16384.f,
+                        "partial multichannel block");
+        offset+=count;
+    }
+    require(fake.blocks==3,"multichannel block count");
+    auto* master=mixer.FindCategory("master");
+    require(master!=nullptr,"master volume");
+    master->Mute(true);
+    out.fill(3);
+    require(mixer.RenderInterleaved(out.data(),111,width)==111 && out[111*width]==3 &&
+            std::all_of(out.begin(),out.begin()+111*width,[](float v){return v==0;}),
+            "mute buffered channels");
+    master->Mute(false);
+    fake.fail=true;
+    out.fill(3);
+    require(mixer.RenderInterleaved(out.data(),512,width)==512 && out[512*width]==3 &&
+            std::all_of(out.begin()+(1536-offset-111)*width,out.begin()+512*width,
+                        [](float v){return v==0;}) && mixer.Stats().readErrors==1,
+            "failed multichannel renderer");
 }
 void test(const std::filesystem::path& projects) {
     auto owned=std::make_unique<Fixture>();
@@ -112,6 +161,7 @@ int main(int argc,char** argv) {
     if (argc!=2) return 2;
     try {
         test(argv[1]);
+        for (auto width:{0u,1u,3u,6u,8u,9u}) layout(argv[1],width);
         return 0;
     } catch (const std::exception& e) {
         std::fprintf(stderr,"Project frame check failed %s\n",e.what());

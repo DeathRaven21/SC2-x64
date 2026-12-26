@@ -49,50 +49,79 @@ python -B port/tests/check_stockplayeraudio.py --banks "D:\Local audio\fsb"
 <details>
 <summary>Developer check using the installed PC sound projects</summary>
 
-The following standalone checks exercise the event runtime built into the
-supported 32-bit game EXE. The x64 player
-sends event controls to a local helper and receives stereo blocks. The helper
-opens no sound device and needs no separate bank folder. Keep all original
-game files on your PC.
+The checks use the event runtime inside the supported 32-bit game EXE.
+Only the player opens the output device. The helper returns blocks for
+stereo, 5.1 or 7.1 playback and never writes audio files.
 
-Build the x64 player first. With the same compiler selected, run the following
-from the source root.
+Build the x64 player first, then run the following command from the source
+root with the same compiler selected.
 
 ```powershell
 python -B port/tests/build_pc_audio.py
 ```
 
-The test programs are in `port/build/pc-audio-tests`. Use a private copy of
-the PC game. Put the four test EXEs in that copy's `bin` directory
-alongside the original game EXE. Use the normal player build for these
-instructions. Builds based on the comparison suite also need the x64
-`zlib1.dll` from `port/build`. Leave the files in
-`sounds/win/fmod` in place. From that `bin` directory, these two commands
-test playback without speakers.
+Copy the six EXEs from `port/build/pc-audio-tests` into the `bin` directory
+of a **separate test copy** of the PC game. Keep the original EXE and
+`sounds/win/fmod` intact. If you built the comparison suite instead of
+the normal player, include its x64 `zlib1.dll` too.
+
+From that `bin` directory, run these checks without opening a sound device.
 
 ```powershell
 .\port64_projectframes.exe ..\sounds\win\fmod
 .\port64_stockeventplay.exe
 ```
 
-To try the development player, open a **new** PowerShell window in that
-copy's `bin` folder and run the following. The switches apply only in that
-window. This step opens the game and uses your normal speakers.
+The first command checks partial blocks, mute, invalid layouts and recovery
+after renderer failure. The second plays events into memory and checks eight
+source directions with both 5.1 and 7.1 mixing.
+
+To open the development player, run `.\SC2-x64-Audio-Test.exe`. To play
+nine short cues at **5% master volume** instead, run one of the commands
+below. The near camera brings the footsteps, stop and tank shot into range.
 
 ```powershell
-Remove-Item Env:SC2_PCM_BANKS -ErrorAction SilentlyContinue
-$env:SC2_USE_STOCK_AUDIO = "1"
-.\SC2-x64-Audio-Test.exe
+.\port64_stockplay_cues.exe --listen
+.\port64_stockplay_cues.exe --listen --near
 ```
 
-The separate development player opts in with the switch above. The packaged
-player uses the verified helper automatically on a stock installation. The
-helper checks the original EXE and both event files against the supported
-PC build. Leave the supplied game files intact.
+</details>
 
-The offline checks cover signal, mute and event timing in the mixer. A
-listener still needs to compare the menu, unit selection, movement, combat
-and results against the PC game at matching volume settings.
+<details>
+<summary>Measure live audio timing and levels on Windows</summary>
+
+Windows build 20348 or newer supports the process meter. It measures the
+game process and its children in 10 ms intervals. It saves numeric levels
+and timestamps. It never uses the microphone or records the desktop mix.
+
+Run this command from the source root. Use the separate game copy you
+prepared above and a new output directory for each measurement.
+
+```powershell
+python -B port/tests/measure_cues.py --game "D:\SC2 Test" --output measurements\player --listen --near
+```
+
+For comparison with an instrumented PC match, the local UI probe is
+[`audio_cues.lua`](../port/tests/probes/audio_cues.lua). It requires a private
+offline test installation with a UserSync hook. On SC2_MP_001, set its
+`near` flag to match your player run, use a fresh game log and attach the
+meter during loading, before the first cue. Replace `1234` with that
+game process ID. The probe exits the test match after the last cue.
+
+```powershell
+python -B port/tests/measure_cues.py --game "D:\SC2 Test" --output measurements\pc --pc-pid 1234 --log "D:\SC2 Test\match.log"
+python -B port/tests/check_cue_levels.py measurements\pc measurements\player
+python -B port/tests/test_cue_levels.py
+```
+
+The report separates audibility, level and onset. An obscured start has no
+timing estimate. The battle events may play different samples. The probe
+stops background music before testing the win and loss cues in isolation.
+
+Preview 26 was checked with process loopback on one Windows 7.1 output.
+All nine nearby sounds played. Their median start-time difference was 21 ms.
+The largest difference was the voice line, 54 ms earlier on x64. These
+measurements describe one setup. Other devices and full matches can differ.
 
 </details>
 

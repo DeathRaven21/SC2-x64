@@ -148,16 +148,20 @@ static bool setupProjects(U system) {
     return !Call(Slot(system,13),{},{system,P(&projects)}) && projects==2;
 }
 
-// The no-sound driver runs the final stereo mix on the update thread.
+// The no-sound driver runs the final speaker mix on the update thread.
 // Forward that one block to the player's normal audio queue.
 static Frame::Response* destination=nullptr;
-static U mixed=0;
+static U mixed=0,speakers=2;
+static bool widthError=false;
 static U __stdcall outputMix(U,const float* in,float* out,U frames,int channels,U) {
-    if (channels!=2 || !out || !in || frames>Frame::frames) return 1;
-    auto bytes=frames*2*sizeof(float);
+    if (channels!=int(speakers) || !out || !in || frames>Frame::frames) {
+        widthError=true;
+        return 1;
+    }
+    auto bytes=frames*speakers*sizeof(float);
     if (destination) {
         if (mixed+frames>Frame::frames) return 1;
-        std::memcpy(destination->samples+mixed*2,in,bytes);
+        std::memcpy(destination->samples+mixed*speakers,in,bytes);
         mixed+=frames;
     }
     if (out!=in) std::memmove(out,in,bytes);
@@ -170,7 +174,9 @@ struct Runtime {
     ~Runtime() {
         if (initialized) Call(Slot(events,1),{},{events});
     }
-    U open() {
+    U open(U layout=2) {
+        if (!Frame::Supported(layout)) return 16;
+        speakers=layout;
         // Game audio globals, allocator, event system and software mixer.
         Call(0x109857f);
         Call(0xe36953,{0,0x15a0bb0});
@@ -190,9 +196,10 @@ struct Runtime {
         if (Call(0xe2a563,{},{core,P(&drivers)}) || !drivers ||
             Call(0xe2a587,{},{core,0,P(name),sizeof name,0}) || std::strcmp(name,"NoSound Driver"))
             return 15;
-        // The no-sound driver defaults to raw channels. Request stereo as
-        // the game does so centered mono sources play on both speakers.
-        if (Call(0xe2a7f7,{},{core,2}) || Call(0xe2abe9,{},{core,65536,8}) ||
+        // The no-sound driver defaults to raw channels. Match the player's
+        // stereo, 5.1 or 7.1 master when creating the PC software mixer.
+        U mode=speakers==8?6u:speakers==6?5u:2u;
+        if (Call(0xe2a7f7,{},{core,mode}) || Call(0xe2abe9,{},{core,65536,8}) ||
             Call(0xe2a6a1,{},{core,Frame::rate,2,0,0,1}) ||
             Call(0xe2a704,{},{core,Frame::frames,4})) return 16;
         if (Call(Slot(events,0),{},{events,Frame::voices,0x83,0,0})) return 17;
@@ -204,7 +211,7 @@ struct Runtime {
         if (Call(0xe2ae59,{},{core,0x11,P(&compressor)}) || !compressor ||
             Call(0xe2b070,{},{core,compressor,0})) return 22;
         U desc[40]{},monitor=0;
-        std::strcpy(reinterpret_cast<char*>(desc),"Stereo output");
+        std::strcpy(reinterpret_cast<char*>(desc),"Speaker output");
         desc[8]=1;
         desc[13]=P((void*)outputMix);
         if (Call(0xe2ae32,{},{core,P(desc),P(&monitor)}) || !monitor ||
@@ -213,10 +220,11 @@ struct Runtime {
     }
     bool render(Frame::Response& reply) {
         mixed=0;
+        widthError=false;
         destination=&reply;
         auto result=Call(Slot(events,2),{},{events});
         destination=nullptr;
-        if (result || (mixed && mixed!=Frame::frames)) return false;
+        if (result || widthError || (mixed && mixed!=Frame::frames)) return false;
         if (!mixed) std::memset(reply.samples,0,sizeof(reply.samples));
         return !Call(0xe2c08e,{},{master,P(&reply.channels)});
     }

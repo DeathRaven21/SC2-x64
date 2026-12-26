@@ -126,7 +126,9 @@ void EventMixer::Data::Instance::Enter(Track& track) {
     }
 }
 void EventMixer::Data::Instance::Spatial(float& left,float& right) {
-    if (!located || !info.Is3D()) return;
+    // An event without explicit 3D attributes still starts at world zero.
+    // The PC runtime evaluates its distance curve from the current listener.
+    if (!info.Is3D()) return;
     const auto& a=owner.listener;
     const float x=position.x-a.x,y=position.y-a.y,z=position.z-a.z;
     const float distance=std::sqrt(x*x+y*y+z*z);
@@ -139,7 +141,9 @@ void EventMixer::Data::Instance::Spatial(float& left,float& right) {
     if (!(distance>0)) return;
     const auto& f=owner.forward;
     const auto& u=owner.up;
-    const float rx=u.y*f.z-u.z*f.y,ry=u.z*f.x-u.x*f.z,rz=u.x*f.y-u.y*f.x;
+    // The game's listener is right-handed. With a downward view and
+    // north (-Z) pointing up on screen, +X belongs on the right.
+    const float rx=f.y*u.z-f.z*u.y,ry=f.z*u.x-f.x*u.z,rz=f.x*u.y-f.y*u.x;
     const float len=std::sqrt(rx*rx+ry*ry+rz*rz);
     if (!(len>0)) return;
     const float pan=std::clamp((rx*x+ry*y+rz*z)/(distance*len),-1.f,1.f);

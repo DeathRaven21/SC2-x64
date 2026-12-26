@@ -111,6 +111,7 @@ The normal build compiles the C++ files under `port/src`. The player entry point
 - `port/src/moho` contains simulation, command, AI, rendering and UI code.
 - `port/src/gpg` and `port/include/gpg` contain shared engine systems.
 - `port/src/plat` contains platform and graphics interfaces.
+- [`port/audio`](../port/audio/README.md) builds the C++17 sound mixer as a standalone library.
 - `port/tools/preview_launcher.cpp` handles Windows startup inside the EXE.
 - `port/tests/port_stockplay.cpp` contains the main player loop.
 - `port/tests/orig32` contains the original-code comparison harness and the sound helper.

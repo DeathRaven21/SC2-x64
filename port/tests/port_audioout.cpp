@@ -131,7 +131,8 @@ struct Fake final : Backend {
         Check(master && maxRatio==2.f && f.rate==48000 && f.tag==0xfffe &&
               f.sampleFormat==3 && f.bits==32 && f.validBits==32 && f.extraBytes==22 &&
               f.blockAlign==f.channels*sizeof(float) && f.bytesPerSecond==f.blockAlign*f.rate &&
-              ((f.channels==2 && f.channelMask==3) || (f.channels==6 && f.channelMask==63)),
+              ((f.channels==2 && f.channelMask==3) || (f.channels==6 && f.channelMask==63) ||
+               (f.channels==8 && f.channelMask==0x63f)),
               "source float format");
         if (Fail(Fault::Voice)) return failure;
         if (!Fail(Fault::MissingVoice)) out=std::make_unique<Source>(*this,f);
@@ -222,6 +223,67 @@ void Stereo() {
     out.Close();
     device.Balanced();
     std::printf("stereo six slots pause rate restart underrun and %u completions\n",f.trace.retired);
+}
+
+void GameEvents() {
+    Fixture f;
+    auto& out=f.out;
+    constexpr unsigned n=Output::PCQueueBlocks;
+    static_assert((n-Output::QueueBlocks)*Output::BlockFrames==4096);
+    auto mode=Output::Buffering::PCEvents;
+    Check(out.Open(mode) && out.Open(mode) && out.Writable()==n,"PC event queue size");
+    Check(!out.Open() && out.Writable()==n,"live queue cannot change size");
+    unsigned rendered=0;
+    auto render=[&](float* data,unsigned frames) {
+        std::fill_n(data,frames*2,float(++rendered));
+        return frames;
+    };
+    Check(out.Pump(render) && out.Queued()==n && rendered==n && !out.Writable(),
+          "PC event queue filled once");
+    auto& voice=f.fake->At(0);
+    Check(voice.pending.size()==n && voice.pending.back().original[0]==float(n),"last PC event block");
+    voice.Complete(n-1);
+    voice.Complete(1);
+    Check(out.Writable()==2 && out.Pump(render) && rendered==n+2,"recycle PC event slots");
+    voice.Verify();
+    Check(out.Pause(true) && out.Pump(render) && rendered==n+2 && out.Pause(false),"hold event mix");
+    Check(out.Stop() && !out.Queued() && out.Writable()==n && f.trace.clean,"flush PC event mix");
+    Check(out.Pump(render) && rendered==2*n+2 && out.Queued()==n,"refill after session change");
+    out.Close();
+    Check(out.Open() && out.Writable()==Output::QueueBlocks,"reopen using device queue alone");
+    out.Close();
+    f.fake->Balanced();
+}
+
+void Surround() {
+    Fixture f;
+    auto& out=f.out;
+    for (auto master:{1u,2u,4u,6u,8u,10u}) {
+        f.fake->channels=master;
+        const unsigned width=(master==6 || master==8)?master:2;
+        Check(out.Open(Output::Buffering::PCSpeakers) && out.Speakers()==width &&
+              f.fake->At(0).format.channels==width,"match device layout");
+        auto& voice=f.fake->At(0);
+        auto fill=[&](float* block,unsigned frames) {
+            for (unsigned i=0;i<width*frames;++i) {
+                Check(block[i]==0,"fresh speaker block");
+                block[i]=float(i%width+1);
+            }
+            return frames;
+        };
+        Check(out.Pump(fill) && voice.pending.size()==Output::PCQueueBlocks,"fill speaker queue");
+        auto& last=voice.pending.back().original;
+        Check(last.size()==width*Output::BlockFrames && last.back()==float(width),
+              "last frame and speaker");
+        voice.Verify();
+        Check(out.Stop() && out.Speakers()==width && out.Pump(fill) &&
+              f.fake->At(0).format.channels==width,"speaker layout after stop");
+        out.Close();
+        Check(out.Speakers()==2 && out.Open(Output::Buffering::PCEvents) && out.Speakers()==2,
+              "native stereo after surround");
+        out.Close();
+    }
+    f.fake->Balanced();
 }
 
 void Errors() {
@@ -496,6 +558,8 @@ int main(int argc,char** argv) {
         }
         if (argc!=1) throw std::runtime_error("usage: audioout [--silent-device]");
         audioout::Stereo();
+        audioout::GameEvents();
+        audioout::Surround();
         audioout::Errors();
         audioout::Movies();
         audioout::Transitions();

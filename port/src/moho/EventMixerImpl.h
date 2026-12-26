@@ -4,6 +4,7 @@
 #include "AudioProject.h"
 #include "WaveVoice.h"
 #include "ProjectPlayback.h"
+#include <atomic>
 #include <deque>
 #include <list>
 #include <map>
@@ -89,7 +90,7 @@ struct EventMixer::Data : std::enable_shared_from_this<EventMixer::Data> {
     static constexpr unsigned channelLimit=ProjectFrame::voices;
     std::unique_ptr<ProjectPlayback> playback;
     bool failed=false;
-    uint32_t nextPlaybackId=0,buffered=0,playingChannels=0;
+    uint32_t nextPlaybackId=0,buffered=0,playingChannels=0,projectSpeakers=2;
     bool SubmitBlock();
     unsigned RenderProjects(float*,unsigned);
     Statistics stats;
@@ -100,10 +101,18 @@ struct EventMixer::Data : std::enable_shared_from_this<EventMixer::Data> {
     std::list<std::shared_ptr<Instance>> instances;
     // Variation must not advance either the simulation or graphics RNG.
     std::mt19937 variants{1979};
-    gpg::Vector3 listener{},forward{0,0,1},up{0,1,0};
+    gpg::Vector3 listener{},forward{0,0,-1},up{0,1,0};
     Reverb reverb=ReverbOff;
     Bus* duck=nullptr;
-    bool connected=false;
+    // The engine supplies these live values only while attached. Standalone
+    // rendering and destruction do not need the engine's sound manager.
+    struct Connection {
+        const std::atomic<float>& gain;
+        const std::atomic<Event*>& voice;
+        const float (&compressor)[4];
+        void (*detach)(EventMixer&);
+    };
+    const Connection* connection=nullptr;
 
     static std::string Key(std::string text);
     bool Add(const std::filesystem::path& file,const std::filesystem::path& samples,std::string& error);

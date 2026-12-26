@@ -1,5 +1,4 @@
 #include "EventMixerImpl.h"
-#include "SoundManager.h"
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -35,7 +34,7 @@ float EventMixer::Data::Bus::Gain() const {
     for (auto* b=this;b;b=b->parent) {
         if (b->mute) return 0;
         result*=b->volume;
-        if (b==owner.duck && owner.connected) result*=SoundManager::Get().gain.load();
+        if (b==owner.duck && owner.connection) result*=owner.connection->gain.load();
     }
     return result;
 }
@@ -106,7 +105,7 @@ bool EventMixer::Data::Add(const std::filesystem::path& file,const std::filesyst
 void EventMixer::Data::Collect() {
     // Missed PlayChance can leave the admitted VO in the manager until
     // replaced. Never free that pointer or an event held by a Lua handle.
-    auto* voice=connected?SoundManager::Get().voice.load():nullptr;
+    auto* voice=connection?connection->voice.load():nullptr;
     instances.remove_if([&](const auto& e) {
         return !e->playing && e.get()!=voice && e.use_count()==1;
     });
@@ -144,7 +143,7 @@ EventMixer::EventMixer()=default;
 EventMixer::~EventMixer() { Disconnect(); }
 
 bool EventMixer::Open(const std::filesystem::path& projects,const std::filesystem::path& samples,bool dlc) {
-    if (data && data->connected) { error="Disconnect before changing audio projects";return false; }
+    if (data && data->connection) { error="Disconnect before changing audio projects";return false; }
     auto candidate=std::make_shared<Data>();
     if (!candidate->Add(projects/"SC2.fev",samples,error) ||
         (dlc && !candidate->Add(projects/"SC2_DLC1.fev",samples,error))) return false;
@@ -153,21 +152,11 @@ bool EventMixer::Open(const std::filesystem::path& projects,const std::filesyste
     error.clear();
     return true;
 }
-bool EventMixer::Connect() {
-    if (!data) { error="Open audio projects first";return false; }
-    auto& sound=SoundManager::Get();
-    if (data->connected && sound.system==this) return true;
-    if (!sound.AttachMixer(*this)) { error="A sound mixer is already attached";return false; }
-    data->connected=true;
-    error.clear();
-    return true;
-}
 void EventMixer::Disconnect() {
     if (!data) return;
-    if (data->connected) {
-        auto& sound=SoundManager::Get();
-        if (sound.system==this) sound.Shutdown();
-        data->connected=false;
+    if (data->connection) {
+        data->connection->detach(*this);
+        data->connection=nullptr;
     }
     if (auto* master=FindCategory("master")) master->StopAll();
     data->Collect();
@@ -224,9 +213,13 @@ int EventMixer::ChannelsPlaying() {
         for (const auto& t:e->tracks) n+=int(t.voice.Playing());
     return std::min(n,int(Data::channelLimit));
 }
+unsigned EventMixer::Speakers() const { return data?data->projectSpeakers:2; }
 unsigned EventMixer::Render(float* out,unsigned frames) {
-    if (!data || !out || !frames) return 0;
-    std::fill_n(out,size_t(frames)*2,0.f);
+    return RenderInterleaved(out,frames,2);
+}
+unsigned EventMixer::RenderInterleaved(float* out,unsigned frames,unsigned speakers) {
+    if (!data || !out || !frames || speakers!=Speakers()) return 0;
+    std::fill_n(out,size_t(frames)*speakers,0.f);
     if (data->playback) return data->RenderProjects(out,frames);
     std::array<Data::Instance*,Data::channelLimit> active;
     unsigned count=0,channels=Data::channelLimit;

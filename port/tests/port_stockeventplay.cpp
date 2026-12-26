@@ -60,6 +60,45 @@ struct Check {
         require(handle.IsPlaying(),"event start");
         return handle;
     }
+    void surround(unsigned speakers) {
+        std::string error;
+        auto bin=std::filesystem::current_path();
+        auto player=OpenPCPlayback(bin,error,speakers);
+        if (!player) throw std::runtime_error(error);
+        require(player->Speakers()==speakers,"PC speaker fallback");
+        if (!mixer.OpenProjects(bin.parent_path()/"sounds/win/fmod",std::move(player)) || !mixer.Connect())
+            throw std::runtime_error(mixer.Error());
+        require(mixer.Speakers()==speakers,"connected layout");
+        gpg::Vector3 forward{0,0,-1},up{0,1,0};
+        mixer.SetListener(0,nullptr,nullptr,&forward,&up);
+        auto motor=start(construction);
+        motor.SetParameter("SCREENPOS",1);
+        std::array<float,512*8> data;
+        const unsigned masks[]={speakers==8?0x80u:0x22u,speakers==8?0x40u:0x11u,
+                                0x4,0x30,0x1,0x2,0x10,0x20};
+        unsigned direction=0;
+        for (auto point:std::array<gpg::Vector3,8>{{
+                {1,0,0},{-1,0,0},{0,0,-1},{0,0,1},
+                {-1,0,-1},{1,0,-1},{-1,0,1},{1,0,1}}}) {
+            motor.SetPosition(point);
+            std::array<double,8> power{};
+            for (unsigned n=0;n<36;++n) {
+                require(mixer.RenderInterleaved(data.data(),512,speakers)==512 && !mixer.Stats().readErrors,
+                        "render surround");
+                if (n<12) continue;
+                for (unsigned i=0;i<512*speakers;++i) {
+                    require(std::isfinite(data[i]) && std::abs(data[i])<=1,"surround sample bounds");
+                    power[i%speakers]+=data[i]*data[i];
+                }
+            }
+            unsigned active=0;
+            for(unsigned ch=0;ch<speakers;++ch) if (power[ch]>1.e-5) active|=1u<<ch;
+            require(active==masks[direction++],"incorrect 3D speaker routing");
+        }
+        std::printf("PC %u speakers, eight source directions passed\n",speakers);
+        motor.Stop(true);
+        mixer.Disconnect();
+    }
     void run() {
         std::string error;
         const auto bin=std::filesystem::current_path();
@@ -168,6 +207,8 @@ struct Check {
 int main() {
     try {
         Check{}.run();
+        Check{}.surround(6);
+        Check{}.surround(8);
         return 0;
     } catch (const std::exception& error) {
         std::fprintf(stderr,"Stock audio check failed %s\n",error.what());

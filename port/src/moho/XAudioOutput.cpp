@@ -1,5 +1,6 @@
 #include "XAudioOutput.h"
 #include "XAudioBackend.h"
+#include <algorithm>
 #include <array>
 #include <cstdio>
 #include <cstring>
@@ -37,13 +38,14 @@ struct XAudioOutput::Impl final : MovieXAudioHost {
     struct Stream final : MovieXAudioHost::Voice {
         Impl& owner;
         unsigned stride;
-        std::array<XAudioBackend::Completion,QueueBlocks> slots;
+        // Allocated once, before the voice can use these addresses.
+        std::vector<XAudioBackend::Completion> slots;
         std::vector<float> samples;
         // This member must die before the completion records and sample data.
         std::unique_ptr<XAudioBackend::Voice> voice;
 
-        Stream(Impl& host,unsigned channels,std::unique_ptr<XAudioBackend::Voice> driver)
-            :owner(host),stride(channels*sizeof(float)),samples(QueueBlocks*BlockFrames*channels),
+        Stream(Impl& host,unsigned channels,unsigned blocks,std::unique_ptr<XAudioBackend::Voice> driver)
+            :owner(host),stride(channels*sizeof(float)),slots(blocks),samples(blocks*BlockFrames*channels),
              voice(std::move(driver)) {}
 
         bool Healthy() const {
@@ -83,12 +85,14 @@ struct XAudioOutput::Impl final : MovieXAudioHost {
         void Stop() override { Run(false); }
         void Flush() override { Discard(); }
         void Destroy() override { delete this; }
-        unsigned Queued() override { return Healthy()?Count():QueueBlocks; }
+        unsigned Queued() override { return Healthy()?Count():unsigned(slots.size()); }
         void Submit(const float* data,unsigned bytes) override { Copy(data,bytes); }
         void SetRatio(float value) override { Rate(value); }
     };
 
-    std::unique_ptr<Stream> stereo;
+    std::unique_ptr<Stream> stream;
+    unsigned queueBlocks=QueueBlocks,speakers=Channels;
+    Buffering mode=Buffering::Direct;
     bool opened=false,paused=false;
     float ratio=1;
 
@@ -113,7 +117,7 @@ struct XAudioOutput::Impl final : MovieXAudioHost {
         backend->DestroyMaster();
         masterChannels=0;
     }
-    std::unique_ptr<Stream> Make(const Format& format,float limit) {
+    std::unique_ptr<Stream> Make(const Format& format,float limit,unsigned blocks=QueueBlocks) {
         if (!Check(backend->Fault(),"engine")) return {};
         std::unique_ptr<XAudioBackend::Voice> voice;
         if (!Check(backend->CreateVoice(format,limit,voice),"source voice")) return {};
@@ -121,27 +125,27 @@ struct XAudioOutput::Impl final : MovieXAudioHost {
             Fail("Missing XAudio source voice");
             return {};
         }
-        return std::make_unique<Stream>(*this,format.channels,std::move(voice));
+        return std::make_unique<Stream>(*this,format.channels,blocks,std::move(voice));
     }
     Voice* CreateVoice(const Format& format,float limit) override {
         return Make(format,limit).release();
     }
     bool Healthy() {
-        if (!opened) return Fail("Stereo output is closed");
-        return stereo?stereo->Healthy():Check(backend->Fault(),"engine");
+        if (!opened) return Fail("Audio output is closed");
+        return stream?stream->Healthy():Check(backend->Fault(),"engine");
     }
     bool Ready() {
         if (!Healthy()) return false;
-        if (stereo) return true;
+        if (stream) return true;
         Format format;
-        format.channels=Channels;
-        format.channelMask=3;
-        format.blockAlign=Channels*sizeof(float);
+        format.channels=speakers;
+        format.channelMask=speakers==8?0x63fu:speakers==6?0x3fu:3u;
+        format.blockAlign=speakers*sizeof(float);
         format.rate=SampleRate;
         format.bytesPerSecond=format.blockAlign*SampleRate;
-        auto next=Make(format,MaxRatio);
+        auto next=Make(format,MaxRatio,queueBlocks);
         if (!next || (ratio!=1 && !next->Rate(ratio)) || !next->Run(true)) return false;
-        stereo=std::move(next);
+        stream=std::move(next);
         return true;
     }
 };
@@ -150,13 +154,21 @@ XAudioOutput::XAudioOutput():XAudioOutput(XAudioBackend::Windows()) {}
 XAudioOutput::XAudioOutput(std::unique_ptr<XAudioBackend> device):m(std::make_unique<Impl>(std::move(device))) {}
 XAudioOutput::~XAudioOutput() { Close(); }
 
-bool XAudioOutput::Open() {
-    if (m->opened) return m->Healthy();
+bool XAudioOutput::Open(Buffering buffering) {
+    auto blocks=buffering==Buffering::Direct?QueueBlocks:PCQueueBlocks;
+    if (m->opened) {
+        if (buffering!=m->mode) return m->Fail("Close the output before changing buffering");
+        return m->Healthy();
+    }
+    m->queueBlocks=blocks;
     {
         std::lock_guard lock(m->errorLock);
         m->error.clear();
     }
     if (!m->movies.Acquire()) return false;
+    m->mode=buffering;
+    m->speakers=buffering==Buffering::PCSpeakers && (m->masterChannels==6 || m->masterChannels==8)
+                ?m->masterChannels:Channels;
     m->opened=true;
     if (m->Ready()) return true;
     Close();
@@ -166,27 +178,29 @@ void XAudioOutput::Close() {
     if (!m->opened) return;
     Stop();
     m->opened=false;
+    m->speakers=Channels;
     m->ratio=1;
     m->movies.Release();
 }
-unsigned XAudioOutput::Queued() const { return m->stereo?m->stereo->Count():0; }
+unsigned XAudioOutput::Speakers() const { return m->speakers; }
+unsigned XAudioOutput::Queued() const { return m->stream?m->stream->Count():0; }
 unsigned XAudioOutput::Writable() const {
-    return m->opened && !m->paused && m->Healthy()?QueueBlocks-Queued():0;
+    return m->opened && !m->paused && m->Healthy()?m->queueBlocks-Queued():0;
 }
 
 bool XAudioOutput::Submit(const float* data,unsigned frames) {
-    if (!data || !frames || frames>BlockFrames) return m->Fail("Invalid stereo sample block");
-    if (m->paused) return m->Fail("Stereo output is paused");
-    return m->Ready() && m->stereo->Copy(data,frames*Channels*sizeof(float));
+    if (!data || !frames || frames>BlockFrames) return m->Fail("Invalid sample block");
+    if (m->paused) return m->Fail("Audio output is paused");
+    return m->Ready() && m->stream->Copy(data,frames*m->speakers*sizeof(float));
 }
 bool XAudioOutput::Pump(const Render& render) {
     if (!m->Healthy()) return false;
     if (m->paused) return true;
-    if (!render) return m->Fail("Missing stereo render callback");
+    if (!render) return m->Fail("Missing render callback");
     if (!m->Ready()) return false;
-    std::array<float,BlockFrames*Channels> buffer;
+    std::array<float,BlockFrames*MaxSpeakers> buffer;
     for (unsigned left=Writable();left;--left) {
-        buffer.fill(0.f);
+        std::fill_n(buffer.data(),BlockFrames*m->speakers,0.f);
         auto frames=render(buffer.data(),BlockFrames);
         if (!frames) break;
         if (!Submit(buffer.data(),frames)) return false;
@@ -195,32 +209,32 @@ bool XAudioOutput::Pump(const Render& render) {
 }
 bool XAudioOutput::Pause(bool value) {
     if (!m->Healthy()) return false;
-    if (value!=m->paused && m->stereo && !m->stereo->Run(!value)) return false;
+    if (value!=m->paused && m->stream && !m->stream->Run(!value)) return false;
     m->paused=value;
     return true;
 }
 bool XAudioOutput::Stop() {
     const bool stopped=m->paused;
     m->paused=false;
-    if (!m->stereo) return true;
-    bool ok=stopped || m->stereo->Run(false);
-    if (!m->stereo->Discard()) ok=false;
+    if (!m->stream) return true;
+    bool ok=stopped || m->stream->Run(false);
+    if (!m->stream->Discard()) ok=false;
     // A flush can leave a current buffer outstanding. Destroying the stopped
     // voice fences all callbacks before releasing its buffers.
-    m->stereo.reset();
+    m->stream.reset();
     return ok;
 }
 bool XAudioOutput::SetRate(unsigned rate) {
     if (!m->Healthy()) return false;
     if (std::uint64_t(rate)*1024<SampleRate || rate>SampleRate*Impl::MaxRatio)
-        return m->Fail("Invalid stereo sample rate");
+        return m->Fail("Invalid sample rate");
     const float ratio=float(rate)/SampleRate;
-    if (m->stereo && !m->stereo->Rate(ratio)) return false;
+    if (m->stream && !m->stream->Rate(ratio)) return false;
     m->ratio=ratio;
     return true;
 }
 std::string XAudioOutput::Error() const {
-    if (m->stereo) m->stereo->Healthy();
+    if (m->stream) m->stream->Healthy();
     else if (m->masterChannels) m->Check(m->backend->Fault(),"engine");
     std::lock_guard lock(m->errorLock);
     return m->error;

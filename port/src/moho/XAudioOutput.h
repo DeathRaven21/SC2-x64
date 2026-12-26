@@ -7,12 +7,19 @@
 namespace Moho::audio {
 struct XAudioBackend;
 
-// Drive the stereo queue from the player thread. Construction does no device
+// Drive the player queue from the player thread. Construction does no device
 // work. Open, Close and the first and last Movies references belong on the
 // same thread. Release every movie voice before its final system reference.
 class XAudioOutput final {
 public:
     static constexpr unsigned SampleRate=48000,Channels=2,BlockFrames=512,QueueBlocks=6;
+    // The original game mixes four 1024-frame blocks ahead of the output
+    // device. Keep the device and movie block size independent of that ring.
+    enum class Buffering { Direct, PCEvents, PCSpeakers };
+    static constexpr unsigned MaxSpeakers=8;
+    static constexpr unsigned PCMixFrames=4*1024;
+    static_assert(PCMixFrames%BlockFrames==0);
+    static constexpr unsigned PCQueueBlocks=QueueBlocks+PCMixFrames/BlockFrames;
     using Render=std::function<unsigned(float* interleaved,unsigned frames)>;
 
     XAudioOutput();
@@ -21,9 +28,11 @@ public:
     XAudioOutput(const XAudioOutput&)=delete;
     XAudioOutput& operator=(const XAudioOutput&)=delete;
 
-    bool Open();
+    bool Open(Buffering buffering=Buffering::Direct);
     void Close();
-    // Counts are in blocks. Submit copies between 1 and 512 stereo frames.
+    // PCSpeakers follows a 5.1 or 7.1 master. All other modes use stereo.
+    unsigned Speakers() const;
+    // Counts are in blocks. Submit copies 1 to 512 frames of Speakers() floats.
     unsigned Queued() const;
     unsigned Writable() const;
     bool Submit(const float* interleaved,unsigned frames);
@@ -34,7 +43,7 @@ public:
     // Drop pending samples. The next Pump or Submit starts a new voice.
     bool Stop();
     bool SetRate(unsigned sampleRate);
-    // Last failure, cleared on a fresh stereo open.
+    // Last failure, cleared on a fresh open.
     std::string Error() const;
     MovieXAudioSystem& Movies();
 

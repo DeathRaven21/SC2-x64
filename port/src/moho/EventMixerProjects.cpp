@@ -1,5 +1,4 @@
 #include "EventMixerImpl.h"
-#include "SoundManager.h"
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -18,9 +17,14 @@ bool Name(char (&out)[N],const std::string& text) {
 }
 
 bool EventMixer::OpenProjects(const std::filesystem::path& projects,std::unique_ptr<ProjectPlayback> backend) {
-    if (data && data->connected) { error="Disconnect before changing audio projects";return false; }
+    if (data && data->connection) { error="Disconnect before changing audio projects";return false; }
     if (!backend) { error="No event renderer";return false; }
     auto candidate=std::make_shared<Data>();
+    candidate->projectSpeakers=backend->Speakers();
+    if (!ProjectFrame::Supported(candidate->projectSpeakers)) {
+        error="Unsupported speaker configuration";
+        return false;
+    }
     candidate->playback=std::move(backend);
     if (!candidate->Add(projects/"SC2.fev",projects,error) ||
         !candidate->Add(projects/"SC2_DLC1.fev",projects,error)) return false;
@@ -44,7 +48,8 @@ bool EventMixer::Data::SubmitBlock() {
     auto& frame=playback->Frame();
     auto& req=frame.input;
     req.reverb=reverb;
-    const auto& levels=SoundManager::Get().compressor;
+    static constexpr float defaults[4]={-3.f,75.f,20.f,0.f};
+    const auto& levels=connection?connection->compressor:defaults;
     std::copy_n(levels,4,req.compressor);
     req.listener=Vector(listener);
     req.up=Vector(up);
@@ -55,7 +60,7 @@ bool EventMixer::Data::SubmitBlock() {
         auto& out=req.bus[req.busCount++];
         if (!Name(out.path,bus.path)) return false;
         out.volume=bus.volume;
-        if (connected && &bus==duck) out.volume*=SoundManager::Get().gain.load();
+        if (connection && &bus==duck) out.volume*=connection->gain.load();
         out.muted=bus.mute;
     }
     std::array<std::shared_ptr<Instance>,channelLimit> active;
@@ -112,9 +117,9 @@ unsigned EventMixer::Data::RenderProjects(float* out,unsigned frames) {
         // Keep advancing voices, but preserve the exact silence of Render's
         // cleared buffer at master mute, including a partially consumed block.
         if (master && !master->mute && master->volume>0) {
-            auto samples=playback->Frame().output.samples+2*(ProjectFrame::frames-buffered);
-            for (unsigned i=0;i<2*n;++i)
-                out[filled*2+i]=std::isfinite(samples[i])?std::clamp(samples[i],-1.f,1.f):0;
+            auto samples=playback->Frame().output.samples+projectSpeakers*(ProjectFrame::frames-buffered);
+            for (unsigned i=0;i<projectSpeakers*n;++i)
+                out[size_t(filled)*projectSpeakers+i]=std::isfinite(samples[i])?std::clamp(samples[i],-1.f,1.f):0;
         }
         filled+=n;
         buffered-=n;

@@ -104,7 +104,7 @@ Open **Options** to change bindings, tooltips and sound levels. For an XInput co
 
 A supported stock installation already has the files you need. Keep `SupremeCommander2.exe` and the entire `sounds\win\fmod` folder unchanged.
 
-The x64 player starts `SC2-StockAudio32.exe` to use the sound software built into the original 32-bit game. The helper handles local sound events, writes no audio files and closes with the player.
+The x64 player starts `SC2-StockAudio32.exe` to use the sound software built into the original 32-bit game. The helper handles local sound events, writes no audio files and closes with the player. Stock playback follows the Windows speaker layout for stereo, 5.1 and 7.1. The optional native bank player uses stereo.
 
 ### If you hear nothing
 

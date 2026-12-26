@@ -1,4 +1,4 @@
-"""Build the optional device-free PC audio checks and local development player.
+"""Build the optional PC audio checks, process meter and local development player.
 
 Run after building the x64 player or comparison suite. This only compiles
 source. It never starts a game, reads a sound bank or edits an installation.
@@ -11,7 +11,7 @@ import sys
 
 PORT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PORT / "tools"))
-from preview_dependencies import build_audio_helper
+from preview_dependencies import build_audio_helper, helper_flags
 
 
 def build(compiler, build_dir, archive=None):
@@ -44,11 +44,16 @@ def build(compiler, build_dir, archive=None):
                "-lxinput1_3", "-lgdi32", "-luser32", "-ld3d9", "-ld3dx9_42"]
         subprocess.run(cmd, cwd=PORT, check=True)
 
-    build_audio_helper(tc, out)
+    helper = build_audio_helper(tc, out)
+    subprocess.run([cxx, "-std=c++17", "-O2", "-static", "-municode", "-Wl,--no-insert-timestamp",
+                    "tests/pc_audio_meter.cpp", "-lole32", "-luuid", "-o", out / "pc_audio_meter.exe"],
+                   cwd=PORT, check=True)
+    compile_one("port64_stockplay_cues.exe", *helper_flags(helper),
+                "tests/port_stockplay_cues.cpp", "-lbcrypt")
     compile_one("port64_projectframes.exe", "tests/port_projectframes.cpp")
     compile_one("port64_stockeventplay.exe", "tests/port_stockeventplay.cpp")
-    compile_one("SC2-x64-Audio-Test.exe", "-DSC2_BIN_PREVIEW", "-DSC2_PC_AUDIO", "-mwindows",
-                "tests/port_stockplay.cpp", "tools/preview_launcher.cpp")
+    compile_one("SC2-x64-Audio-Test.exe", "-DSC2_BIN_PREVIEW", *helper_flags(helper), "-mwindows",
+                "tests/port_stockplay.cpp", "tools/preview_launcher.cpp", "-lbcrypt")
     print("Built development programs in", out)
 
 
