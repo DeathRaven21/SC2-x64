@@ -34,7 +34,9 @@ struct PlayerControls {
         v.controller.Initialize(CameraLuaFactory().Get(s.L));
         cameras.Add(v.controller);
     }
-    void BindKeys() {
+    // Only the rendered view needs to remember whether its next Focus
+    // should preserve defaults. Input-only callers have no such field.
+    bool BindKeys() {
         auto handle=reinterpret_cast<MauiKeyInput::Handle>(host.window);
         auto& input=s.keyboard;
         input.windows={{handle,handle}};
@@ -43,10 +45,10 @@ struct PlayerControls {
             return unsigned(key)<keys.size() && keys[key]?-32768:0;
         };
         input.Bind(s.L);
-        if (!s.frameServices.cameras) {
+        const bool loadCamera=!s.frameServices.cameras;
+        if (loadCamera) {
             BindCamera();
             Require(CameraList::Get().Defaults().Load(s.L,v.controller),"World camera defaults");
-            v.cameraDefaultsLoaded=true;
         }
         // This view owns the world input directly. Use the same two script
         // tables as the primary Maui viewport, including pivot and zoom.
@@ -66,6 +68,7 @@ struct PlayerControls {
         Require(map.Initialize(s.L) && map.Parse("Shift-A")==0x80000041 &&
                 map.Parse("Ctrl-X")==0x40000058 && map.Parse("Alt-Comma")==0x200000bc,
                 "stock keyboard layout");
+        return loadCamera;
     }
     ~PlayerControls() {
         s.keyboard.keyState={};

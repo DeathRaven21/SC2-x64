@@ -3,7 +3,7 @@ import hashlib
 import struct
 import unittest
 
-from check_preview_package import check_images, embedded_audio, filenames
+from check_preview_package import check_images, embedded_audio, filenames, release, release_folder
 
 
 def image(*, x86=False, dll=False, payload=b""):
@@ -17,13 +17,13 @@ def image(*, x86=False, dll=False, payload=b""):
     return bytes(data) + payload
 
 
-def bundled(helper, identity=None):
+def bundled(helper, identity=None, version=26):
     data = bytearray(image() + bytes(256))
     struct.pack_into("<H", data, 134, 1)  # sections
     struct.pack_into("<H", data, 148, 240)
     struct.pack_into("<8sIIII", data, 392, b".rsrc", 88 + len(helper), 4096,
                      88 + len(helper), 512)
-    banner = b"SC2-x64-26 combined Windows player"
+    banner = f"SC2-x64-{version} combined Windows player".encode()
     data[256:256+len(banner)] = banner
     data[304:368] = hashlib.sha256(identity if identity is not None else helper).hexdigest().encode()
     for number, value in [(10, 0x80000018), (311, 0x80000030), (1033, 72)]:
@@ -42,6 +42,19 @@ class PackageTests(unittest.TestCase):
         self.assertEqual(filenames(26), ["SC2-x64-26.exe", "THIRD-PARTY-NOTICES.txt"])
         self.assertEqual(embedded_audio(self.combined), self.helper)
         check_images({self.player: self.combined}, 26)
+
+    def test_alpha_and_preview_are_distinct(self):
+        self.assertEqual(release_folder(release("26")), "Preview-26")
+        self.assertEqual(release_folder(release("alpha-1")), "Alpha-1")
+        player, notice = filenames("Alpha-1")
+        self.assertEqual(player, "SC2-x64-Alpha-1.exe")
+        self.assertEqual(notice, "THIRD-PARTY-NOTICES.txt")
+        check_images({player: bundled(self.helper, version="Alpha-1")}, "alpha-1")
+        with self.assertRaisesRegex(ValueError, "matching combined"):
+            check_images({player: self.combined}, "Alpha-1")
+        for invalid in ["alpha", "./alpha-1", "../", "Alpha-0"]:
+            with self.assertRaises(ValueError):
+                release(invalid)
 
     def test_different_companion(self):
         with self.assertRaisesRegex(ValueError, "Mismatched"):

@@ -12,9 +12,7 @@
 #include <string>
 #include <vector>
 
-#define PREVIEW_VERSION 26
-#define SC2_TEXT_(n) #n
-#define SC2_TEXT(n) SC2_TEXT_(n)
+#define SC2_RELEASE "Alpha-1"
 
 int RunSC2Player(int argc,char** argv);
 #ifdef SC2_PC_AUDIO_EMBEDDED
@@ -28,13 +26,13 @@ namespace fs=std::filesystem;
 using std::wstring;
 
 #ifdef _WIN64
-constexpr auto title=L"Supreme Commander 2  |  x64 preview";
+constexpr auto title=L"Supreme Commander 2  |  x64 Alpha 1";
 constexpr auto profileFolder=L"SC2-x64";
-constexpr auto banner="SC2-x64-" SC2_TEXT(PREVIEW_VERSION) " combined Windows player\n";
+constexpr auto banner="SC2-x64-" SC2_RELEASE " combined Windows player\n";
 #else
-constexpr auto title=L"Supreme Commander 2  |  x86 preview";
+constexpr auto title=L"Supreme Commander 2  |  x86 Alpha 1";
 constexpr auto profileFolder=L"SC2-x86";
-constexpr auto banner="SC2-x86-" SC2_TEXT(PREVIEW_VERSION) " combined Windows player\n";
+constexpr auto banner="SC2-x86-" SC2_RELEASE " combined Windows player\n";
 #endif
 
 wstring Wide(const std::string& text) {
@@ -109,15 +107,15 @@ int main(int argc,char** argv) {
         if (bin.empty()) return Fail(L"Cannot locate the running game.",hidden);
         auto root=bin.parent_path();
         if (_wcsicmp(bin.filename().c_str(),L"bin"))
-            return Fail(L"Extract the preview into the game's bin folder, beside SupremeCommander2.exe.",hidden);
+            return Fail(L"Extract the player into the game's bin folder, beside SupremeCommander2.exe.",hidden);
         const wchar_t* local=_wgetenv(L"LOCALAPPDATA");
         if (!local || !*local || !fs::path(local).is_absolute())
             return Fail(L"Cannot find your local application data folder.",hidden);
-        auto work=fs::path(local)/profileFolder/(L"Preview-"+std::to_wstring(PREVIEW_VERSION));
+        auto work=fs::path(local)/profileFolder/SC2_RELEASE;
         fs::create_directories(work);
         log=work/L"last-launch.log";
         if (!OpenLog(log))
-            return Fail(L"Cannot open the launch log. Check whether this preview is already running.\n\n"+
+            return Fail(L"Cannot open the launch log. Check whether this player is already running.\n\n"+
                         log.wstring(),hidden);
         std::fputs(banner,stderr);
         fs::current_path(work);
@@ -129,7 +127,7 @@ int main(int argc,char** argv) {
             if (fs::is_regular_file(required)) continue;
             std::fprintf(stderr,"Game data error Missing %s\n",required.filename().string().c_str());
             return Fail(L"Missing game file\n\n"+required.wstring()+
-                        L"\n\nKeep the original PC installation and extract this preview into bin.",hidden,2);
+                        L"\n\nKeep the original PC installation and extract this player into bin.",hidden,2);
         }
         auto location=root.string();
         char flag[]="--game";

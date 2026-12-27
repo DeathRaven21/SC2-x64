@@ -70,6 +70,7 @@ struct PlayerUI {
     unsigned worldButtons=0,panelButtons=0;
     const ui::Element* pressed=nullptr;
     const ui::Element* rightPressed=nullptr;
+    std::string soundHover;
 
     explicit PlayerUI(Controls& c) : controls(c),s(c.s),hud(c.v.device) {
         Require(map.Load(c.v.device,c.v.base),"Minimap");
@@ -107,6 +108,7 @@ struct PlayerUI {
         tips=std::make_unique<ui::HudTipInput>(s.L,scenes,info.Tooltip(),int(width),int(height));
         displayTips=tooltips;
         research=std::make_unique<ui::ResearchView>(s.L,s.orders,hud.Painter());
+        research->SetSound([](const std::string& cue) { PlayerAudio::Play(cue.c_str()); });
         if (!research->Load(width,height)) throw std::runtime_error(research->Error());
         // The PC command (0xc02de0) and the HUD open the same window.
         if (!s.launch.replay && !Console::Get().Find("ToggleResearchMenu"))
@@ -181,7 +183,8 @@ struct PlayerUI {
     const ui::Element* Find(const char* name) const {
         if (options.Visible()) return options.Find(name);
         if (files.panel.Visible()) return files.panel.Find(name);
-        if (research->Open()) return research->Find(name);
+        if (hud.MenuVisible() || hud.ConfirmingExit()) return hud.Find(name);
+        if (research->Open()) if (auto* item=research->Find(name)) return item;
         if (auto* item=scores.Find(name)) return item;
         if (objectives && !hud.MenuVisible()) if (auto* item=objectives->Find(name)) return item;
         return hud.Find(name);
@@ -189,7 +192,8 @@ struct PlayerUI {
     const ui::Element* At(int x,int y) const {
         if (options.Visible()) return options.Pick(x,y);
         if (files.panel.Visible()) return files.panel.Pick(x,y);
-        if (research->Open()) return research->At(x,y);
+        if (hud.MenuVisible() || hud.ConfirmingExit()) return hud.At(x,y);
+        if (research->Open()) if (auto* item=research->At(x,y)) return item;
         if (auto* item=scores.Pick(x,y)) return item;
         if (objectives && !Modal()) if (auto* item=objectives->At(x,y)) return item;
         return hud.At(x,y);
@@ -197,14 +201,12 @@ struct PlayerUI {
     bool Warning() const { return hud.ConfirmingExit() && !hud.MenuVisible(); }
     bool Modal() const {
         return hud.ConfirmingExit() || hud.MenuVisible() || files.panel.Visible() ||
-               options.Visible() || research->Open() || scores.ChatActive();
+               options.Visible() || scores.ChatActive();
     }
     void ToggleResearch(bool fromHud) {
         if (worldButtons || panelButtons || options.Visible() || hud.MenuVisible() ||
             hud.ConfirmingExit() || s.sim.mStopped) return;
-        controls.keys.fill(false);
-        controls.Shift(false);
-        s.input.mouse.space=false;
+        soundHover.clear();
         if (hud.ShowingFireOptions()) hud.ToggleFireOptions();
         if (!research->Toggle(fromHud)) throw std::runtime_error(research->Error());
     }
@@ -264,7 +266,7 @@ struct PlayerUI {
                      groups.Hit(controls.x,controls.y) : ui::SelectionBar::Action{});
         auto& batch=overlay.Primitives();
         const ui::ScenePainter::State state{int(width),int(height),hover,pressed,surface};
-        if (!hud.DrawMain(batch,state,padCommands) || (!objectives && !hud.DrawModal(batch,state)))
+        if (!hud.DrawMain(batch,state,padCommands))
             throw std::runtime_error(hud.Error());
         if (!research->Open() && !padCommands) {
             bool active=s.input.mouse.inside && !worldButtons && !panelButtons && !Modal();
@@ -285,8 +287,8 @@ struct PlayerUI {
             // screen hides the objective list, but its notice stays visible.
             if (!objectives->Paint(batch,hover,pressed))
                 throw std::runtime_error(objectives->Error());
-            if (!hud.DrawModal(batch,state)) throw std::runtime_error(hud.Error());
         }
+        if (!hud.DrawModal(batch,state)) throw std::runtime_error(hud.Error());
         if (!files.panel.Draw(overlay.Primitives(),{int(width),int(height),hover,pressed,{}},elapsed) ||
             !options.Draw(overlay.Primitives(),{int(width),int(height),hover,pressed,{}},elapsed))
             throw std::runtime_error(hud.Painter().Error());
@@ -398,15 +400,30 @@ struct PlayerUI {
         }
         files.Collect();
         if (panel.Visible() || files.change) return true;
-        // The PC menu closes before opening a selector. The paused world
-        // remains suspended until the user explicitly resumes it.
+        // The PC skirmish returns directly to the world after saving
+        // or backing out. Release just the selector's own pause request.
         panelButtons=0;
         pauseClock.Leave();
-        Menu(true);
+        if (files.session && files.session->Campaign()) Menu(true);
         return true;
     }
     void Builder(const ui::Element& button) {
         hud.GoToBuilder(button,controls.v.controller);
+    }
+    // These panels use direct input instead of SceneRuntime. Replay only
+    // the sound actions attached to this exact control and event. A radio
+    // button can have both a press and a selection cue on the PC.
+    static void SoundEvent(const ui::Element& e,int event) {
+        auto it=e.events.find(event);
+        if (it!=e.events.end())
+            for (auto& a:it->second) if (a.name=="PlaySound") PlayerAudio::Play(a.argument.c_str());
+    }
+    void SoundEnter(const ui::Element* item) {
+        if (!item || !item->enabled || !item->visible) { soundHover.clear();return; }
+        // The grid can be rebuilt between messages. Never retain its controls.
+        if (soundHover==item->name) return;
+        soundHover=item->name;
+        SoundEvent(*item,MET_MouseEnter);
     }
     void Action(const ui::Element& e,const ui::Action& a) {
         const auto& name=a.name;
@@ -420,7 +437,8 @@ struct PlayerUI {
     }
     void Click(const ui::Element& e,bool right,unsigned state) {
         if (!e.enabled || !e.visible) return;
-        if (research->Open()) {
+        if (research->Open() && !hud.MenuVisible() && !hud.ConfirmingExit() &&
+            research->At(controls.x,controls.y)==&e) {
             if (!right && !s.sim.mStopped && !research->Click(e))
                 throw std::runtime_error(research->Error());
             return;
@@ -480,7 +498,7 @@ struct PlayerUI {
         modalKeys.Track(m.type,m.key);
         const bool cancelled=m.type==WM_CANCELMODE || m.type==WM_CAPTURECHANGED || m.type==WM_KILLFOCUS;
         if (cancelled) {
-            if (m.type!=WM_CAPTURECHANGED) production.Release();
+            if (m.type!=WM_CAPTURECHANGED) { production.Release();soundHover.clear(); }
             pressed=rightPressed=nullptr;
             panelButtons=worldButtons=0;
         }
@@ -489,6 +507,7 @@ struct PlayerUI {
             strategic.Cancel();
         }
         if (files.change) return true;
+        if (options.Visible() || files.panel.Visible() || scores.ChatActive()) soundHover.clear();
         if (options.Visible()) return OptionsInput(m);
         if (files.panel.Visible()) return FileInput(m);
         if (scores.ChatActive()) return ChatInput(m);
@@ -499,9 +518,6 @@ struct PlayerUI {
                 !s.sim.mStopped && !panelButtons &&
                 modalKeys.Handle(m.key,m.point,"UI_Lua UIToggleMainMenu()")) return true;
             if (!Modal() && production.Key(m)) return true;
-            if (m.type==WM_KEYDOWN && researchKey && research->Open() &&
-                !s.sim.mStopped && !panelButtons &&
-                modalKeys.Handle(m.key,m.point,"ToggleResearchMenu")) return true;
             if (m.type==WM_KEYDOWN && m.key==VK_ESCAPE) {
                 // Only an unclaimed world key goes to uimain.EscapeHandler.
                 const bool fallback=!controls.UsesEscapeBinding();
@@ -509,8 +525,7 @@ struct PlayerUI {
                     !Modal() && !hud.ShowingFireOptions()) return false;
                 if (m.point&(1L<<30)) return true;
                 if (panelButtons) { pressed=rightPressed=nullptr;return true; }
-                if (research->Open()) research->Close();
-                else if (hud.ConfirmingExit()) hud.ConfirmExit(false);
+                if (hud.ConfirmingExit()) hud.ConfirmExit(false);
                 else if (hud.MenuVisible()) Menu(false);
                 else if (hud.ShowingFireOptions()) hud.ToggleFireOptions();
                 else if (worldButtons) { controls.CancelDrag();return true; }
@@ -522,6 +537,7 @@ struct PlayerUI {
         }
         if (cancelled) return false;
         if (m.type==WM_MOUSELEAVE) {
+            soundHover.clear();
             strategic.Pointer(m,false);
             return pings.Pointer(m,false);
         }
@@ -543,6 +559,10 @@ struct PlayerUI {
         }
         if (down) production.Release();
         auto* e=At(p.x,p.y);
+        // The score and file scenes dispatch their own Maui events.
+        bool direct=e && !worldButtons && (!scores.Visible() || scores.Pick(p.x,p.y)!=e);
+        SoundEnter(direct?e:nullptr);
+        if (direct && e->enabled && down==MK_LBUTTON) SoundEvent(*e,MET_ButtonPress);
         if (down && hud.ShowingFireOptions() &&
             (!e || (e->name!="orders_firemode" && e->name.compare(0,9,"firemode_")!=0)))
             hud.ToggleFireOptions();
@@ -583,7 +603,14 @@ struct PlayerUI {
             auto& held=right?rightPressed:pressed;
             auto* origin=held;
             held=nullptr;
-            if (origin && origin==e) Click(*origin,right,LOWORD(m.key));
+            if (origin && origin==e) {
+                if (direct && e->enabled && !right) {
+                    SoundEvent(*e,MET_ButtonRelease);
+                    if (e->kind==ui::Kind::Button || e->kind==ui::Kind::Toggle) SoundEvent(*e,22);
+                    if (e->kind==ui::Kind::Toggle) SoundEvent(*e,21);
+                }
+                Click(*origin,right,LOWORD(m.key));
+            }
         }
         return true;
     }

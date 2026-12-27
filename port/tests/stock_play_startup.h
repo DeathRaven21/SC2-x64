@@ -3,6 +3,8 @@
 #include "stock_play_load.h"
 #include "stock_save_session.h"
 #include "../src/moho/GameStartup.h"
+#include "../src/moho/LuaUtility.h"
+#include "../src/moho/RuleScript.h"
 #include "../src/moho/WldSessionLua.h"
 #include <vector>
 #include <cstdio>
@@ -59,7 +61,7 @@ struct PCStartup {
         };
         app.openReplay=[&](const std::string& name) {
             auto replay=std::make_unique<LocalReplay>();
-            if (!replay->Open(name) || !MenuLoad::CheckReplay(*replay)) return false;
+            if (!LocalReplaySlots::Matches(name,dlc) || !replay->Open(name) || !load.CheckReplay(*replay,dlc)) return false;
             load.replay=std::move(replay);
             return true;
         };
@@ -72,7 +74,7 @@ struct PCStartup {
             try {
                 if (campaign)
                     load.prepared=std::make_unique<SavedGameLaunch>(stocksave::detail::ReadSlot(name,ctx.L));
-                else load.prepared=stocksave::ReadSkirmish(name);
+                else if (!load.PrepareSkirmish(name,dlc)) return false;
                 if (!load.prepared) return false;
             } catch (const std::exception&) {
                 return false;
@@ -84,6 +86,28 @@ struct PCStartup {
         app.splash=[&]{ splash=true; };
         app.Run(ctx.command);
         if (splash) return false;
+        // A direct skirmish skips the lobby that normally supplies the
+        // official mod. Apply the same profile choice here. Campaigns,
+        // saves and replays keep the mod list from their own launch.
+        auto* game=ctx.launches.Pending();
+        if (!arg.empty() && game && game->mInfo && game->mInfo->AsNew()) {
+            auto& info=*game->mInfo->AsNew();
+            auto scenario=LuaDecode(info.mScenarioInfo,ctx.L);
+            if (stocksave::detail::Field(scenario,"type")=="skirmish") {
+                auto pack=LuaRawField(scenario,"mappack");
+                int id=LuaIsNil(pack)?0:stockreplay::detail::Number(scenario,"mappack");
+                if (!load.packs.Contains(id) || (id>=4 && !dlc)) {
+                    ctx.launches.Take();
+                    message="This map needs the installed Infinite War pack enabled on the main menu.";
+                    return false;
+                }
+                if (dlc && load.packs.Available()) {
+                    auto query=LuaImportedField(ctx.L,"/lua/system/mods.lua","GetOfficialDLCModForSession");
+                    auto mods=CallForResult(query);
+                    if (!LuaIsNil(mods)) info.mScenarioMods=LuaEncode(mods);
+                }
+            }
+        }
         // Direct files skip MainMenu initialization. Keep the user's existing
         // private profile, creating the default one only on a first visit.
         if (load.replay || !load.file.empty()) EnsureUserProfile(ctx.L,"Default");

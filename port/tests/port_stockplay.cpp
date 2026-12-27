@@ -3,15 +3,22 @@
 #include "stock_production_check.h"
 #include "stock_cursor.h"
 #include "stock_map_check.h"
+#include "stock_dlc_check.h"
 #include "stock_play_frontend.h"
 #include "stock_play_data.h"
+#include "../src/moho/SteamMapPacks.h"
+// Set SC2_USE_STEAM_DLC in both Windows targets to revisit the PC
+// subscription path. The portable player detects the local archives.
+#ifdef SC2_USE_STEAM_DLC
 #include "stock_steam_apps.h"
+#endif
 #include "stock_splash_check.h"
 #include "stock_play_campaign.h"
 #include "stock_campaign_launch.h"
 #include "stock_play_tutorial_check.h"
 #include "stock_play_replay.h"
 #include "stock_play_clock.h"
+#include "stock_skirmish_camera.h"
 #include "stock_play_end.h"
 #include "stock_play_record.h"
 #include "stock_play_controller.h"
@@ -59,7 +66,9 @@ const char* output=nullptr;
 SessionChange nextSession;
 bool checkGantry=false,checkDisplay=false,checkCombatAudio=false;
 bool checkFiles=false,checkTeam=false,checkCampaignFiles=false,checkController=false,checkStartup=false;
-bool checkCampaignImport=false;
+bool checkCampaignImport=false,checkOpening=false;
+PackCheck checkPack;
+bool checkDLCUnlock=false;
 std::array<std::string,2> campaignFiles;
 TeamSaveCheck team;
 unsigned checkPhase=0;
@@ -220,6 +229,10 @@ struct Player final : draw::SceneGeometry {
                 end)
             )lua");
         }
+        // Live games play the PC entrance. The position-sensitive input
+        // fixtures specify their own initial camera at tick ten.
+        const bool entrance=!mission && !replay && (!exercise || checkOpening ||
+                            (checkStartup && slot && (slot->Loaded() || checkPhase)));
         s.Prepare("",[this](const SimFrame& f) {
             if (replay) replay->watch.Observe(f);
             if (!mission && exercise) sounds.Tick();
@@ -233,8 +246,8 @@ struct Player final : draw::SceneGeometry {
             panels.production.layers.InitializeSkirmish(L);
             if (results || replay) ResultNotice::Prepare(L);
             sounds.Install(L,false,exercise);
-        });
-        controls.BindKeys();
+        },entrance && (!exercise || checkOpening));
+        v.cameraDefaultsLoaded=controls.BindKeys();
         s.frameServices.cameras=&CameraList::Get();
         user=mission ? mission->units.panel : std::make_shared<UserPanel>(s.L,s.orders);
         // UserPanel installs its session wall clock. Keep the hidden movie
@@ -243,23 +256,41 @@ struct Player final : draw::SceneGeometry {
             stockskirmish::Script(s.L,"function CurrentTime() return GetGameTimeSeconds() end");
         if (!pointer.Attach(s.widget,s.input,s.world,s.services,s.cursorState,stockcursor::setup,&s.orders))
             throw std::runtime_error(pointer.Error());
+        user->AttachUnits();
         if (mission) v.SyncCamera();
         else {
-            v.Focus(s.initialFocus.x,s.initialFocus.z,55);
+            if (entrance) {
+                SkirmishCamera::Open(s.L,v.controller,*v.world.map,{float(width),float(height)},
+                                     slot && slot->Loaded());
+                v.SyncCamera();
+            } else v.Focus(s.initialFocus.x,s.initialFocus.z,55);
             if (exercise) {
                 auto& cam=v.controller;
                 std::printf("HUD map camera %s %.9g %.9g %.9g %.9g\n",launch.match.id.c_str(),
                             cam.settings.extraWidth,cam.settings.minPitch,float(width)/float(height),cam.MaxDistance());
             }
         }
-        user->AttachUnits();
         s.receiver.localArmy=s.view.army;
         panels.Bind(slot,mission?mission->layers.frame.get():nullptr,retained?&retained->options:nullptr,
                     retained?&retained->context.ui:nullptr,retained?&retained->settings.hud.tipsEnabled:nullptr);
+        panels.files.panel.SetStatusFrame([this](bool saving) {
+            // File operations run synchronously on this thread. Present once
+            // while the game is paused, without polling or stepping the world.
+            if (!exercise) { Render();return; }
+            auto tick=s.sim.mTick;
+            auto& status=panels.files.panel;
+            auto* text=status.Find("t_dialog");
+            Require(controls.paused && status.DialogOpen() && text && text->visible &&
+                    !text->style.text.empty() && text->style.text.find("<LOC ")==std::string::npos,
+                    "Pause file progress dialog");
+            CapturePanel(saving?".saving.png":".opening_save.png");
+            Require(s.sim.mTick==tick,"File dialog advanced the game");
+        });
         if (retained) {
             // BindKeys has loaded the shipped defaults and registered this
             // camera. Reapply the same menu profile to the new player VM.
             panels.files.dlc=retained->SkirmishDLC();
+            panels.files.packs=retained->packs;
             retained->settings.Bind(s.L,retained->dialog.playback);
             if (!retained->settings.Apply(s.L) && exercise)
                 throw std::runtime_error("Match settings");
@@ -1815,7 +1846,8 @@ struct Player final : draw::SceneGeometry {
         PanelClick("b_save");
         Require(panels.files.panel.Visible() && controls.paused,"Save panel");
         Key(VK_ESCAPE);
-        Require(!panels.files.panel.Visible() && ui.MenuVisible(),"Cancel save");
+        Require(!panels.files.panel.Visible() && !ui.MenuVisible() && !controls.paused,"Cancel save");
+        PanelClick("menu");
         PanelClick("b_resume",true);
         Key('A');
         Click(commander.mPosition,true);
@@ -2041,6 +2073,7 @@ struct Player final : draw::SceneGeometry {
             std::printf("HUD group unit %u %.9g %.9g %.9g\n",id,p.x,p.y,p.z);
         }
         CheckScreenshot(".selection.png");
+        PlayerAudio::CueCheck groupAudio("SC2/SC2/Interface/HUD/snd_UI_HUD_Generic_");
         PanelClick(group.c_str());
         Require(s.view.selected.size()==2 && s.driver.mSelection.Contains(1) &&
                 s.driver.mSelection.Contains(2),"Select both engineers");
@@ -2052,6 +2085,7 @@ struct Player final : draw::SceneGeometry {
         Render(true);
         group=mixed();
         PanelClick(group.c_str(),true);
+        groupAudio.Selection();
         Render(true);
         Require(s.view.selected.size()==1 && s.driver.mSelection.Contains(0) &&
                 !ui.SelectionVisible() && ui.ProductionVisible(),"Exclude engineers");
@@ -2098,7 +2132,38 @@ struct Player final : draw::SceneGeometry {
         std::puts("Stock Ctrl-1, Shift-1, 1 and Comma passed");
         Render(true);
     }
+    void CheckOpening() {
+        Require(!mission && !replay && !IsWindowVisible(host.window),"Opening test setup");
+        auto& camera=v.controller;
+        auto observe=[&] {
+            auto focus=camera.Focus();
+            std::printf("Skirmish camera %d %.6f %.6f %.6f %.6f %zu\n",s.sim.mTick,focus.x,focus.z,
+                        camera.Distance(),camera.TargetDistance(),s.view.selected.size());
+        };
+        observe();
+        Require(s.sim.mTick==0 && s.view.selected.empty() && camera.Distance()>100,
+                "Initial map overview");
+        CapturePanel(".overview.png");
+        localClock.Start(s);
+        // The menu fixture starts at speed +1. Camera motion uses real
+        // seconds, but the script's selection delay uses simulation ticks.
+        for (int i=1;i<=30;++i) {
+            Update(.1);
+            observe();
+            if (i==5) CapturePanel(".zoom.png");
+            else if (i<30) panels.UpdateHud(fraction,elapsed);
+            if (s.sim.mTick<=10) Require(s.view.selected.empty(),"Selection before the camera delay");
+            if (s.sim.mTick>=12) Require(s.driver.mSelection.Contains(0),"Stock opening selection");
+        }
+        Render(true,output);
+        auto* acu=s.receiver.FindUnit({0});
+        Require(acu && s.driver.mSelection.Contains(0) && panels.hud.ProductionVisible() &&
+                std::abs(camera.Distance()-40.f)<.001f && std::abs(camera.Focus().x-acu->mPosition.x)<.01f &&
+                std::abs(camera.Focus().z-acu->mPosition.z)<2.f && s.sim.mTick>=30,
+                "Zoom to army avatar");
+    }
     void CheckResearch() {
+        PlayerAudio::CueCheck audioCheck("SC2/SC2/Interface/Research/snd_UI_Research_");
         auto& tree=*panels.research;
         int tick=s.sim.mTick;
         PanelClick("b_research");
@@ -2107,12 +2172,27 @@ struct Player final : draw::SceneGeometry {
         std::printf("Research tree %u land nodes %u links %d points\n",
                     tree.Nodes(),tree.Links(),tree.Available());
         Require(tree.Nodes()>0 && tree.Links()>0,"Research node links");
+        Require(!tree.At(10,200) && tree.At(width/2,height/2),"Research window bounds");
         CapturePanel(".research.png");
+        PanelClick("btn_acu");
+        Require(tree.Open() && s.driver.mSelection.Contains(0),"Use HUD outside research");
+        Key(VK_ESCAPE);
+        Require(tree.Open() && !s.driver.mSelection.Contains(0),"Clear selection outside research");
+        PanelClick("btn_acu");
+        Require(tree.Open() && s.driver.mSelection.Contains(0),"Restore selection with research open");
         for (auto* tab:{"rb_air","rb_naval","rb_structures","rb_commander","rb_land"}) {
             PanelClick(tab);
             Require(tree.Open() && tree.Nodes()>0,"Research tab");
             std::printf("Tab %s %u nodes\n",tree.Group().c_str(),tree.Nodes());
             Render(true);
+            if (tree.Group()=="AIR") {
+                PanelClick("menu");
+                Require(tree.Open() && controls.paused && panels.hud.MenuVisible(),"Pause over research");
+                CapturePanel(".research-menu.png");
+                PanelClick("b_resume");
+                Require(tree.Open() && !controls.paused && tree.Group()=="AIR" && s.sim.mTick==tick,
+                        "Resume to the same research category");
+            }
         }
         PanelClick("button_close");
         Require(!tree.Open(),"Close research by button");
@@ -2127,7 +2207,7 @@ struct Player final : draw::SceneGeometry {
         ModifiedKey(VK_CONTROL,'J');
         Require(tree.Open() && tree.Nodes()>0 && tree.Links()>0,"Remapped research opens");
         Key(VK_TAB);
-        Require(tree.Open(),"Modal research ignores old binding");
+        Require(tree.Open(),"Research ignores old binding");
         ModifiedKey(VK_CONTROL,'J');
         Require(!tree.Open(),"Remapped research closes");
         stockskirmish::Script(s.L,
@@ -2141,6 +2221,8 @@ struct Player final : draw::SceneGeometry {
         host.Post(WM_MOUSEMOVE,0,ControlPoint("ULB_REGENERATION"));
         controls.Poll();
         CapturePanel(".research-tip.png");
+        host.Post(WM_MOUSEMOVE,0,ControlPoint("ULB_REGENERATION"));
+        controls.Poll();
         PanelClick("ULB_REGENERATION");
         Require(tree.LastPurchase() && tree.Available()==points-2,"Research regeneration cost");
         PanelClick("ULB_REGENERATION");
@@ -2167,9 +2249,10 @@ struct Player final : draw::SceneGeometry {
                 "Research balance reconciliation");
         std::printf("Research balance %d to %d, HUD caught up after %d ticks\n",
                     points,tree.Available(),delay);
-        Key(VK_ESCAPE);
+        Key(VK_TAB);
         Require(!tree.Open() && !panels.hud.MenuVisible() && !host.quit && s.sim.mTick==tick+24,
                 "Leave research safely");
+        audioCheck.Research();
         stockskirmish::Script(s.L,
             "assert(IsCompletedResearch(GetResearchId('ULB_REGENERATION')) and "
             "IsCompletedResearch(GetResearchId('ULB_RADAR')) and GetResearchCosts()==0)");
@@ -2218,7 +2301,7 @@ struct Player final : draw::SceneGeometry {
             advance(20);
             Require(s.sim.mArmies.at(0)->ResearchFlag(id,2),"Commander research incomplete");
         }
-        Key(VK_ESCAPE);
+        Key(VK_TAB);
         Render(true);
         Require(!tree.Open() && ability().mEnabled && button->visible && button->enabled &&
                 button->style.textures[0]=="/textures/ui/common/icons/orders/pc_hunker_u.dds",
@@ -2710,10 +2793,31 @@ struct Player final : draw::SceneGeometry {
             Require(edit->style.text==name,"Typed replay name");
             CapturePanel(".savereplay.png");
             click("b_01");
-            Require(view.LastSaved()==name+".SC2Replay" && view.Find("btn_quit"),"Save replay from results");
+            auto suffix=checkPack.enabled?".SC2ReplayDLC":".SC2Replay";
+            Require(view.LastSaved()==name+suffix && view.Find("btn_quit"),"Save replay from results");
             LocalReplay replayCopy;
             Require(replayCopy.Open(view.LastSaved()) && replayCopy.beats==s.client.beat,
                     "Manual replay stream");
+            click("btn_savereplay");
+            edit=view.Find("edit_name");
+            Require(edit && edit->visible,"Reopen Save Replay");
+            if (edit->style.text.empty()) {
+                for (char c:name) host.Post(WM_CHAR,c,0);
+                controls.Poll();
+            }
+            Require(edit->style.text==name,"Re-enter isolated replay name");
+            click("b_01");
+            CapturePanel(".replace_replay.png");
+            click("b_2_2");
+            Require(view.Find("edit_name") && view.Find("edit_name")->style.text==name,
+                    "Cancel replay overwrite");
+            click("b_01");
+            click("b_1_2");
+            LocalReplay replaced;
+            Require(view.Find("btn_quit") && replaced.Open(view.LastSaved()) &&
+                    replaced.beats==replayCopy.beats && replaced.commands==replayCopy.commands,
+                    "Replaced replay stream");
+            std::puts("Replay overwrite cancelled then confirmed");
             std::printf("Menu results players %zu saved %s beats %u\n",view.Summary().players.size(),
                         view.LastSaved().c_str(),replayCopy.beats);
         } else {
@@ -2725,7 +2829,7 @@ struct Player final : draw::SceneGeometry {
                 "Close summary without advancing world");
     }
 
-    void CheckReplay() {
+    void CheckReplay(const stockreplay::Playback& stream) {
         Require(replay && !IsWindowVisible(host.window) && s.launch.replay &&
                 s.db.mSource==255 && s.receiver.FocusArmy()==~0u,"Hidden replay observer");
         auto& watch=replay->watch;
@@ -2905,7 +3009,15 @@ struct Player final : draw::SceneGeometry {
             Update(.25);
         }
         Update(.25);
-        Require(watch.Finished() && !watch.ReturnToTitle() && s.sim.mTick==486 &&
+        // The base fixture cuts off in play. The menu fixture records
+        // the player's explicit quit at tick 485 and a final stop beat.
+        // Compare simulation ticks to each original recording separately.
+        std::printf("Replay end %u of %u tail %u tick %d published %d stopped %d focus %u\n",
+                    stream.Beat(),stream.TotalBeats(),stream.TailFrames(),s.sim.mTick,
+                    int(s.client.publishedStop),int(s.receiver.stopped),s.receiver.FocusArmy());
+        Require(watch.Finished() && !watch.ReturnToTitle() && s.client.AtReplayEnd() &&
+                stream.TotalBeats()==(checkPack.enabled?486u:485u) &&
+                s.sim.mTick==(checkPack.enabled?485:486) &&
                 s.client.publishedStop && s.receiver.stopped && s.receiver.FocusArmy()==~0u &&
                 s.driver.mFocusArmy==-1 && s.sim.mFocusArmy==~0u &&
                 bar.Find("b_end_lit")->visible && !lastClock.empty() && bar.Find("label_clock")->style.text==lastClock &&
@@ -3218,7 +3330,8 @@ struct Player final : draw::SceneGeometry {
             PanelClick("menu");
             show("b_load");
             Key(VK_ESCAPE);
-            Require(!dialog.Visible() && panels.hud.MenuVisible(),"Escape to pause menu");
+            Require(!dialog.Visible() && !panels.hud.MenuVisible() && !controls.paused,"Escape from Load");
+            PanelClick("menu");
             show("b_save");
             auto edit=ControlPoint("edit_name");
             host.Post(WM_KEYDOWN,VK_CONTROL);
@@ -3243,18 +3356,34 @@ struct Player final : draw::SceneGeometry {
             CapturePanel(".save.png");
             PanelClick("b_01");
             if (dialog.Visible()) throw std::runtime_error("Save failed "+dialog.LastError());
-            Require(files.lastSaved==stem+".sav" && !files.change && controls.paused &&
-                    s.sim.mTick==45,"Saved while paused");
+            Require(files.lastSaved==stem+".sav" && !files.change && !controls.paused &&
+                    !panels.hud.MenuVisible() && s.sim.mTick==45,"Return after paused save");
+            PanelClick("menu");
             show("b_save");
             type(stem);
             Key(VK_RETURN);
-            Require(dialog.Visible() && dialog.DialogOpen() &&
-                    dialog.LastError()=="Choose a new name.","Duplicate save blocked");
+            Require(dialog.Visible() && dialog.DialogOpen() && dialog.Find("b_2_2") &&
+                    dialog.Find("b_2_2")->visible,"Confirm replacing a local save");
             CapturePanel(".duplicate.png");
-            PanelClick("b_1_1");
-            Require(dialog.Visible() && !dialog.DialogOpen(),"Dismiss duplicate warning");
+            PanelClick("b_2_2");
+            Require(dialog.Visible() && !dialog.DialogOpen(),"Decline overwrite");
             PanelClick("b_03");
-            PanelClick("b_resume");
+            Require(!dialog.Visible() && !controls.paused && !panels.hud.MenuVisible(),"Leave save selector");
+
+            // Replace only the slot just created by this isolated test.
+            // A second selection set distinguishes it from the initial copy.
+            commander->AddSelectionSet("replacement");
+            PanelClick("menu");
+            show("b_save");
+            Require(dialog.Rows() && dialog.Rows()->Count()==1 && dialog.Rows()->items[0]==stem,
+                    "Local overwrite row");
+            PanelClick("lb_manager");
+            PanelClick("b_01");
+            Require(dialog.Visible() && dialog.DialogOpen(),"Select existing slot for overwrite");
+            PanelClick("b_1_2");
+            Require(!dialog.Visible() && !controls.paused && files.lastSaved==stem+".sav" &&
+                    s.sim.mTick==45,"Confirmed save replacement");
+            std::puts("Overwrite accepted and returned to skirmish");
             for (int i=0;i<20;++i) Beat();
             Update(0);
             PanelClick("menu");
@@ -3290,7 +3419,7 @@ struct Player final : draw::SceneGeometry {
             std::printf("Load requested tick %d\n",s.sim.mTick);
         } else if (checkPhase==1) {
             Require(slot.Loaded() && s.sim.mTick==45 && commander->mSelectionSets.count("primary") &&
-                    launch.map.id=="sc2_mp_002" && launch.start==3 && launch.enemyStart==6 &&
+                    commander->mSelectionSets.count("replacement") && launch.map.id=="sc2_mp_002" && launch.start==3 && launch.enemyStart==6 &&
                     launch.match.sides.size()==2 && ai,"Reload map, army and named selection");
             CapturePanel(".loaded.png");
             checkQueue(true);
@@ -3587,8 +3716,12 @@ struct MenuSessionCheck {
         auto& data=slot.Original();
         auto* commander=session.receiver.FindUnit({0});
         Require(!IsWindowVisible(player.host.window),"Menu test became visible");
+        if (checkPack.map) {
+            stockdlc::CheckWorld(session,checkPack.enabled);
+            Require(player.panels.files.dlc==checkPack.enabled,"DLC file mode after session change");
+        }
         Require(commander && commander->mBlueprint->mBlueprintId=="uul0001" && ai &&
-                launch.map.id=="sc2_mp_105" && launch.match.sides.size()==2 &&
+                launch.map.id==(checkPack.enabled?checkPack.map:"sc2_mp_105") && launch.match.sides.size()==2 &&
                 launch.match.sides[0].personality.empty() && launch.match.sides[1].personality=="Normal",
                 "Menu seats after session transition");
         auto& change=player.panels.files.change;
@@ -3598,9 +3731,26 @@ struct MenuSessionCheck {
             scenario=data.mScenarioInfo;
             CheckMap(player,launch,output);
             commander->AddSelectionSet("menu");
-            saved="Menu_"+std::to_string(GetCurrentProcessId())+".sav";
-            if (!slot.Save(saved.c_str(),session)) throw std::runtime_error("Menu save "+slot.LastError());
+            auto stem="Menu_"+std::to_string(GetCurrentProcessId());
+            saved=stem+".sav";
+            // Exercise the mouse route through the pause and save menus.
+            // A direct call to Session::Save would miss the progress frame.
+            player.PanelClick("menu");
+            player.PanelClick("b_save");
+            auto& files=player.panels.files;
+            Require(files.panel.Visible() && player.controls.paused,"Pause menu save");
+            for (unsigned char c:stem) player.host.Post(WM_CHAR,c);
+            player.controls.Poll();
+            player.PanelClick("b_01");
+            Require(!files.panel.Visible() && files.lastSaved==saved && !player.controls.paused &&
+                    !player.panels.hud.MenuVisible() && !change,"Completed menu save");
             std::printf("Menu saved %s tick %d\n",saved.c_str(),session.sim.mTick);
+            if (checkPack.map) {
+                auto packs=player.panels.files.packs;
+                Require(LocalSaveSlots::Resolve(saved,LocalSaveSlots::Kind::Skirmish,false).empty() &&
+                        !SkirmishFileCheck::Read(saved,false,packs) &&
+                        !SkirmishFileCheck::Read(saved,true,{}),"DLC save unavailable outside the selected pack");
+            }
             Player::MissingLaunch();
             player.PanelClick("menu");
             player.PanelClick("b_restart");
@@ -3614,7 +3764,9 @@ struct MenuSessionCheck {
             if (phase==1) {
                 Require(!slot.Loaded() && session.sim.mTick==10 &&
                         !commander->mSelectionSets.count("menu"),"Menu restart state");
-                for (int i=0;i<10;++i) player.Beat();
+                // Keep the DLC recording long enough for the full observer test.
+                const int beats=checkPack.enabled?475:10;
+                for (int i=0;i<beats;++i) player.Beat();
                 player.Update(0);
                 std::printf("Menu restarted tick %d\n",session.sim.mTick);
                 CheckScores(player,false);
@@ -3671,7 +3823,12 @@ void ObserveReplay(Sim& sim,freshproduction::LocalClient& client,stockreplay::Pl
     loading->Finish();
     loading.reset();
     if (!window->quit) {
-        if (exercise) p.CheckReplay();
+        if (exercise && checkPack.enabled) {
+            Require(stockdlc::OfficialMod(s.L) && stockdlc::OfficialMod(sim.mLua) &&
+                    sim.mArmies.at(0)->mResearch.size()==324,"Replay keeps Infinite War rules");
+            std::printf("DLC observer %s research 324\n",launch.match.id.c_str());
+        }
+        if (exercise) p.CheckReplay(playback);
         else p.Play();
     }
     nextSession=std::move(p.panels.files.change);
@@ -3787,7 +3944,23 @@ void Observe(Sim& sim,freshproduction::LocalClient& client,stocksave::Session& s
         Require(!IsWindowVisible(window->window) && sim.mTick==s.receiver.tick,
                 "Private PC restore and first player frame");
         reportRoster("loaded");
+        if (!mission) {
+            auto& cam=p.v.controller;
+            std::printf("Restored camera %.6f %.6f %.6f %.6f %zu\n",cam.Focus().x,cam.Focus().z,
+                        cam.Distance(),cam.TargetDistance(),s.view.selected.size());
+            Require(std::abs(cam.Distance()-cam.MaxDistance())<.01f && s.view.selected.empty(),
+                    "Restored map overview");
+        }
         p.Render(true,output);
+        if (!mission) {
+            const auto restoredTick=sim.mTick;
+            for (int i=0;i<10;++i) p.panels.Advance(.1f);
+            if (p.panels.ranges.strategic.Requested() && p.panels.ranges.strategic.Active() &&
+                p.v.controller.Distance()>=StrategicSettings::zoomLowerBound)
+                Require(p.panels.strategic.scene.Shown(),"Restored strategic overlay");
+            p.CapturePanel(".restored_view.png");
+            Require(sim.mTick==restoredTick,"Restored view advanced the simulation");
+        }
         std::printf("PC restore %s tick %d manager %d\n",launch.match.id.c_str(),sim.mTick,
                     int(bool(s.launch.manager)));
         p.PanelClick("menu");
@@ -3807,6 +3980,7 @@ void Observe(Sim& sim,freshproduction::LocalClient& client,stocksave::Session& s
         p.CheckCampaign();
     }
     else if (mission) p.Play();
+    else if (checkOpening) p.CheckOpening();
     else if (checkClock) p.CheckClock();
     else if (checkOutcome) p.CheckOutcome(checkOutcome>0);
     else if (menuCheck.enabled) {
@@ -3821,6 +3995,11 @@ void Observe(Sim& sim,freshproduction::LocalClient& client,stocksave::Session& s
     else if (checkCombatAudio) PlayerAudio::CombatCheck(p.s.L);
     else if (checkTeam) team.Verify(p);
     else if (checkFiles) p.CheckFiles(slot);
+    else if (checkPack.map) {
+        stockdlc::CheckWorld(s,checkPack.enabled);
+        CheckMap(p,launch,output);
+        stockdlc::Exercise(p,checkPack.enabled,checkDLCUnlock);
+    }
     else if (launch.inspect) CheckMap(p,launch,output,checkStartup);
     else if (exercise) p.Exercise();
     else p.Play();
@@ -3847,10 +4026,10 @@ void Observe(Sim& sim,freshproduction::LocalClient& client,stocksave::Session& s
         Require(same>=a.size()*995/1000,"Unexpected change after display reset");
         p.Key(VK_TAB);
         Require(p.panels.research->Open(),"Research controls after display reset");
-        p.Key(VK_ESCAPE);
+        p.Key(VK_TAB);
         Require(!p.panels.research->Open() && !window->quit,"Return to world after display reset");
     }
-    if (checkStartup && !checkPhase) {
+    if (checkStartup && !checkPhase && !checkOpening) {
         if (!slot.Save("Command.sav",s)) throw std::runtime_error(slot.LastError());
         std::printf("PC saved %s tick %d\n",launch.match.id.c_str(),sim.mTick);
     }
@@ -3906,14 +4085,25 @@ int main(int argc,char** argv) {
     const bool fixed=checkGantry || checkController || checkCombatAudio ||
                      mode=="--exercise" || mode=="--exercise-ai";
     const bool testLobby=mode=="--test-lobby" || mode=="--test-team" || mode=="--test-solo";
-    menuCheck.enabled=mode=="--test-frontend-files";
-    const int testFaction=mode=="--test-frontend-cybran"?2:mode=="--test-frontend-illuminate"?3:1;
+    const bool packFiles=mode=="--test-dlc-files";
+    menuCheck.enabled=mode=="--test-frontend-files" || packFiles;
+    if (packFiles) checkPack={"sc2_d1_001",true,true};
+    int testFaction=mode=="--test-frontend-cybran"?2:mode=="--test-frontend-illuminate"?3:1;
+    checkDLCUnlock=mode=="--test-dlc-unlock";
+    if (checkDLCUnlock || mode=="--test-dlc" || mode=="--test-dlc-off" || mode=="--test-dlc-missing") {
+        if (argc!=7 || !gameFiles.files || std::strlen(argv[5])!=1 ||
+            argv[5][0]<'1' || argv[5][0]>'3' || !PCStartup::MapName(argv[6])) return 2;
+        testFaction=argv[5][0]-'0';
+        checkPack={argv[6],mode!="--test-dlc-missing",checkDLCUnlock || mode=="--test-dlc"};
+    }
     completeTutorial=mode=="--test-tutorial-full";
     escapeMovie=mode=="--test-campaign-escape" || completeTutorial;
     const bool testSplash=mode=="--test-splash";
     const bool testDisplay=mode=="--test-display";
     checkDisplay=testDisplay;
-    checkStartup=mode=="--test-startup" || (testDisplay && argc>5);
+    const bool titleImport=mode=="--test-skirmish-import";
+    checkOpening=mode=="--test-skirmish-opening";
+    checkStartup=titleImport || mode=="--test-startup" || ((checkOpening || testDisplay) && argc>5);
     const bool testProfile=mode=="--test-profile";
     const bool profileWave=mode=="--test-profile-wave";
     checkWave=mode=="--test-campaign-wave" || profileWave;
@@ -3929,10 +4119,11 @@ int main(int argc,char** argv) {
     const int campaignMode=checkTutorial?4:mode=="--test-campaign" || checkCampaignFiles ||
                            checkCombat || checkCampaignDefeat?1:
                            mode=="--test-campaign-intro" || escapeMovie?2:0;
-    const bool testReplay=mode=="--test-replay-menu";
-    const bool testFrontend=checkStartup || testSplash || testProfile || testDisplay || testReplay ||
+    const bool testReplay=mode=="--test-replay-menu" || mode=="--test-dlc-replay";
+    if (mode=="--test-dlc-replay") checkPack={nullptr,true,true};
+    const bool testFrontend=checkStartup || checkOpening || testSplash || testProfile || testDisplay || testReplay ||
                             campaignMode || checkOutcome || checkClock || menuCheck.enabled || mode=="--test-frontend" ||
-                            testFaction!=1;
+                            checkPack.map || testFaction!=1;
     const bool frontend=testFrontend || mode=="--frontend";
     const bool setup=testLobby || mode=="--lobby";
     checkFiles=mode=="--check-load";
@@ -3946,7 +4137,7 @@ int main(int argc,char** argv) {
         std::fprintf(stderr,"Invalid display request %s\n",e.what());
         return 2;
     }
-    if ((exercise && (checkStartup?argc<6:argc>5)) || (mode=="--lobby" && argc!=4)) return 2;
+    if ((exercise && (titleImport?argc!=5:checkStartup?argc<6:(!checkPack.map || packFiles) && argc>5)) || (mode=="--lobby" && argc!=4)) return 2;
     if (argc>=5 && exercise) output=argv[4];
     // The system clock starts with the application, before loading, movies
     // or a camera's first switch back from simulation time.
@@ -3955,10 +4146,16 @@ int main(int argc,char** argv) {
         if (!fixed && !setup && !frontend && !checkFiles && !checkTeam) launch.Read(argc,argv,ai,output);
         exercise=exercise || launch.inspect;
         BindScreenshots();
+#ifdef SC2_USE_STEAM_DLC
         SteamAppsSession steam;
+#endif
         SteamMapPacks packs;
-        if (gameFiles.files && mode=="--frontend" && !exercise) {
+        if (gameFiles.files && frontend) {
+#ifdef SC2_USE_STEAM_DLC
             packs=steam.Open(gameFiles.data);
+#else
+            packs=SteamMapPacks::FromArchives(gameFiles.data);
+#endif
             std::printf("Skirmish map packs 4 %d 5 %d\n",int(packs.Contains(4)),int(packs.Contains(5)));
         }
         // Read the same preferences and Lua defaults as the title. The
@@ -3966,7 +4163,7 @@ int main(int argc,char** argv) {
         MenuPreferences profile(argv[1],mode=="--frontend" || profileWave || testDisplay);
         std::optional<Window> display;
         PlayerAudio audio(argv[1],exercise);
-        bool opening=mode=="--frontend" || checkStartup;
+        bool opening=mode=="--frontend" || (checkStartup && !titleImport);
         std::unique_ptr<MenuLaunchState> menu;
         if (opening || testDisplay) menu=std::make_unique<MenuLaunchState>(argv[1],argv[2],profile,packs);
         // Only a profile-backed launch restores the desktop rectangle.
@@ -4017,7 +4214,7 @@ int main(int argc,char** argv) {
             for (bool read:{false,true}) {
                 MenuPreferences stored(argv[1],true);
                 {
-                    MenuLaunchState title(argv[1],argv[2],stored);
+                    MenuLaunchState title(argv[1],argv[2],stored,packs);
                     FrontendWindow screens(host,title,output);
                     screens.ExerciseProfile(read);
                 }
@@ -4061,12 +4258,14 @@ int main(int argc,char** argv) {
                 } else if (nextSession.kind==SessionChange::Kind::Campaign) {
                     screens.ContinueCampaign(launch,ai,nextSession.file,nextSession.difficulty,nextSession.skipNIS,
                                               testFrontend);
+                } else if (titleImport) {
+                    if (!screens.Run(launch,ai,true,"PC skirmish.SC2SkirmishSaveGame")) return false;
                 } else if (checkCampaignImport) {
                     if (!screens.Run(launch,ai,true,"PC mission.SC2SaveGame",1,checkPhase?3:2)) return false;
                 } else if (checkCampaignFiles && nextSession.kind==SessionChange::Kind::Lobby) {
                     Require(checkPhase==2 || checkPhase==3,"Return to campaign files");
                     if (!screens.Run(launch,ai,true,campaignFiles[checkPhase-2],1,int(checkPhase))) return false;
-                } else if (!screens.Run(launch,ai,testFrontend,menuCheck.saved,testFaction,operation,testReplay)) {
+                } else if (!screens.Run(launch,ai,testFrontend,menuCheck.saved,testFaction,operation,testReplay,checkPack)) {
                     profile.Flush();
                     return false;
                 }
@@ -4143,7 +4342,9 @@ int main(int argc,char** argv) {
                 std::puts("Campaign defeat seed 73531");
             }
             const bool record=MatchRecording::Eligible(pending);
-            MatchRecording recording(pending);
+            // Take the profile setting once, before boot consumes the
+            // launch. Manual and automatic copies use the same extension.
+            MatchRecording recording(pending,nullptr,record && menu->SkirmishDLC());
             auto play=[&](Sim& sim,freshproduction::LocalClient& client,stocksave::Session& slot) {
                 Observe(sim,client,slot,loading,services.get(),recording,menu.get());
             };
@@ -4189,7 +4390,8 @@ int main(int argc,char** argv) {
                     else std::printf("Recorded %s beats %u\n",name.c_str(),recording.Beats());
                     if (menuCheck.enabled) {
                         LocalReplay saved;
-                        Require(saved.Open(name) && saved.beats==recording.Beats() &&
+                        Require(LocalReplaySlots::Matches(name,checkPack.enabled) && saved.Open(name) &&
+                                saved.beats==recording.Beats() &&
                                 saved.header.mName==pending->mName && saved.header.mInfo &&
                                 saved.header.mInfo->mTeamInfo.size()==2 &&
                                 saved.header.mInfo->mRandomSeed==pending->mInfo->AsNew()->mRandomSeed,

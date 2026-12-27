@@ -17,7 +17,7 @@ inline void ClearTeam(SkirmishMenu& setup) {
     host.controller=true;
     host.skirmish=&setup;
     host.load=[&](const char* alias,const char* name) {
-        auto path=ui::ScenePath(name,ui::SceneWindowSuffix().c_str(),true,1280,720,[](const char* file) {
+        auto path=ui::ScenePath(name,"",true,1280,720,[](const char* file) {
             return !DISK_GetFileSystem()->Resolve(file).empty();
         });
         return setup.host.load(alias,path.c_str());
@@ -128,7 +128,10 @@ inline int Record(const char* data,const char* output,bool collision,
     setup->mReplay=true;
     Require(!Recorder::Eligible(setup.get()),"nested replay recording");
     setup->mReplay=false;
-    Recorder recording(setup.get(),output);
+    // Exercise both PC extension choices without a live platform client.
+    Recorder recording(setup.get(),output,!output);
+    Require(std::string(recording.Extension())==(output?".SC2Replay":".SC2ReplayDLC"),
+            "recording extension");
     auto play=[&](Sim& sim,freshproduction::LocalClient& local,stocksave::Session& slot) {
         stockworld::Session world(sim,local);
         Require(!slot.Loaded() && !sim.mTick && !local.beat,"fresh menu simulation");
@@ -179,6 +182,12 @@ inline int Record(const char* data,const char* output,bool collision,
     Require(recording.SaveCopy(saved) && !recording.SaveCopy(saved) &&
             !recording.SaveCopy("Taken.SC2Replay") && !recording.SaveCopy("../outside.SC2Replay"),
             "private Save Replay copy");
+    if (!output) {
+        auto named=std::string("Manual DLC")+recording.Extension();
+        Require(recording.SaveCopy(named.c_str()) && !recording.SaveCopy(named.c_str()) &&
+                recording.SaveLast()=="LastGame.SC2ReplayDLC" &&
+                recording.SaveLast()=="LastGame_1.SC2ReplayDLC","DLC result and automatic copies");
+    }
     LocalReplay parsed;
     Require(parsed.Open(saved) && parsed.header.mName==setup->mName &&
             parsed.header.mInfo->mRandomSeed==1234 && parsed.header.mInfo->mTeamInfo.size()==2 &&

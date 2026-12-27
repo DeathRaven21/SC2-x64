@@ -3,11 +3,15 @@
 #include "FrontendSkirmish.h"
 #include "LocalReplay.h"
 #include "LocalSaveSlots.h"
+#include "Localization.h"
 #include "UISceneEdit.h"
 #include "UserOptions.h"
 #include "gpg/Str.h"
 #include <map>
 #include <utility>
+extern "C" {
+#include <lua.h>
+}
 
 namespace Moho {
 struct LocalSaveMenus::Data final : UserDirectories, SpecialFileSearch {
@@ -17,15 +21,20 @@ struct LocalSaveMenus::Data final : UserDirectories, SpecialFileSearch {
     using Kind=LocalSaveSlots::Kind;
     LocalSaveSlots slots;
     Kind mode=Kind::Skirmish;
+    bool dlc=false;
+    LocalSaveSlots::List listMode=LocalSaveSlots::List::Load;
+    LocalSaveSlots::RecycleBin recycle;
     std::vector<std::string> names;
     std::size_t remaining=0;
     std::wstring extension,profile;
     std::string error,saved,load;
     std::vector<std::string> replayNames;
+    LocalReplaySlots replays;
     std::unique_ptr<LocalReplay> playback;
     ReplayCheck checkReplay;
     Write write;
     Read read,campaignRead;
+    StatusFrame statusFrame;
     FrontendFileMenus files;
 
     // Project one virtual profile for SaveLoadRows. Only a validated row
@@ -56,16 +65,29 @@ struct LocalSaveMenus::Data final : UserDirectories, SpecialFileSearch {
 
     Data(ui::SceneRuntime& ui,lua_State* state,SessionLaunchQueue& queue,UIDialog* dialog)
         : lua(state),files(ui,state,queue,storage,dialog) {
+        // Project the exact mode that produced these rows to SaveLoadFiles.
+        // Its virtual leaf suffix and its search pattern must agree.
+        paths.option=[this](const std::string& key) {
+            if (key!="DLCEnabled") return LuaObject{};
+            lua_pushboolean(lua,dlc);
+            LuaObject result(lua,-1);
+            lua_pop(lua,1);
+            return result;
+        };
         files.saveHost.requestPause=[this](bool active) { if (!active) write={}; };
-        files.save.input.erase={};
+        files.save.input.canErase=[this](const std::string& stem) {
+            return mode==Kind::Skirmish && bool(slots.Editable(stem));
+        };
+        files.save.input.erase=[this](const std::string& stem) { Erase(stem); };
         files.save.input.load=[this](const std::string& stem) { Select(stem); };
         files.save.input.save=[this](const std::string& stem) { Store(stem); };
     }
     void Fail(std::string message) {
         error=std::move(message);
+        auto ok=LOC_Fallback(LOC(lua,"<LOC _Ok>OK"));
         DialogRequest request;
         request.text=error.c_str();
-        request.labels[0]="OK";
+        request.labels[0]=ok.c_str();
         files.Dialog().Show(request);
     }
     void Hide() {
@@ -90,25 +112,48 @@ struct LocalSaveMenus::Data final : UserDirectories, SpecialFileSearch {
             list.Append(text.c_str());
         }
     }
-    void ShowReplays(bool visible) {
+    void ShowReplays(bool visible,bool enabled=false) {
         if (!visible) {
             if (ReplaysVisible()) files.replays.Activate(false);
             return;
         }
         if (files.saves.Active() || !load.empty() || playback) return;
         error.clear();
-        if (!ListLocalReplays(replayNames)) return Fail("Could not list local replays.");
+        paths.dlcAvailable=dlc=enabled;
+        if (!replays.Scan(replayNames,dlc)) return Fail("Could not list local replays.");
         files.OpenReplay(1);
         if (!ReplaysVisible()) return Fail("Could not open the replay browser.");
+        ReplayButtons();
+    }
+    void ReplayButtons() {
         auto* scene=files.replays.Current();
-        if (auto* button=scene->Find("b_02")) button->enabled=false;
-        if (auto* label=scene->Find("label_b02")) label->style.color=0xff8699abu;
-        if (auto* accept=scene->Find("b_01")) accept->enabled=!replayNames.empty();
+        for (auto* name:{"b_01","b_02"})
+            if (auto* button=scene->Find(name)) button->enabled=!replayNames.empty();
+    }
+    void DeleteReplay() {
+        if (!ReplaysVisible() || files.replays.Mode()!=1 || files.Dialog().IsOpen()) return;
+        auto row=unsigned(files.replays.list.Selected());
+        if (row>=replayNames.size()) return;
+        auto target=replays.Editable(replayNames[row]);
+        if (!target) return Fail("This recording cannot be removed.");
+        error.clear();
+        files.save.Confirm(false,[this,target] {
+            if (!ReplaysVisible() || files.replays.Mode()!=1) return;
+            if (!replays.Recycle(target,recycle)) return Fail("Could not move the recording to the Recycle Bin.");
+            bool ok=replays.Scan(replayNames,dlc);
+            ReplayRows(files.replays.list);
+            ReplayButtons();
+            if (!ok) Fail("Could not list local replays.");
+        });
     }
     void SelectReplay() {
         if (!ReplaysVisible() || files.replays.Mode()!=1 || files.Dialog().IsOpen()) return;
         auto row=unsigned(files.replays.list.Selected());
         if (row>=replayNames.size()) return;
+        if (statusFrame) {
+            files.save.ShowLoading();
+            statusFrame(false);
+        }
         auto stream=std::make_unique<LocalReplay>();
         // A manual Save Replay may end on any complete advance. The world
         // stops its initial frame loop at the end of the recorded stream.
@@ -118,17 +163,19 @@ struct LocalSaveMenus::Data final : UserDirectories, SpecialFileSearch {
             return Fail(message.empty()?"Could not load this replay.":message);
         }
         playback=std::move(stream);
+        if (statusFrame) files.Dialog().SetVisible(false);
         error.clear();
         ShowReplays(false);
     }
-    bool Open(bool saving,bool campaign,Write backend={},bool dlc=false) {
+    bool Open(bool saving,bool campaign,Write backend={},bool enabled=false) {
         if (!load.empty() || playback || ReplaysVisible()) return false;
         if (files.saves.Active()) Hide();
         error.clear();
         mode=campaign?Kind::Campaign:Kind::Skirmish;
+        paths.dlcAvailable=dlc=!campaign && enabled;
         using List=LocalSaveSlots::List;
-        auto list=saving?List::Write:dlc?List::LoadDLC:List::Load;
-        if (!slots.Scan(names,mode,list)) {
+        listMode=saving?(dlc?List::WriteDLC:List::Write):(dlc?List::LoadDLC:List::Load);
+        if (!slots.Scan(names,mode,listMode)) {
             error="Could not list local saves.";
             return false;
         }
@@ -140,30 +187,84 @@ struct LocalSaveMenus::Data final : UserDirectories, SpecialFileSearch {
             error="Could not open the game file manager.";
             return false;
         }
-        if (auto* button=scene->Find("b_02")) button->enabled=false;
-        if (auto* label=scene->Find("label_b02")) label->style.color=0xff8699abu;
+        RefreshButtons();
+        return true;
+    }
+    void RefreshButtons() {
+        auto* scene=files.saves.Current();
+        bool saving=files.saves.Mode()==0;
+        files.save.input.UpdateErase();
         if (auto* accept=scene->Find("b_01")) accept->enabled=saving || !names.empty();
         if (saving) if (auto* edit=scene->Find("edit_name")) {
             auto box=ui::EditBox(*edit);
             box.SetText(slots.Suggest());
             box.SelectAll();
         }
-        return true;
+    }
+    void Erase(const std::string& stem) {
+        if (!files.saves.Active() || files.Dialog().IsOpen() || mode!=Kind::Skirmish) return;
+        auto target=slots.Editable(stem);
+        if (!target) return files.save.input.UpdateErase();
+        error.clear();
+        files.save.Confirm(false,[this,target,stem] {
+            if (!files.saves.Active() || mode!=Kind::Skirmish) return;
+            if (!slots.Recycle(target,recycle)) {
+                auto text=LOC_Fallback(files.saveHost.localize("save_load_menu","CantOpen"));
+                return Fail(gpg::STR_Printf(text.c_str(),stem.c_str()));
+            }
+            if (saved==stem+".sav") saved.clear();
+            bool ok=slots.Scan(names,mode,listMode);
+            files.saves.ResetList();
+            RefreshButtons();
+            if (!ok) Fail("Could not list local saves.");
+        });
     }
     void Store(const std::string& stem) {
-        if (!write || files.saves.Mode()!=0 || !files.saves.Active()) return;
+        if (!write || files.saves.Mode()!=0 || !files.saves.Active() || files.Dialog().IsOpen()) return;
         auto file=stem+".sav";
-        if (!ValidSaveSlot(file)) return Fail("Use letters, numbers, - or _ for a new save name.");
-        if (!slots.Available(file)) return Fail("Choose a new name.");
+        if (!ValidSaveSlot(file))
+            return Fail(LOC_Fallback(LOC(lua,"<LOC filepicker_0007>You have requested an invalid file name")));
+        if (slots.Available(file)) return WriteSlot(stem,{});
+        auto target=slots.Editable(stem);
+        if (mode!=Kind::Skirmish || !target) return Fail("Choose a new name.");
+        error.clear();
+        files.save.Confirm(true,[this,target,stem] {
+            if (write && files.saves.Active() && !files.saves.Mode() && mode==Kind::Skirmish)
+                WriteSlot(stem,target);
+        });
+    }
+    void WriteSlot(const std::string& stem,const LocalSaveSlots::Selection& target) {
+        auto file=stem+".sav";
+        // Closing the manager releases its writer. Retain it until the
+        // synchronous save finishes, presenting the dialog before file I/O.
+        auto writer=std::move(write);
+        files.save.ShowSaving();
+        if (statusFrame) statusFrame(true);
         std::string message;
-        if (!write(file,message) || LocalSaveSlots::Inspect(file)!=mode)
-            return Fail(message.empty()?"Could not save the game.":message);
+        const bool ok=target?slots.Replace(target,writer,message):
+                             writer(file,message) && LocalSaveSlots::Inspect(file)==mode;
+        files.Dialog().SetVisible(false);
+        if (!ok) {
+            write=std::move(writer);
+            files.saves.Activate(true);
+            files.save.input.UpdateErase();
+            if (message.empty()) {
+                auto text=LOC_Fallback(files.saveHost.localize("save_load_menu","save_failed"));
+                message=gpg::STR_Printf(text.c_str(),stem.c_str());
+            }
+            return Fail(std::move(message));
+        }
         saved=std::move(file);
         error.clear();
-        Hide();
     }
     void Select(const std::string& stem) {
         if (files.saves.Mode()!=1 || !files.saves.Active()) return;
+        // Loading leaves the selected row underneath the progress dialog,
+        // so a failed read can replace it with an error and keep the slot.
+        if (statusFrame) {
+            files.save.ShowLoading();
+            statusFrame(false);
+        }
         auto file=slots.Selected(stem,mode);
         if (file.empty()) return Fail("Save is no longer available.");
         // SaveLoadManager::Load (0xc8d9d0) deactivates only on success.
@@ -175,6 +276,7 @@ struct LocalSaveMenus::Data final : UserDirectories, SpecialFileSearch {
         }
         load=std::move(file);
         error.clear();
+        if (statusFrame) files.Dialog().SetVisible(false);
         Hide();
     }
 };
@@ -185,6 +287,8 @@ LocalSaveMenus::LocalSaveMenus(ui::SceneRuntime& ui,lua_State* state,SessionLaun
 LocalSaveMenus::~LocalSaveMenus()=default;
 void LocalSaveMenus::SetSkirmishReader(Read read) { data->read=std::move(read); }
 void LocalSaveMenus::SetCampaignReader(Read read) { data->campaignRead=std::move(read); }
+void LocalSaveMenus::SetStatusFrame(StatusFrame frame) { data->statusFrame=std::move(frame); }
+void LocalSaveMenus::SetRecycleBin(LocalSaveSlots::RecycleBin bin) { data->recycle=std::move(bin); }
 
 void LocalSaveMenus::Bind(FrontendSkirmish& frontend) {
     auto& main=frontend.mainHost;
@@ -209,17 +313,19 @@ void LocalSaveMenus::BindReplays(FrontendSkirmish& frontend,ReplayCheck check) {
     host.refreshList=[this](ui::ListBox& list) { data->ReplayRows(list); };
     host.loadReplay=[this](const std::string&) { data->SelectReplay(); };
     host.saveReplay={};
-    host.deleteReplay={};
+    host.deleteReplay=[this](const std::string&) { data->DeleteReplay(); };
     auto& action=frontend.mainHost.replays;
-    action=[this,prior=std::move(action)](int mode,bool visible) {
-        if (mode==1) data->ShowReplays(visible);
+    action=[this,&frontend,prior=std::move(action)](int mode,bool visible) {
+        if (mode==1) data->ShowReplays(visible,frontend.host.dlcAvailable && frontend.front.dlcEnabled);
         else if (prior) prior(mode,visible);
     };
 }
+bool LocalSaveMenus::ReplaysVisible() const { return data->ReplaysVisible(); }
 std::unique_ptr<LocalReplay> LocalSaveMenus::TakeReplay() { return std::move(data->playback); }
 
-bool LocalSaveMenus::OpenSave(Write fn,bool campaign) {
-    return fn && data->Open(true,campaign,std::move(fn));
+bool LocalSaveMenus::DLC() const { return data->dlc; }
+bool LocalSaveMenus::OpenSave(Write fn,bool campaign,bool dlc) {
+    return fn && data->Open(true,campaign,std::move(fn),dlc);
 }
 bool LocalSaveMenus::OpenLoad(bool campaign,bool dlc) { return data->Open(false,campaign,{},dlc); }
 bool LocalSaveMenus::ContinueCampaign() {

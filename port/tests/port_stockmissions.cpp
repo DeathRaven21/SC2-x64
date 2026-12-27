@@ -225,6 +225,11 @@ struct Observer {
 };
 
 constexpr Observer observers[]={
+    {"--outpost","SC2_CA_U02","campaign_triggers.lua","outpost",1300},
+    {"--takeover","SC2_CA_U04","campaign_triggers.lua","takeover",1050},
+    {"--silos","SC2_CA_U05","campaign_triggers.lua","silos",8100},
+    {"--relays","SC2_CA_U06","campaign_triggers.lua","relays",1950},
+    {"--blockade","SC2_CA_I01","campaign_triggers.lua","blockade",1093},
     {"--kraken","SC2_CA_U03","kraken.lua","Kraken",121},
     {"--landing","SC2_CA_I02","landing.lua","landing",0}, // 75 ticks after the last death
     {"--colossus","SC2_CA_I02","colossus.lua","Colossus",1670},

@@ -190,10 +190,12 @@ std::unique_ptr<SavedGameLaunch> Title() {
     Require(files.Visible() && files.TakeLoad().empty(),"closed on wrong campaign type");
     files.Close();
     std::puts("Campaign collision and wrong-mode import rejected in place");
-    Require(Slots::Resolve("Native",kind,true)==launch &&
-            Slots::Resolve(pcFile,kind)==pcFile &&
+    Require(Slots::Resolve("Native",kind)==launch && Slots::Resolve("Native",kind,true)==dlcFile &&
+            Slots::Resolve(launch,kind,true).empty() &&
+            Slots::Resolve(pcFile,kind)==pcFile && Slots::Resolve(pcFile,kind,true).empty() &&
             Slots::Resolve(dlcFile,kind).empty() && Slots::Resolve(dlcFile,kind,true)==dlcFile &&
-            Slots::Resolve("First match",kind)=="First match.SC2SkirmishSaveGame",
+            Slots::Resolve("First match",kind)=="First match.SC2SkirmishSaveGame" &&
+            Slots::Resolve("First match",kind,true).empty(),
             "bare and explicit slot selection");
     for (auto* path:{"../Native.SC2SkirmishSaveGame","NUL.SC2SkirmishSaveGame",
                      " First match.SC2SkirmishSaveGame","First match .SC2SkirmishSaveGame",
@@ -203,13 +205,25 @@ std::unique_ptr<SavedGameLaunch> Title() {
             controls.Rows().Count()==1 && controls.Rows().items[0]=="Native",
             "PC imports leaked into the write list");
     files.Close();
-    Require(files.OpenLoad(false,true) && controls.Rows().Count()==4,"DLC import list");
-    FindRow(controls,"Native");
-    FindRow(controls,"Native (PC)");
-    controls.Click(*files.Current(),"lb_manager",FindRow(controls,"Native (PC DLC)"));
+    Require(files.OpenLoad(false,true) && files.DLC() && controls.Rows().Count()==1,"DLC import list");
+    // The DLC-suffixed copy deliberately contains an ordinary base launch.
+    // A failed header check must stay on the selected row in this mode.
+    bool checked=false;
+    files.SetSkirmishReader([&](const std::string& path) {
+        Require(path==dlcFile,"DLC stem resolved to another save");
+        auto test=stocksave::ReadSkirmish(path);
+        Require(bool(test),"imported base launch");
+        checked=true;
+        return Slots::MatchesMods(test->mInfo->mScenarioMods,files.DLC());
+    });
+    controls.Click(*files.Current(),"lb_manager",FindRow(controls,"Native"));
     controls.Click(*files.Current(),"b_01");
-    Require(files.TakeLoad()==dlcFile,"DLC label resolved to another save");
-    Require(files.OpenLoad() && controls.Rows().Count()==3,"DLC disabled");
+    controls.Error();
+    Require(checked && files.Visible() && files.TakeLoad().empty() && files.DLC(),
+            "renamed base import entered a DLC session");
+    files.Close();
+    files.SetSkirmishReader({});
+    Require(files.OpenLoad() && !files.DLC() && controls.Rows().Count()==3,"DLC disabled");
     controls.Click(*files.Current(),"lb_manager",FindRow(controls,"Native (PC)"));
     fs::rename(pcFile,"Vanished.tmp");
     controls.Click(*files.Current(),"b_01");

@@ -2,8 +2,8 @@
 #include <string>
 
 namespace Moho {
-// Only plain names inside the player's current directory. PC imports can
-// have spaces in their names. The preview writer keeps its original grammar.
+// Only plain names inside the player's current directory. Internal spaces
+// are part of the name. Never accept a Windows device or trimmed alias.
 inline bool ValidSaveStem(std::string stem,bool spaces=false) {
     if (stem.empty() || stem.size()>64 || stem.front()==' ' || stem.back()==' ') return false;
     for (char& c:stem) {
@@ -17,6 +17,6 @@ inline bool ValidSaveStem(std::string stem,bool spaces=false) {
 }
 inline bool ValidSaveSlot(const std::string& name) {
     return name.size()>4 && name.size()<=68 && !name.compare(name.size()-4,4,".sav") &&
-           ValidSaveStem(name.substr(0,name.size()-4));
+           ValidSaveStem(name.substr(0,name.size()-4),true);
 }
 } // namespace Moho

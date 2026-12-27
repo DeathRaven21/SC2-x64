@@ -68,7 +68,7 @@ def build(args, shaders):
          "-DSC2_BIN_PREVIEW", "-mwindows", "-Wl,--no-insert-timestamp", "-o", target,
          "tests/port_stockplay.cpp", "tools/preview_launcher.cpp", resource, archive,
          BUILD / "liblua51.a", archive, compression, "-lxinput1_3", "-lgdi32",
-         "-luser32", "-ld3d9", "-ld3dx9_42", "-lbcrypt"])
+         "-luser32", "-ld3d9", "-ld3dx9_42", "-lole32", "-lbcrypt"])
     check_payload({target.name: target.read_bytes(), helper.name: helper.read_bytes()}, shaders)
     if target.read_bytes().count(helper.read_bytes()) != 1:
         raise ValueError("Expected the bundled PC audio companion in the player")

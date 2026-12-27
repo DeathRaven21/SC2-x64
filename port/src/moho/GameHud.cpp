@@ -8,6 +8,7 @@
 #include "UISceneScripts.h"
 #include "HudAbilityOrder.h"
 #include "UserFrame.h"
+#include "UserWorldView.h"
 #include "UnitEnums.h"
 #include <algorithm>
 #include <string_view>
@@ -279,6 +280,7 @@ bool GameHud::Update(UserOrderContext& orders,UserFrameReceiver& receiver,
     top.Find("paused_bg")->SetVisible(paused && !menu.visible);
     if (!production.Update(tray,painter,orders,&receiver,services,elapsed,&top)) return false;
     panels->selection.client=&orders;
+    panels->selection.sound=services?services->sound:nullptr;
     if (!panels->units.Refresh()) return false;
     return !selected.visible || !tray.visible;
 }

@@ -1,4 +1,4 @@
-Third-party notices for the Windows x64 preview
+Third-party notices for the Windows x64 player
 
 Lua 5.1 and PL_MPEG
 --------------------

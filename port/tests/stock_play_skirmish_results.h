@@ -2,6 +2,7 @@
 #include "stock_frontend_native.h"
 #include "stock_play_record.h"
 #include "../src/moho/FrontendFileMenus.h"
+#include "../src/moho/LocalSaveSlots.h"
 #include "../src/moho/GamePauseMenu.h"
 #include "../src/moho/MauiFrameInput.h"
 #include "../src/moho/UIKeyMap.h"
@@ -18,6 +19,17 @@ using namespace Moho;
 // Keep only its event flags and services, never a pointer to the title window.
 struct SkirmishResultsLaunch {
     struct Dialog { UIDialog* target=nullptr; };
+    // The manager outlives the lobby. Release its menu destination on
+    // every exit, including cancellation or a failed launch.
+    struct LobbyDialog {
+        std::shared_ptr<Dialog> route;
+        LobbyDialog(const std::shared_ptr<Dialog>& link,UIDialog& menu):route(link) {
+            route->target=&menu;
+        }
+        LobbyDialog(const LobbyDialog&)=delete;
+        LobbyDialog& operator=(const LobbyDialog&)=delete;
+        ~LobbyDialog() { route->target=nullptr; }
+    };
     std::shared_ptr<SCGameSessionServices> services;
     std::shared_ptr<FrontendSummaryState> events;
     std::shared_ptr<Dialog> dialog;
@@ -28,10 +40,17 @@ struct SkirmishResultsLaunch {
         events=frontend.services.summary;
         dialog=std::make_shared<Dialog>();
         std::weak_ptr<Dialog> dest=dialog;
-        // ShowSummary presents a single OK when there are no published
-        // scores yet. Route this through the active world's dialog.
+        // BeginCountdown and ShowLaunching use the lobby's modal dialog.
+        // Later ShowSummary can present an OK in the active world.
         if (!frontend.sessionHost.dialog) frontend.sessionHost.dialog=[dest](const DialogRequest& request) {
             if (auto d=dest.lock();d && d->target) d->target->Show(request);
+        };
+        if (!frontend.sessionHost.dialogVisible) frontend.sessionHost.dialogVisible=[dest] {
+            auto d=dest.lock();
+            return d && d->target && d->target->IsOpen();
+        };
+        if (!frontend.sessionHost.toggleDialog) frontend.sessionHost.toggleDialog=[dest](bool visible) {
+            if (auto d=dest.lock();d && d->target) d->target->SetVisible(visible);
         };
     }
 };
@@ -40,8 +59,8 @@ struct SkirmishResultsLaunch {
 #include "stock_play_files.h"
 
 namespace stockplay {
-// The file manager normally points at profile directories. Bind no profile,
-// no destructive file operations, and only the local recorder's SaveCopy.
+// Keep the results picker in the preview directory. Use the active
+// recorder for copies and the confirmed local file actions for changes.
 class SkirmishResults final : private UserDirectories, private SpecialFileSearch {
     bool Documents(std::wstring&) const override { return false; }
     void Create(const std::wstring&) const override {}
@@ -76,6 +95,8 @@ class SkirmishResults final : private UserDirectories, private SpecialFileSearch
     ui::Element *hover=nullptr,*pressed=nullptr;
     unsigned modifiers=0;
     std::string saved;
+    LocalReplaySlots replays;
+    std::vector<std::string> rows;
     ui::ScenePainter* painter=nullptr;
 
     bool CanSave() const { return recording && recording->Beats()!=0; }
@@ -94,24 +115,54 @@ class SkirmishResults final : private UserDirectories, private SpecialFileSearch
         if (!Saving() || files.Dialog().IsOpen() || !CanSave()) return;
         auto warning=FilenameValidationMessage(ctx.L,stem);
         if (!warning.empty()) return Dialog(LOC(ctx.L,warning.c_str()));
-        auto name=stem+".SC2Replay";
+        auto name=stem+recording->Extension();
         if (!ValidReplayName(name)) return Dialog("Choose a valid local replay name.");
-        if (!recording->SaveCopy(name.c_str())) return Dialog(recording->LastError());
-        saved=std::move(name);
-        files.replays.Activate(false);
+        if (auto target=replays.Editable(name)) {
+            files.save.Confirm(true,[this,target,name] {
+                if (!Saving() || !CanSave()) return;
+                std::string message;
+                auto writer=[this](const std::string& path,std::string& error) {
+                    if (recording->SaveCopy(path.c_str())) return true;
+                    error=recording->LastError();
+                    return false;
+                };
+                if (!replays.Replace(target,writer,message))
+                    return Dialog(message.empty()?"Could not replace the recording.":message);
+                saved=name;
+                files.replays.Activate(false);
+            });
+        } else {
+            if (!recording->SaveCopy(name.c_str())) return Dialog(recording->LastError());
+            saved=std::move(name);
+            files.replays.Activate(false);
+        }
+    }
+    void Erase() {
+        auto index=unsigned(files.replays.list.Selected());
+        if (!Saving() || files.Dialog().IsOpen() || index>=rows.size()) return;
+        auto target=replays.Editable(rows[index]);
+        if (!target) return Dialog("This recording cannot be removed.");
+        files.save.Confirm(false,[this,target,name=rows[index]] {
+            if (!Saving()) return;
+            if (!replays.Recycle(target)) return Dialog("Could not move the recording to the Recycle Bin.");
+            if (!_stricmp(saved.c_str(),name.c_str())) saved.clear();
+            Rows(files.replays.list);
+        });
     }
     void Rows(ui::ListBox& list) {
         list.Clear();
         std::vector<std::string> names;
-        if (!ListLocalReplays(names)) return Dialog("Could not list local replays.");
+        rows.clear();
+        if (!replays.Scan(names)) return Dialog("Could not list local replays.");
         for (const auto& name:names) {
             auto dot=name.rfind('.');
-            if (dot!=std::string::npos && !_stricmp(name.c_str()+dot,".SC2Replay"))
+            if (recording && dot!=std::string::npos && !_stricmp(name.c_str()+dot,recording->Extension())) {
+                rows.push_back(name);
                 list.Append(name.substr(0,dot).c_str());
+            }
         }
         if (auto* panel=files.replays.Current()) {
-            if (auto* b=panel->Find("b_02")) b->enabled=false;
-            if (auto* t=panel->Find("label_b02")) t->style.color=0xff8699abu;
+            if (auto* b=panel->Find("b_02")) b->enabled=!rows.empty();
         }
         if (painter && !painter->PrepareList(list)) throw std::runtime_error(painter->Error());
     }
@@ -208,7 +259,7 @@ private:
         host.saveReplay=[this](const std::string& name) { Save(name); };
         host.refreshList=[this](ui::ListBox& list) { Rows(list); };
         host.loadReplay={};
-        host.deleteReplay={};
+        host.deleteReplay=[this](const std::string&) { Erase(); };
         results.host.showSummary=[this] { Show(); };
         hooks.localize=[this](const char* table,const char* key) { return ctx.ui.scripts.Text(key,table); };
         hooks.frames=&s.frameServices;
@@ -287,8 +338,12 @@ public:
                 }
                 if (key==VK_RETURN || key==VK_ESCAPE) {
                     if (!(point&(1<<30))) {
-                        if (files.Dialog().IsOpen()) Click("b_1_1");
-                        else if (Saving()) Click(key==VK_RETURN?"b_01":"b_03");
+                        if (files.Dialog().IsOpen()) {
+                            auto* no=Find("b_2_2");
+                            if (no && no->visible) {
+                                if (key==VK_ESCAPE) Click("b_2_2");
+                            } else Click("b_1_1");
+                        } else if (Saving()) Click(key==VK_RETURN?"b_01":"b_03");
                     }
                     return true;
                 }

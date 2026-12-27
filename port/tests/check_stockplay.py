@@ -103,7 +103,7 @@ def check(root, ai, game=False):
     if not 300 < ticks[0] < ticks[1] < ticks[2]:
         raise SystemExit(f"Unexpected production timing {ticks}")
     for name in ("factory", "commander", "menu", "confirm", "queue", "modules",
-                 "selection", "mixed", "research", "research-tip", "researched",
+                 "selection", "mixed", "research", "research-menu", "research-tip", "researched",
                  "hunker", "hunkered", "cooldown", "countdown", "cancelled",
                  "weapon-range", "intel-range", "interface-off", "interface-on", "ranges-off",
                  "close-icons", "ping-move", "pings", "ping-rings", "hud-tip", "route", "order",

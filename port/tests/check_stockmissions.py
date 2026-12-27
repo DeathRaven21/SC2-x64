@@ -14,6 +14,7 @@ import zipfile
 
 from check_dds_archives import BUILD, GAME
 from check_stockcampaign import check_rules
+import check_campaign_trigger_probe as triggers
 from stock_scripts import stock
 
 LEVELS = tuple(f"SC2_CA_{side}0{n}" for side in "UIC" for n in range(1, 7))
@@ -164,6 +165,11 @@ def stage_restore(root, archive, reference):
 
 
 OBSERVERS = {
+    "outpost": ("SC2_CA_U02", "complete the gunship and structure goals before the second wave on U02"),
+    "takeover": ("SC2_CA_U04", "interrupt a gantry transfer and retake all six buildings on U04"),
+    "silos": ("SC2_CA_U05", "follow the evacuation and trigger both silo losses on U05"),
+    "relays": ("SC2_CA_U06", "rescue the allied base and check all three relay timers on U06"),
+    "blockade": ("SC2_CA_I01", "check the blockade warning and last ship on I01"),
     "kraken": ("SC2_CA_U03", "trace a moving Kraken on U03 through the tick after death"),
     "landing": ("SC2_CA_I02", "trace the I02 opening attack, objective counters and research award"),
     "colossus": ("SC2_CA_I02", "trace the controlled I02 factory and base transfer triggers"),
@@ -201,7 +207,7 @@ def check(executable, level, strict=False, intro=False, restore=None, observer=N
         elif observer:
             if observer not in OBSERVERS or OBSERVERS[observer][0] != level:
                 raise ValueError("Unknown observer for this mission")
-            name = observer + ".lua"
+            name = "campaign_triggers.lua" if observer in triggers.CASES else observer + ".lua"
             probe = Path(__file__).parent / "probes" / name
             if movie_log:
                 if observer != "coil":
@@ -235,8 +241,11 @@ def check(executable, level, strict=False, intro=False, restore=None, observer=N
         if run.returncode or re.search(r"callback_errors [1-9]|fatal [1-9]", log):
             raise RuntimeError(f"{level} failed with 0x{run.returncode & 0xffffffff:08x}")
         if observer:
-            observations = importlib.import_module(f"check_{observer}_probe").observations
-            observations(log)
+            if observer in triggers.CASES:
+                triggers.observations(log, name=observer)
+            else:
+                observations = importlib.import_module(f"check_{observer}_probe").observations
+                observations(log)
             return False
         # Require the selected and effective rules on every launch, including
         # each retry that checks deterministic continuation of the same save.

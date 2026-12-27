@@ -50,7 +50,7 @@ effect was embedded in the downloadable player.
 
 ## Compile the player
 
-Download the source ZIP from the same [release](https://github.com/DeathRaven21/SC2-x64/releases) as your preview or clone the repository. From its root in PowerShell, point these variables at local files.
+Download the source ZIP from the same [release](https://github.com/DeathRaven21/SC2-x64/releases) as your player or clone the repository. From its root in PowerShell, point these variables at local files.
 
 ```powershell
 $env:SC2_TC = "C:\path\to\llvm-mingw\bin"
@@ -58,7 +58,7 @@ $env:SC2_ZLIB = "C:\path\to\zlib-1.4.tar.gz"
 python -B build.py -j 2
 ```
 
-The default build produces the combined `port/build/port64_stockplay.exe`. Packaging names it `SC2-x64-26.exe`.
+The default build produces the combined `port/build/port64_stockplay.exe`. Packaging names it `SC2-x64-Alpha-1.exe`.
 
 - The x64 player includes the Windows entry point, engine, native audio mixer and zlib.
 - The build compiles `SC2-StockAudio32.exe` from source and uses LLVM-MinGW windres to embed it as Windows resource `RCDATA/311`. The loose copy in the build directory is an intermediate file.
@@ -89,8 +89,8 @@ Use the full path to the executable. The PC launch switches can follow the game 
 Use a new output directory. From the source root, run the following commands.
 
 ```powershell
-python -B port/tools/pack_preview.py ../SC2-preview
-python -B port/tests/check_preview_package.py ../SC2-preview 26
+python -B port/tools/pack_preview.py ../SC2-alpha
+python -B port/tests/check_preview_package.py ../SC2-alpha Alpha-1
 ```
 
 The packager reads the combined x64 player and third-party notices. It
@@ -99,10 +99,14 @@ hashes and Windows permissions. The ZIP comment contains the checksums. To recor
 a source commit in the comment, supply `--revision` and a Git commit hash.
 
 Extract both files from the ZIP into the game’s `bin` directory.
-Keep `SupremeCommander2.exe` in place. The preview finds the game relative
+Keep `SupremeCommander2.exe` in place. The player finds the game relative
 to the running EXE and stores its profile, saves and `last-launch.log` in
-`%LOCALAPPDATA%\SC2-x64\Preview-26`. Neither the source release nor the
+`%LOCALAPPDATA%\SC2-x64\Alpha-1`. Neither the source release nor the
 player ZIP includes game data, recordings or sound banks.
+
+## Content detection
+
+Alpha 1 checks the installed archives with `SteamMapPacks::FromArchives` using standard C++ filesystem calls. Both Windows architectures share that check. The optional Windows Steam query is excluded from the release. The source keeps it behind `SC2_USE_STEAM_DLC` in the player and the Win32 companion for later review. The file check needs no Steam library.
 
 ## Source layout
 

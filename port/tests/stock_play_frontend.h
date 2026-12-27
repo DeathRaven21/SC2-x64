@@ -18,6 +18,11 @@
 #include <chrono>
 
 namespace stockplay {
+struct PackCheck {
+    const char* map=nullptr;
+    bool present=false,enabled=false;
+};
+
 // Keep the profile and the session's user Lua state alive until its client
 // manager has been released, even after removing the menu scenes.
 struct MenuLaunchState {
@@ -79,9 +84,9 @@ prefs.SetToCurrentProfile('options', video)
     }
     void Recover(Launch& launch,stockskirmish::Match seats) {
         // A direct launch, saved game or replay may arrive without a trip
-        // through Create Game. Only use installed packs for these records.
+        // through Create Game. Respect the profile choice on these paths.
         if (!context.maps.FindMap(seats.id)) {
-            if (packs.Available())
+            if (SkirmishDLC())
                 context.maps.LoadWithPacks(context.L,[this](int pack) { return packs.Contains(pack); });
             else context.maps.Load();
         }
@@ -162,7 +167,7 @@ struct FrontendWindow {
     UIDialog dialog{prompts};
     CampaignHost campaignHost;
     CampaignMenu campaign{ctx.command,campaignHost};
-    MenuLoad load{ctx.ui,ctx.L,ctx.launches,dialog};
+    MenuLoad load{ctx.ui,ctx.L,ctx.launches,dialog,session.packs};
     FrontendOptions& options=session.options;
     FrontendSkirmish frontend;
     MenuBackground background;
@@ -207,7 +212,19 @@ struct FrontendWindow {
         BindDialog();
         BindMenus();
         load.panel.Bind(frontend);
-        load.panel.BindReplays(frontend,MenuLoad::CheckReplay);
+        load.panel.SetStatusFrame([this](bool) {
+            if (path) {
+                auto* scene=dialog.Current();
+                auto* text=scene?scene->Find("t_dialog"):nullptr;
+                Require(dialog.IsOpen() && text && text->visible &&
+                        text->style.text==ctx.ui.scripts.Text("loading","save_load_menu"),
+                        "Title file progress dialog");
+            }
+            Draw(load.panel.ReplaysVisible()?".opening_replay.png":".opening_title_save.png");
+        });
+        load.panel.BindReplays(frontend,[this](const LocalReplay& stream) {
+            return load.CheckReplay(stream,load.panel.DLC());
+        });
         options.display.context=[&device=w.renderer]() -> const GameDisplayHost::Context& {
             return device.GetContext();
         };
@@ -578,9 +595,11 @@ struct FrontendWindow {
         Require(!list.first,"Menu page up");
         std::printf("Menu wheel, drag and page passed %u of %u visible\n",visible,count);
     }
-    void ExerciseReplay() {
+    void ExerciseReplay(bool dlc) {
         Require(menu.active && !setup.active && !host.quit,"Replay title");
         Tick(1.f/60);
+        if (dlc && !session.SkirmishDLC()) Click(menu.menu,"b_DLC");
+        Require(session.SkirmishDLC()==dlc,"Replay title mode");
         Draw(".main.png");
         Click(menu.menu,"rb_extras");
         Click(menu.menu,"rb_replays");
@@ -627,10 +646,11 @@ struct FrontendWindow {
         Require(load.panel.Visible() && !dialog.IsOpen(),"Title Load Game");
         auto* items=load.Control("lb_manager");
         auto* rows=items?frontend.List(*items):nullptr;
-        bool imported=mission && expected=="PC mission.SC2SaveGame";
-        Require(rows && rows->Count()==(imported?1:2),"Title save list");
-        int row=imported?0:1;
-        if (!mission) {
+        bool imported=mission?expected=="PC mission.SC2SaveGame":expected=="PC skirmish.SC2SkirmishSaveGame";
+        const bool single=imported || (!mission && session.SkirmishDLC());
+        Require(rows && rows->Count()==(single?1:2),"Title save list");
+        int row=single?0:1;
+        if (!mission && !single) {
             int bad=rows->items[0]=="MissingLaunch"?0:1;
             Require(rows->items[bad]=="MissingLaunch","Missing launch row");
             Pick(*rows,bad);
@@ -643,7 +663,8 @@ struct FrontendWindow {
             std::puts("Bad save kept title save list");
             row=1-bad;
         }
-        Require(rows->items[row]+(imported?".SC2SaveGame":".sav")==expected,"Save list order");
+        auto suffix=imported?(mission?".SC2SaveGame":".SC2SkirmishSaveGame"):".sav";
+        Require(rows->items[row]+suffix==expected,"Save list order");
         Pick(*rows,row);
         Draw(".load.png");
         Click(load.panel.Current(),"b_01");
@@ -809,6 +830,14 @@ struct FrontendWindow {
         std::printf("Local profile retained VSync 0 sampling %d\n",aa);
         std::puts("Local profile retained Display Tooltips off");
         std::printf("Local profile %s wheel 45\n",read?"reopened and cancelled":"accepted");
+        if (session.packs.Contains(4)) {
+            auto* mark=menu.menu->Find("DLC_check");
+            Require(mark && mark->visible==read && session.SkirmishDLC()==read,
+                    "Initial DLC checkbox from disk");
+            if (!read) Click(menu.menu,"b_DLC");
+            Require(mark->visible && session.SkirmishDLC(),"DLC checkbox in player profile");
+            std::printf("DLC profile %s enabled\n",read?"reopened":"saved");
+        }
         // Backing out of a skirmish writes the profile object without
         // requesting a frame save. Reopen from disk before testing it.
         Click(menu.menu,"rb_skirmish");
@@ -836,6 +865,15 @@ struct FrontendWindow {
         library.Verify();
         background.Close(frontend);
         frontend.Shutdown();
+        if (read && session.packs.Contains(4)) {
+            const char* command[]={"--frontend","/map","SC2_D1_001","/seed","73531","/playerlimit","2"};
+            Require(session.startup.Begin(int(std::size(command)),command,load,session.SkirmishDLC()),"Direct DLC map");
+            auto game=ctx.launches.Take();
+            Require(game && game->mInfo && game->mInfo->AsNew() &&
+                    LocalSaveSlots::MatchesMods(game->mInfo->mScenarioMods,true),
+                    "DLC active for direct launch");
+            std::puts("DLC profile applied to a direct map");
+        }
     }
     void ExerciseProgress() {
         Open(true);
@@ -1063,6 +1101,60 @@ struct FrontendWindow {
         Require(!setup.active && menu.active,"Leave skirmish setup");
         enter();
         Require(setup.map && setup.map->id==selected,"Retain map choice");
+        ExerciseLaunch(faction);
+    }
+    // Use the ordinary title controls and installed catalog. Nothing in
+    // this exercise can turn on a pack the running player did not find.
+    void ExercisePack(int faction,const PackCheck& check) {
+        Require(menu.active && !setup.active,"DLC title");
+        Tick(1.f/60);
+        auto* toggle=menu.menu->Find("g_DLC");
+        auto* mark=menu.menu->Find("DLC_check");
+        Require(toggle && mark && toggle->visible==check.present,"DLC switch availability");
+        Draw(".main.png");
+        if (check.present) {
+            // Off starts as a cold profile. Exercise the transition from
+            // the active pack on a previously visited lobby as well.
+            if (!frontend.front.dlcEnabled) Click(menu.menu,"b_DLC");
+            Require(mark->visible && session.SkirmishDLC(),"Enable DLC at title");
+            Draw(".dlc.png");
+            if (!check.enabled) {
+                Click(menu.menu,"rb_skirmish");
+                Click(menu.menu,"rb_creategame");
+                Require(setup.active && ctx.maps.Maps().size()==36,"Enabled map count");
+                Click(setup.menu,"btn_back");
+                Click(menu.menu,"b_DLC");
+                Require(!mark->visible && !session.SkirmishDLC(),"Disable DLC at title");
+                Draw(".base.png");
+            }
+        }
+        Click(menu.menu,"rb_skirmish");
+        Click(menu.menu,"rb_creategame");
+        auto& list=setup.mapList;
+        const auto& maps=ctx.maps.Maps();
+        auto* selected=ctx.maps.FindMap(check.map);
+        Require(setup.active && setup.loaded && selected && list.Count()==int(maps.size()) &&
+                maps.size()==(check.enabled?36u:26u),"DLC skirmish catalog");
+        Require(painter.PrepareList(list) && list.Visible(),"DLC map list");
+        const int row=int(selected-&maps.front());
+        auto* bar=setup.menu->Find("mapsel_scrollbar");
+        Require(bar && row>=0 && row<list.Count(),"DLC map row");
+        auto r=bar->rect;
+        host.Post(WM_MOUSEMOVE,0,MAKELPARAM((r.x0+r.x1)/2,(r.y0+r.y1)/2));
+        for (int step=0;step<list.Count();++step) {
+            int i=row-int(list.first);
+            if (i>=0 && unsigned(i)<list.Visible()) break;
+            host.Post(WM_MOUSEWHEEL,MAKEWPARAM(0,i<0?WHEEL_DELTA:-WHEEL_DELTA));
+            Poll();
+        }
+        Pick(list,row);
+        Require(setup.map==selected,"DLC lobby map selection");
+        Draw(".map.png");
+        std::printf("DLC lobby installed %d enabled %d maps %zu selected %s\n",
+                    int(check.present),int(check.enabled),maps.size(),selected->id.c_str());
+        ExerciseLaunch(faction);
+    }
+    void ExerciseLaunch(int faction) {
         Click(setup.menu,"p1_faction_bg_p");
         auto button="b_faction_dropdown_"+std::to_string(faction);
         Click(setup.menu,button.c_str());
@@ -1078,6 +1170,13 @@ struct FrontendWindow {
         Click(setup.menu,"btn_launch");
         auto* game=dynamic_cast<SCGameSessionManager*>(manager);
         Require(game && game->Launching() && game->Countdown()>3,"Launch countdown");
+        auto* modal=dialog.Current();
+        auto* text=modal?modal->Find("t_dialog"):nullptr;
+        auto* buttons=modal?modal->Find("g_buttons"):nullptr;
+        Require(dialog.IsOpen() && modal && modal->visible && text && text->visible &&
+                text->style.text==LOC(ctx.L,"<LOC order_0014>Launching") &&
+                buttons && !buttons->visible && Hit()!=setup.menu->Find("btn_launch"),
+                "Skirmish launch dialog");
         Draw(".countdown.png");
         for (int step=0;step<240 && !ctx.launches.Pending();++step) Tick(1.f/60);
         auto* pending=ctx.launches.Pending();
@@ -1133,14 +1232,15 @@ struct FrontendWindow {
         launch.inspect=test;
     }
     bool Run(Launch& launch,bool& ai,bool test,const std::string& expected={},int faction=1,int campaignMode=0,
-             bool replayTest=false) {
+             bool replayTest=false,PackCheck pack={}) {
         Open(test);
+        SkirmishResultsLaunch::LobbyDialog lobby(session.results.dialog,dialog);
         // Loading an existing archive does not select a new faction.
         // gamemain_pc.LoadDialog falls back to the default loading movie
         // when a clean profile has no LoadingFaction entry yet.
         const int previousFaction=test?ctx.prefs.ReadInt("profile.LoadingFaction",0):0;
         if (!session.startup.message.empty()) Unavailable(session.startup.message.c_str());
-        if (replayTest && campaignMode>=0) ExerciseReplay();
+        if (replayTest && campaignMode>=0) ExerciseReplay(pack.enabled);
         else if (test && !expected.empty()) ExerciseLoad(expected,campaignMode!=0,campaignMode==3);
         else if (campaignMode<0) {
             Require(test && menu.active && !Ready() && !IsWindowVisible(host.window),"Campaign return to title");
@@ -1151,6 +1251,7 @@ struct FrontendWindow {
             std::printf("%s returned to title\n",replayTest?"Replay":"Campaign");
         } else if (campaignMode==4) ExerciseTutorial();
         else if (campaignMode) ExerciseCampaign(campaignMode==1);
+        else if (test && pack.map) ExercisePack(faction,pack);
         else if (test) Exercise(faction);
         else Interactive();
         campaignHost.preview=nullptr;

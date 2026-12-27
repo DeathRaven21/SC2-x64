@@ -8,6 +8,8 @@ struct SaveLoadInput {
     SaveLoadFiles& files;
     std::function<LuaObject()> scenario;
     std::function<void(const std::string&)> save,load,erase;
+    std::function<bool(const std::string&)> canErase{};
+    void UpdateErase() const;
 
     std::string Suggest() const;                                               // 0xc8f800
     std::string Key(bool existingOnly) const;                                  // 0xc8ffa0, 0xc90080

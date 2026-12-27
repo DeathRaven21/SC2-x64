@@ -171,11 +171,13 @@ inline void Review(const char* data,const Inspect& inspect,unsigned beats,int fo
         Roster(s);
         BasicBDFLoadInterface io;
         gpg::Bdf bdf(io);
-        auto key=ui::ScenePath("hud_replay",ui::SceneWindowSuffix().c_str());
+        auto key=ui::ScenePath("hud_replay");
         auto path=DISK_GetFileSystem()->Resolve(key.c_str());
         ui::Scene scene;
-        Require(!path.empty() && DISK_LoadBdf(bdf,path.c_str())==gpg::Bdf::Ok &&
-                scene.Load(bdf,1280,720) && viewer.hud.Initialize(std::move(scene)),"replay control scene");
+        Require(!path.empty(),"find replay control scene");
+        Require(DISK_LoadBdf(bdf,path.c_str())==gpg::Bdf::Ok,"read replay control scene");
+        Require(scene.Load(bdf,1280,720),"decode replay control scene");
+        Require(viewer.hud.Initialize(std::move(scene)),"bind replay control buttons");
         viewer.Refresh();
         Script(s.L,"assert(SessionIsReplay() and IsObserver() and GetFocusArmy()==-1) "
                    "assert(not pcall(import,'/lua/ui/game/confirmunitdestroy.lua')) SetGameSpeed(10)");

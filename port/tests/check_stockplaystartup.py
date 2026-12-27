@@ -11,7 +11,7 @@ from check_stockmenu import capture, loading
 from check_stockplayreplay import missing_map, seed
 
 
-CASES = ("launcher", "fullscreen", "safe", "ffa", "teams", "campaign", "menu", "campaign-menu", "replay")
+CASES = ("opening", "opening101", "menu-opening", "launcher", "fullscreen", "safe", "ffa", "teams", "campaign", "menu", "campaign-menu", "replay")
 
 
 def run(root, image, args, game):
@@ -39,6 +39,7 @@ def import_names(saved):
     pc = "First match.sC2SkirmishSaveGame"
     # A valid sibling must never rescue an explicit missing or disabled name.
     cases = (
+        (None, ["PC skirmish.SC2SkirmishSaveGame"], True),
         (pc, [pc], True),
         ("First match", [pc], True),
         ("Same.SC2SkirmishSaveGameDLC", ["Same.SC2SkirmishSaveGameDLC", "Same.sav"], False),
@@ -53,12 +54,18 @@ def import_names(saved):
                 copy.chmod(stat.S_IREAD)
             try:
                 image = root / "loaded.png"
-                args = ["--test-startup", image, "/loadskirmish", request]
+                args = (["--test-skirmish-import", image] if request is None else
+                        ["--test-startup", image, "/loadskirmish", request])
                 code, log = run_packages(root, "stockplay", args, 900)
                 log = log.replace("\r", "")
                 if valid:
                     if code or re.search(r"(?m)^callback |callback_errors [1-9]|fatal [1-9]|Sim stack tick ", log):
                         raise RuntimeError(f"Import of {request} failed\n{log[-700:]}")
+                    if request is None:
+                        require(log, "Frontend .load.png", "Frontend .opening_title_save.png",
+                                "Title selected PC skirmish.SC2SkirmishSaveGame")
+                        if not Path(f"{image}.opening_title_save.png").is_file():
+                            raise RuntimeError("Missing load progress frame")
                     require(log, "Loading complete ", "PC restore sc2_mp_105 tick 30 manager 1",
                             "Loading complete ", "PC restart sc2_mp_105 tick 10 manager 1")
                     if not image.is_file() or not Path(f"{image}.restart.png").is_file():
@@ -112,12 +119,42 @@ def restore(saved, case, operation, tick, managed, game):
         return report
 
 
+def opening(root, image, case, game, frames):
+    """Use the live tick-zero entrance. Input fixtures start at tick ten."""
+    op, distance, x, z, tick = {
+        "opening": ("001", 1239.04004, 669.5, 344.67621, 30),
+        "opening101": ("101", 726.0, 349.5, 555.16034, 30),
+        "menu-opening": ("105", 968.0, 512.435, 712.48145, 37),
+    }[case]
+    args = ["--test-skirmish-opening"]
+    if case != "menu-opening":
+        args += ["/nofmv", "/map", "SC2_MP_" + op, "/seed", "73531", "/faction", "1", "/playerlimit", "2"]
+    log = run(root, image, args, game)
+    require(log, "HUD map camera sc2_mp_" + op, "Skirmish camera 0 ")
+    data = [tuple(map(float, row.split()[2:])) for row in log.splitlines() if row.startswith("Skirmish camera ")]
+    if len(data) != 31 or any(len(row) != 6 for row in data):
+        raise RuntimeError("Missing opening samples")
+    begin, end = data[0], data[-1]
+    if (begin[0] != 0 or begin[-1] or abs(begin[3] - distance) > .001 or abs(begin[4] - distance) > .001
+            or end[0] != tick or abs(end[1] - x) > .01 or abs(end[2] - z) > .01
+            or any(b[0] <= a[0] or b[3] > a[3] + .001 for a, b in zip(data, data[1:]))
+            or any(row[4] != 40 or row[5] != int(row[0] > 10) for row in data[1:])
+            or any(abs(row[3] - 40) > .001 for row in data[20:])):
+        raise RuntimeError(f"Wrong skirmish camera, zoom or selection on {op}")
+    for name in ("overview", "zoom", "commander"):
+        frame = image if name == "commander" else Path(f"{image}.{name}.png")
+        capture(frame, f"pc-{case}-{name}", frames)
+    return log
+
+
 def check(root, case="ffa", game=False):
     image = root / "pc.png"
     args = ["--test-startup"]
     frames = set()
     later = ""
-    if case == "replay":
+    if case in ("opening", "opening101", "menu-opening"):
+        log = opening(root, image, case, game, frames)
+    elif case == "replay":
         with tempfile.TemporaryDirectory(prefix="pc-record-", dir=BUILD) as temp:
             data = seed(Path(temp))
         if game:

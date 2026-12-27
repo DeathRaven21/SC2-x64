@@ -6,6 +6,7 @@
 #include "UIFileValidation.h"
 #include "gpg/Log.h"
 #include "gpg/Str.h"
+#include <utility>
 
 namespace Moho {
 namespace {
@@ -62,12 +63,13 @@ void SaveLoadManager::Notice(const std::string& text,const std::string& ok,bool 
     showDialog(request);
 }
 
-void SaveLoadManager::Confirm(bool overwrite) {
+void SaveLoadManager::Confirm(bool overwrite,std::function<void()> confirmed) {
     std::string text;
     if (!overwrite) text=Text(menu.host.controller?"confirm_x360_delete":"confirm_delete");
-    auto no=LOC(state,"<LOC _No>No");
-    auto yes=LOC(state,"<LOC _Yes>Yes");
+    auto no=LOC_Fallback(LOC(state,"<LOC _No>No"));
+    auto yes=LOC_Fallback(LOC(state,"<LOC _Yes>Yes"));
     if (overwrite) text=Text("overwrite_save");
+    text=LOC_Fallback(text);
     auto action=overwrite?&SaveLoadManager::RequestSave:&SaveLoadManager::Erase;
     if (!showDialog) return;
     DialogRequest request;
@@ -75,10 +77,15 @@ void SaveLoadManager::Confirm(bool overwrite) {
     request.text=text.c_str();
     request.labels={yes.c_str(),no.c_str()};
     std::weak_ptr<int> valid=lifetime;
-    request.callbacks[0]=[this,valid,action] {                                 // 0xc90d40, 0xc90d50
-        if (!valid.expired()) (this->*action)();
+    // The shared dialog can keep both callbacks after dismissal. Consume
+    // the pending action on either reply and never run it twice.
+    if (!confirmed) confirmed=[this,action] { (this->*action)(); };
+    auto pending=std::make_shared<std::function<void()>>(std::move(confirmed));
+    request.callbacks[0]=[valid,pending] {                                     // 0xc90d40, 0xc90d50
+        auto perform=std::exchange(*pending,{});
+        if (perform && !valid.expired()) perform();
     };
-    request.callbacks[1]=Acknowledge;
+    request.callbacks[1]=[pending] { *pending={}; };
     showDialog(request);
 }
 
@@ -98,14 +105,18 @@ void SaveLoadManager::Save(const std::string& name) {
     else RequestSave();
 }
 
-void SaveLoadManager::Load(const std::string& name) {
+void SaveLoadManager::ShowLoading() {
     if (showDialog) {
-        auto text=Text("loading");
+        auto text=LOC_Fallback(Text("loading"));
         DialogRequest request;
         request.pause=true;
         request.text=text.c_str();
         showDialog(request);
     }
+}
+
+void SaveLoadManager::Load(const std::string& name) {
+    ShowLoading();
     auto path=files.Path(name,menu.campaign);
     if (!Exists(path)) path=files.Path(name,menu.campaign,true);
     std::string error,detail;
@@ -149,16 +160,20 @@ void SaveLoadManager::Continue() {
     if (menu.host.focus) menu.host.focus(nullptr);
 }
 
-void SaveLoadManager::RequestSave() {
+void SaveLoadManager::ShowSaving() {
     menu.Activate(false);
     if (showDialog) {
-        auto text=Text("saving");
+        auto text=LOC_Fallback(Text("saving"));
         DialogRequest request;
         request.pause=true;
         request.waiting=true;
         request.text=text.c_str();
         showDialog(request);
     }
+}
+
+void SaveLoadManager::RequestSave() {
+    ShowSaving();
     if (!save || !save(menu.pending)) {
         if (closeDialog) closeDialog();
         auto ok=LOC(state,"<LOC _Ok>OK");

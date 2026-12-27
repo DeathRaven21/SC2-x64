@@ -126,7 +126,7 @@ struct TeamSaveCheck {
                 if (!slot.Save(File(n).c_str(),s)) throw std::runtime_error(slot.LastError());
                 // Test the serialized name. The local loader can still find
                 // the map via the scenario when the header is wrong.
-                ScriptState user;
+                Moho::ScriptState user;
                 auto saved=stocksave::detail::ReadSlot(File(n),user.Get());
                 Require(gpg::STR_ToLower(saved.mName.c_str())==match.Base()+".scmap",
                         "Wrong team save map in launch header");

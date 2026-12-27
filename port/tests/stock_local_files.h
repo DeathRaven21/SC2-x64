@@ -61,7 +61,8 @@ struct Controls {
         auto* scene=files.Current();
         Require(scene && scene->visible && files.Visible(),"inactive file manager");
         auto* list=files.List(*scene->Find("lb_manager"));
-        Require(list && !scene->Find("b_02")->enabled,"delete must be disabled");
+        Require(list && scene->Find("b_02") && (list->Count() || !scene->Find("b_02")->enabled),
+                "empty lists must disable deletion");
         return *list;
     }
     void WriteName(const std::string& value) {

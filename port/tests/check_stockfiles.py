@@ -22,7 +22,8 @@ def check(root, game=False):
     if list(root.glob("*.sav.writing")):
         raise SystemExit("Incomplete save publication")
     for event in ("Save name released Ctrl and Shift while holding the mouse",
-                  "Open Palms saving tick 45 queued 2", "MissingLaunch kept pause menu at tick 65",
+                  "Open Palms saving tick 45 queued 2", "Overwrite accepted and returned to skirmish",
+                  "MissingLaunch kept pause menu at tick 65",
                   "MissingMap kept pause menu at tick 65",
                   "Load requested tick 65", "Open Palms restored tick 45 queued 2",
                   "Resumed tick 135 move waypoints", "Resumed tick 225 move", "Restarted sc2_mp_002 tick 30"):
@@ -31,7 +32,8 @@ def check(root, game=False):
     if len(re.findall(r"finished \d+ callback_errors 0 fatal 0", report)) != 2:
         raise SystemExit("Unexpected script callbacks")
     captures = []
-    for suffix in ("save", "duplicate", "invalid", "absent", "load", "loaded", "restart", "restarted"):
+    for suffix in ("save", "saving", "duplicate", "invalid", "absent", "load",
+                   "opening_save", "loaded", "restart", "restarted"):
         data = Path(f"{image}.{suffix}.png").read_bytes()
         if not data.startswith(b"\x89PNG\r\n\x1a\n") or data in captures:
             raise SystemExit(f"Missing or repeated frame {suffix}")

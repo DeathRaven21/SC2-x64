@@ -9,12 +9,15 @@ namespace Moho::ui {
 class LocalSaveView {
     struct Data;
     std::unique_ptr<Data> data;
+    LocalSaveMenus::StatusFrame statusFrame;
 public:
     LocalSaveView();
     ~LocalSaveView();
     LocalSaveView(const LocalSaveView&)=delete;
     LocalSaveView& operator=(const LocalSaveView&)=delete;
 
+    // Present a single paused frame before synchronous local save/load work.
+    void SetStatusFrame(LocalSaveMenus::StatusFrame present);
     void Initialize(lua_State*,SessionLaunchQueue&,ID3DDeviceResources&,ScenePainter&,int w,int h);
     bool Open(LocalSaveMenus::Write save={},bool campaign=false,LocalSaveMenus::Read read={},bool dlc=false);
     bool Visible() const;

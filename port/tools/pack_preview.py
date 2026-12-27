@@ -11,7 +11,7 @@ import zipfile
 TOOLS = Path(__file__).resolve().parent
 BUILD = TOOLS.parent / "build"
 sys.path.insert(0, str(TOOLS.parent / "tests"))
-from check_preview_package import check_images, filenames, verify
+from check_preview_package import check_images, filenames, release, release_label, verify
 from preview_inputs import check_payload, verify_game
 
 
@@ -21,8 +21,8 @@ def package(destination, player, revision=""):
     if revision and not re.fullmatch(r"[0-9a-f]{7,40}", revision):
         raise ValueError("Expected a hexadecimal Git revision")
     source = (TOOLS / "preview_launcher.cpp").read_text(encoding="utf-8")
-    version = int(re.search(r"^#define PREVIEW_VERSION (\d+)$", source, re.M)[1])
-    archive = f"SC2 x64 - Preview {version}.zip"
+    version = release(re.search(r'^#define SC2_RELEASE "([^"]+)"$', source, re.M)[1])
+    archive = f"SC2 x64 - {release_label(version)}.zip"
     notices = (TOOLS / "third_party_notices.txt").read_text(encoding="ascii")
     exe, license_file = filenames(version)
     files = {
@@ -32,7 +32,7 @@ def package(destination, player, revision=""):
     check_images(files, version)
     check_payload(files, verify_game())
     # Inspectable checksums without another file in the player's bin folder.
-    comment = [f"Supreme Commander 2 x64 Preview {version}", "Extract both files into bin."]
+    comment = [f"Supreme Commander 2 x64 {release_label(version)}", "Extract both files into bin."]
     if revision:
         comment.append("Source " + revision)
     comment.extend(hashlib.sha256(data).hexdigest() + "  " + name for name, data in files.items())

@@ -75,6 +75,15 @@ void SaveLoadInput::Delete() const {
     menu.ResetSelection();
 }
 
+void SaveLoadInput::UpdateErase() const {
+    if (!canErase || !menu.scene) return;
+    auto& list=menu.list;
+    bool enabled=unsigned(list.selected)<list.items.size() && canErase(list.items[list.selected]);
+    if (auto* button=menu.scene->Find("b_02")) button->enabled=enabled;
+    if (auto* label=menu.scene->Find("label_b02"))
+        label->style.color=enabled?0xffffffffu:0xff8699abu;
+}
+
 void SaveLoadInput::Analog(const MauiEvent& event) const {
     if (event.type!=MET_JoystickAnalogMotion || event.axis!=EMJA_LeftThumbstick ||
         std::abs(int(event.joystickY))<=0x1ea9 || !menu.selection) return;
@@ -116,6 +125,7 @@ bool SaveLoadInput::Dispatch(SaveLoadAction action,const MauiEvent& event) const
         if (action==SaveLoadAction::Select) {
             if (list.selected!=-1)
                 if (auto* edit=scene->Find("edit_name")) ui::EditBox(*edit).SetText(selected());
+            UpdateErase();
         } else if (event.keyCode==1) {
             if (action==SaveLoadAction::Accept) {
                 if (!menu.mode) {

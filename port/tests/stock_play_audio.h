@@ -29,6 +29,7 @@ const std::filesystem::path& PreviewProfile();
 #include <filesystem>
 #include <optional>
 #include <stdexcept>
+#include <vector>
 extern "C" {
 #include <lua.h>
 #include <lauxlib.h>
@@ -228,6 +229,68 @@ public:
     PlayerAudio& operator=(const PlayerAudio&)=delete;
 
     static bool Enabled() { return current!=nullptr; }
+
+    // Observe actual event lookups from the window test, without playing
+    // extra sounds or changing the simulation clock.
+    class CueCheck {
+        std::string prefix;
+        SoundManager& manager=SoundManager::Get();
+        std::function<void(const char*)> previous;
+        bool logging=false;
+        unsigned long long start=0;
+        std::vector<std::string> observed;
+    public:
+        explicit CueCheck(const char* filter):prefix(std::string("getEvent(\"")+filter) {
+            if (!current || !current->hidden) return;
+            logging=manager.settings.logEvents;
+            previous=std::move(manager.log);
+            start=current->mixer.Stats().starts;
+            manager.log=[this](const char* line) {
+                if (auto* first=std::strstr(line,prefix.c_str())) {
+                    first+=prefix.size();
+                    if (auto* end=std::strchr(first,'"')) observed.emplace_back(first,end);
+                }
+                if (previous) previous(line);
+            };
+            manager.settings.logEvents=true;
+        }
+        CueCheck(const CueCheck&)=delete;
+        CueCheck& operator=(const CueCheck&)=delete;
+        ~CueCheck() {
+            if (!current || !current->hidden) return;
+            manager.settings.logEvents=logging;
+            manager.log=std::move(previous);
+        }
+        void Research() const {
+            if (!current || !current->hidden) return;
+            std::vector<std::string> sequence{"window_open"};
+            for (int i=0;i<5;++i)
+                sequence.insert(sequence.end(),{"Rollover","Category_Select","Category_Select"});
+            sequence.insert(sequence.end(),{"Rollover","window_close","window_open","window_close",
+                "window_open","Rollover","Buy_Failure","Rollover","Buy_Unit","Buy_Failure",
+                "Rollover","Buy_Unit","window_close"});
+            Verify("Research",sequence);
+        }
+        void Selection() const {
+            if (!current || !current->hidden) return;
+            std::vector<std::string> clicks;
+            for (auto& name:observed)
+                if (name=="Click" || name=="deselection_Click") clicks.push_back(name);
+            if (clicks!=std::vector<std::string>{"Click","deselection_Click"})
+                throw std::runtime_error("Selection bar cues did not match left and right clicks");
+            Verify("Selection",observed);
+        }
+    private:
+        void Verify(const char* control,const std::vector<std::string>& sequence) const {
+            auto starts=current->mixer.Stats().starts-start;
+            std::printf("%s audio %zu requests %llu mixer starts during check",control,observed.size(),
+                        static_cast<unsigned long long>(starts));
+            for (auto& cue:observed) std::printf(" %s",cue.c_str());
+            std::puts("");
+            if (observed!=sequence || starts<observed.size())
+                throw std::runtime_error(std::string(control)+" sounds did not match the PC controls");
+        }
+    };
     static void Pump(const char* source,float seconds) {
         if (current) current->Run(source,seconds);
     }

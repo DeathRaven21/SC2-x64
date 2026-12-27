@@ -122,7 +122,7 @@ void ConfigurePlayer(Host& host,stockworld::Session& view,CTaskStage& tasks,
     stockskirmish::BindCategories(L,[&] { Require(view.state.Get()==L,"creating player Lua state"); });
     // WldSessionBoot attaches the rules before the first session script.
     // The player owns a separate Lua state from the campaign menu.
-    view.AttachMissionRules();
+        view.AttachRules();
     CLuaTask::Register(L,tasks);
     RegisterPrefetchBindings(L,ResourceManager::Get());
     RegisterUserPlatform(L);

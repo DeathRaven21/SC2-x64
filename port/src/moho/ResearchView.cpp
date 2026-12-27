@@ -24,7 +24,6 @@ std::string Lower(std::string s) {
     for (auto& c:s) if (c>='A' && c<='Z') c=char(c-'A'+'a');
     return s;
 }
-gpg::Rect2i Rect(int x,int y,int w,int h) { return {x,y,x+w,y+h}; }
 } // namespace
 
 ResearchView::ResearchView(lua_State* state,UserOrderContext& client,ScenePainter& scenePainter)
@@ -65,16 +64,19 @@ bool ResearchView::Load(int w,int h) {
     tip.Find("g_usage_cost")->SetVisible(false);
     tip.Find("g_unit_cost")->SetVisible(false);
     shield.name="research_background";
-    shield.rect=Rect(0,0,w,h);
+    // The stock window floats above the map. Its border consumes input
+    // but the HUD and world remain usable outside it.
+    shield.rect=tree.Find("g_main")->rect;
     return true;
 }
 
 bool ResearchView::Choose(const std::string& tab) {
-    if (faction<0 || faction>=3 || (faction==2 && tab=="NAVAL")) return true;
+    if (faction<0 || faction>=3) return true;
     for (auto* category:tabs) {
         auto* e=tree.Find(("rb_"+Lower(category)).c_str());
         e->checked=tab==category;
-        e->enabled=faction!=2 || std::string(category)!="NAVAL";
+        // The PC still opens the Naval tab for Illuminate. Its grid is empty.
+        e->enabled=true;
     }
     ResearchTabs selector;
     selector.tree=&tree;
@@ -206,7 +208,7 @@ const Element* ResearchView::At(int x,int y) const {
         if (!cells[i].skipHit && cells[i].Hit(x,y)) return &cells[i];
     for (auto* e:tree.Layers())
         if ((e->kind==Kind::Button || e->kind==Kind::Toggle) && !e->skipHit && e->Hit(x,y)) return e;
-    return &shield;
+    return shield.Hit(x,y)?&shield:nullptr;
 }
 bool ResearchView::Click(const Element& e) {
     if (!e.enabled || !Open()) return true;

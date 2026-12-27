@@ -263,6 +263,10 @@ def check_menu(root):
     compare(fresh, memory)
     compare(memory, launch(root, "play", "Manual.SC2Replay"))
     early_source = (root / "Manual.SC2Replay").read_bytes()
+    dlc_names = ("Manual DLC.SC2ReplayDLC", "LastGame.SC2ReplayDLC", "LastGame_1.SC2ReplayDLC")
+    if any((root / path).read_bytes() != early_source for path in dlc_names):
+        raise SystemExit("DLC copies do not match the recorded skirmish")
+    compare(memory, launch(root, "play", dlc_names[0]))
     extras = {"First.SC2Replay": 1, "Ninth.SC2Replay": 9}
     for copy, beats in extras.items():
         prefix = (root / copy).read_bytes()
@@ -281,7 +285,7 @@ def check_menu(root):
     compare(unassigned, launch(root, "play", no_team))
     print("Controller unassigned team matched all 100 ticks")
     expected = before | {root / entry for entry in (name, "MenuCopy.SC2Replay", "Manual.SC2Replay",
-                                                     *extras, grouped, no_team, "NoTeamCopy.SC2Replay")}
+                                                     *extras, *dlc_names, grouped, no_team, "NoTeamCopy.SC2Replay")}
     if set(root.iterdir()) != expected:
         raise SystemExit("Unexpected replay or profile output")
     print("Menu skirmish, collision and memory-only recording matched all 100 ticks")
@@ -292,7 +296,7 @@ def check(root, multi):
     stage(root)
     (root / "profile").mkdir()
     (root / "Folder.SC2Replay").mkdir()
-    fixture(root / "Invalid name.SC2Replay", b"space")
+    fixture(root / "Invalid.name.SC2Replay", b"period")
     fixture(root / "Empty.SC2Replay", b"")
     fixture(root / "profile" / "Private.SC2Replay", b"nested")
     launch(root, "browse", "")
@@ -305,7 +309,7 @@ def check(root, multi):
     if marker.read_bytes() != b"unrelated" or len(baseline) != 486:
         raise SystemExit("Reserved file changed or incomplete recording")
     compare(baseline, launch(root, "play", name))
-    # Ambiguous stems must use the exact filename, including its extension.
+    # The browser selects the active suffix even with an identical stem.
     duplicate = root / ("Teams.SC2Replay" if multi else "Battle.SC2ReplayDLC")
     fixture(duplicate, b"unrelated")
     before = set(root.iterdir())
@@ -328,6 +332,12 @@ def check(root, multi):
         check_recording_end(root, header, baseline)
         check_menu(root)
         check_rule_selection(root)
+        launch(root, "manage", name)
+        pair = root / "Recycled Example.SC2ReplayDLC"
+        moved = pair.with_suffix(".SC2Replay")
+        if (moved.exists() or any(f.read_bytes() != data for f in
+                                   (pair, Path(f"{moved}.stale"), Path(f"{moved}.recycled")))):
+            raise SystemExit("The replay picker changed the wrong recording")
     print(f"{name} matched all {len(baseline)} frames")
 
 

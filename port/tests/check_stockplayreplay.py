@@ -100,7 +100,7 @@ def check(root, *, game=False):
     if log.count("Title movie ") != 2 or log.count("Loading movie ") != 1:
         raise SystemExit("Unexpected return path")
     frames = set()
-    for suffix in ("main", "browser", "loading", "loading_motion", "observer", "held",
+    for suffix in ("main", "browser", "opening_replay", "loading", "loading_motion", "observer", "held",
                    "fast", "followed", "finished", "returned"):
         capture(Path(f"{path}.{suffix}.png"), "watch-" + suffix, frames)
     (BUILD / "stockplayreplay.txt").write_text(log, encoding="utf-8")

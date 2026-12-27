@@ -2,6 +2,7 @@
 import argparse
 import hashlib
 import os
+import re
 from pathlib import Path
 import subprocess
 import zipfile
@@ -39,8 +40,31 @@ foreach ($path in $env:SC2_CHECK_FILES.Split('|')) {
                    env=env, check=True, creationflags=subprocess.CREATE_NO_WINDOW)
 
 
+def release(value):
+    """Keep numbered previews installable alongside the named alpha builds."""
+    if re.fullmatch(r"[0-9]+", str(value)):
+        return int(value)
+    match = re.fullmatch(r"alpha-([1-9][0-9]*)", str(value), re.I)
+    if not match:
+        raise ValueError("Use a preview number or a release such as Alpha-1")
+    return "Alpha-" + match[1]
+
+
+def release_folder(version):
+    return f"Preview-{version}" if isinstance(version, int) else release(version)
+
+
+def release_label(version):
+    return release_folder(version).replace("-", " ")
+
+
+def combined(version):
+    return not isinstance(version, int) or version >= 26
+
+
 def filenames(version):
-    support = [] if version >= 26 else ["zlib1.dll"]
+    version = release(version)
+    support = [] if combined(version) else ["zlib1.dll"]
     return [f"SC2-x64-{version}.exe", *support, "THIRD-PARTY-NOTICES.txt"]
 
 
@@ -87,9 +111,10 @@ def embedded_audio(image):
 
 
 def check_images(files, version):
+    version = release(version)
     exe = filenames(version)[0]
     helper_name = "SC2-StockAudio32.exe"
-    support = helper_name if version >= 26 else "zlib1.dll"
+    support = helper_name if combined(version) else "zlib1.dll"
     for name in (exe, support):
         helper = name == helper_name
         image = embedded_audio(files[exe]) if helper else files[name]
@@ -105,7 +130,7 @@ def check_images(files, version):
         if name == exe and (image[pe+92:pe+94] != b"\x02\x00"
                             or f"SC2-x64-{version} combined Windows player".encode() not in image):
             raise ValueError("Build the matching combined GUI player with build.py first")
-        if version >= 26 and b"zlib1.dll\0" in image.lower():
+        if combined(version) and b"zlib1.dll\0" in image.lower():
             raise ValueError("Unexpected zlib1.dll dependency in " + name)
         if helper:
             if b"--local-audio\0" not in image:
@@ -115,9 +140,10 @@ def check_images(files, version):
 
 
 def verify(root, version):
-    if version < 24:
+    version = release(version)
+    if isinstance(version, int) and version < 24:
         raise ValueError("The bin layout starts with Preview 24")
-    archive = root / f"SC2 x64 - Preview {version}.zip"
+    archive = root / f"SC2 x64 - {release_label(version)}.zip"
     files = filenames(version)
     check_access([archive, *(root / name for name in files)])
     with zipfile.ZipFile(archive) as z:
@@ -132,7 +158,7 @@ def verify(root, version):
                 raise ValueError("Unexpected payload or checksum for " + name)
         if not payload["THIRD-PARTY-NOTICES.txt"].strip():
             raise ValueError("Missing third-party notices")
-    print(f"Preview {version} passed layout, x64 GUI, checksum and player access checks")
+    print(f"{release_label(version)} passed layout, x64 GUI, checksum and player access checks")
 
 
 def installed_check(executable, expect_audio, expect_stock=False):
@@ -152,8 +178,8 @@ def installed_check(executable, expect_audio, expect_stock=False):
         image = work / "display.png"
         result = subprocess.run([executable, "--test-display", image], cwd=work, env=env,
                                 creationflags=subprocess.CREATE_NO_WINDOW, timeout=300)
-        version = executable.stem.rsplit("-", 1)[1]
-        log = profile / "SC2-x64" / ("Preview-" + version) / "last-launch.log"
+        version = release(executable.stem.removeprefix("SC2-x64-"))
+        log = profile / "SC2-x64" / release_folder(version) / "last-launch.log"
         if not log.is_file():
             raise RuntimeError(f"No launch log, player exit {result.returncode}")
         text = log.read_text(encoding="utf-8", errors="replace")
@@ -161,19 +187,18 @@ def installed_check(executable, expect_audio, expect_stock=False):
                 or "PC file index " not in text or "Player audio opened XAudio" in text):
             raise RuntimeError("Installed player did not reach the title\n" + text[-600:])
         if expect_audio or expect_stock:
-            import re
             source = "stock PC projects" if expect_stock else "sounds/fsb"
             if (f"Player audio source {source}\n" not in text
                     or "Player audio opened offline events " not in text
                     or not re.search(r"Player audio title frames \d+ signal [1-9]\d* .* missing 0 errors 0", text)):
                 raise RuntimeError(f"Expected mixer output from {source}\n" + text[-600:])
-        if expect_stock and int(version) >= 26:
+        if expect_stock and combined(version):
             companion = embedded_audio(executable.read_bytes())
             folder = "Audio-" + hashlib.sha256(companion).hexdigest()[:16]
             cached = log.parent / folder / "SC2-StockAudio32.exe"
             if not cached.is_file() or companion != cached.read_bytes():
                 raise RuntimeError("Installed audio did not use the matching embedded companion")
-        if expect_audio and int(version) >= 26 and list(log.parent.glob("Audio-*/SC2-StockAudio32.exe")):
+        if expect_audio and combined(version) and list(log.parent.glob("Audio-*/SC2-StockAudio32.exe")):
             raise RuntimeError("Native playback unexpectedly installed the stock companion")
         print("Installed bin launch passed, isolated profile, no output device")
 
@@ -181,7 +206,7 @@ def installed_check(executable, expect_audio, expect_stock=False):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("root", type=Path, help="directory containing the player files and ZIP")
-    parser.add_argument("version", type=int)
+    parser.add_argument("version", type=release, help="Alpha-1 or a preview number")
     parser.add_argument("--installed", type=Path, help="also check an installed copy in this bin folder")
     audio = parser.add_mutually_exclusive_group()
     audio.add_argument("--expect-audio", action="store_true", help="require working sounds/fsb banks")

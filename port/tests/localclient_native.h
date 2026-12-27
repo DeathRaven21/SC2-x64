@@ -81,15 +81,18 @@ struct LocalClient {
         Publish(true);
         return true;
     }
-    bool TryAdvance(const InputSnapshot* input=nullptr) {
-        if (AtReplayEnd()) return false;
+    bool PublishOpening(const InputSnapshot* input=nullptr) {
         // The PC driver (0x86bc30) publishes the starting state before
         // dispatching beat one. Wait for the observer to bind so it also
         // receives the opening armies, units and Lua Sync data.
-        if (openingFramePending) {
-            openingFramePending=false;
-            Publish(false,input);
-        }
+        if (!openingFramePending) return false;
+        openingFramePending=false;
+        Publish(false,input);
+        return true;
+    }
+    bool TryAdvance(const InputSnapshot* input=nullptr) {
+        if (AtReplayEnd()) return false;
+        PublishOpening(input);
         if (peerBeat) {
             if (!peerBeat(beat+1)) return false;
         } else if (queued) --queued;

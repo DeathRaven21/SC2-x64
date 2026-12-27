@@ -48,9 +48,15 @@ def map_packs():
                 "catalog app 40125 base 26 optional 10 total 36",
                 "catalog app 0 base 26 optional 0 total 26"]),
             ("stockfrontend", "menu packs ", [
-                "menu packs 1 count 36 selected sc2_d1_102",
-                "menu packs 0 count 26 selected sc2_mp_101",
-                "menu packs 1 count 36 selected sc2_d1_102"]),
+                "menu packs app 40135 stored -1 on 1 maps 36",
+                "menu packs app 40135 stored -1 on 0 maps 26",
+                "menu packs app 40135 stored -1 on 1 maps 36",
+                "menu packs app 0 stored 1 on 0 maps 26",
+                "menu packs app 40135 stored 1 on 1 maps 36",
+                "menu packs app 40135 stored 1 on 0 maps 26",
+                "menu packs app 40125 stored 0 on 1 maps 36",
+                "menu packs app 40125 stored 0 on 0 maps 26",
+                "menu packs app 40136 stored 0 on 1 maps 26"]),
         ):
             run = subprocess.run([BUILD / f"port64_{exe}.exe", "--game", GAME], cwd=folder,
                                  creationflags=subprocess.CREATE_NO_WINDOW, timeout=360,
@@ -60,7 +66,7 @@ def map_packs():
             if run.returncode or rows != expected:
                 raise SystemExit(f"Invalid optional map check from {exe}\n{text[-1000:]}")
             print(*rows, sep="\n")
-    print("Catalog and title switch passed using test ownership responses")
+    print("Catalog, title switch, profile preference and official mod passed using test ownership responses")
 
 
 if __name__ == "__main__":

@@ -27,7 +27,7 @@ struct LocalSaveView::Data {
             auto path=ScenePath(name);
             return DISK_GetFileSystem()->Resolve(path.c_str());
         };
-        runtime.builtins.play=[](const char*) { return true; };
+        // Keep the scene's PlaySound action connected to the active mixer.
         runtime.builtins.execute=[](const char*) {};
         SceneScriptHost scripts;
         scripts.state=state;
@@ -53,9 +53,16 @@ struct LocalSaveView::Data {
 LocalSaveView::LocalSaveView()=default;
 LocalSaveView::~LocalSaveView()=default;
 
+void LocalSaveView::SetStatusFrame(LocalSaveMenus::StatusFrame present) {
+    if (data) data->files->SetStatusFrame(std::move(present));
+    else statusFrame=std::move(present);
+}
+
 void LocalSaveView::Initialize(lua_State* L,SessionLaunchQueue& queue,ID3DDeviceResources& device,
                                ScenePainter& painter,int w,int h) {
-    if (!data) data=std::make_unique<Data>(L,queue,device,painter,w,h);
+    if (data) return;
+    data=std::make_unique<Data>(L,queue,device,painter,w,h);
+    data->files->SetStatusFrame(std::move(statusFrame));
 }
 
 bool LocalSaveView::Open(LocalSaveMenus::Write writer,bool campaign,LocalSaveMenus::Read read,bool dlc) {
@@ -65,7 +72,7 @@ bool LocalSaveView::Open(LocalSaveMenus::Write writer,bool campaign,LocalSaveMen
     auto& files=*d.files;
     if (campaign) files.SetCampaignReader(std::move(read));
     else files.SetSkirmishReader(std::move(read));
-    if (!(writer?files.OpenSave(std::move(writer),campaign):files.OpenLoad(campaign,dlc))) return false;
+    if (!(writer?files.OpenSave(std::move(writer),campaign,dlc):files.OpenLoad(campaign,dlc))) return false;
     for (auto* scene:d.display.scenes) {
         if (!d.painter.PrepareLayers(*scene,d.lua)) throw std::runtime_error(d.painter.Error());
     }
@@ -141,7 +148,11 @@ void LocalSaveView::Character(int code,unsigned modifiers) {
 }
 
 void LocalSaveView::Confirm(bool accept) {
-    auto* target=Find(DialogOpen()?"b_1_1":accept?"b_01":"b_03");
+    auto* target=Find(accept?"b_01":"b_03");
+    if (DialogOpen()) {
+        auto* no=Find("b_2_2");
+        target=no && no->visible?(accept?Find("b_1_2"):no):Find("b_1_1");
+    }
     if (!target || !target->enabled || !target->visible) return;
     MauiEvent event;
     event.keyCode=1;

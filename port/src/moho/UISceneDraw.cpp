@@ -222,7 +222,10 @@ struct ScenePainter::Graphics {
             return true;
         }
         auto r=Bounds(e);
-        if (r.x0>=r.x1 || r.y0>=r.y1) return true;
+        // The PC image path (0xb17b70) passes signed edges through to the
+        // quad renderer. Research links reverse Y before rotating the strip.
+        if (r.x0==r.x1 || r.y0==r.y1) return true;
+        if (e.kind!=Kind::Image && (r.x0>r.x1 || r.y0>r.y1)) return true;
         auto& s=e.style;
         if (e.kind==Kind::Label) return Label(batch,e);
         if (e.kind==Kind::List) return List(batch,e,state);

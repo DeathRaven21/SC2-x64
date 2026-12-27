@@ -1,8 +1,13 @@
 # Changelog
 
-The Windows x64 port is in active development. Each preview has a separate download and matching source archive on [GitHub Releases](https://github.com/DeathRaven21/SC2-x64/releases).
+The Windows x64 port is in active development. Each build has a separate download and matching source archive on [GitHub Releases](https://github.com/DeathRaven21/SC2-x64/releases).
 
-## In development
+## [Alpha 1](https://github.com/DeathRaven21/SC2-x64/releases/tag/alpha-1)
+
+- Restored the main-menu checkbox for installed Infinite War Battle Pack content. It adds ten skirmish maps, fourteen units and the expanded research trees.
+- Restored research links and the sounds for opening, navigating, buying and closing research. Fixed selection and deselection sounds on the unit panel.
+- Restored launch, save and load messages. Saving returns you to the match. The opening camera now zooms from the map overview to your commander.
+- Added confirmation for replacing and recycling local skirmish files. Alpha 1 keeps base and DLC saves and replays separate. DLC recordings use `.SC2ReplayDLC`.
 
 - Added 5.1 and 7.1 speaker routing to the optional native audio mixer. It follows the original game’s camera and speaker directions.
 - Restored the fade settings for 145 sound events, including ambience and the five-second transition from loading music to a match. The stock sound companion now honors gradual stops.

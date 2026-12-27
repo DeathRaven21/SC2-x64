@@ -1,7 +1,10 @@
-// Audio companion. It accepts only inherited handles from a
-// local player. No path arguments, sockets, sound export or device access.
+// Win32 companion for the installed PC libraries. The single Steam query
+// is independent of audio. Audio uses only the local player's inherited handles.
 #include "pc_audio_events.h"
 #include "../../src/moho/VerifiedAudioFile.h"
+#ifdef SC2_USE_STEAM_DLC
+#include "installed_packs.h"
+#endif
 #include <cerrno>
 
 namespace pcaudio {
@@ -60,6 +63,9 @@ struct Session {
 
 int main(int argc,char** argv) {
     SetErrorMode(SEM_NOGPFAULTERRORBOX|SEM_FAILCRITICALERRORS);
+#ifdef SC2_USE_STEAM_DLC
+    if (argc==2 && !std::strcmp(argv[1],"--installed-packs")) return stocksteam::QueryRetailPacks();
+#endif
     if (argc!=6 || std::strcmp(argv[1],"--local-audio")) return 1;
     pcaudio::Session session;
     int i=2;

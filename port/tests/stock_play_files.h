@@ -1,5 +1,5 @@
 #pragma once
-#include "stock_save_session.h"
+#include "stock_play_load.h"
 #include "../src/moho/LocalSaveView.h"
 #include "../src/moho/UISceneScrollBar.h"
 
@@ -19,6 +19,7 @@ struct SessionChange {
 struct LocalFiles {
     stocksave::Session* session=nullptr;
     bool dlc=false;
+    Moho::SteamMapPacks packs;
     SessionChange change;
     ui::LocalSaveView panel;
     unsigned modifiers=0;
@@ -42,7 +43,7 @@ struct LocalFiles {
         };
         auto read=[this](const std::string& file) {
             change.prepared=session->Campaign()?stocksave::Session::ReadCampaign(file):
-                                               stocksave::ReadSkirmish(file);
+                                               SkirmishFileCheck::Read(file,dlc,packs);
             return bool(change.prepared);
         };
         if (!panel.Open(std::move(save),session->Campaign(),read,dlc)) throw std::runtime_error(panel.LastError());

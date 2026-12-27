@@ -105,17 +105,22 @@ void CheckMap(Player& p,const Launch& launch,const char* output,bool localSessio
     p.CapturePanel(".research.png");
     auto land=tree.Nodes();
     auto* naval=tree.Find("rb_naval");
-    Require(naval && naval->enabled==(launch.match.sides[0].faction!=3),"Faction naval research availability");
+    Require(naval && naval->enabled,"PC naval tab");
     unsigned tabs=1;
     for (auto* name:{"rb_air","rb_naval","rb_structures","rb_commander"}) {
-        if (!tree.Find(name)->enabled) continue;
         auto before=tree.Group();
+        Require(tree.Find(name)->enabled,"Research category enabled");
         p.PanelClick(name);
-        Require(tree.Nodes() && tree.Group()!=before,"Switch research tab");
-        p.Render(true);
+        const bool empty=launch.match.sides[0].faction==3 && std::string(name)=="rb_naval";
+        Require(tree.Group()!=before && (!tree.Nodes())==empty && (!tree.Links())==empty &&
+                (!empty || tree.Group()=="NAVAL"),"Switch research tab");
+        auto suffix=std::string(".research-")+(name+3)+".png";
+        p.CapturePanel(suffix.c_str());
+        std::printf("Research %s nodes %u links %u\n",tree.Group().c_str(),tree.Nodes(),tree.Links());
         ++tabs;
     }
-    p.Key(VK_ESCAPE);
+    p.Key(VK_TAB);
+    Require(!tree.Open(),"Close faction research");
     for (int i=0;i<20;++i) p.Update(.1/GameSpeedMultiplier(speed));
     p.Render(true);
     Require(s.sim.mTick==30 && !s.sim.mStopped && !p.host.quit,"Live simulation");

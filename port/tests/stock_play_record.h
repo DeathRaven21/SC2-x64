@@ -13,6 +13,7 @@ namespace stockplay {
 class MatchRecording {
     stockreplay::Recorder stream;
     std::optional<std::string> output;
+    const char* suffix;
     Moho::SessionLaunch* pending=nullptr;
     bool wanted=false,started=false;
     std::string error;
@@ -30,7 +31,8 @@ public:
         return local && local->mCommandSource==launch->mLocalIndex;
     }
 
-    explicit MatchRecording(Moho::SessionLaunch* launch,const char* name=nullptr) {
+    explicit MatchRecording(Moho::SessionLaunch* launch,const char* name=nullptr,bool dlc=false)
+        :suffix(dlc?".SC2ReplayDLC":".SC2Replay") {
         if (!Eligible(launch)) return;
         wanted=true;
         if (name) output=name;
@@ -40,7 +42,7 @@ public:
         else launch->mFlag24=false;
     }
 
-    // Call before Session::Prepare publishes its initial ten beats.
+    // Call before Session::Prepare publishes the opening frame.
     // A recording failure must leave the skirmish playable.
     bool Attach(stockworld::Session& world) {
         if (!wanted) return true;
@@ -56,10 +58,10 @@ public:
     // Keep the original default stem for a fresh preview. Previously saved
     // recordings share this directory with manual copies, including empty
     // placeholders. Pick an unused name and let CREATE_NEW guard the race.
-    std::string SaveLast(bool dlc=false) {
+    const char* Extension() const { return suffix; }
+    std::string SaveLast() {
         namespace fs=std::filesystem;
         if (!Beats()) return {};
-        const char* suffix=dlc?".SC2ReplayDLC":".SC2Replay";
         std::error_code ec;
         for (unsigned i=0;i<10000;++i) {
             std::string name="LastGame";

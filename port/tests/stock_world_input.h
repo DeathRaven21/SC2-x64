@@ -360,16 +360,16 @@ struct Session {
         };
     }
 
-    RRuleGameRules* missionRules=nullptr;
-    void AttachMissionRules() {
-        Require(sim.mRules && !missionRules,"campaign rules attachment");
+    RRuleGameRules* attachedRules=nullptr;
+    void AttachRules() {
+        Require(sim.mRules && !attachedRules,"player rules attachment");
         sim.mRules->AttachState(L);
-        missionRules=sim.mRules;
+        attachedRules=sim.mRules;
     }
     ~Session() {
         client.onFrame={};
         provider.Reset();
-        if (missionRules) missionRules->DetachState(L);
+        if (attachedRules) attachedRules->DetachState(L);
     }
 
     void Attach(CScriptObject& object,const char* name) {
@@ -409,7 +409,8 @@ actions.ShowEscapeDialog=source.ShowEscapeDialog
         std::function<UserUnit*()> commander;
     };
     void Prepare(const char* setup,std::function<void(const SimFrame&)> receive={},
-                 const Mission* mission=nullptr,std::function<void(lua_State*)> beforeUI={}) {
+                 const Mission* mission=nullptr,std::function<void(lua_State*)> beforeUI={},
+                 bool openingView=false) {
         clock=receiver.Clock();
         services.buildTemplate=&buildTemplate;
         receiver.Player().clients=&client.clients;
@@ -420,6 +421,9 @@ actions.ShowEscapeDialog=source.ShowEscapeDialog
                 Require(state.Get()==L && groups.core.Initialized() && groups.user.Initialized(),
                         "user script initialization");
             });
+            // Match WldSessionBoot before the first UI import. The rules own
+            // the session's mod list, including a saved match or replay.
+            AttachRules();
             if (launch.replay) RegisterUIFocusLua(L,orders);
             if (beforeUI) beforeUI(L);
             Script(L,ui);
@@ -452,7 +456,10 @@ actions.ShowEscapeDialog=source.ShowEscapeDialog
             !client.initialFrame && !client.beat && !sim.mBeat && !sim.mTick)
             client.openingFramePending=true;
         const bool restored=client.PublishRestored();
-        if (!restored) while (sim.mTick<10) {
+        // A playable skirmish starts with the initial publication. The
+        // fixed-input fixtures start from their recorded tick-ten state.
+        const bool opened=!restored && openingView && client.PublishOpening();
+        if (!restored && !opened) while (sim.mTick<10) {
             if (launch.replay) {
                 // Save Replay can produce a complete file before tick ten.
                 if (client.AtReplayEnd() || receiver.stopped) break;

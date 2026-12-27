@@ -1,6 +1,10 @@
 #include "stock_frontend_native.h"
 #include "../src/moho/SteamMapPacks.h"
+#include "LuaTable.h"
 #include "UISceneScrollBar.h"
+#include <cstring>
+#include <initializer_list>
+#include <set>
 
 namespace {
 using namespace Moho;
@@ -23,7 +27,7 @@ struct Test : stockfrontend::Context {
     ui::ListBox::Font rows{18.f,0,{}};
     unsigned preloads=0;
     std::string warning;
-    Test() {
+    explicit Test(CUserPrefs* profile=nullptr):stockfrontend::Context(profile) {
         ui.ticks.clock=[] { return 1.; };
         frontend.host.reverb=[](const char*) {};
         frontend.host.play=[](const char*,SoundHandle&) {};
@@ -123,37 +127,117 @@ struct Test : stockfrontend::Context {
         frontend.Dispatch(*e,event);
         Update();
     }
-    void MapPacks() {
-        // Exercise only the catalog and menu, using a test service. No
-        // Steam calls, connection to a live player or mission launch.
-        auto available=SteamMapPacks::Query([](unsigned id) { return id==40135; });
-        frontend.host.dlcAvailable=available.Available();
-        frontend.setupHost.hasMapPack=[available](int n) { return available.Contains(n); };
+    void PackRows(bool expansion) {
+        // IDs from the PC skirmish scenarios. Map titles are sorted after
+        // localization, so also check each visible row against that order.
+        std::set<std::string> expected{
+            "sc2_mp_001","sc2_mp_002","sc2_mp_003","sc2_mp_004","sc2_mp_005","sc2_mp_006","sc2_mp_007",
+            "sc2_mp_101","sc2_mp_102","sc2_mp_103","sc2_mp_104","sc2_mp_105","sc2_mp_106",
+            "sc2_mp_201","sc2_mp_202","sc2_mp_203","sc2_mp_204","sc2_mp_205","sc2_mp_206",
+            "sc2_mp_301","sc2_mp_302","sc2_mp_303","sc2_mp_304","sc2_mp_304_1k","sc2_mp_305","sc2_mp_306"};
+        if (expansion) expected.insert({
+            "sc2_d1_001","sc2_d1_002","sc2_d1_003","sc2_d1_101","sc2_d1_101_1k","sc2_d1_102",
+            "sc2_d1_201","sc2_d1_201_1k","sc2_d1_202","sc2_d1_301"});
+        Check(maps.Maps().size()==expected.size() && setup.mapList.items.size()==expected.size(),"title pack count");
+        Check(setup.map && maps.FindMap(setup.map->id)==setup.map,"catalog replaced selection");
+        int desolatia=-1;
+        for (unsigned i=0;i<maps.Maps().size();++i) {
+            const auto& map=maps.Maps()[i];
+            Check(expected.erase(map.id)==1 && maps.FindMap(map.id)==&map,"unexpected or duplicate map");
+            Check(map.id.compare(0,7,"sc2_d1_")==0?map.pack==4:map.pack>=0 && map.pack<=3,"scenario pack");
+            Check(!map.name.empty() && setup.mapList.items[i]==map.name,"map dropdown order");
+            if (map.id=="sc2_d1_102") desolatia=int(i);
+        }
+        Check(expected.empty(),"missing map");
+        if (expansion) {
+            Check(desolatia>=0 && (std::strcmp(StockGameData::Language(),"us") || desolatia==2),"Desolatia row");
+            Pick(setup.mapList,desolatia);
+            Check(setup.map==&maps.Maps()[desolatia] && setup.map->id=="sc2_d1_102","Desolatia slot");
+        } else {
+            Check(!maps.FindMap("sc2_d1_102") && setup.map->pack<=3,"disabled pack removed");
+            if (!std::strcmp(StockGameData::Language(),"us"))
+                Check(setup.map->id=="sc2_mp_101","base map restored after disabling DLC");
+        }
+    }
+    void PackPreference(bool on) {
+        auto value=prefs.Option("DLCEnabled");
+        Check(value.Type()==LUA_TBOOLEAN && prefs.ReadBool("profile.profiles.1.options.DLCEnabled",!on)==on &&
+              !prefs.HasFile(),"DLC preference on current local profile");
+    }
+    void MapPacks(unsigned app,int stored,std::initializer_list<bool> states) {
+        // Match the launcher's first-run profile initialization in memory.
+        // Recreate the title VM between cases while retaining this preference.
+        if (stored<0) {
+            EnsureUserProfile(L,"Default");
+            Script(R"lua(
+                local prefs=import('/lua/user/prefs.lua')
+                local options=prefs.GetFromCurrentProfile('options') or {}
+                options.primary_adapter='windowed'
+                prefs.SetToCurrentProfile('options',options)
+            )lua");
+            Check(LuaIsNil(prefs.Option("DLCEnabled")),"unexpected initial DLC preference");
+        } else PackPreference(stored!=0);
+        Check(prefs.ReadInt("profile.current",0)==1 &&
+              prefs.ReadString("profile.profiles.1.options.primary_adapter","")=="windowed","local title profile");
+        auto packs=SteamMapPacks::Query([app](unsigned id) { return id==app; });
+        frontend.host.dlcAvailable=packs.Available();
+        frontend.setupHost.hasMapPack=[packs](int n) { return packs.Contains(n); };
         Check(frontend.Initialize() && !prefs.HasFile(),"local DLC menu");
-        auto* dlc=main.menu->Find("g_DLC");
+        auto* group=main.menu->Find("g_DLC");
+        auto* button=main.menu->Find("b_DLC");
+        auto* label=main.menu->Find("label_DLC_enable");
+        auto* box=main.menu->Find("DLC_checkbox");
         auto* mark=main.menu->Find("DLC_check");
-        Check(dlc && mark && dlc->visible,"Available DLC switch");
-        auto toggle=[&](bool on) {
-            if (frontend.front.dlcEnabled!=on) Click(main.menu,"b_DLC");
-            Check(frontend.front.dlcEnabled==on && mark->visible==on,"DLC checkmark");
+        const bool available=app!=0;
+        Check(group && button && label && box && mark && group->visible==available && button->visible==available &&
+              box->visible==available && label->visible==available,"installed switch visibility");
+        // pc_main_menu.win.bdf anchors g_main to the right edge and vertical center.
+        const auto& r=button->rect;
+        Check(r.x0==ui.host.width-257 && r.x1==ui.host.width-24 &&
+              r.y0==ui.host.height/2+117 && r.y1==ui.host.height/2+165,"PC DLC hit rectangle");
+        Check(label->style.localize && label->style.wrap && label->style.font=="pc_button_font_3" &&
+              label->style.text.find("<LOC DLC_enable>")==0,"authored DLC label");
+        auto caption=LOC_Fallback(LOC(L,label->style.text.c_str()));
+        Check(!caption.empty() && caption.find("<LOC ")==std::string::npos,"DLC label localization");
+        auto hit=[&](ui::Element* e) {
+            return ui::PickSceneControl(display.scenes,(e->rect.x0+e->rect.x1)/2,(e->rect.y0+e->rect.y1)/2,false);
         };
-        for (bool on:{true,false,true}) {
-            toggle(on);
+        Check((hit(box)==button)==available && (hit(label)==button)==available,"DLC hit routing");
+        auto state=[&](bool on) {
+            Check(frontend.front.dlcEnabled==on && mark->visible==on,"active DLC checkmark");
+        };
+        state(available && stored>0);
+        for (bool on:states) {
+            if (frontend.front.dlcEnabled!=on) {
+                Check(available && hit(box)==button,"DLC switch unavailable");
+                MauiEvent event;
+                event.x=float((box->rect.x0+box->rect.x1)/2);
+                event.y=float((box->rect.y0+box->rect.y1)/2);
+                event.keyCode=1;
+                event.type=MET_ButtonPress;
+                frontend.Dispatch(*button,event);
+                state(on);
+                PackPreference(on);
+                if (!on) Script("assert(__active_mods==nil)");
+                event.type=MET_ButtonRelease;
+                frontend.Dispatch(*button,event);
+                Update();
+            }
+            state(on);
+            PackPreference(available?on:stored>0);
+            Script("assert(not __active_mods or table.getn(__active_mods)==0)");
             Enter();
-            Check(maps.Maps().size()==(on?36u:26u) && setup.mapList.Count()==int(maps.Maps().size()),"title pack count");
-            Check(setup.map && maps.FindMap(setup.map->id)==setup.map,"catalog replaced selection");
-            lua_getglobal(L,"__active_mods");
-            auto count=lua_istable(L,-1)?lua_objlen(L,-1):0;
-            lua_pop(L,1);
-            std::printf("menu optional mods %u\n",unsigned(count));
-            Check(count==unsigned(on),"official session mod selection");
-            if (on) {
-                Pick(setup.mapList,2);
-                Check(setup.map==&maps.Maps()[2] && setup.map->id=="sc2_d1_102","Desolatia slot");
-            } else Check(!maps.FindMap("sc2_d1_102") && setup.map->pack<=3,"disabled pack removed");
-            std::printf("menu packs %d count %zu selected %s\n",int(on),maps.Maps().size(),setup.map->id.c_str());
+            if (on) Script(R"lua(
+                assert(table.getn(__active_mods)==1)
+                local mod=__active_mods[1]
+                assert(mod.uid=='33AAE20A-5851-13DB-BABE-BCC324D55691' and not mod.ui_only)
+            )lua");
+            else Script("assert(not __active_mods or table.getn(__active_mods)==0)");
+            PackRows(on && (app==40135 || app==40125));
+            std::printf("menu packs app %u stored %d on %d maps %zu\n",app,stored,int(on),maps.Maps().size());
             Click(setup.menu,"btn_back");
             Check(main.active && !setup.active && !launches.Pending(),"catalog back to title");
+            state(on);
         }
         frontend.Shutdown();
     }
@@ -420,8 +504,13 @@ int main(int argc,char** argv) {
     try {
         if (argc==3 && !std::strcmp(argv[1],"--game")) {
             StockGameData files(argv[2]);
-            Test test;
-            test.MapPacks();
+            // No Steam calls, real profile access, or mission launch.
+            CUserPrefs profile;
+            Test(&profile).MapPacks(40135,-1,{true,false,true});
+            Test(&profile).MapPacks(0,1,{false});
+            Test(&profile).MapPacks(40135,1,{true,false});
+            Test(&profile).MapPacks(40125,0,{true,false});
+            Test(&profile).MapPacks(40136,0,{true});
             return 0;
         }
         bool restricted=argc==3 && !std::strcmp(argv[2],"--exclusions");

@@ -41,7 +41,7 @@ def build(compiler, build_dir, archive=None):
     def compile_one(target, *sources):
         print("Building", target, flush=True)
         cmd = [cxx, *flags, "-o", out / target, *sources, archive, lua, archive, zlib,
-               "-lxinput1_3", "-lgdi32", "-luser32", "-ld3d9", "-ld3dx9_42"]
+               "-lxinput1_3", "-lgdi32", "-luser32", "-ld3d9", "-ld3dx9_42", "-lole32"]
         subprocess.run(cmd, cwd=PORT, check=True)
 
     helper = build_audio_helper(tc, out)

@@ -26,14 +26,24 @@ python -B port/tests/check_stockfrontend.py --map-packs
 
 - **Exclusions** checks every row, then compares factory permissions with and without No Air on both sides.
 - **Custom AI** checks that all seven options reach the Lua brain after creating and editing a player.
-- **Map packs** checks the menu switch and selection with simulated responses. The check stops before starting a match. Live Steam behavior remains unverified.
+- **Map packs** checks the original menu control, saved preference, exact catalog and official mod activation with simulated store responses. The installed player uses local content detection.
+
+## Infinite War on an installed player
+
+Run the following command on a PC copy with the complete expansion. Each hidden run uses a temporary profile and offline sound output.
+
+```powershell
+python -B port/tests/check_stockdlc.py "D:\Supreme Commander 2\bin\SC2-x64-Alpha-1.exe"
+```
+
+The test launches all ten DLC maps, also checks a base map with DLC on and off, and follows research purchases for all three factions. It compares the simulation and player tables, the 14 DLC units, the research layout and factory permissions. The last steps restart, save and reopen a DLC match, then play a recording back to the recorded quit. Use `--files-only` for just the profile, save and replay checks. Use `--missing` only on an existing installation missing a required DLC archive. The test never changes the installed game data.
 
 ## Installed player
 
 After [packaging](BUILD.md#create-a-drop-in-zip), extract both files into a clean copy of the PC game. Run this command to check the installed build. It uses a temporary profile, a hidden window and a device-free mixer. The check clears audio overrides for that process only.
 
 ```powershell
-python -B port/tests/check_preview_package.py ../SC2-preview 26 --installed "D:\Supreme Commander 2\bin" --expect-stock
+python -B port/tests/check_preview_package.py ../SC2-alpha Alpha-1 --installed "D:\Supreme Commander 2\bin" --expect-stock
 ```
 
 The stock check compares the profile companion with the embedded resource, starts the title and requires a nonzero mix from the original projects. For an installation using an optional `sounds\fsb` folder, replace `--expect-stock` with `--expect-audio`. Omit both flags to allow a silent launch. You can run `python -B port/tests/test_preview_package.py` to test the package validation rules without a game installation.
@@ -203,6 +213,11 @@ python -B port/tests/check_stockoperations.py --mission C03
 python -B port/tests/check_stockoperations.py --mission C04
 python -B port/tests/check_stockoperations.py --mission C05
 python -B port/tests/check_stockoperations.py --mission C06
+python -B port/tests/check_stockmissions.py --outpost
+python -B port/tests/check_stockmissions.py --takeover
+python -B port/tests/check_stockmissions.py --silos
+python -B port/tests/check_stockmissions.py --relays
+python -B port/tests/check_stockmissions.py --blockade
 python -B port/tests/check_stockmissions.py --landing
 python -B port/tests/check_stockmissions.py --colossus
 python -B port/tests/check_stockmissions.py --teleport
@@ -251,6 +266,27 @@ test outputs remain local. Campaign and multiplayer are outside this list.
 
 <details>
 <summary>Campaign scenarios and known reload differences</summary>
+
+The five controlled mission tests below use Normal difficulty and a fixed
+seed. Keep the game data and any recorded logs local.
+
+| Option | Mission | What to check |
+| --- | --- | --- |
+| `--outpost` | Off Base | Gunships, structures and the next two objectives |
+| `--takeover` | Titans of Industry | Loss of a partial capture, then ownership of all six buildings |
+| `--silos` | Factions or Family Plan | Evacuation, silo damage and objective progression |
+| `--relays` | End of an Alliance | Rescue and the three relay timers |
+| `--blockade` | Delta Force | The blockade warning and the last ship |
+
+To compare a private original-game run, use `campaign_launch.lua` for
+`SinglePlayerLaunch.lua`, `campaign.lua` followed by `campaign_triggers.lua`
+for `simInit.lua`, and `campaign_triggers_ui.lua` for `UserSync.lua`.
+The scripts change mission state and exit the game automatically. Use an
+isolated offline test copy and a separate profile. Pass `/map SC2_CA_U04
+/diff 2 /seed 73531 /nonis /nofmv /nosound` for the gantry test. Change the
+map ID for another row. Run `check_campaign_trigger_probe.py pc.log native.log`
+on the two logs. The U05 comparison currently reports a timing difference.
+These scenarios check particular triggers and skip ordinary combat setup.
 
 For the UEF preview, open **Campaign**, choose **Select Campaign**, then
 launch **Prime Target**. Click to continue when loading finishes. Skip Briefing

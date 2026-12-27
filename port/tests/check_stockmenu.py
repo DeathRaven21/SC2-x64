@@ -29,6 +29,18 @@ def capture(source, name, frames, size=(1280, 720)):
     (BUILD / f"stockmenu-{name}.png").write_bytes(data)
 
 
+def research(image, name, report, frames, size=(1280, 720)):
+    expected = {
+        "uef": [(23, 21), (16, 13), (25, 24), (25, 23)],
+        "cybran": [(17, 16), (18, 17), (19, 18), (21, 19)],
+        "illuminate": [(17, 15), (0, 0), (22, 20), (20, 18)],
+    }
+    for tab, (nodes, links) in zip(("air", "naval", "structures", "commander"), expected[name]):
+        if f"Research {tab.upper()} nodes {nodes} links {links}\n" not in report:
+            raise SystemExit(f"Unexpected {name} {tab} research")
+        capture(Path(f"{image}.research-{tab}.png"), f"{name}-{tab}", frames, size)
+
+
 def faction(root, name, slot, player, game=False):
     image = root / "menu.png"
     report = launch(root, "stockplay", ["--test-frontend-" + name, image], timeout=600, game=game)
@@ -42,6 +54,8 @@ def faction(root, name, slot, player, game=False):
     capture(Path(f"{image}.loading.png"), name + "-loading", frames)
     capture(Path(f"{image}.loading_motion.png"), name + "-motion", frames)
     capture(image, name + "-game", frames)
+    capture(Path(f"{image}.research.png"), name + "-land", frames)
+    research(image, name, report, frames)
 
 
 def check(root, window=None, game=False):
@@ -100,6 +114,7 @@ def check(root, window=None, game=False):
         "Paused options accepted tick 20 wheel 40 to 45",
         "Paused options cancelled tick 120 wheel 45 to 45",
         "Menu resumed tick 30 to 120 move",
+        "Replay overwrite cancelled then confirmed",
         "Loaded results players 2 tick 120 replay disabled",
     ):
         if expected not in report:
@@ -117,11 +132,12 @@ def check(root, window=None, game=False):
     if Path(f"{image}.main.png").read_bytes() != Path(f"{image}.return.png").read_bytes():
         raise SystemExit("Title did not return to the same first movie frame")
     captures = set()
+    research(image, "uef", report, captures, size)
     for name in ("main", "motion", "campaign", "campaign_motion", "controls", "choices", "bindings",
                  "interface", "sound", "video", "advanced", "credits", "exit", "create", "setup", "last", "map", "exclusions",
-                 "custom_ai", "players", "ready", "countdown", "match", "cost", "research", "summary", "statistics", "savereplay",
+                 "custom_ai", "players", "ready", "countdown", "match", "cost", "research", "summary", "statistics", "savereplay", "replace_replay",
                  "hotkeys", "scores", "loaded.scores", "pause_bindings", "pause_advanced", "pause_sound",
-                 "load", "resumed", "loaded.summary", "loaded.statistics"):
+                 "saving", "load", "opening_title_save", "resumed", "loaded.summary", "loaded.statistics"):
         source = image if name == "match" else Path(f"{image}.{name}.png")
         capture(source, name, captures, size)
     # Each phase must advance, even if the opening frame and tip repeat.
@@ -143,7 +159,7 @@ if __name__ == "__main__":
         with tempfile.TemporaryDirectory(prefix="stockmenu-", dir=BUILD) as work:
             check(Path(work), size, options.game)
     for args in (("cybran", 2, "ucb0702 builds 8 land 23 tabs 5"),
-                 ("illuminate", 3, "uib0702 builds 7 land 26 tabs 4")):
+                 ("illuminate", 3, "uib0702 builds 7 land 26 tabs 5")):
         with tempfile.TemporaryDirectory(prefix="faction-", dir=BUILD) as work:
             faction(Path(work), *args, game=options.game)
     print("All three faction loading movies and player scenes passed")

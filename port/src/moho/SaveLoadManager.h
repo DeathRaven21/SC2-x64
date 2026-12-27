@@ -18,7 +18,6 @@ class SaveLoadManager {
     std::string Text(const char*) const;
     bool Exists(const std::string&) const;
     void Notice(const std::string&,const std::string&,bool acknowledge=false);
-    void Confirm(bool overwrite);
     void Erase();                                                             // 0xc8e0a0
     void RequestSave();                                                       // 0xc90650
 public:
@@ -36,6 +35,10 @@ public:
     std::function<bool(const std::string&,std::string&,std::string&)> load;
     void Bind();
     void Bind(UIDialog&,SavedGameSession&,SavedGameRequests* requests=nullptr);
+    // Local slots use a separate file backend but share the PC dialogs.
+    void Confirm(bool overwrite,std::function<void()> confirmed={});
+    void ShowSaving();
+    void ShowLoading();
     void Save(const std::string& name);                                         // 0xc8cb90
     void Load(const std::string& name);                                         // 0xc8d9d0
     void Delete(const std::string& name);                                       // 0xc8de90

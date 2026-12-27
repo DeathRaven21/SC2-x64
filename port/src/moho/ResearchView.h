@@ -38,6 +38,7 @@ class ResearchView {
 public:
     ResearchView(lua_State*,UserOrderContext&,ScenePainter&);
     bool Load(int w,int h);
+    void SetSound(std::function<void(const std::string&)> play) { actions.sound=std::move(play); }
     bool Open() const { return actions.Open(); }
     bool Toggle(bool fromHud=false);
     void Close() { actions.Close(); }

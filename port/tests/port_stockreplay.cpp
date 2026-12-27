@@ -550,11 +550,13 @@ static void Watch(Sim& sim,freshproduction::LocalClient& client,stockreplay::Pla
 
     BasicBDFLoadInterface io;
     gpg::Bdf bdf(io);
-    auto key=ui::ScenePath("hud_replay",ui::SceneWindowSuffix().c_str());
+    auto key=ui::ScenePath("hud_replay");
     auto path=DISK_GetFileSystem()->Resolve(key.c_str());
     ui::Scene scene;
-    Require(!path.empty() && DISK_LoadBdf(bdf,path.c_str())==gpg::Bdf::Ok &&
-            scene.Load(bdf,1280,720) && watch.hud.Initialize(std::move(scene)),"replay control scene");
+    Require(!path.empty(),"find replay control scene");
+    Require(DISK_LoadBdf(bdf,path.c_str())==gpg::Bdf::Ok,"read replay control scene");
+    Require(scene.Load(bdf,1280,720),"decode replay control scene");
+    Require(watch.hud.Initialize(std::move(scene)),"bind replay control buttons");
     auto button=[&](const char* name,bool down,unsigned key=1) {
         auto* e=watch.hud.Find(name);
         Require(e && e->enabled && e->visible,name);
@@ -866,6 +868,10 @@ int main(int argc,char** argv) {
             result=LongGame(argv[1],argv[3],mode=="longload");
         } else if (mode=="continuity") {
             result=stockcontinuity::Run(argv[1],Inspect);
+        } else if (mode=="manage") {
+            stockfiles::Mount mount(argv[1]);
+            stockreplay::detail::Title title;
+            title.ExerciseChanges(argv[3]);
         } else if (mode=="browse") {
             auto stream=stockreplay::Browse(argv[1],argv[3]);
             if (stream) result=stockreplay::Run(*stream,Watch,argv[1]);
