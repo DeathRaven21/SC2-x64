@@ -12,7 +12,7 @@ BUILD = PORT / "build"
 LUA = ROOT / "third_party" / "lua51"
 sys.path.insert(0, str(PORT / "tools"))
 from preview_inputs import check_payload, verify_game
-from preview_dependencies import build_audio_helper, build_zlib, helper_flags
+from preview_dependencies import audio_resource, build_audio_helper, build_zlib, helper_flags
 
 
 def build(args, shaders):
@@ -38,6 +38,7 @@ def build(args, shaders):
         return
     compression = build_zlib(tc, BUILD, zlib)
     helper = build_audio_helper(tc, BUILD)
+    resource = audio_resource(tc, helper)
     run(["cmd.exe", "/d", "/c", "build_lua.bat"])
     out = BUILD / "preview-objects"
     out.mkdir(exist_ok=True)
@@ -63,12 +64,15 @@ def build(args, shaders):
     archive.unlink(missing_ok=True)
     run([ar, "rcs", archive, "@"+str(manifest)])
     target = BUILD / "port64_stockplay.exe"
-    run([cxx, *flags, *helper_flags(helper), "-DSC2_BIN_PREVIEW", "-mwindows", "-Wl,--no-insert-timestamp", "-o", target,
-         "tests/port_stockplay.cpp", "tools/preview_launcher.cpp", archive,
+    run([cxx, *flags, *helper_flags(helper), "-DSC2_PC_AUDIO_EMBEDDED",
+         "-DSC2_BIN_PREVIEW", "-mwindows", "-Wl,--no-insert-timestamp", "-o", target,
+         "tests/port_stockplay.cpp", "tools/preview_launcher.cpp", resource, archive,
          BUILD / "liblua51.a", archive, compression, "-lxinput1_3", "-lgdi32",
          "-luser32", "-ld3d9", "-ld3dx9_42", "-lbcrypt"])
     check_payload({target.name: target.read_bytes(), helper.name: helper.read_bytes()}, shaders)
-    print("Built", target, "and", helper)
+    if target.read_bytes().count(helper.read_bytes()) != 1:
+        raise ValueError("Expected the bundled PC audio companion in the player")
+    print("Built", target, "with embedded stock audio companion")
 
 
 if __name__ == "__main__":

@@ -7,8 +7,8 @@ The Windows x64 port is in active development. Each preview has a separate downl
 - Play with the original sound banks on a supported Windows installation. The x64 player starts a small 32-bit helper for the installed sound runtime.
 - Restored 5.1 and 7.1 speaker routing and brought menu, unit and battle cue timing closer to the PC game.
 - Fixed reversed stereo positions and distant sounds in the optional [native mixer](port/audio/README.md). You can also build this library separately.
-- The x64 player includes zlib. Extract all three files into `bin` and launch `SC2-x64-26.exe`. Keep the original game EXE in place.
-- The player checks that its sound helper matches the build. If sound is unavailable, you can still play. [Check the launch log](docs/PLAYING.md#sound) for details.
+- The player now includes the sound companion and zlib. Extract the EXE and notices into `bin` and run `SC2-x64-26.exe`. Keep the original game EXE in place.
+- Stock sound uses a verified companion in the preview profile. If sound is unavailable, you can still play. [Check the launch log](docs/PLAYING.md#sound) for details.
 
 Use a separate save slot when trying the preview. Campaigns and original save imports are experimental. Online multiplayer remains unavailable. [Share feedback](https://github.com/DeathRaven21/SC2-x64/issues/new?template=feedback.md).
 

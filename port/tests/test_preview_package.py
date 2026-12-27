@@ -1,8 +1,9 @@
-"""Exercise preview layout checks with tiny synthetic PE headers, no game data."""
+"""Check legacy packages and the embedded audio resource without game files."""
 import hashlib
+import struct
 import unittest
 
-from check_preview_package import check_images, filenames
+from check_preview_package import check_images, embedded_audio, filenames
 
 
 def image(*, x86=False, dll=False, payload=b""):
@@ -16,32 +17,58 @@ def image(*, x86=False, dll=False, payload=b""):
     return bytes(data) + payload
 
 
+def bundled(helper, identity=None):
+    data = bytearray(image() + bytes(256))
+    struct.pack_into("<H", data, 134, 1)  # sections
+    struct.pack_into("<H", data, 148, 240)
+    struct.pack_into("<8sIIII", data, 392, b".rsrc", 88 + len(helper), 4096,
+                     88 + len(helper), 512)
+    banner = b"SC2-x64-26 combined Windows player"
+    data[256:256+len(banner)] = banner
+    data[304:368] = hashlib.sha256(identity if identity is not None else helper).hexdigest().encode()
+    for number, value in [(10, 0x80000018), (311, 0x80000030), (1033, 72)]:
+        data.extend(struct.pack("<14xHII", 1, number, value))
+    data.extend(struct.pack("<IIII", 4096+88, len(helper), 0, 0))
+    return bytes(data) + helper
+
+
 class PackageTests(unittest.TestCase):
     def setUp(self):
-        self.player, self.helper, _ = filenames(26)
-        helper = image(x86=True, payload=b"--local-audio\0")
-        identity = hashlib.sha256(helper).hexdigest().encode()
-        self.files = {self.player: image(payload=b"SC2-x64-26 combined Windows player\0" + identity),
-                      self.helper: helper}
+        self.player, _ = filenames(26)
+        self.helper = image(x86=True, payload=b"--local-audio\0")
+        self.combined = bundled(self.helper)
 
     def test_companion(self):
-        self.assertEqual(self.helper, "SC2-StockAudio32.exe")
-        check_images(self.files, 26)
+        self.assertEqual(filenames(26), ["SC2-x64-26.exe", "THIRD-PARTY-NOTICES.txt"])
+        self.assertEqual(embedded_audio(self.combined), self.helper)
+        check_images({self.player: self.combined}, 26)
 
     def test_different_companion(self):
-        self.files[self.helper] += b"other build"
         with self.assertRaisesRegex(ValueError, "Mismatched"):
-            check_images(self.files, 26)
+            check_images({self.player: bundled(self.helper + b"other build", self.helper)}, 26)
 
     def test_wrong_architecture(self):
-        self.files[self.helper] = self.files[self.player]
         with self.assertRaisesRegex(ValueError, "architecture"):
-            check_images(self.files, 26)
+            check_images({self.player: bundled(image())}, 26)
+
+    def test_missing_resource(self):
+        with self.assertRaisesRegex(ValueError, "Missing bundled"):
+            check_images({self.player: image(payload=b"SC2-x64-26 combined Windows player")}, 26)
+
+    def test_malformed_resource(self):
+        with self.assertRaisesRegex(ValueError, "Truncated"):
+            check_images({self.player: self.combined[:-1]}, 26)
+        for offset, number in ((512+16, 11), (512+24+16, 312), (512+24+20, 0xffffffff),
+                               (512+48+20, 0x80000048), (512+72, 0), (512+76, 0xffffffff)):
+            with self.subTest(offset=offset):
+                data = bytearray(self.combined)
+                struct.pack_into("<I", data, offset, number)
+                with self.assertRaises(ValueError):
+                    check_images({self.player: bytes(data)}, 26)
 
     def test_unexpected_dll_dependency(self):
-        self.files[self.player] += b"ZLIB1.DLL\0"
         with self.assertRaisesRegex(ValueError, "dependency"):
-            check_images(self.files, 26)
+            check_images({self.player: self.combined + b"ZLIB1.DLL\0"}, 26)
 
     def test_previous_layout(self):
         for version in (24, 25):

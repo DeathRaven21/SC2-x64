@@ -1,4 +1,4 @@
-"""Package the combined Windows player and two supporting files for bin/."""
+"""Package the combined Windows player and third-party notices for bin/."""
 import argparse
 import hashlib
 import io
@@ -24,16 +24,15 @@ def package(destination, player, revision=""):
     version = int(re.search(r"^#define PREVIEW_VERSION (\d+)$", source, re.M)[1])
     archive = f"SC2 x64 - Preview {version}.zip"
     notices = (TOOLS / "third_party_notices.txt").read_text(encoding="ascii")
-    exe, support, license_file = filenames(version)
+    exe, license_file = filenames(version)
     files = {
         exe: player.read_bytes(),
-        support: player.with_name(support).read_bytes(),
         license_file: notices.replace("\n", "\r\n").encode("ascii"),
     }
     check_images(files, version)
     check_payload(files, verify_game())
     # Inspectable checksums without another file in the player's bin folder.
-    comment = [f"Supreme Commander 2 x64 Preview {version}", "Extract all three files into bin."]
+    comment = [f"Supreme Commander 2 x64 Preview {version}", "Extract both files into bin."]
     if revision:
         comment.append("Source " + revision)
     comment.extend(hashlib.sha256(data).hexdigest() + "  " + name for name, data in files.items())
@@ -54,7 +53,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("destination", type=Path, help="new output directory")
     parser.add_argument("--player", type=Path, default=BUILD / "port64_stockplay.exe",
-                        help="combined Windows player beside SC2-StockAudio32.exe")
+                        help="combined Windows player with the built-in audio companion")
     parser.add_argument("--revision", default="", help="optional source commit for the ZIP comment")
     args = parser.parse_args()
     try:

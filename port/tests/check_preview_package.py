@@ -1,4 +1,4 @@
-"""Check a local offline Windows preview and the matching three-file archive."""
+"""Check a local offline Windows preview and the matching download."""
 import argparse
 import hashlib
 import os
@@ -40,18 +40,62 @@ foreach ($path in $env:SC2_CHECK_FILES.Split('|')) {
 
 
 def filenames(version):
-    support = "SC2-StockAudio32.exe" if version >= 26 else "zlib1.dll"
-    return [f"SC2-x64-{version}.exe", support, "THIRD-PARTY-NOTICES.txt"]
+    support = [] if version >= 26 else ["zlib1.dll"]
+    return [f"SC2-x64-{version}.exe", *support, "THIRD-PARTY-NOTICES.txt"]
+
+
+def embedded_audio(image):
+    """Read our single RCDATA/311 resource as data, without starting either EXE."""
+    def integer(data, pos, size=4):
+        if pos < 0 or pos + size > len(data):
+            raise ValueError("Incomplete audio resource table")
+        return int.from_bytes(data[pos:pos+size], "little")
+
+    pe = integer(image, 60)
+    start = pe + 24 + integer(image, pe+20, 2)
+    for i in range(integer(image, pe+6, 2)):
+        entry = start + i * 40
+        if image[entry:entry+8] == b".rsrc\0\0\0":
+            rva = integer(image, entry+12)
+            size = integer(image, entry+16)
+            raw = integer(image, entry+20)
+            section = image[raw:raw+size]
+            if len(section) != size:
+                raise ValueError("Truncated audio resource section")
+            break
+    else:
+        raise ValueError("Missing bundled audio resource")
+
+    # The LLVM-MinGW resource section starts with the directory. Type and
+    # ID lead to subdirectories, then one language leads to the data entry.
+    node = 0
+    for wanted in (10, 311, None):
+        count = integer(section, node+12, 2) + integer(section, node+14, 2)
+        children = []
+        for n in range(count):
+            cur = node + 16 + 8 * n
+            if wanted is None or integer(section, cur) == wanted:
+                children.append(integer(section, cur+4))
+        if len(children) != 1 or bool(children[0] >> 31) != (wanted is not None):
+            raise ValueError("Expected one bundled audio resource")
+        node = children[0] & 0x7fffffff
+    offset = integer(section, node) - rva
+    length = integer(section, node+4)
+    if offset < 0 or not length or offset+length > len(section):
+        raise ValueError("Invalid bundled audio size")
+    return section[offset:offset+length]
 
 
 def check_images(files, version):
-    exe, support, _ = filenames(version)
+    exe = filenames(version)[0]
+    helper_name = "SC2-StockAudio32.exe"
+    support = helper_name if version >= 26 else "zlib1.dll"
     for name in (exe, support):
-        image = files[name]
+        helper = name == helper_name
+        image = embedded_audio(files[exe]) if helper else files[name]
         if len(image) < 64 or image[:2] != b"MZ":
             raise ValueError("Invalid Windows binary " + name)
         pe = int.from_bytes(image[60:64], "little")
-        helper = name == "SC2-StockAudio32.exe"
         machine, magic = ((b"\x4c\x01", b"\x0b\x01") if helper else (b"\x64\x86", b"\x0b\x02"))
         if (pe + 94 > len(image) or image[pe:pe+6] != b"PE\0\0" + machine
                 or image[pe+24:pe+26] != magic):
@@ -78,7 +122,7 @@ def verify(root, version):
     check_access([archive, *(root / name for name in files)])
     with zipfile.ZipFile(archive) as z:
         if sorted(z.namelist()) != sorted(files) or z.testzip() is not None:
-            raise ValueError("Expected three intact files with no subdirectories")
+            raise ValueError("Expected the listed intact files with no subdirectories")
         lines = z.comment.decode("ascii").splitlines()
         payload = {name: z.read(name) for name in files}
         check_images(payload, version)
@@ -123,12 +167,20 @@ def installed_check(executable, expect_audio, expect_stock=False):
                     or "Player audio opened offline events " not in text
                     or not re.search(r"Player audio title frames \d+ signal [1-9]\d* .* missing 0 errors 0", text)):
                 raise RuntimeError(f"Expected mixer output from {source}\n" + text[-600:])
+        if expect_stock and int(version) >= 26:
+            companion = embedded_audio(executable.read_bytes())
+            folder = "Audio-" + hashlib.sha256(companion).hexdigest()[:16]
+            cached = log.parent / folder / "SC2-StockAudio32.exe"
+            if not cached.is_file() or companion != cached.read_bytes():
+                raise RuntimeError("Installed audio did not use the matching embedded companion")
+        if expect_audio and int(version) >= 26 and list(log.parent.glob("Audio-*/SC2-StockAudio32.exe")):
+            raise RuntimeError("Native playback unexpectedly installed the stock companion")
         print("Installed bin launch passed, isolated profile, no output device")
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("root", type=Path, help="directory containing the three files and ZIP")
+    parser.add_argument("root", type=Path, help="directory containing the player files and ZIP")
     parser.add_argument("version", type=int)
     parser.add_argument("--installed", type=Path, help="also check an installed copy in this bin folder")
     audio = parser.add_mutually_exclusive_group()

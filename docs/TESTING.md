@@ -30,13 +30,13 @@ python -B port/tests/check_stockfrontend.py --map-packs
 
 ## Installed player
 
-After [packaging](BUILD.md#create-a-drop-in-zip), extract the three files into a clean copy of the PC game. Run this command to check the installed build. It uses a temporary profile, a hidden window and a device-free mixer. The check clears audio overrides for that process only.
+After [packaging](BUILD.md#create-a-drop-in-zip), extract both files into a clean copy of the PC game. Run this command to check the installed build. It uses a temporary profile, a hidden window and a device-free mixer. The check clears audio overrides for that process only.
 
 ```powershell
 python -B port/tests/check_preview_package.py ../SC2-preview 26 --installed "D:\Supreme Commander 2\bin" --expect-stock
 ```
 
-The check verifies the helper against the embedded build hash, starts the title and requires a nonzero mix from the original projects. For an installation using an optional `sounds\fsb` folder, replace `--expect-stock` with `--expect-audio`. Omit both flags to allow a silent launch. You can run `python -B port/tests/test_preview_package.py` to test the package validation rules without a game installation.
+The stock check compares the profile companion with the embedded resource, starts the title and requires a nonzero mix from the original projects. For an installation using an optional `sounds\fsb` folder, replace `--expect-stock` with `--expect-audio`. Omit both flags to allow a silent launch. You can run `python -B port/tests/test_preview_package.py` to test the package validation rules without a game installation.
 
 ## Optional audio check
 

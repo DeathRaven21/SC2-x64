@@ -17,6 +17,11 @@
 #define SC2_TEXT(n) SC2_TEXT_(n)
 
 int RunSC2Player(int argc,char** argv);
+#ifdef SC2_PC_AUDIO_EMBEDDED
+// Only an installed launch with a private profile may install the audio companion.
+static std::filesystem::path previewProfile;
+const std::filesystem::path& PreviewProfile() { return previewProfile; }
+#endif
 
 namespace {
 namespace fs=std::filesystem;
@@ -104,7 +109,7 @@ int main(int argc,char** argv) {
         if (bin.empty()) return Fail(L"Cannot locate the running game.",hidden);
         auto root=bin.parent_path();
         if (_wcsicmp(bin.filename().c_str(),L"bin"))
-            return Fail(L"Extract the three preview files into the game's bin folder, beside SupremeCommander2.exe.",hidden);
+            return Fail(L"Extract the preview into the game's bin folder, beside SupremeCommander2.exe.",hidden);
         const wchar_t* local=_wgetenv(L"LOCALAPPDATA");
         if (!local || !*local || !fs::path(local).is_absolute())
             return Fail(L"Cannot find your local application data folder.",hidden);
@@ -116,6 +121,9 @@ int main(int argc,char** argv) {
                         log.wstring(),hidden);
         std::fputs(banner,stderr);
         fs::current_path(work);
+#ifdef SC2_PC_AUDIO_EMBEDDED
+        previewProfile=work;
+#endif
         for (const auto& required:{bin/L"SupremeCommander2.exe",root/L"toc.win.bdf",
                                    root/L"gamedata"/L"maps.scd"}) {
             if (fs::is_regular_file(required)) continue;

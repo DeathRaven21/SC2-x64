@@ -58,12 +58,12 @@ $env:SC2_ZLIB = "C:\path\to\zlib-1.4.tar.gz"
 python -B build.py -j 2
 ```
 
-The default target builds two files from source in `port/build`.
+The default build produces the combined `port/build/port64_stockplay.exe`. Packaging names it `SC2-x64-26.exe`.
 
-- `port64_stockplay.exe` includes the Windows entry point, x64 engine and zlib. Packaging names it `SC2-x64-26.exe`.
-- `SC2-StockAudio32.exe` uses the sound runtime built into the installed PC game. The build records this helper's exact size and SHA-256 in the player. Keep the two files from each build together.
+- The x64 player includes the Windows entry point, engine, native stereo mixer and zlib.
+- The build compiles `SC2-StockAudio32.exe` from source and uses LLVM-MinGW windres to embed it as Windows resource `RCDATA/311`. The loose copy in the build directory is an intermediate file.
 
-For the installed player and automatic stock sound, [create the ZIP](#create-a-drop-in-zip) and extract it into your test copy's `bin` folder. Automatic stock sound needs both EXEs in that folder. No original code or sound banks are copied into the helper at build time.
+[Create the ZIP](#create-a-drop-in-zip) and extract it into the test copy’s `bin` folder. At first use of stock sound, the player writes the companion to a build-specific folder in its profile. It checks the file size and SHA-256 on every use and holds the file open through launch. The companion runs separately because the installed sound runtime is 32-bit. The build includes no original game code or sound banks from your installation.
 
 The `--tests` target builds standalone comparison programs with a console entry point. It builds its own x64 zlib DLL from the same archive. Run the default target again before packaging if you built these programs.
 
@@ -93,12 +93,12 @@ python -B port/tools/pack_preview.py ../SC2-preview
 python -B port/tests/check_preview_package.py ../SC2-preview 26
 ```
 
-The packager reads the x64 player, the x86 sound helper and the third-party
-notices. It checks the version, architecture, helper pairing, file list,
+The packager reads the combined x64 player and third-party notices. It
+checks the version, both architectures, embedded companion, file list,
 hashes and Windows permissions. The ZIP comment contains the checksums. To record
 a source commit in the comment, supply `--revision` and a Git commit hash.
 
-Extract only the three files from the ZIP into the game’s `bin` directory.
+Extract both files from the ZIP into the game’s `bin` directory.
 Keep `SupremeCommander2.exe` in place. The preview finds the game relative
 to the running EXE and stores its profile, saves and `last-launch.log` in
 `%LOCALAPPDATA%\SC2-x64\Preview-26`. Neither the source release nor the

@@ -17,6 +17,7 @@ struct PCPlaybackPage {
 };
 static_assert(std::is_trivially_copyable_v<PCPlaybackPage>);
 
+class StockAudioPackage;
 std::unique_ptr<ProjectPlayback> OpenPCPlayback(const std::filesystem::path& bin,std::string& error,
-                                                unsigned speakers=2);
+                                                unsigned speakers=2,const StockAudioPackage* package=nullptr);
 } // namespace Moho::audio

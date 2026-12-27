@@ -5,6 +5,10 @@
 #include "../src/moho/PCProjectPlayback.h"
 #ifdef SC2_PC_AUDIO_SHA256
 #include "../src/moho/VerifiedAudioFile.h"
+#ifdef SC2_PC_AUDIO_EMBEDDED
+#include "../src/moho/StockAudioPackage.h"
+const std::filesystem::path& PreviewProfile();
+#endif
 #endif
 #include <cwchar>
 #endif
@@ -127,8 +131,14 @@ public:
             const bool requireStock=mode && !std::wcscmp(mode,L"1");
             auto stock=[&](std::string& error) {
                 const auto bin=root/"bin";
-#ifdef SC2_PC_AUDIO_SHA256
-                // Keep the verified helper open through CreateProcess.
+                const audio::StockAudioPackage* package=nullptr;
+#ifdef SC2_PC_AUDIO_EMBEDDED
+                audio::StockAudioPackage bundled(PreviewProfile(),SC2_PC_AUDIO_BYTES,SC2_PC_AUDIO_SHA256);
+                std::printf("Player audio helper profile Audio-%.16s/SC2-StockAudio32.exe\n",SC2_PC_AUDIO_SHA256);
+                if (!bundled.Open(error)) return false;
+                package=&bundled;
+#elif defined(SC2_PC_AUDIO_SHA256)
+                // The standalone probes keep their matching helper in bin.
                 audio::VerifiedAudioFile verified;
                 const auto helper=bin/"SC2-StockAudio32.exe";
                 if (!verified.check(helper.c_str(),SC2_PC_AUDIO_BYTES,SC2_PC_AUDIO_SHA256)) {
@@ -143,7 +153,7 @@ public:
                     error=output.Error();
                     return false;
                 }
-                auto host=audio::OpenPCPlayback(bin,error,output.Speakers());
+                auto host=audio::OpenPCPlayback(bin,error,output.Speakers(),package);
                 if (!host) { output.Close();return false; }
                 if (host->Speakers()!=output.Speakers()) {
                     output.Close();

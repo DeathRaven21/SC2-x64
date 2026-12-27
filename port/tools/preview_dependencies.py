@@ -10,9 +10,11 @@ ZLIB_SHA256 = "02dd159783677a749c04adbdd02b55b8a2bcc7e054f51b76b549199a916ad584"
 HELPER = "SC2-StockAudio32.exe"
 
 
-def build_zlib(tc, folder, archive, *, tests=False):
+def build_zlib(tc, folder, archive, *, tests=False, arch="x86_64"):
     """Link inflate into the player. Legacy comparison runners still use a DLL."""
-    cc = tc / "x86_64-w64-mingw32-clang.exe"
+    if arch not in ("x86_64", "i686"):
+        raise ValueError("Choose a Windows x86 or x64 toolchain")
+    cc = tc / f"{arch}-w64-mingw32-clang.exe"
     folder.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=folder, prefix="zlib-") as tmp:
         with archive.open("rb") as stream:
@@ -57,3 +59,15 @@ def helper_flags(path):
     image = path.read_bytes()
     digest = hashlib.sha256(image).hexdigest()
     return ["-DSC2_PC_AUDIO", f'-DSC2_PC_AUDIO_SHA256="{digest}"', f"-DSC2_PC_AUDIO_BYTES={len(image)}"]
+
+
+def audio_resource(tc, helper, arch="x86_64"):
+    """Embed the unchanged companion as Windows RCDATA in the combined player."""
+    if helper.name != HELPER or arch not in ("x86_64", "i686"):
+        raise ValueError("Expected the local PC audio companion and a Windows player architecture")
+    rc = helper.with_suffix(".rc")
+    obj = helper.with_suffix("." + arch + ".o")
+    rc.write_text(f'311 RCDATA "{HELPER}"\n', encoding="ascii")
+    subprocess.run([tc / f"{arch}-w64-mingw32-windres.exe", "-i", rc.name,
+                    "-O", "coff", "-o", obj.name], cwd=helper.parent, check=True)
+    return obj

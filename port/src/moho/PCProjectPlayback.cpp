@@ -4,6 +4,7 @@
 #define NOMINMAX
 #endif
 #include <windows.h>
+#include "StockAudioPackage.h"
 #include <array>
 #include <vector>
 #include <new>
@@ -67,13 +68,14 @@ public:
             TerminateProcess(child.h,1);
         return ok;
     }
-    bool Start(const std::filesystem::path& bin,std::string& error,unsigned layout) {
+    bool Start(const std::filesystem::path& bin,std::string& error,unsigned layout,const StockAudioPackage* package) {
         if (!ProjectFrame::Supported(layout)) { error="Unsupported speaker configuration";return false; }
         speakers=layout;
         std::error_code ec;
-        const auto exe=bin/L"SC2-StockAudio32.exe";
-        // A data path supplied to a test is never an executable search path.
-        // Use only the explicitly installed runner beside this process.
+        // Developer tests use their explicit sibling. The preview supplies
+        // a verified resource from its own profile. Never search the data path.
+        const auto exe=package?package->Path():bin/L"SC2-StockAudio32.exe";
+        if (exe.empty()) { error="PC audio helper not ready";return false; }
         std::wstring image(32768,L'\0');
         auto imageLength=GetModuleFileNameW(nullptr,image.data(),DWORD(image.size()));
         if (!imageLength || imageLength>=image.size()) {
@@ -148,19 +150,20 @@ public:
     }
 };
 }
-std::unique_ptr<ProjectPlayback> OpenPCPlayback(const std::filesystem::path& bin,std::string& error,unsigned speakers) {
+std::unique_ptr<ProjectPlayback> OpenPCPlayback(const std::filesystem::path& bin,std::string& error,unsigned speakers,
+                                                const StockAudioPackage* package) {
     auto player=std::make_unique<Player>();
-    if (player->Start(bin,error,speakers)) return player;
+    if (player->Start(bin,error,speakers,package)) return player;
     if (player->RetryStereo()) {
         player=std::make_unique<Player>();
-        if (player->Start(bin,error,2)) return player;
+        if (player->Start(bin,error,2,package)) return player;
     }
     return nullptr;
 }
 } // namespace Moho::audio
 #else
 namespace Moho::audio {
-std::unique_ptr<ProjectPlayback> OpenPCPlayback(const std::filesystem::path&,std::string& error,unsigned) {
+std::unique_ptr<ProjectPlayback> OpenPCPlayback(const std::filesystem::path&,std::string& error,unsigned,const StockAudioPackage*) {
     error="The stock PC event runtime requires Windows";
     return nullptr;
 }

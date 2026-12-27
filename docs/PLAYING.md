@@ -4,14 +4,13 @@
 
 ## Where to extract
 
-Open the `bin` folder in your Supreme Commander 2 installation. It contains the original `SupremeCommander2.exe`. Extract the three files directly beside it. If you see another folder containing the three files, move the three files up into `bin`.
+Open the `bin` folder in your Supreme Commander 2 installation. Extract both files from the ZIP directly beside the original `SupremeCommander2.exe`.
 
 ```text
 Supreme Commander 2/
     bin/
         SupremeCommander2.exe       (original)
         SC2-x64-26.exe              (preview)
-        SC2-StockAudio32.exe        (preview sound helper)
         THIRD-PARTY-NOTICES.txt     (preview)
     gamedata/
     movies/
@@ -19,7 +18,7 @@ Supreme Commander 2/
     toc.win.bdf
 ```
 
-Leave all original files in place. If `bin` already contains a different copy of a supporting file, back it up before installing. Keep the preview EXEs from the same ZIP together. The sound helper starts automatically when needed.
+Leave all original game files in place. Back up any existing notices file with the same name before installing.
 
 Double-click **SC2-x64-26.exe**. Press **Esc** to advance past the movies and legal screen. Select **Skirmish → Create Game**, open the second slot, choose **AI Normal** and click **Launch**. To explore alone, choose **Infinite War**.
 
@@ -27,7 +26,7 @@ Double-click **SC2-x64-26.exe**. Press **Esc** to advance past the movies and le
 
 Launch the new numbered EXE directly from `bin`. You can leave older previews, their profiles and their `zlib1.dll` in place. Preview 26 includes zlib inside the player.
 
-To remove Preview 26, close the game and remove `SC2-x64-26.exe`. Remove the two supporting files only if you added them and no other build needs them. Restore any files you backed up. Your [preview profile and saves](#saves-and-replays) stay separate.
+To remove Preview 26, close the game and remove `SC2-x64-26.exe`. Restore any notices file you backed up. To remove the cached sound companion, remove only its `Audio-…` subfolder inside the [Preview 26 profile](#saves-and-replays). Keep the rest of that profile if you want your saves.
 
 ## Language packs
 
@@ -53,6 +52,8 @@ Open **Command Prompt** in `bin` for a windowed launch.
 ```bat
 SC2-x64-26.exe /windowed 1280 768
 ```
+
+To change resolution in **Options**, launch the EXE directly. If the adapter list says **Command Line Override**, close the game and remove display switches such as `/windowed`, `/fullscreen` or `/safe` from your shortcut.
 
 New profiles open in a 1024 × 768 window. The player reads the saved window size and remembers where you moved it. To bring a window back on screen, add `/position 32 32` to the command above. The `/safe` switch requests 1024 × 768 fullscreen.
 
@@ -104,13 +105,13 @@ Open **Options** to change bindings, tooltips and sound levels. For an XInput co
 
 A supported stock installation already has the files you need. Keep `SupremeCommander2.exe` and the entire `sounds\win\fmod` folder unchanged.
 
-The x64 player starts `SC2-StockAudio32.exe` to use the sound software built into the original 32-bit game. The helper handles local sound events, writes no audio files and closes with the player. Stock playback follows the Windows speaker layout for stereo, 5.1 and 7.1. The optional native bank player uses stereo.
+The 64-bit player includes `SC2-StockAudio32.exe`. The first time you use stock sound it saves a copy under `%LOCALAPPDATA%\SC2-x64\Preview-26\Audio-…`. The folder name ends with the first 16 digits of the companion’s SHA-256. The player verifies the file before starting it. The companion uses the installed 32-bit game’s sound runtime, writes no audio files and closes with the player. Stock playback follows the Windows speaker layout for stereo, 5.1 and 7.1.
 
 ### If you hear nothing
 
-1. Check **Options** and the Windows volume mixer. Close the game and extract both preview EXEs from the same ZIP into `bin`.
+1. Check **Options** and the Windows volume mixer. Confirm `SC2-x64-26.exe` is beside the original game EXE.
 2. Open `%LOCALAPPDATA%\SC2-x64\Preview-26\last-launch.log`. On a clean installation, look for `Player audio source stock PC projects` and `Player audio opened XAudio`.
-3. If the log mentions a missing bank, a changed event project or an unsupported original EXE, verify your game files through Steam. The preview can still run silently.
+3. If the log reports a mismatched companion, close the game and move the indicated `Audio-…` folder out of the Preview 26 profile. The player can recreate it at the next launch. If a game bank, event project or original EXE is missing or unsupported, verify the installation through Steam. The preview can still run silently.
 4. If you need help, [report the issue](https://github.com/DeathRaven21/SC2-x64/issues/new?template=feedback.md) with the relevant audio lines and your installed language. Keep personal paths, recordings and game files private.
 
 To try the game without the sound helper, open a new Command Prompt in `bin` and run these two lines. The setting lasts for that window.
@@ -122,7 +123,7 @@ SC2-x64-26.exe
 
 ## Optional audio
 
-This section only applies if you use your own compatible banks, including those set up for older previews.
+With your own compatible PCM banks the native stereo mixer runs inside the x64 player. It skips the 32-bit companion entirely.
 
 If you already have the nine compatible, decrypted PCM16 FSB4 banks, create **`fsb` inside the existing `sounds` folder** and put only those nine files there. You do not need `banks.txt`, logs, sample exports or extra tools beside the player.
 

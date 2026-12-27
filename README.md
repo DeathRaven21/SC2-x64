@@ -7,7 +7,7 @@
 ## Play a skirmish
 
 1. Open the game’s **`bin`** folder containing `SupremeCommander2.exe`.
-2. Extract **all three files** from the ZIP there. Keep the original EXE in place.
+2. Extract **`SC2-x64-26.exe`** and `THIRD-PARTY-NOTICES.txt` from the ZIP there. Keep the original EXE in place.
 3. Double-click **`SC2-x64-26.exe`**. Press **Esc** to skip the opening movies.
 4. Choose **Skirmish → Create Game**, add an AI opponent in the second slot and click **Launch**.
 
@@ -15,7 +15,7 @@ Preview 26 uses a [separate profile and save folder](docs/PLAYING.md#saves-and-r
 
 ## Sound
 
-Preview 26 plays sound from the supported PC installation. No extra banks or setup are needed. Keep **`SC2-StockAudio32.exe`** beside the player. The game runs in 64-bit and starts this small 32-bit helper for sound. [Troubleshoot sound](docs/PLAYING.md#sound).
+Preview 26 uses your installed sound banks. The 64-bit player includes a small 32-bit companion for the original PC sound runtime. It starts automatically from the preview profile. [Troubleshoot sound](docs/PLAYING.md#sound).
 
 ## Known limits
 
