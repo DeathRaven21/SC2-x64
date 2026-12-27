@@ -2,6 +2,12 @@
 
 The Windows x64 port is in active development. Each preview has a separate download and matching source archive on [GitHub Releases](https://github.com/DeathRaven21/SC2-x64/releases).
 
+## In development
+
+- Added 5.1 and 7.1 speaker routing to the optional native audio mixer. It follows the original game’s camera and speaker directions.
+- Restored the fade settings for 145 sound events, including ambience and the five-second transition from loading music to a match. The stock sound companion now honors gradual stops.
+- Added surround rendering and graceful stops to the [portable C interface](port/audio/README.md).
+
 ## [Preview 26](https://github.com/DeathRaven21/SC2-x64/releases/tag/preview-26)
 
 - Play with the original sound banks on a supported Windows installation. The x64 player starts a small 32-bit helper for the installed sound runtime.

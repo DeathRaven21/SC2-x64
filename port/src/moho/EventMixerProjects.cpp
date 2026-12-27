@@ -20,8 +20,8 @@ bool EventMixer::OpenProjects(const std::filesystem::path& projects,std::unique_
     if (data && data->connection) { error="Disconnect before changing audio projects";return false; }
     if (!backend) { error="No event renderer";return false; }
     auto candidate=std::make_shared<Data>();
-    candidate->projectSpeakers=backend->Speakers();
-    if (!ProjectFrame::Supported(candidate->projectSpeakers)) {
+    candidate->outputSpeakers=backend->Speakers();
+    if (!ProjectFrame::Supported(candidate->outputSpeakers)) {
         error="Unsupported speaker configuration";
         return false;
     }
@@ -73,6 +73,7 @@ bool EventMixer::Data::SubmitBlock() {
         ids[req.voiceCount++]=e->playbackId;
         if (!Name(out.path,e->info.path)) return false;
         out.id=e->playbackId;
+        out.release=e->fade.release;
         out.located=e->located && e->info.Is3D();
         out.position=Vector(e->position);
         out.volume=e->volume;
@@ -117,9 +118,9 @@ unsigned EventMixer::Data::RenderProjects(float* out,unsigned frames) {
         // Keep advancing voices, but preserve the exact silence of Render's
         // cleared buffer at master mute, including a partially consumed block.
         if (master && !master->mute && master->volume>0) {
-            auto samples=playback->Frame().output.samples+projectSpeakers*(ProjectFrame::frames-buffered);
-            for (unsigned i=0;i<projectSpeakers*n;++i)
-                out[size_t(filled)*projectSpeakers+i]=std::isfinite(samples[i])?std::clamp(samples[i],-1.f,1.f):0;
+            auto samples=playback->Frame().output.samples+outputSpeakers*(ProjectFrame::frames-buffered);
+            for (unsigned i=0;i<outputSpeakers*n;++i)
+                out[size_t(filled)*outputSpeakers+i]=std::isfinite(samples[i])?std::clamp(samples[i],-1.f,1.f):0;
         }
         filled+=n;
         buffered-=n;

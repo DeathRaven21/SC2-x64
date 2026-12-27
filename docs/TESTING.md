@@ -38,6 +38,15 @@ python -B port/tests/check_preview_package.py ../SC2-preview 26 --installed "D:\
 
 The stock check compares the profile companion with the embedded resource, starts the title and requires a nonzero mix from the original projects. For an installation using an optional `sounds\fsb` folder, replace `--expect-stock` with `--expect-audio`. Omit both flags to allow a silent launch. You can run `python -B port/tests/test_preview_package.py` to test the package validation rules without a game installation.
 
+## Native audio
+
+The [portable mixer tests](../port/audio/README.md) use synthetic audio to
+check stereo, 5.1, 7.1 and event fades. The PC event check exercises
+completion, repeated release, restart and immediate stop. The loading
+track overlaps the three skirmish music layers for 240,000 frames at
+48 kHz. The native event test checks the last overlapping frame and the
+first frame with only the match score.
+
 ## Optional audio check
 
 If you have [compatible local banks](PLAYING.md#optional-audio), the hidden audio test checks stereo output without a physical audio device.

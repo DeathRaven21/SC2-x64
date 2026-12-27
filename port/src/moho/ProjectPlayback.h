@@ -25,7 +25,7 @@ struct ProjectFrame {
     };
     struct Voice {
         char path[384];
-        uint32_t id,located;
+        uint32_t id,located,release;
         float volume;
         Vector position;
         uint32_t count;
@@ -49,7 +49,7 @@ struct ProjectFrame {
     Response output;
 };
 static_assert(std::is_trivially_copyable_v<ProjectFrame> && alignof(ProjectFrame)==4);
-static_assert(sizeof(ProjectFrame::Request)==44+sizeof(Reverb)+4*4+128*136+100*(384+28+32*12));
+static_assert(sizeof(ProjectFrame::Request)==44+sizeof(Reverb)+4*4+128*136+100*(384+32+32*12));
 static_assert(sizeof(ProjectFrame::Response)==4*(1+100+8*512));
 
 class ProjectPlayback {

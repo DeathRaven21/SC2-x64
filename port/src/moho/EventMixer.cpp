@@ -213,7 +213,12 @@ int EventMixer::ChannelsPlaying() {
         for (const auto& t:e->tracks) n+=int(t.voice.Playing());
     return std::min(n,int(Data::channelLimit));
 }
-unsigned EventMixer::Speakers() const { return data?data->projectSpeakers:2; }
+bool EventMixer::SetNativeSpeakers(unsigned speakers) {
+    if (!data || data->playback || !ProjectFrame::Supported(speakers)) return false;
+    data->outputSpeakers=speakers;
+    return true;
+}
+unsigned EventMixer::Speakers() const { return data?data->outputSpeakers:2; }
 unsigned EventMixer::Render(float* out,unsigned frames) {
     return RenderInterleaved(out,frames,2);
 }
@@ -235,7 +240,7 @@ unsigned EventMixer::RenderInterleaved(float* out,unsigned frames,unsigned speak
             return a->info.priority<b->info.priority;
         });
     for (unsigned i=0;i<count;++i) active[i]->Mix(out,frames,channels);
-    for (size_t i=0;i<size_t(frames)*2;++i)
+    for (size_t i=0;i<size_t(frames)*speakers;++i)
         out[i]=std::isfinite(out[i])?std::clamp(out[i],-1.f,1.f):0;
     data->Collect();
     return frames;

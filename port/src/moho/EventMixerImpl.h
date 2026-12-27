@@ -60,6 +60,7 @@ struct EventMixer::Data : std::enable_shared_from_this<EventMixer::Data> {
         unsigned id=0,nextId=0;
         uint32_t playbackId=0;
         bool playing=false,located=false;
+        WaveVoice::Fade fade;
         float volume=1;
         gpg::Vector3 position{};
 
@@ -81,16 +82,16 @@ struct EventMixer::Data : std::enable_shared_from_this<EventMixer::Data> {
         void Stop(bool) override;
         void SetPosition(const gpg::Vector3& p) override { position=p;located=true; }
         void GetPosition(gpg::Vector3& p,gpg::Vector3& velocity) override { p=position;velocity={}; }
-        void Mix(float* stereo,unsigned frames,unsigned& channels);
+        void Mix(float* out,unsigned frames,unsigned& channels);
         void Enter(Track&);
-        void Spatial(float& left,float& right);
+        WaveVoice::Route Spatial(float& volumeScale);
         float Level(const LayerInfo&) const;
     };
 
     static constexpr unsigned channelLimit=ProjectFrame::voices;
     std::unique_ptr<ProjectPlayback> playback;
     bool failed=false;
-    uint32_t nextPlaybackId=0,buffered=0,playingChannels=0,projectSpeakers=2;
+    uint32_t nextPlaybackId=0,buffered=0,playingChannels=0,outputSpeakers=2;
     bool SubmitBlock();
     unsigned RenderProjects(float*,unsigned);
     Statistics stats;

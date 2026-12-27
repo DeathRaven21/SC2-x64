@@ -25,6 +25,54 @@ float Sample(const CurveInfo& curve,float x) {
     }
     return knots.back().y;
 }
+
+// The PC event runtime quantizes both listener projections before it
+// chooses a pair of speakers. In particular, an off-axis vector and its
+// projection onto the horizontal plane can round to different degrees.
+int Azimuth(float ahead,float side) {
+    const int f=int(std::clamp(ahead,-1.f,1.f)*256.f);
+    const int r=int(std::clamp(side,-1.f,1.f)*256.f);
+    const int sum=std::abs(f)+std::abs(r);
+    if (!sum) return 0;
+    const int lateral=std::abs(r)*1024+1;
+    const int slope=(f*1024+(f<0?lateral:-lateral))/sum;
+    // The original fixed-point turn uses 804 units per quarter circle.
+    // Round a negative product down, including on hosts with a logical shift.
+    const int product=slope*804;
+    const int offset=product/1024-int(product<0 && product%1024);
+    const int angle=((f<0?2412:804)-offset)*180/3216;
+    return r<0 && angle?360-angle:angle;
+}
+
+struct Speaker { int degrees;unsigned index; };
+template<size_t N>
+void Between(WaveVoice::Route& out,int angle,const Speaker (&arc)[N]) {
+    if (angle<arc[0].degrees) angle+=360;
+    for (size_t i=1;i<N;++i) {
+        const auto a=arc[i-1],b=arc[i];
+        if (angle>=b.degrees) continue;
+        const float t=float(angle-a.degrees)/float(b.degrees-a.degrees);
+        out.gain[a.index]=std::sqrt(1.f-t);
+        out.gain[b.index]=std::sqrt(t);
+        return;
+    }
+}
+void Pan(WaveVoice::Route& out,float ahead,float side) {
+    // The Windows order is L, R, C, LFE, rear L/R, side L/R. The PC
+    // position panner leaves the low-frequency channel to the device.
+    if ((ahead==0 && side==0) || !std::isfinite(ahead) || !std::isfinite(side)) {
+        const float level=std::sqrt(2.f)/(out.width==2?2:out.width-1);
+        for (unsigned i=0;i<out.width;++i) if (i!=3) out.gain[i]=level;
+        return;
+    }
+    static constexpr Speaker stereo[]={{90,1},{270,0},{450,1}};
+    static constexpr Speaker five[]={{0,2},{45,1},{135,5},{225,4},{315,0},{360,2}};
+    static constexpr Speaker seven[]={{0,2},{45,1},{90,7},{135,5},{225,4},{270,6},{315,0},{360,2}};
+    const int angle=Azimuth(ahead,side);
+    if (out.width==2) Between(out,angle,stereo);
+    else if (out.width==6) Between(out,angle,five);
+    else Between(out,angle,seven);
+}
 } // namespace
 
 EventMixer::Data::Control::Control(const ParameterInfo& p):info(p),normalized(Fraction(p.initial)) {}
@@ -89,6 +137,7 @@ void EventMixer::Data::Instance::Start() {
     complete=std::exchange(next,nullptr);
     id=std::exchange(nextId,0u);
     playing=true;
+    fade={0,uint64_t(info.fadeInMs)*(WaveVoice::OutputRate/1000),1.f,false};
     ++owner.stats.starts;
     if (admitted && owner.playback && !owner.failed) {
         // A restarted handle can replace the same name in a single frame.
@@ -100,8 +149,15 @@ void EventMixer::Data::Instance::Start() {
         for (const auto& region:layer.regions) tracks.emplace_back(layer,region);
     if (tracks.empty()) Stop(true);
 }
-void EventMixer::Data::Instance::Stop(bool) {
+void EventMixer::Data::Instance::Stop(bool immediate) {
     if (!playing) return;
+    if (!immediate && info.fadeOutMs) {
+        if (!fade.release) {
+            const float start=fade.Gain();
+            fade={0,uint64_t(info.fadeOutMs)*(WaveVoice::OutputRate/1000),start,true};
+        }
+        return;
+    }
     playing=false;
     tracks.clear();
     ++owner.stats.completed;
@@ -125,30 +181,32 @@ void EventMixer::Data::Instance::Enter(Track& track) {
         ++owner.stats.readErrors;
     }
 }
-void EventMixer::Data::Instance::Spatial(float& left,float& right) {
+WaveVoice::Route EventMixer::Data::Instance::Spatial(float& volumeScale) {
+    WaveVoice::Route route;
+    route.width=owner.outputSpeakers;
+    route.spatial=info.Is3D();
+    if (!route.spatial) {
+        route.gain[0]=route.gain[1]=1.f;
+        return route;
+    }
     // An event without explicit 3D attributes still starts at world zero.
-    // The PC runtime evaluates its distance curve from the current listener.
-    if (!info.Is3D()) return;
     const auto& a=owner.listener;
     const float x=position.x-a.x,y=position.y-a.y,z=position.z-a.z;
     const float distance=std::sqrt(x*x+y*y+z*z);
     if (auto* d=GetParameter("(distance)")) d->Set(distance);
-    else if (distance>info.minDistance && distance>0) {
-        const float factor=distance>=info.maxDistance?0:info.minDistance/distance;
-        left*=factor;
-        right*=factor;
-    }
-    if (!(distance>0)) return;
+    else if (distance>info.minDistance && distance>0)
+        volumeScale*=distance>=info.maxDistance?0:info.minDistance/distance;
     const auto& f=owner.forward;
     const auto& u=owner.up;
-    // The game's listener is right-handed. With a downward view and
-    // north (-Z) pointing up on screen, +X belongs on the right.
+    // Right-handed camera coordinates. North on screen is -Z when looking down.
     const float rx=f.y*u.z-f.z*u.y,ry=f.z*u.x-f.x*u.z,rz=f.x*u.y-f.y*u.x;
-    const float len=std::sqrt(rx*rx+ry*ry+rz*rz);
-    if (!(len>0)) return;
-    const float pan=std::clamp((rx*x+ry*y+rz*z)/(distance*len),-1.f,1.f);
-    if (pan<0) right*=std::sqrt(1+pan);
-    else left*=std::sqrt(1-pan);
+    const float rightLength=std::sqrt(rx*rx+ry*ry+rz*rz);
+    const float frontLength=std::sqrt(f.x*f.x+f.y*f.y+f.z*f.z);
+    if (distance>0 && rightLength>0 && frontLength>0) {
+        const float dx=x/distance,dy=y/distance,dz=z/distance;
+        Pan(route,(dx*f.x+dy*f.y+dz*f.z)/frontLength,(dx*rx+dy*ry+dz*rz)/rightLength);
+    } else Pan(route,0,0);
+    return route;
 }
 float EventMixer::Data::Instance::Level(const LayerInfo& layer) const {
     float gain=1;
@@ -157,9 +215,11 @@ float EventMixer::Data::Instance::Level(const LayerInfo& layer) const {
     }
     return gain;
 }
-void EventMixer::Data::Instance::Mix(float* stereo,unsigned frames,unsigned& channels) {
-    float left=volume*info.volume*bus.Gain(),right=left;
-    Spatial(left,right);
+void EventMixer::Data::Instance::Mix(float* out,unsigned frames,unsigned& channels) {
+    float level=volume*info.volume*bus.Gain();
+    auto route=Spatial(level);
+    route.fade=fade;
+    if (fade.release) frames=unsigned(std::min<uint64_t>(frames,fade.duration-fade.elapsed));
     bool live=false;
     for (auto& t:tracks) {
         const int index=t.layer.parameter;
@@ -173,14 +233,21 @@ void EventMixer::Data::Instance::Mix(float* stereo,unsigned frames,unsigned& cha
         if (channels) {
             --channels;
             const float scale=t.gain*Level(t.layer);
-            t.voice.Mix(stereo,frames,left*scale,right*scale);
+            t.voice.Mix(out,frames,route,level*scale);
         } else {
-            owner.stats.virtualFrames+=t.voice.Mix(stereo,frames,0,0);
+            owner.stats.virtualFrames+=t.voice.Mix(out,frames,route,0);
         }
         if (t.voice.Failed()) ++owner.stats.readErrors;
         live|=t.voice.Playing();
     }
-    if (!live) { Stop(false);return; }
+    if (fade.duration) {
+        fade.elapsed+=frames;
+        if (fade.elapsed>=fade.duration) {
+            if (fade.release) live=false;
+            fade={};
+        }
+    }
+    if (!live) { Stop(true);return; }
     const float seconds=frames/float(WaveVoice::OutputRate);
     for (auto& p:controls) p.Advance(seconds);
 }

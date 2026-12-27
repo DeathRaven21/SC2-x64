@@ -123,7 +123,7 @@ SC2-x64-26.exe
 
 ## Optional audio
 
-With your own compatible PCM banks the native stereo mixer runs inside the x64 player. It skips the 32-bit companion entirely.
+With your own compatible PCM banks the native mixer runs inside the x64 player. It skips the 32-bit companion entirely. The Preview 26 download uses stereo on this path.
 
 If you already have the nine compatible, decrypted PCM16 FSB4 banks, create **`fsb` inside the existing `sounds` folder** and put only those nine files there. You do not need `banks.txt`, logs, sample exports or extra tools beside the player.
 

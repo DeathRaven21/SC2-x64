@@ -34,8 +34,10 @@ public:
     const std::string& Error() const { return error; }
     Statistics Stats() const;
     unsigned Render(float* stereo,unsigned frames);
-    // A stock project may use a surround device. Reject a mismatched output
+    // Set the channel count at a block boundary. An external renderer
+    // fixes its own layout when it connects. Reject a mismatched output
     // width before touching the caller's buffer or advancing any voice.
+    bool SetNativeSpeakers(unsigned speakers);
     unsigned Speakers() const;
     unsigned RenderInterleaved(float* out,unsigned frames,unsigned speakers);
 

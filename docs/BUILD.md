@@ -60,7 +60,7 @@ python -B build.py -j 2
 
 The default build produces the combined `port/build/port64_stockplay.exe`. Packaging names it `SC2-x64-26.exe`.
 
-- The x64 player includes the Windows entry point, engine, native stereo mixer and zlib.
+- The x64 player includes the Windows entry point, engine, native audio mixer and zlib.
 - The build compiles `SC2-StockAudio32.exe` from source and uses LLVM-MinGW windres to embed it as Windows resource `RCDATA/311`. The loose copy in the build directory is an intermediate file.
 
 [Create the ZIP](#create-a-drop-in-zip) and extract it into the test copy’s `bin` folder. At first use of stock sound, the player writes the companion to a build-specific folder in its profile. It checks the file size and SHA-256 on every use and holds the file open through launch. The companion runs separately because the installed sound runtime is 32-bit. The build includes no original game code or sound banks from your installation.

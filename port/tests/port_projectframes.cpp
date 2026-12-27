@@ -89,6 +89,44 @@ void layout(const std::filesystem::path& projects,unsigned width) {
                         [](float v){return v==0;}) && mixer.Stats().readErrors==1,
             "failed multichannel renderer");
 }
+void release(const std::filesystem::path& projects) {
+    EventMixer mixer;
+    auto owned=std::make_unique<Fixture>();
+    auto& server=*owned;
+    if (!mixer.OpenProjects(projects,std::move(owned))) throw std::runtime_error(mixer.Error());
+    require(!mixer.SetNativeSpeakers(6) && mixer.Speakers()==2,"renderer owns its layout");
+    Event* event=nullptr;
+    const char* bridge="SC2/SC2/Environments/SC2_CA_U01/snd_SC2_CA_U01_Bridge";
+    require(!mixer.GetEvent(bridge,0,event) && event,"bridge event");
+    auto lease=event->Retain();
+    std::array<float,1024> block;
+    const auto& input=server.frame.input;
+    const auto& voice=input.voice[0];
+    auto render=[&] { require(mixer.Render(block.data(),512)==512,"release block"); };
+    event->Start();
+    render();
+    const auto id=voice.id;
+    require(input.voiceCount==1 && id && !voice.release,"initial state");
+    event->Stop(false);
+    render();
+    require((event->State()&16) && input.voiceCount==1 && voice.id==id && voice.release,
+            "authored tail requested");
+    event->Stop(false);
+    render();
+    require(voice.id==id && voice.release && !mixer.Stats().completed,"sustained tail");
+    server.result=ProjectFrame::Finished;
+    render();
+    require(!(event->State()&16) && mixer.Stats().completed==1,"release finished");
+    server.result=ProjectFrame::Playing;
+    event->Start();
+    render();
+    require(input.voiceCount==1 && voice.id!=id && !voice.release,"clear tail on restart");
+    event->Stop(true);
+    render();
+    require(!input.voiceCount && mixer.Stats().completed==2,"immediate stop bypasses fade");
+    std::puts("Project fade, restart and immediate stop passed");
+}
+
 void test(const std::filesystem::path& projects) {
     auto owned=std::make_unique<Fixture>();
     auto& fixture=*owned;
@@ -161,6 +199,7 @@ int main(int argc,char** argv) {
     if (argc!=2) return 2;
     try {
         test(argv[1]);
+        release(argv[1]);
         for (auto width:{0u,1u,3u,6u,8u,9u}) layout(argv[1],width);
         return 0;
     } catch (const std::exception& e) {

@@ -37,11 +37,17 @@ struct Bus {
 
 struct Voice {
     U id=0,handle=0,changes[Frame::controls]{};
-    bool wanted=false;
+    bool wanted=false,releasing=false;
     float volume=-1;
     void stop() {
         if (handle) Call(0xdf47c0,{},{handle,1});
         *this={};
+    }
+    bool release() {
+        if (releasing) return true;
+        if (!handle || Call(0xdf47c0,{},{handle,0})) return false;
+        releasing=true;
+        return true;
     }
     bool playing() const {
         U state=0;
@@ -135,7 +141,7 @@ struct Events {
         for (auto& voice:voices) voice.wanted=false;
         for (U i=0;i<req.voiceCount;++i) {
             const auto& v=req.voice[i];
-            if (!v.id || !valid(v.path) || !std::isfinite(v.volume) || v.count>Frame::controls)
+            if (!v.id || v.release>1 || !valid(v.path) || !std::isfinite(v.volume) || v.count>Frame::controls)
                 return 32;
             auto* voice=find(v.id);
             fresh[i]=!voice;
@@ -153,6 +159,13 @@ struct Events {
         for (U i=0;i<req.voiceCount;++i) {
             const auto& v=req.voice[i];
             if (fresh[i]) reply.state[i]=start(v);
+            if (v.release && reply.state[i]==Frame::Playing) {
+                auto* voice=find(v.id);
+                if (voice && !voice->release()) {
+                    reply.state[i]=voice->playing()?Frame::Failed:Frame::Finished;
+                    voice->stop();
+                }
+            }
         }
         if (!runtime.render(reply)) return 33;
         for (U i=0;i<req.voiceCount;++i) {

@@ -1,5 +1,6 @@
 #pragma once
 #include "AudioBank.h"
+#include <array>
 
 namespace Moho::audio {
 
@@ -20,6 +21,28 @@ public:
     // Add to an existing stereo mix. Return the number of frames rendered,
     // stopping at the end of a one-shot or the first failed bank read.
     unsigned Mix(float* out,unsigned frames,float left,float right);
+
+    // One route per event. Preserve stereo for 2D sounds, pan world
+    // sources to the output speakers as a single point.
+    // Project fades use rendered frames. Splitting an output block or
+    // rendering faster than real time must not change the envelope.
+    struct Fade {
+        uint64_t elapsed=0,duration=0;
+        float start=1.f;
+        bool release=false;
+        float Gain(unsigned offset=0) const {
+            if (elapsed+offset>=duration) return release?0.f:1.f;
+            const float t=float(elapsed+offset)/float(duration);
+            return release?start*(1.f-t):t;
+        }
+    };
+    struct Route {
+        std::array<float,8> gain{};
+        unsigned width=2;
+        bool spatial=false;
+        Fade fade;
+    };
+    unsigned Mix(float* out,unsigned frames,const Route&,float scale);
 
 private:
     struct Stereo { float left,right; };

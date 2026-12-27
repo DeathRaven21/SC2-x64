@@ -2,7 +2,7 @@
 
 Build the sound mixer independently of the game, Lua and the Windows output
 device. The game uses these C++ sources directly. Other hosts can use the
-17 functions in [SC2Audio.h](SC2Audio.h) from C, C++, Swift or another language
+19 functions in [SC2Audio.h](SC2Audio.h) from C, C++, Swift or another language
 with a C calling convention.
 
 ## Build and test
@@ -31,9 +31,9 @@ library to the host process.
 
 ### What the tests cover
 
-CTest generates two tiny projects and a constant 96-frame mono tone in the
+CTest generates small projects and a constant 96-frame mono tone in the
 build directory. It checks sample values, category and voice volume, mute,
-voice limits, completion, reopen and failures. No game installation is needed.
+voice limits, speaker routing, fade timing, completion, reopen and failures. No game installation is needed.
 
 The optional `sc2_audio_projects` test accepts two paths. Supply your own
 project directory and a complete set of matching PCM16 FSB4 banks. From
@@ -60,10 +60,29 @@ is audible.
    Use right-handed axes. The default view faces negative Z with positive Y up.
    Pass the world position of a 3D source to `sc2_audio_play()`. A missing
    position leaves a 3D source at the world origin.
-4. Use `sc2_audio_render()` on a mixer thread to fill a queue of interleaved
-   48 kHz stereo floats. A 512-frame buffer holds 1,024 floats. A bank read
-   can block, so the platform device callback should only consume ready data.
-5. Stop the consumer and mixer threads before `sc2_audio_destroy()`.
+4. Use `sc2_audio_render()` for stereo or `sc2_audio_render_interleaved()`
+   for 2, 6 or 8 speakers. Allocate `frames * speakers` floats at 48 kHz.
+   Use a mixer thread. A bank read can block, so the platform device callback
+   should only consume ready data.
+5. Use `sc2_audio_release()` to play an event’s fade-out, or
+   `sc2_audio_stop()` to end it immediately. Keep rendering until the voice
+   finishes if you need to hear the tail.
+6. Stop the consumer and mixer threads before `sc2_audio_destroy()`.
+
+### Output channels
+
+| Layout | Interleaved channel order | Floats per 512 frames |
+| --- | --- | --- |
+| Stereo | left, right | 1,024 |
+| 5.1 | left, right, center, LFE, rear left, rear right | 3,072 |
+| 7.1 | 5.1 plus side left, side right | 4,096 |
+
+Map the channels to your device’s order before playback. Menu sounds and
+music stay on the front pair. The 3D panner routes point sources between
+neighboring speakers and leaves the low-frequency channel silent. An invalid
+layout leaves the buffer and the voice clocks alone. Older ABI 1 libraries
+only provide stereo and immediate stops. Use the matching library and
+header when calling the two additional functions.
 
 The host owns the audio device, resampling for other device rates, voice
 priorities outside the mixer, scripted music changes and game-specific

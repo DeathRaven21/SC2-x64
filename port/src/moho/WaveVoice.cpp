@@ -44,7 +44,22 @@ bool WaveVoice::Fetch(uint32_t frame,Stereo& sample) {
 }
 
 unsigned WaveVoice::Mix(float* out,unsigned frames,float left,float right) {
-    if (!active || !out || !std::isfinite(left) || !std::isfinite(right)) return 0;
+    Route route;
+    route.gain[0]=left;
+    route.gain[1]=right;
+    return Mix(out,frames,route,1.f);
+}
+
+unsigned WaveVoice::Mix(float* out,unsigned frames,const Route& route,float scale) {
+    if (!active || !out || !std::isfinite(scale) ||
+        (route.width!=2 && route.width!=6 && route.width!=8)) return 0;
+    std::array<float,8> gains;
+    unsigned emit[8],count=0;
+    for (unsigned i=0;i<route.width;++i) {
+        gains[i]=route.gain[i]*scale;
+        if (!std::isfinite(gains[i])) return 0;
+        if (gains[i]!=0) emit[count++]=i;
+    }
     const auto& s=bank->Samples()[index];
     const uint64_t start=uint64_t(s.loopFirst)*one;
     const uint32_t limit=looping?s.loopLast+1:s.frames;
@@ -53,7 +68,7 @@ unsigned WaveVoice::Mix(float* out,unsigned frames,float left,float right) {
     while (n<frames) {
         // A muted or virtual channel keeps its exact source position and
         // completion time without consuming bank IO or mixing samples.
-        if (left!=0 || right!=0) {
+        if (count) {
             const uint32_t frame=Frame();
             Stereo a;
             if (!Fetch(frame,a)) break;
@@ -65,10 +80,20 @@ unsigned WaveVoice::Mix(float* out,unsigned frames,float left,float right) {
                 a.left+=(b.left-a.left)*fraction;
                 a.right+=(b.right-a.right)*fraction;
             }
-            out[0]+=a.left*left;
-            out[1]+=a.right*right;
+            if (route.fade.duration) {
+                const float gain=route.fade.Gain(n);
+                a.left*=gain;
+                a.right*=gain;
+            }
+            if (route.spatial) {
+                const float sample=s.channels==1?a.left:(a.left+a.right)*.5f;
+                for (unsigned i=0;i<count;++i) out[emit[i]]+=sample*gains[emit[i]];
+            } else {
+                out[0]+=a.left*gains[0];
+                out[1]+=a.right*gains[1];
+            }
         }
-        out+=2;
+        out+=route.width;
         ++n;
         phase+=step;
         if (phase>=end) {

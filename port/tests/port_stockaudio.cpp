@@ -200,8 +200,16 @@ void Events(const char* projectDir,const char* bankDir) {
         Check(score.event->GetParameter("Battle_Level") && score.event->GetParameter(0) &&
               !score.event->GetParameter(-1) && !score.event->GetParameter(2),"score parameters");
         score.SetParameter("Battle_Level",1.f);
-        pump();
-        Check(score.IsPlaying() && mixer.ChannelsPlaying()==3,"skirmish score layers");
+        // Loading_Screen keeps a five-second tail under the three score
+        // layers. Split the last block at the exact 48 kHz boundary.
+        for (int i=0;i<468;++i) {
+            pump();
+            Check(score.IsPlaying() && mixer.ChannelsPlaying()==4,"loading and score overlap");
+        }
+        Check(mixer.Render(output.data(),383)==383 && mixer.ChannelsPlaying()==4,"loading tail at 239999");
+        Check(mixer.Render(output.data(),1)==1 && score.IsPlaying() && mixer.ChannelsPlaying()==3,
+              "skirmish score at 240000");
+        std::puts("Loading music faded under all three score layers for 240000 frames");
         manager.StopAllSounds();
     }
     Check(pump()==0 && !mixer.Stats().retained,"no retained music handles");

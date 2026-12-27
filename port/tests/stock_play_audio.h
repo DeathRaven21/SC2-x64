@@ -92,8 +92,10 @@ class PlayerAudio {
                 mixer.RenderInterleaved(samples.data(),count,speakers);
                 if (hidden) {
                     frames+=count;
-                    for (unsigned i=0;i<count;++i)
-                        audible+=(samples[i*2]!=0 || samples[i*2+1]!=0);
+                    for (unsigned i=0;i<count;++i) {
+                        const auto* first=samples.data()+i*speakers;
+                        audible+=std::any_of(first,first+speakers,[](float v){return v!=0;});
+                    }
                 }
                 remainder-=count;
             }
@@ -191,8 +193,15 @@ public:
                 return;
             }
         }
-        if (!hidden && !device && !output.Open(audio::XAudioOutput::Buffering::PCEvents)) {
-            Failed(output.Error());return;
+        if (!hidden && !device) {
+            using Buffering=audio::XAudioOutput::Buffering;
+            if (!output.Open(Buffering::PCSpeakers) && !output.Open(Buffering::PCEvents)) {
+                Failed(output.Error());return;
+            }
+            if (!mixer.SetNativeSpeakers(output.Speakers())) {
+                output.Close();Failed("Unsupported native speaker configuration");return;
+            }
+            std::printf("Player audio layout %u speakers\n",mixer.Speakers());
         }
         if (!mixer.Connect()) { Failed(mixer.Error());return; }
         device=!hidden;

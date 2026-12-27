@@ -50,6 +50,6 @@ if(BUILD_TESTING)
     add_test(NAME make_test_tone COMMAND "${Python3_EXECUTABLE}" -B
         "${CMAKE_CURRENT_SOURCE_DIR}/test_tone.py" "${data_dir}")
     set_tests_properties(make_test_tone PROPERTIES FIXTURES_SETUP tone)
-    add_test(NAME playback COMMAND sc2_audio_test "${data_dir}")
+    add_test(NAME playback COMMAND sc2_audio_test "${data_dir}" "${data_dir}/fade")
     set_tests_properties(playback PROPERTIES FIXTURES_REQUIRED tone)
 endif()

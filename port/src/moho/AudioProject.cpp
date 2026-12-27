@@ -250,7 +250,10 @@ class AudioProject::Reader {
         e.maxDistance=Real();
         Check(e.priority<=256 && e.volume>=0 && e.minDistance>=0 &&
               e.maxDistance>=e.minDistance,"Invalid event attributes");
-        Take(23*4);
+        Take(17*4);
+        e.fadeInMs=Word();
+        e.fadeOutMs=Word();
+        Take(4*4);
         if (type==16) e.layers.push_back(Layer(true));
         else {
             auto layers=Count(Word(),64,10);

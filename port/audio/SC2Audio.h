@@ -3,7 +3,7 @@
 #include <stdint.h>
 
 /* Portable, single-owner mixer. All calls on a handle must be serialized.
-   Use one context per host. Samples are interleaved L,R float pairs, 48 kHz.
+   Use one context per host. Samples are interleaved floats at 48 kHz.
    This library never opens an audio device or writes sample files. */
 #if defined(_WIN32) && defined(SC2_AUDIO_SHARED)
 # ifdef SC2_AUDIO_BUILD
@@ -66,11 +66,18 @@ SC2_AUDIO_API int sc2_audio_volume(sc2_audio* context, sc2_voice voice, float vo
 SC2_AUDIO_API int sc2_audio_parameter(sc2_audio* context, sc2_voice voice,
                                      const char* name, float value);
 SC2_AUDIO_API int sc2_audio_reset(sc2_audio* context, sc2_voice voice);
+/* Stop immediately, or release the sound using its authored fade-out. */
 SC2_AUDIO_API int sc2_audio_stop(sc2_audio* context, sc2_voice voice);
+SC2_AUDIO_API int sc2_audio_release(sc2_audio* context, sc2_voice voice);
 SC2_AUDIO_API int sc2_audio_stop_all(sc2_audio* context);
 /* Provide space for 2 * frames floats. Render on a mixer thread, which can read
    from disk. Queue the result for the host's real-time device callback. */
 SC2_AUDIO_API int sc2_audio_render(sc2_audio* context, float* stereo, uint32_t frames);
+/* Provide speakers * frames floats. Use 2 (L,R), 6 (L,R,C,LFE,BL,BR),
+   or 8 (add SL,SR). Layout may change between calls. Invalid channel counts
+   leave the voices and output buffer untouched. */
+SC2_AUDIO_API int sc2_audio_render_interleaved(sc2_audio* context, float* output,
+                                               uint32_t frames, uint32_t speakers);
 #ifdef __cplusplus
 }
 #endif

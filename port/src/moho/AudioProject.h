@@ -75,6 +75,7 @@ struct PropertyInfo {
 struct EventInfo {
     std::string name,path,category;         // complete category path, e.g. VO/Reg_VO
     unsigned mode=0,priority=0;
+    uint32_t fadeInMs=0,fadeOutMs=0;
     float volume=1,pitch=0,minDistance=0,maxDistance=0;
     std::vector<LayerInfo> layers;
     std::vector<ParameterInfo> parameters;

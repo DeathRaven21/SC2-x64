@@ -174,6 +174,13 @@ int sc2_audio_stop(sc2_audio* ctx,sc2_voice voice) {
         return SC2_AUDIO_OK;
     });
 }
+int sc2_audio_release(sc2_audio* ctx,sc2_voice voice) {
+    return change(ctx,voice,[&](Event& e) {
+        e.Stop(false);
+        ctx->collect();
+        return SC2_AUDIO_OK;
+    });
+}
 int sc2_audio_stop_all(sc2_audio* ctx) {
     return call(ctx,[](sc2_audio& c) {
         c.mixer.FindCategory("master")->StopAll();
@@ -182,17 +189,20 @@ int sc2_audio_stop_all(sc2_audio* ctx) {
     });
 }
 int sc2_audio_render(sc2_audio* ctx,float* out,uint32_t frames) {
+    return sc2_audio_render_interleaved(ctx,out,frames,SC2_AUDIO_CHANNELS);
+}
+int sc2_audio_render_interleaved(sc2_audio* ctx,float* out,uint32_t frames,uint32_t speakers) {
     return call(ctx,[&](sc2_audio& c)->int {
+        if (speakers!=2 && speakers!=6 && speakers!=8) return SC2_AUDIO_INVALID;
         if (!frames) return SC2_AUDIO_OK;
-        if (!out) return SC2_AUDIO_INVALID;
-        if constexpr (sizeof(size_t)==4) {
-            if (frames>std::numeric_limits<uint32_t>::max()/sizeof(float)/2) return SC2_AUDIO_INVALID;
-        }
+        if (!out || frames>std::numeric_limits<size_t>::max()/sizeof(float)/speakers)
+            return SC2_AUDIO_INVALID;
+        if (!c.mixer.SetNativeSpeakers(speakers)) return SC2_AUDIO_INVALID;
         const auto before=c.mixer.Stats().readErrors;
-        const auto count=c.mixer.Render(out,frames);
+        const auto count=c.mixer.RenderInterleaved(out,frames,speakers);
         c.collect();
         if (count!=frames || before!=c.mixer.Stats().readErrors) {
-            std::fill_n(out,size_t(frames)*2,0.f);
+            std::fill_n(out,size_t(frames)*speakers,0.f);
             return c.fail(SC2_AUDIO_FILES,"Sound bank read failed");
         }
         return SC2_AUDIO_OK;
