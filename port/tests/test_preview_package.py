@@ -2,7 +2,9 @@
 import hashlib
 import struct
 import unittest
+from pathlib import Path
 
+from check_stockdlc import player_profile
 from check_preview_package import check_images, embedded_audio, filenames, release, release_folder
 
 
@@ -55,6 +57,16 @@ class PackageTests(unittest.TestCase):
         for invalid in ["alpha", "./alpha-1", "../", "Alpha-0"]:
             with self.assertRaises(ValueError):
                 release(invalid)
+
+    def test_installed_dlc_profile_tracks_the_player(self):
+        for build in ("Alpha-1", "Alpha-2", "Alpha-10"):
+            exe = Path("bin") / filenames(build)[0]
+            self.assertEqual(player_profile(exe), build)
+        self.assertEqual(player_profile(Path("SC2-X64-ALPHA-2.EXE")), "Alpha-2")
+        self.assertEqual(player_profile(Path("SC2-x64-26.exe")), "Preview-26")
+        for invalid in ["SupremeCommander2.exe", "Alpha-2.exe", "SC2-x64-Alpha-2.old"]:
+            with self.assertRaises(ValueError):
+                player_profile(Path(invalid))
 
     def test_different_companion(self):
         with self.assertRaisesRegex(ValueError, "Mismatched"):

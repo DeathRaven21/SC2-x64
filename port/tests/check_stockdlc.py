@@ -7,7 +7,17 @@ import re
 import subprocess
 import tempfile
 
+from check_preview_package import release, release_folder
+
 MAPS = ("001", "002", "003", "101", "101_1k", "102", "201", "201_1k", "202", "301")
+
+
+def player_profile(exe):
+    """Use the installed player's version for saves, replays and launch logs."""
+    prefix = "SC2-x64-"
+    if exe.stem[:len(prefix)].casefold() != prefix.casefold() or exe.suffix.casefold() != ".exe":
+        raise ValueError("Use the installed player's original filename")
+    return release_folder(release(exe.stem[len(prefix):]))
 
 
 def play(exe, mode, *args, files=None):
@@ -15,7 +25,7 @@ def play(exe, mode, *args, files=None):
     with tempfile.TemporaryDirectory(prefix="sc2-content-") as temp:
         work = Path(temp).resolve()
         local = work / "local"
-        profile = local / "SC2-x64" / "Alpha-1"
+        profile = local / "SC2-x64" / player_profile(exe)
         profile.mkdir(parents=True)
         for name, data in (files or {}).items():
             (profile / name).write_bytes(data)
@@ -70,7 +80,7 @@ def check_files(exe):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("player", type=Path, help="installed SC2-x64-Alpha-1.exe")
+    parser.add_argument("player", type=Path, help="installed x64 player with its original filename")
     group = parser.add_mutually_exclusive_group()
     group.add_argument("--missing", action="store_true", help="expect an installation with an incomplete pack")
     group.add_argument("--files-only", action="store_true", help="check preferences, saves and replays")
@@ -78,6 +88,10 @@ if __name__ == "__main__":
     exe = args.player.resolve(strict=True)
     if exe.parent.name.lower() != "bin" or not (exe.parent / "SupremeCommander2.exe").is_file():
         parser.error("Pass the x64 player installed in the game's bin folder")
+    try:
+        player_profile(exe)
+    except ValueError as error:
+        parser.error(str(error))
     if args.missing:
         check_map(exe, "sc2_mp_002", 3, "dlc-missing")
     else:
