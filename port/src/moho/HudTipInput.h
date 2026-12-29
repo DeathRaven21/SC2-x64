@@ -14,6 +14,7 @@ class HudTipInput {
 public:
     HudTipInput(lua_State*,SceneRuntime*,HudTooltip&,int width,int height);
     ~HudTipInput();
+    void Resize(int width,int height);
     void Update(Element* over,bool enabled,float elapsed);
 
 private:

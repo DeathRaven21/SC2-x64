@@ -50,6 +50,7 @@ public:
     void Initialize(const DeviceContext&);
     void Reset(const DeviceContext&) override;
     HRESULT TryReset();
+    HRESULT TryReset(const DeviceContext&);
     void Reset() override { Reset(context_); }                                       // 0xb9d190
     void Shutdown();
     IDirect3DDevice9* Native() const { return device_; }

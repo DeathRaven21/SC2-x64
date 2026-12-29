@@ -142,13 +142,17 @@ void DeviceD3D9::RebuildOutputs(const DeviceContext& requested) {
 // The interactive player can lose focus again while Reset dispatches
 // window messages. Do not create surfaces or submit work until it succeeds.
 // A retry uses fresh parameters because Reset may overwrite them.
-HRESULT DeviceD3D9::TryReset() {
-    if (!device_ || context_.heads.empty() || calls_.thread()!=threadId_) return D3DERR_INVALIDCALL;
+HRESULT DeviceD3D9::TryReset() { return TryReset(context_); }
+
+HRESULT DeviceD3D9::TryReset(const DeviceContext& requested) {
+    if (!device_ || requested.heads.empty() || calls_.thread()!=threadId_) return D3DERR_INVALIDCALL;
     if (pipeline_) ReleaseOutputs(true);
-    parameters_=PresentParameters(context_);
+    // Keep the last working context until D3D accepts this transition.
+    // A lost device may need several attempts or the old mode back.
+    parameters_=PresentParameters(requested);
     auto hr=device_->Reset(parameters_.data());
     if (FAILED(hr)) return hr;
-    RebuildOutputs(context_);
+    RebuildOutputs(requested);
     auto& head=outputs_.Get(0);
     if (!query_ || !head.colors[0] || !head.depth) return E_FAIL;
     auto surfaces=ResolveSurfaces9(head);

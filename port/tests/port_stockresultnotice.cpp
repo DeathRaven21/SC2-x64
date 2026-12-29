@@ -47,7 +47,17 @@ void CheckNoScores(stockworld::Session& world,Title& title,SessionLaunch& pendin
     auto* ok=results.Find("b_1_1");
     Require(ok && ok->visible && !results.Summary().Visible() && !results.Change(change),
             "scoreless manager dialog");
-    results.Input(WM_KEYDOWN,VK_RETURN,0);
+    // The offline PC dialog stays open through Enter and Escape.
+    // Confirm it through the actual visible button.
+    for (auto key:{VK_RETURN,VK_ESCAPE}) {
+        Require(results.Input(WM_KEYDOWN,key,0) && results.Input(WM_CHAR,key,0) &&
+                results.Input(WM_KEYUP,key,0) && results.Find("b_1_1")==ok &&
+                results.Visible() && !results.Change(change),"scoreless dialog key handling");
+    }
+    const auto point=MAKELPARAM((ok->rect.x0+ok->rect.x1)/2,(ok->rect.y0+ok->rect.y1)/2);
+    for (auto type:{WM_MOUSEMOVE,WM_LBUTTONDOWN,WM_LBUTTONUP})
+        Require(results.Input(type,0,point),"scoreless acknowledgement click");
+    results.Update();
     Require(!results.Visible() && results.Change(change) && change.kind==stockplay::SessionChange::Kind::Lobby,
             "scoreless manager exit");
     results.Shutdown();
@@ -144,6 +154,26 @@ int Run(const char* data,bool won) {
         Require(a->mHidden && b->mHidden && !a->mNeedsFrameUpdate && !b->mNeedsFrameUpdate,"retire notices");
         target.Collect(*layers.frame);
         Require(!target.glyphs && !target.shadows,"hidden notices were still drawn");
+        // The campaign's UserSync and skirmish notices share one message
+        // pool. A new message must be drawable on the first frame and
+        // retire on the Lua timer, without disturbing the outcome cue.
+        Script(world.L,R"lua(
+            import('/lua/ui/game/textdisplay.lua').PrintToScreen({
+                location='center', text='Display check', size=24,
+                color='ffffffff', duration=5
+            })
+        )lua");
+        layers.frame->Invalidate();
+        target.Collect(*layers.frame);
+        Require(children.size()==2 && a->GetText()=="Display check" && !a->IsHidden() &&
+                a->mNeedsFrameUpdate && a->mAlpha==1 && a->mHitTestDisabled && b->IsHidden() &&
+                target.glyphs && target.glyphs==target.shadows,"shared screen text pool");
+        tick(5.f);
+        Require(a->mAlpha==1.f,"full screen text lifetime");
+        tick(.5f);
+        Require(a->mAlpha==.5f,"screen text fade");
+        tick(.6f);
+        Require(a->IsHidden() && !a->mNeedsFrameUpdate,"retired screen text");
         while (sim.mTick-first<250 && !sim.mStopped) {
             client.Advance();
             notice.Update(world);

@@ -48,9 +48,6 @@ public:
     void Update(stockworld::Session& s,bool held,double dt,float& fraction,Beat beat) {
         if (s.launch.replay || s.sim.mStopped || !std::isfinite(dt) || dt<0) return;
         auto issue=[&] {
-            // Clear the submitted batch before running callbacks so an
-            // order issued by the new frame still owns its own timestamp.
-            s.driver.mPendingSince=0;
             beat();
             // A pause can arrive with already submitted beats in the
             // queue. Consume them before waiting for a resume request.

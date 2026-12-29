@@ -31,8 +31,9 @@ void MovieSound::SetSamples(MoviePCM callback,void* context) { // 0xa70360
 void MovieSound::Start() { // 0xa703a0
     if (!mOutput) return;
     mStarted=1;
-    mOutput->Start();
+    // Start can release the first device callback immediately.
     mFrames=0;
+    mOutput->Start();
 }
 
 void MovieSound::Stop() { // 0xa703d0

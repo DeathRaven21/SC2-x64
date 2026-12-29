@@ -75,7 +75,23 @@ void GameDisplayCommands::Execute(const std::string& text) {
 }
 
 void GameDisplayCommands::AntiAliasing(const ConsoleArgs& args) {
-    if (args.size()==2) Execute(gpg::STR_Printf("d3d_AntiAliasingSamples %s",args[1].c_str()));
+    if (args.size()!=2) return;
+    auto* display=setup.host.primary.display;
+    if (!display || display->execute || !display->context || !display->reset) {
+        Execute(gpg::STR_Printf("d3d_AntiAliasingSamples %s",args[1].c_str()));
+        return;
+    }
+    // The window can own the renderer without a CD3DDevice client. Use
+    // its pending mode so a single Apply keeps resolution, AA and VSync.
+    auto mode=display->context();
+    if (mode.heads.empty()) return;
+    Configuring guard(setup.host);
+    auto packed=unsigned(std::atoi(args[1].c_str()));
+    for (auto& head:mode.heads) {
+        head.sampleType=packed>>5;
+        head.sampleQuality=packed&31;
+    }
+    Reset(*display,mode);
 }
 
 void GameDisplayCommands::ScaleLOD(const ConsoleArgs& args) {

@@ -119,6 +119,7 @@ struct Test : stockfrontend::Context {
         std::puts("options controls passed");
     }
     void Video() {
+        const unsigned previousResets=resets;
         Open();
         Click(options.menu,"btn_interface");
         Require(options.tabs[1]->visible && !options.tabs[0]->visible,"interface tab");
@@ -137,15 +138,19 @@ struct Test : stockfrontend::Context {
         Require(!options.menu->visible && options.advanced->visible,"advanced panel");
         Pick(options.advanced,"videoadv_6_btn","anisotropic_filtering",1);
         Require(Find("fidelity_presets").index==4,"advanced video selects Custom");
+        Pick(options.advanced,"videoadv_5_btn","antialiasing",2);
         Pick(options.advanced,"videoadv_7_btn","vsync",0);
         Click(options.advanced,"b_accept");
         Require(options.menu->visible && !options.advanced->visible,"advanced return");
         Click(options.menu,"b_accept");
         auto& head=current.heads.front();
-        Require(!options.active && resets==2 && !current.vsync && head.fullscreen &&
-                head.mode.width==1920 && head.mode.height==1080 && head.mode.refresh==60,
-                "simulated adapter and vsync");
+        // The display host receives three updates during a single Apply.
+        // Each builds on the last pending mode, including the packed 4x choice.
+        Require(!options.active && resets==previousResets+3 && !current.vsync && head.fullscreen &&
+                head.mode.width==1920 && head.mode.height==1080 && head.mode.refresh==60 &&
+                head.sampleType==4 && head.sampleQuality==3,"simulated adapter, AA and vsync");
         Require(prefs.ReadString("profile.profiles.1.options.primary_adapter","")=="1920,1080,60" &&
+                prefs.ReadInt("profile.profiles.1.options.antialiasing",0)==131 &&
                 prefs.ReadInt("profile.profiles.1.options.anisotropic_filtering",0)==2,"saved video");
         std::puts("options video passed");
     }
@@ -174,9 +179,11 @@ assert(type(b)=='table' and next(b),'lookup')
         head.mode={1280,720,0};
         panel.setup.allowAdapterOptions=false;
         Require(frontend.Initialize(),"second frontend initialization");
+        const unsigned previousResets=resets;
         Open();
         Require(Find("wheel_sensitivity").number==45 && Find("vsync").index==0 &&
-                Find("anisotropic_filtering").index==1,"saved choices after frontend restart");
+                Find("antialiasing").index==2 && Find("anisotropic_filtering").index==1,
+                "saved choices after frontend restart");
         for (auto* name:{"primary_adapter","secondary_adapter"}) {
             auto& item=Find(name);
             Require(item.choices.size()==1 && item.choices.front().key=="overridden","fixed adapters");
@@ -187,7 +194,7 @@ assert(type(b)=='table' and next(b),'lookup')
         Click(options.menu,"btn_video");
         Click(options.menu,"video_5_btn");
         Require(panel.Escape() && options.menu->visible && !options.advanced->visible,"escape advanced video");
-        Require(panel.Escape() && !options.active && resets==2,"fixed renderer unchanged");
+        Require(panel.Escape() && !options.active && resets==previousResets,"fixed renderer unchanged");
         std::puts("fixed window and saved options passed");
     }
     void Run() {

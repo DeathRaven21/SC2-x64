@@ -46,21 +46,26 @@ public:
 
 class ParticlePage : public ParticleTimes {
     ParticleBuffer& mBuffer;
+    // Active pages keep their upload data across a device reset.
+    std::vector<ParticleBuffer::Instance> mPacked;
 public:
     explicit ParticlePage(ParticleBuffer&);                                     // 0x4bfe60
     ParticleBuffer& Buffer() const { return mBuffer; }
     bool Expired(int time) { return Advance(float(time)); }                     // 0x4bfec0
     void Upload(float time,const std::vector<SWorldParticle>&,std::size_t&);    // 0x4bff10
+    bool Restore() const;
     void Draw() const;                                                         // 0x4c0190
 };
 
 class TrailPage : public ParticleTimes {
     TrailBuffer& mBuffer;
+    std::vector<TrailBuffer::Vertex> mPacked;
 public:
     explicit TrailPage(TrailBuffer& b) : mBuffer(b) {}                           // 0x4c16a0
     TrailBuffer& Buffer() const { return mBuffer; }
     bool Expired(float time) { return Advance(time); }                           // 0x4c16c0
     void Upload(float time,std::vector<WorldTrail>&);                           // 0x4c16f0
+    bool Restore() const;
     void Draw() const;                                                         // 0x4c1a60
 };
 

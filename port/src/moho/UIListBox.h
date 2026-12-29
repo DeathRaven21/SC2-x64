@@ -6,6 +6,16 @@ namespace Moho::ui {
 // A scene owns the element. The list holds its live text, selection and
 // scroll state. Font metrics and string widths come from the scene host.
 struct ListBox {
+    // A nine-slice frame extends beyond the list's text rectangle. Its
+    // unhandled events still reach the list with the original mouse Y.
+    // Keep buttons and scrollbars responsible for their own input.
+    static Element* InputTarget(Element* hit) {
+        if (hit && hit->kind==Kind::Frame9 && hit->events.empty() && hit->parent) {
+            auto* owner=static_cast<Element*>(hit->parent);
+            if (owner->kind==Kind::List) return owner;
+        }
+        return hit;
+    }
     struct Font {
         float height=0,externalLeading=0;
         std::function<float(const char*)> width;

@@ -1,6 +1,7 @@
 #include "MultiplayerSummary.h"
 #include "GameSessionManager.h"
 #include "GameSort.h"
+#include "PostGameReport.h"
 #include "SimVectorCount.h"
 #include "UISceneDraw.h"
 #include "UISceneLabel.h"
@@ -68,7 +69,7 @@ void MultiplayerSummary::Statistic(const SummaryPlayer& p,int page,int position)
     if (std::size_t(stat)>=details.size()) return;
     auto entry=std::next(details.begin(),stat);
     SetText(Find("label_stat_title"),Localized(entry->first));
-    SetText(Find(gpg::STR_Printf("p%d_stat1",position)),gpg::STR_Printf("%.0f",double(entry->second)));
+    SetText(Find(gpg::STR_Printf("p%d_stat1",position)),ui::PostGameReport::FormatAmount(entry->second));
 }
 
 void MultiplayerSummary::ShowStatistic() {
@@ -114,7 +115,7 @@ void MultiplayerSummary::ShowDetails(int page) {
         for (const auto& [key,value]:categories) if (value==page) {
             auto* label=Find("p"+std::to_string(row)+separator+std::to_string(n++));
             if (!label) continue;
-            SetText(label,gpg::STR_Printf("%.0f",double(data[key])));
+            SetText(label,ui::PostGameReport::FormatAmount(data[key]));
             label->style.color=0xffffffff;
             auto& column=columns[key];
             if (column.size()==column.capacity())

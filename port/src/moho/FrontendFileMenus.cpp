@@ -1,4 +1,5 @@
 #include "FrontendFileMenus.h"
+#include "UISceneListInput.h"
 #include "FrontendSkirmish.h"
 #include "MultiplayerResultsMenu.h"
 #include "UISceneConsole.h"
@@ -71,12 +72,8 @@ ui::ListBox* FrontendFileMenus::List(const ui::Element& item) {
 
 bool FrontendFileMenus::Dispatch(ui::Element& item,const MauiEvent& event) {
     if (runtime.disabled) return false;
-    if (auto* list=List(item)) {
-        if (list->Handle(event,runtime.ticks.actions)) return true;
-        auto* parent=static_cast<ui::Element*>(item.parent);
-        return parent && runtime.ticks.Dispatch(*parent,event);
-    }
-    return runtime.ticks.Dispatch(item,event);
+    return ui::DispatchListInput(runtime.ticks,item,event,
+        [this](const ui::Element& node) { return List(node); });
 }
 
 void FrontendFileMenus::InitializeDialog() {

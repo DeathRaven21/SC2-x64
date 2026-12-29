@@ -40,9 +40,19 @@ struct LocalSaveView::Data {
         return files->Visible()?files->Current():nullptr;
     }
     void Send(Element* item,const MauiEvent& event) {
-        if (item) files->Dispatch(*item,event);
+        if (!item) return;
+        const bool wasOpen=files->Dialog().IsOpen();
+        files->Dispatch(*item,event);
+        // A prompt takes keyboard focus. Dismissing it leaves the saved
+        // text intact until the user clicks in the field or reopens Save.
+        if (!wasOpen && files->Dialog().IsOpen()) runtime.edits.Release();
     }
     void Reset() {
+        if (hover && hover->kind==Kind::Button) {
+            MauiEvent exit;
+            exit.type=MET_MouseExit;
+            runtime.ticks.Dispatch(*hover,exit);
+        }
         if (pressed) pressed->buttonPressed=false;
         hover=pressed=nullptr;
         button=0;
@@ -105,6 +115,10 @@ void LocalSaveView::Pointer(EMauiEventType type,int x,int y,int key,int wheel) {
     event.x=float(x);
     event.y=float(y);
     event.keyCode=key;
+    // Edit boxes check Maui's Left modifier before they acquire focus.
+    // The initial focus on Save is lost when a prompt opens.
+    const bool down=type==MET_ButtonPress || type==MET_ButtonDClick;
+    if (down?key==1:type!=MET_ButtonRelease && d.button==1) event.modifiers|=8u;
     event.wheelRotation=wheel;
     event.wheelDelta=120;
     auto* item=type==MET_MouseExit?nullptr:Pick(x,y);
@@ -116,7 +130,7 @@ void LocalSaveView::Pointer(EMauiEventType type,int x,int y,int key,int wheel) {
         d.Send(d.hover,event);
     }
     event.type=type;
-    if (type==MET_ButtonPress || type==MET_ButtonDClick) {
+    if (down) {
         d.pressed=item;
         d.button=key;
     }
@@ -163,6 +177,10 @@ void LocalSaveView::Confirm(bool accept) {
         data->Send(target,event);
     }
     data->Reset();
+}
+
+void LocalSaveView::Resize(int w,int h) {
+    if (data) data->runtime.Resize(w,h);
 }
 
 bool LocalSaveView::Draw(PrimBatcher& batch,const ScenePainter::State& view,float elapsed) {

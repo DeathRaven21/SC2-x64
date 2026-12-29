@@ -66,10 +66,11 @@ struct Native {
         orders.cursorTarget.Set(t.hover<0?nullptr:&units[t.hover]);
         view.army=t.focus ? 0 : ~0u;
         view.selected.clear();
+        U slot=0;
         for (U i=0;i<7;++i) {
             units[i].mFlags698=(t.flags&(1u<<i))?16:0;
             units[i].mDead=!(t.selectable&(1u<<i));
-            if (t.selected&(1u<<i)) view.selected[ids[i]].Set(&units[i]);
+            if (t.selected&(1u<<i)) view.selected[slot++].Set(&units[i]);
             if (t.additional&(1u<<i)) pass.AddAdditional(&units[i]);
             if (t.highlighted&(1u<<i)) pass.highlighted[ids[i]].Set(&units[i]);
         }

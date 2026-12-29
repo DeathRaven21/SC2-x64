@@ -200,18 +200,6 @@ class SkirmishResults final : private UserDirectories, private SpecialFileSearch
         hover=pressed=nullptr;
         ctx.ui.host.capture=nullptr;
     }
-    void Click(const char* name) {
-        auto* item=Find(name);
-        if (!item || !item->enabled || !item->visible) return;
-        MauiEvent event;
-        event.keyCode=1;
-        event.x=float(item->rect.x0+item->rect.x1)*.5f;
-        event.y=float(item->rect.y0+item->rect.y1)*.5f;
-        for (auto type:{MET_ButtonPress,MET_ButtonRelease}) {
-            event.type=type;
-            Send(item,event);
-        }
-    }
 public:
     // Prepare the launch before opening the setup screen. Construct this
     // binding in a fresh offline skirmish after the simulation boots.
@@ -278,12 +266,17 @@ public:
 
     // The HUD owner must outlive this binding. Campaign, replay and
     // standalone previews retain their existing pause callbacks.
-    void BindPause(ui::GamePauseHost& host) {
+    void BindPause(ui::GamePauseHost& host,std::function<void()> leaveMenu={}) {
         if (!active || pause) return;
         pause=&host;
         oldCurrent=std::exchange(host.current,[this] { return &manager; });
         oldStop=std::exchange(host.stopRecording,[this] { s.driver.StopRecording(); });
-        oldQuit=std::exchange(host.quit,[this] { s.driver.QuitGame(); });
+        oldQuit=std::exchange(host.quit,[this,leave=std::move(leaveMenu)] {
+            // EndGame stops the recording before the player leaves. Release
+            // the menu pause so the queued Quit reaches AbandonedByPlayer.
+            if (leave) leave();
+            s.driver.QuitGame();
+        });
         oldEject=std::exchange(host.eject,[this] { s.driver.EjectOthers(); });
         oldSummary=std::exchange(host.summary,[this] { Show(); });
         oldArmy=std::exchange(host.hasArmy,s.db.mSource!=255);
@@ -314,6 +307,9 @@ public:
     // exercises these routes without a desktop window or graphics device.
     bool Input(UINT type,WPARAM key,LPARAM point) {
         if (!Visible()) return false;
+        // Releasing Windows capture after a click is not a mouse exit.
+        // Preserve the hover so the next move at the same point is silent.
+        if (type==WM_CAPTURECHANGED && !pressed && !ctx.ui.host.capture) return true;
         if (type==WM_CANCELMODE || type==WM_KILLFOCUS || type==WM_CAPTURECHANGED) {
             Reset();
             if (type!=WM_CAPTURECHANGED) modifiers=0;
@@ -336,17 +332,7 @@ public:
                     if (keys.MatchesAction(chord,"ren_ui")) keys.HandleKey(chord,unsigned(point));
                     return true;
                 }
-                if (key==VK_RETURN || key==VK_ESCAPE) {
-                    if (!(point&(1<<30))) {
-                        if (files.Dialog().IsOpen()) {
-                            auto* no=Find("b_2_2");
-                            if (no && no->visible) {
-                                if (key==VK_ESCAPE) Click("b_2_2");
-                            } else Click("b_1_1");
-                        } else if (Saving()) Click(key==VK_RETURN?"b_01":"b_03");
-                    }
-                    return true;
-                }
+                if (key==VK_RETURN || key==VK_ESCAPE) return true;
                 if (key!=VK_LEFT && key!=VK_RIGHT && key!=VK_UP && key!=VK_DOWN &&
                     key!=VK_PRIOR && key!=VK_NEXT && key!=VK_HOME && key!=VK_END &&
                     key!=VK_INSERT && key!=VK_DELETE) return true;

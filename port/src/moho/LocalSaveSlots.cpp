@@ -12,6 +12,7 @@
 #include <algorithm>
 #include <cstring>
 #include <filesystem>
+#include <thread>
 #define WIN32_LEAN_AND_MEAN
 #define NOMINMAX
 #include <windows.h>
@@ -28,6 +29,7 @@ struct LocalSaveSlots::Target {
     BY_HANDLE_FILE_INFORMATION info{};
     LONGLONG changed=0;
     bool dlc=false;
+    Kind mode=Kind::Invalid;
 };
 
 namespace {
@@ -129,11 +131,13 @@ bool Identify(HANDLE file,Target& t) {
     t.changed=basic.ChangeTime.QuadPart;
     return true;
 }
-Selection Identify(const std::string& name,bool dlc=false) {
+Selection Identify(const std::string& name,bool dlc=false,
+                   LocalSaveSlots::Kind mode=LocalSaveSlots::Kind::Invalid) {
     if ((!ValidSaveSlot(name) && !ValidReplayName(name)) || !Missing(name+".writing")) return {};
     auto t=std::make_shared<Target>();
     t->name=name;
     t->dlc=dlc;
+    t->mode=mode;
     t->path=FullPath(name);
     auto file=Open(t->path,FILE_READ_ATTRIBUTES);
     return Identify(file.get(),*t)?t:Selection{};
@@ -154,9 +158,11 @@ File SameFile(const Target& t,DWORD access) {
 }
 
 // A load row needs only the PC preamble. To change one, require the writer's
-// title, skirmish caption and archive sections too. A resumed local match
-// uses its original terrain path for both session name and caption.
-bool LocalSkirmish(const Target& t) {
+// title, caption, original session and archive sections too. Match the
+// mode captured during the scan even for a proposed replacement file.
+bool LocalSave(const Target& t) {
+    using Kind=LocalSaveSlots::Kind;
+    if (!ValidSaveSlot(t.name) || t.mode==Kind::Invalid) return false;
     auto lock=SameFile(t,GENERIC_READ);
     if (!lock || !Missing(t.name+".writing")) return false;
     std::unique_ptr<FILE,SFileStarCloser> file(_wfopen(t.path.c_str(),L"rb"));
@@ -181,16 +187,28 @@ bool LocalSkirmish(const Target& t) {
             h.mScenarioInfo.empty() || h.mArmies.empty() ||
             h.mArmies.size()!=original->mTeamInfo.size() ||
             (h.mFocusArmy>=0 && unsigned(h.mFocusArmy)>=h.mArmies.size())) return false;
-        auto map=KeyName(h.mSessionName);
-        if (map!="skirmish" && (map.compare(0,6,"/maps/") || map.compare(0,13,"/maps/sc2_ca_")==0 ||
-            map.size()<12 || map.compare(map.size()-6,6,".scmap"))) return false;
         auto caption=b.mText.data()+0x400;
-        auto label=gpg::STR_Utf8ToWide(h.mSessionName.c_str());
-        if (wcsncmp(caption,L"Skirmish",0x800) && wcsncmp(caption,label.c_str(),0x800)) return false;
         auto session=reader.ReadSession();
         if (!session || !session->mVersion2) return false;
         auto manager=reader.ReadManager();
-        if (manager.mPresent && (manager.mGame.mUnknownDD || manager.mGame.mUnknown84=="Campaign")) return false;
+        const auto& game=manager.mGame;
+        if (t.mode==Kind::Campaign) {
+            const auto& id=game.mUnknown48;
+            // An imported PC save, a mislabeled skirmish, or a header alone
+            // cannot authorize a campaign write in the local directory.
+            if (!manager.mPresent || !game.mUnknownDD || game.mUnknown84!="Campaign" ||
+                id.compare(0,7,"SC2_CA_") || id.size()<=7 || id.size()>=0x800 ||
+                id.find_first_not_of("ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_")!=std::string::npos ||
+                h.mSessionName!="/maps/"+id+"/"+id+".scmap" ||
+                wcsncmp(caption,gpg::STR_Utf8ToWide(id.c_str()).c_str(),0x800)) return false;
+        } else {
+            if (manager.mPresent && (game.mUnknownDD || game.mUnknown84=="Campaign")) return false;
+            auto map=KeyName(h.mSessionName);
+            if (map!="skirmish" && (map.compare(0,6,"/maps/") || map.compare(0,13,"/maps/sc2_ca_")==0 ||
+                map.size()<12 || map.compare(map.size()-6,6,".scmap"))) return false;
+            auto label=gpg::STR_Utf8ToWide(h.mSessionName.c_str());
+            if (wcsncmp(caption,L"Skirmish",0x800) && wcsncmp(caption,label.c_str(),0x800)) return false;
+        }
         auto& archive=*reader.mArchive;
         if (archive.NextToken()!=gpg::kTokenObject) return false;
         auto* expected=gpg::RTYPE_Of<Sim>();
@@ -265,9 +283,22 @@ public:
     HRESULT STDMETHODCALLTYPE PostNewItem(DWORD,IShellItem*,LPCWSTR,LPCWSTR,DWORD,HRESULT,IShellItem*) override { return S_OK; }
 };
 
-bool ShellRecycle(const Target& t) {
+bool ShellRecycle(const Target& t,bool canDispatch=true) {
     if (t.path.size()<3 || GetDriveTypeW(t.path.substr(0,3).c_str())!=DRIVE_FIXED) return false;
-    if (FAILED(CoInitializeEx(nullptr,COINIT_APARTMENTTHREADED))) return false;
+    auto result=CoInitializeEx(nullptr,COINIT_APARTMENTTHREADED);
+    if (result==RPC_E_CHANGED_MODE && canDispatch) {
+        // A player with audio can already be in a multithreaded apartment.
+        // Create and release the shell objects together on a fresh STA. Wait
+        // for its answer before releasing the recovery copy or refreshing UI.
+        bool ok=false;
+        std::thread shell([&] {
+            try { ok=ShellRecycle(t,false); }
+            catch (const std::exception&) { ok=false; }
+        });
+        shell.join();
+        return ok;
+    }
+    if (FAILED(result)) return false;
     struct Apartment { ~Apartment() { CoUninitialize(); } } apartment;
     auto release=[](IUnknown* p) { p->Release(); };
     IFileOperation* op=nullptr;
@@ -414,8 +445,8 @@ bool LocalSaveSlots::Scan(std::vector<std::string>& stems,Kind mode,List list) {
             if (type==Format::PC || type==Format::PCCampaign) label+=" (PC)";
             if (type==Format::PCDLC) label+=" (PC DLC)";
         }
-        if (mode==Kind::Skirmish && ValidSaveSlot(file.name))
-            if (auto target=Identify(file.name,dlc)) local.emplace(label,std::move(target));
+        if (ValidSaveSlot(file.name))
+            if (auto target=Identify(file.name,dlc,mode)) local.emplace(label,std::move(target));
         rows.emplace(label,std::move(file.name));
         stems.push_back(std::move(label));
     }
@@ -442,7 +473,7 @@ std::string LocalSaveSlots::Suggest() const {
 
 LocalSaveSlots::Selection LocalSaveSlots::Editable(const std::string& label) const {
     auto it=local.find(label);
-    if (it==local.end() || !LocalSkirmish(*it->second)) return {};
+    if (it==local.end() || !LocalSave(*it->second)) return {};
     return it->second;
 }
 
@@ -469,9 +500,9 @@ bool ReplaceLocal(const Selection& t,const LocalSaveSlots::Writer& write,std::st
     bool written=false;
     try { written=write(tmp,error); }
     catch (const std::exception& e) { error=e.what(); }
-    auto candidate=Identify(tmp,t->dlc);
+    auto candidate=Identify(tmp,t->dlc,t->mode);
     if (!candidate) return false;
-    bool ready=written && (ValidSaveSlot(tmp)?LocalSkirmish(*candidate):CompleteReplay(*candidate));
+    bool ready=written && (ValidSaveSlot(tmp)?LocalSave(*candidate):CompleteReplay(*candidate));
     auto next=SameFile(*candidate,DELETE);
     if (!next) return false;
     auto backup=t->path+L".writing";

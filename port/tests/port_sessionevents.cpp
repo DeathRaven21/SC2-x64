@@ -3,6 +3,7 @@
 #include "../src/moho/SessionListeners.h"
 #include "../src/moho/UserWorldInput.h"
 #include "sessionevents_fixture.h"
+#include "rule_entities.h"
 extern "C" {
 #include <lua.h>
 }
@@ -108,6 +109,32 @@ struct Native : CClientManagerImpl {
     }
 };
 
+void TestBuilderSoundOrder() {
+    bindtest::Entities host;
+    bindtest::EntitiesSession catalog(R"(
+        RegisterUnitBlueprint{BlueprintId='a',Categories={'COMMAND','ENGINEER'}}
+        RegisterUnitBlueprint{BlueprintId='b',Categories={'ENGINEER'}}
+        RegisterUnitBlueprint{BlueprintId='c',Categories={'LAND'}}
+    )");
+    catalog.Publish();
+    Native session;
+    session.orders.rules=catalog.rules.get();
+    // Deliberately give the commander a higher address than both engineers.
+    for (U i=0;i<4;++i) {
+        auto* bp=static_cast<RUnitBlueprint*>(catalog.rules->AtOrdinal(i<2?1:i==2?0:2));
+        session.units[i].mBlueprint=bp;
+        session.units[i].mUnitVariable.mAttributes.mBlueprint=bp;
+    }
+    session.Start();
+    session.Select({0,7,false,false});
+    EnsureEvent(session.Result()=="i[][abc][cab][]");
+    session.Select({4,7,false,false});
+    EnsureEvent(session.Result()=="i[][abc][cab][]i[c][abc][ab][]");
+    session.Select({0,15,false,false});
+    EnsureEvent(session.Result()=="i[][abc][cab][]i[c][abc][ab][]i[][abcd][abcd][]");
+    session.Stop();
+}
+
 void TestErrors() {
     Native session;
     session.Start();
@@ -132,5 +159,6 @@ void TestErrors() {
 int main(int argc,char** argv) {
     Moho::UserUnit::RegisterReflection();
     sessionevents::TestErrors();
+    sessionevents::TestBuilderSoundOrder();
     return sessionevents::Run<sessionevents::Native>(argc,argv);
 }

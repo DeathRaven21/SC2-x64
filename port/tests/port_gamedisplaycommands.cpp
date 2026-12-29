@@ -78,5 +78,37 @@ struct Native {
         actions.ScaleLOD({"SC_CameraScaleLOD","-1"});
     }
 };
+void PendingPresentation() {
+    Console console;
+    GameWindowsHost host;
+    GameDisplaySetup setup{host};
+    GameDisplayHost display;
+    host.primary.display=&display;
+    GameDisplayHost::Context pending;
+    pending.heads.resize(2);
+    pending.heads[0].mode.width=1600;
+    pending.heads[1].mode.width=1280;
+    pending.vsync=true;
+    unsigned resets=0;
+    display.context=[&]() -> const auto& { return pending; };
+    display.reset=[&](const auto& next) {
+        Check(host.primary.configuring && host.secondary.configuring);
+        pending=next;
+        ++resets;
+    };
+    GameDisplayCommands actions(console,setup);
+    console.Execute("SC_AntiAliasingSamples 131");
+    console.Execute("SC_VerticalSync 0");
+    Check(resets==2 && !pending.vsync && pending.heads.size()==2);
+    Check(pending.heads[0].mode.width==1600 && pending.heads[1].mode.width==1280);
+    for (auto& h:pending.heads) Check(h.sampleType==4 && h.sampleQuality==3);
+    console.Execute("SC_AntiAliasingSamples 0");
+    Check(resets==3 && !pending.vsync);
+    for (auto& h:pending.heads) Check(!h.sampleType && !h.sampleQuality);
+    Check(!host.primary.configuring && !host.secondary.configuring);
+}
 } // namespace displaycmd
-int main(int argc,char** argv) { return displaycmd::Run<displaycmd::Native>(argc,argv); }
+int main(int argc,char** argv) {
+    displaycmd::PendingPresentation();
+    return displaycmd::Run<displaycmd::Native>(argc,argv);
+}

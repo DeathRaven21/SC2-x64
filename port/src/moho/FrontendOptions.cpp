@@ -98,6 +98,9 @@ bool FrontendOptions::Escape() {
 // and radio controls. Each runtime owns its own stack and action table.
 void FrontendOptions::BindScenes(ui::SceneRuntime& ui) {
     auto& actions=host;
+    // A value change has its own cue in addition to any button sound
+    // declared on the scene. Both the title and pause pages use it.
+    actions.selectionSound=[&ui](const char* path) { ui.builtins.PlaySound(path); };
     actions.load=[&ui,&actions](const char* alias,const char* name) {
         // The auxiliary panels use the frontend_options directory and
         // append a suffix to its filename before the platform extension.

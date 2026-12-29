@@ -86,6 +86,11 @@ struct PlayerStrategic {
         if (!keepRelease) held=0;
         Hover(nullptr,-1,-1,0);
     }
+    void CaptureChanged() {
+        // ReleaseCapture also sends this after an ordinary button up.
+        // Keep its hover target until the pointer actually leaves the marker.
+        if (Captured() || runtime.host.capture) Cancel();
+    }
     void Advance(float elapsed,bool modal) {
         if (!painter) return;
         host.hidden=s.frameServices.uiHidden;

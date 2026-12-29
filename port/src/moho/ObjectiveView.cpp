@@ -1,6 +1,7 @@
 #include "ObjectiveView.h"
 #include "MauiEvent.h"
 #include "ResearchView.h"
+#include "UISceneScrollBar.h"
 #include <string_view>
 
 namespace Moho::ui {
@@ -24,6 +25,14 @@ ObjectiveView::ObjectiveView(lua_State* L,ObjectiveHud& hud,ScenePainter& shared
 
 void ObjectiveView::Prepare(Element& e) {
     if (!painter.Prepare(e) && error.empty()) error=painter.Error();
+}
+
+void ObjectiveView::Resize(int w,int h) {
+    width=w;
+    height=h;
+    screen.Arrange(w,h);
+    status.Arrange(w,h);
+    if (description && scroll) LayoutText();
 }
 
 bool ObjectiveView::Load(int w,int h,CameraImpl* camera,ResearchView* tree) {
@@ -60,7 +69,7 @@ bool ObjectiveView::Load(int w,int h,CameraImpl* camera,ResearchView* tree) {
         research->BindObjectives(jump);
         host.closeResearch=[this] { research->Close(); };
         host.openResearch=[this] {
-            if (!research->Open() && !research->Toggle()) error=research->Error();
+            if (!research->OpenObjective()) error=research->Error();
         };
     }
     if (!panel.Initialize() || !error.empty()) return false;
@@ -71,7 +80,45 @@ bool ObjectiveView::Load(int w,int h,CameraImpl* camera,ResearchView* tree) {
             error=std::string("Missing objective control ")+name;
             return false;
         }
+    description=screen.Find("label_obj_text");
+    scroll=screen.Find("scrollbar");
+    if (scroll && scroll->kind==Kind::Scroll) {
+        auto& bar=scroll->style.widget.Scroll();
+        bar.target=description;
+        auto pixels=[this] { return description->rect.y1-description->rect.y0; };
+        bar.query=[this,pixels](int) { return text.Range(pixels()); };
+        bar.lines=[this,pixels](int,float n) { text.ScrollLines(pixels(),n); };
+        bar.pages=[this,pixels](int,float n) { text.ScrollPages(pixels(),n); };
+        bar.position=[this,pixels](int,float n) { text.ScrollTo(pixels(),n); };
+    } else scroll=nullptr;
     return true;
+}
+
+void ObjectiveView::LayoutText() {
+    if (!description || !description->visible || text.text==description->style.text) return;
+    text.first=0;
+    if (!painter.Layout(*description,text)) error=painter.Error();
+}
+
+void ObjectiveView::ScrollPointer(const Element* hit,const MauiEvent& input,ID3DDeviceResources& device) {
+    if (!scroll) return;
+    LayoutText();
+    auto& bar=scroll->style.widget.Scroll();
+    auto send=[&](EMauiEventType type) {
+        MauiEvent event=input;
+        event.type=type;
+        bar.Handle(*scroll,event,capture,&device,nullptr);
+    };
+    if (input.type==MET_MouseExit || !scroll->visible) {
+        if (capture) send(MET_ButtonRelease);
+        if (onScroll) send(MET_MouseExit);
+        onScroll=false;
+        return;
+    }
+    bool over=hit==scroll;
+    if (onScroll!=over) send(over?MET_MouseEnter:MET_MouseExit);
+    onScroll=over;
+    if (over || capture) send(input.type);
 }
 
 const Element* ObjectiveView::Find(const char* name) const {
@@ -80,6 +127,8 @@ const Element* ObjectiveView::Find(const char* name) const {
 }
 
 bool ObjectiveView::Handles(const Element& control) const {
+    if (scroll && (&control==scroll || control.name=="scrollbar_up" || control.name=="scrollbar_down"))
+        return true;
     // The PC slot icons dispatch SelectObjective on release even though
     // the scene does not serialize them as standard push buttons.
     for (const auto& [type,actions]:control.events)
@@ -90,6 +139,7 @@ bool ObjectiveView::Handles(const Element& control) const {
 
 const Element* ObjectiveView::At(int x,int y) const {
     if (!screen.visible || !panel.scene) return nullptr;
+    if (capture && capture->visible) return capture;
     auto& layers=screen.Layers();
     for (auto p=layers.rbegin();p!=layers.rend();++p) {
         auto* e=*p;
@@ -118,6 +168,13 @@ bool ObjectiveView::Dispatch(Element& source,int type,int key) {
 bool ObjectiveView::Click(const Element& source,bool right) {
     auto* e=Button(&source);
     if (!e || !screen.visible || !e->visible) return false;
+    if (e==scroll) return true;
+    if (scroll && (e->name=="scrollbar_up" || e->name=="scrollbar_down")) {
+        LayoutText();
+        if (!right && e->enabled)
+            scroll->style.widget.Scroll().Move(e->name=="scrollbar_up"?SceneScroll::Up:SceneScroll::Down);
+        return true;
+    }
     if (e->enabled) {
         int key=right?3:1;
         Dispatch(*e,MET_ButtonPress,key);
@@ -156,7 +213,8 @@ bool ObjectiveView::Draw(PrimBatcher& batch,const Element* hover,const Element* 
 bool ObjectiveView::Paint(PrimBatcher& batch,const Element* hover,const Element* pressed) {
     Hover(hover);
     ScenePainter::State state{width,height,hover,pressed,{}};
-    return error.empty() && (!screen.visible || painter.Draw(batch,screen,state)) &&
+    LayoutText();
+    return error.empty() && (!screen.visible || painter.Draw(batch,screen,state,description,&text)) &&
            (!status.visible || painter.Draw(batch,status,state));
 }
 } // namespace Moho::ui

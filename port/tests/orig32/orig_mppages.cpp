@@ -1,3 +1,6 @@
+// Verify the displayed labels and highlighted ties against the PC formatter.
+#define SC2_TEST_GAME_PRINTF
+#include "classic_locale.h"
 #include "frontend_scene.h"
 #include "gsm_game.h"
 #include "../mppages_fixture.h"
@@ -146,6 +149,7 @@ struct Original {
 } // namespace mppages
 int main(int argc,char** argv) {
     if (!LoadOriginal(OriginalPath(argc,argv))) return 2;
+    ClassicLocale32 locale;
     mppages::Prepare();
     return mppages::Run<mppages::Original>(argc,argv);
 }

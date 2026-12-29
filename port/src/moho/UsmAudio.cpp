@@ -24,7 +24,8 @@ struct UsmAudio::Stream {
     History initial[2]{},history[2]{};
     int first=0,second=0;
     bool header=false,ready=false,catchingUp=false;
-    unsigned position=0;
+    unsigned position=0,bufferFrames=0;
+    std::uint64_t correction=0;
 
     Stream(unsigned rate,unsigned channels,unsigned samples)
         : rate(rate),channels(channels),samples(samples),
@@ -138,6 +139,8 @@ void UsmAudio::Start(int channel) {
     auto* track=mTracks[unsigned(channel)].get();
     if (!track || !track->ready || !mSound.Open(0,track->channels,track->rate)) return;
     track->Rewind();
+    track->bufferFrames=mSound.BufferFrames();
+    track->correction=0;
     mVideoSample=0;
     mPlaying=track;
     mSound.SetSamples(Render,this);
@@ -148,10 +151,28 @@ void UsmAudio::Pause(bool paused) {
     if (mPlaying) mSound.Pause(paused?1:0);
 }
 
-void UsmAudio::Update(MovieTime video) {
-    if (!mPlaying || !video.frequency) return;
+MovieTime UsmAudio::Update(MovieTime video) {
+    if (!mPlaying || !video.frequency) return video;
+    if (mPlaying->bufferFrames) {
+        // A display reset can suppress window ticks for over half a second.
+        // The system timer discards that interval, but the voice keeps playing.
+        // Even a completely full queue cannot contain more than bufferFrames
+        // unplayed samples. Advance only to that safe lower bound. Preserve the
+        // correction so the video clock keeps running after the track ends.
+        auto mixed=mSound.RenderedFrames();
+        if (mixed>mPlaying->bufferFrames) {
+            auto played=mixed-mPlaying->bufferFrames;
+            auto minimum=static_cast<std::uint64_t>(
+                static_cast<long double>(played)*video.frequency/mPlaying->rate);
+            if (minimum>video.count)
+                mPlaying->correction=std::max(mPlaying->correction,minimum-video.count);
+        }
+        video.count+=mPlaying->correction;
+        return video;
+    }
     auto position=static_cast<long double>(video.count)*mPlaying->rate/video.frequency;
     mVideoSample=position>=mPlaying->samples?mPlaying->samples:unsigned(position);
+    return video;
 }
 
 void UsmAudio::Stop() {
@@ -175,8 +196,14 @@ unsigned UsmAudio::Read(unsigned channels,float* const* planes,unsigned frames) 
     if (!mPlaying) return 0;
     auto& track=*mPlaying;
     if (channels<track.channels || track.position>=track.samples) return 0;
-    // Use the same clock as the video. Bound prefetch to four output
-    // blocks even if a pump continues firing while presentation stalls.
+    // Hardware requests only the blocks it has consumed. Do not starve
+    // it or skip dialogue while the window is busy resetting the display.
+    if (track.bufferFrames) {
+        unsigned count=std::min(frames,track.samples-track.position);
+        track.Advance(count,planes);
+        return count;
+    }
+    // A free-running pull client still needs a bounded lead and seek.
     unsigned target=mVideoSample.load();
     const auto lead=4ull*std::max(frames,512u);
     if (track.position<target && (track.catchingUp || target-track.position>lead)) {

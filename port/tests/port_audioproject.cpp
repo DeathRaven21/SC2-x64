@@ -101,6 +101,11 @@ void Base(const AudioProject& p) {
           &Sound(p,select)==&Sound(p,xbox) && Near(select.volume,.22387211f) &&
           Near(xbox.volume,.39810717f) && select.priority==128 && !select.Is3D() &&
           select.category=="UI/XPC" && xbox.category=="UI/360","shared frontend sample");
+    auto& hover=EventAt(p,"SC2/SC2/Interface/Lobby/snd_UI_PC_Campaign_Generic_Highlight");
+    auto& unit=EventAt(p,"SC2/SC2/Selection/snd_GENERIC_Select_LAND");
+    Check(hover.IsInterface() && unit.IsInterface() && select.IsInterface() &&
+          Near(hover.pitchSpread,.0125f) && Near(hover.volumeSpread,.10874906f) &&
+          Near(unit.pitchSpread,.005f) && select.pitchSpread==0,"PC interface variation");
     auto& menu=EventAt(p,"sc2/music/main_menu");
     auto& song=Sound(p,menu).variants.at(0);
     auto& wind=Sound(p,menu,1).variants.at(0);

@@ -29,6 +29,9 @@ public:
     // The external renderer owns the game banks. The native player still
     // owns event names, handles, voice admission and the output device.
     bool OpenProjects(const std::filesystem::path& projects,std::unique_ptr<ProjectPlayback>);
+    // Exchange event controls and notifications on the owning game thread.
+    // Only use with a live ProjectStream, instead of a buffered Render call.
+    bool PublishProjectControls();
     bool Connect();
     void Disconnect();
     const std::string& Error() const { return error; }

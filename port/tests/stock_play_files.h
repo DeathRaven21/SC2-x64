@@ -13,6 +13,7 @@ struct SessionChange {
     int difficulty=2;
     bool skipNIS=false;
     std::unique_ptr<SavedGameLaunch> prepared{};
+    bool pauseRequested=false;
     explicit operator bool() const { return kind!=Kind::None; }
 };
 
@@ -23,7 +24,6 @@ struct LocalFiles {
     SessionChange change;
     ui::LocalSaveView panel;
     unsigned modifiers=0;
-    int wheel=0;
     std::string lastSaved;
 
     void Open(bool load,ui::ScenePainter& painter,ID3DDeviceResources& device,
@@ -31,7 +31,6 @@ struct LocalFiles {
         if (!session || change) return;
         panel.Initialize(s.L,s.launches,device,painter,w,h);
         modifiers=0;
-        wheel=0;
         LocalSaveMenus::Write save;
         if (!load) save=[this,&s](const std::string& file,std::string& error) {
             if (!session->Save(file.c_str(),s)) {
@@ -56,7 +55,7 @@ struct LocalFiles {
         }
         lastSaved=panel.LastSaved();
     }
-    void Key(unsigned code,bool down,bool repeat) {
+    void Key(unsigned code,bool down) {
         if (code==VK_SHIFT || code==VK_CONTROL) {
             unsigned bit=code==VK_SHIFT?1u:2u;
             if (down) modifiers|=bit;
@@ -64,9 +63,7 @@ struct LocalFiles {
             return;
         }
         if (!down) return;
-        if (code==VK_ESCAPE || code==VK_RETURN) {
-            if (!repeat) panel.Confirm(code==VK_RETURN);
-        } else if (code==VK_LEFT || code==VK_RIGHT || code==VK_HOME || code==VK_END ||
+        if (code==VK_LEFT || code==VK_RIGHT || code==VK_HOME || code==VK_END ||
                    code==VK_DELETE || code==VK_UP || code==VK_DOWN || code==VK_PRIOR ||
                    code==VK_NEXT || code==VK_INSERT) {
             panel.Character(KeycodeMSWToMaui(int(code)),modifiers);

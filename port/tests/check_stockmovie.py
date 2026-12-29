@@ -14,23 +14,24 @@ def check():
     if result.returncode:
         raise SystemExit(f"Stock movie failed with 0x{result.returncode & 0xffffffff:08x}")
     # Frame signatures are sampled after copying each plane into a padded
-    # destination. The title and Cybran use the same sequence in this build.
-    cybran = ("da6c77c77bd6d4c3", "d8798eeafaeee9df", "4bb6ab06a947e15e",
-              "f6efce438233a7dd", "8b39ff8cd95e9ee5", "5430130b42dace19", "d39704165686bec3")
+    # destination using the PC floating point transform and the current
+    # sequence's quantizers. The title and Cybran use the same sequence.
+    cybran = ("48a00f6684fff08e", "d2370944bcd41555", "3df5f9d276548457",
+              "17220068f85fe8ea", "7556d94615cac374", "255294ca1b7b3684", "b7d26e12cbf65a71")
     videos = {
         "fmv_frontend": cybran,
-        "UEF_load": ("ea90f785c83d1d53", "888bbc4d527dfd51", "ce55cc7bd1b3b8d4",
-                     "70534aa97acdd4f4", "9475d7f0d6cf4745", "bff9d870f060f256", "c73f7d12c7f7a732"),
+        "UEF_load": ("480d9854e6d0dd80", "ed0a23dd823dfe31", "ac362cabfca09c18",
+                     "398594b3181345c1", "887ecbf2944fe7e6", "0897493840007241", "c8159e6407c510b3"),
         "cybran_load": cybran,
-        "illuminate_load": ("37cb85f19fc5c90f", "b8e96666bc803b9d", "9d0da665a653a8ac",
-                            "571d7494e1317a2f", "eec6135a9db321c5", "fb24b6c92a3cdec2", "be7f07a63c25b376"),
+        "illuminate_load": ("495009cad0c251a3", "6e6dafbae839b9ad", "c37c1e03b42c849c",
+                            "49ba9e151c45c40b", "dc8f8469facc6297", "3894c19ac30ca2a5", "88e181014952d816"),
         "FMV_CREDITS": (
-            "a839705c0fba8325", "b60c0eb85b01b607", "09109cc3718427e8", "96a52a3df4f2a197",
-            "cc53997aaccb83ae", "5901d09b3bb55426", "bb01b62125cdbfa1", "aad06e78af1a9720",
-            "e6175e9edc7446a1", "926256660c901df6", "b35c07d426b7b5d2", "564457859405e863",
-            "558eda9523320735", "9b2f8e8d5ef6e8ef", "050f255affb98ad2", "d73e8ef148b12109",
-            "4726055230bf7b89", "7df2853f567e76ec", "e20f36f03704680c", "f6abe2543e6c1075",
-            "e395388166a8528a", "b775cfc5f808c901", "2df240a88d8c4dcd", "6e762dd0f50e97a8",
+            "a839705c0fba8325", "66cc01f76a29882b", "5178b0be57f1403a", "edf2747ca472af7a",
+            "43098774b7c90736", "d70526cc4610bc4a", "a915d3ec6a051010", "abff02ad70f421d6",
+            "3c6cf7aefdf3bc0a", "ab027707c5972f1b", "13d8a21b07e1536f", "13c03995d6debbdf",
+            "5c50bdc9649f4bd1", "1749d23fc44307e2", "d8bc412be379eecf", "a13ec539eb50a3ed",
+            "b3496cab6feb4d3d", "7119d7d0b018d77c", "1d01ad542a327a13", "a6a23e84b4e27017",
+            "1dab2313db925ff7", "57b911e9aa95ee78", "9136a594c160553b", "3c9409684c25636f",
             "a839705c0fba8325"),
     }
     sections = report.replace("\r", "").split("File ")[1:]

@@ -229,7 +229,8 @@ void GameEvents() {
     Fixture f;
     auto& out=f.out;
     constexpr unsigned n=Output::PCQueueBlocks;
-    static_assert((n-Output::QueueBlocks)*Output::BlockFrames==4096);
+    static_assert(Output::PCMixFrames==4096 && n*Output::BlockFrames==5120);
+    static_assert(Output::QueueBlocks*Output::BlockFrames==3072);
     auto mode=Output::Buffering::PCEvents;
     Check(out.Open(mode) && out.Open(mode) && out.Writable()==n,"PC event queue size");
     Check(!out.Open() && out.Writable()==n,"live queue cannot change size");

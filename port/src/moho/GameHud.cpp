@@ -1,4 +1,5 @@
 #include "GameHud.h"
+#include "GameTime.h"
 #include "HudFire.h"
 #include "HudMap.h"
 #include "HudIdleBuilders.h"
@@ -34,6 +35,8 @@ struct GameHud::Panels {
     HudIdleBuilders idle{builders};
     HudSelectionHost selection;
     HudSelection units;
+    Element *slotHover=nullptr,*orderHover=nullptr;
+    double counterTime=0,refreshAt=0;
 
     SceneActions actions;
     GamePauseHost pause{actions};
@@ -112,6 +115,12 @@ bool GameHud::LoadCommands(lua_State* L) {
     return commandLayout.panel.scene && extras.Load(commandLayout);
 }
 
+void GameHud::Resize(int w,int h) {
+    width=w;
+    height=h;
+    for (auto* scene:{&top,&menu,&dialog,&commands,&builders,&tray,&selected}) scene->Arrange(w,h);
+}
+
 bool GameHud::Load(lua_State* L,int w,int h) { return Load(L,w,h,false); }
 
 bool GameHud::Load(lua_State* L,int w,int h,bool localFiles) {
@@ -120,6 +129,7 @@ bool GameHud::Load(lua_State* L,int w,int h,bool localFiles) {
 
 bool GameHud::Load(lua_State* L,int w,int h,bool localFiles,const CUserPrefs* prefs) {
     panels->DetachMenu();
+    panels->slotHover=panels->orderHover=nullptr;
     panels->units.Shutdown();
     panels->idle.Shutdown();
     width=w;
@@ -158,14 +168,11 @@ bool GameHud::Load(lua_State* L,int w,int h,bool localFiles,const CUserPrefs* pr
     tray.visible=selected.visible=false;
     menu.visible=false;
     dialog.visible=false;
-    // The stock Options control keeps its enabled state and original
-    // colors only when this player can open the panel.
+    // The disabled background belongs to the button. The PC menu keeps
+    // the original label color, including during replay playback.
     for (auto name:{"b_restart","b_save","b_load","b_options"}) {
         if (std::string_view(name)=="b_options"?bool(panels->pause.openOptions):localFiles) continue;
-        if (auto* b=menu.Find(name)) {
-            b->enabled=false;
-            for (auto* child:b->children) static_cast<Element*>(child)->style.color=0xff8b96a3;
-        }
+        if (auto* b=menu.Find(name)) b->enabled=false;
     }
     // Without a preference owner the original leaves the scene as loaded.
     mapOpen=prefs?HudMap{&top}.ApplyProfile(*prefs):top.Find("bg_maximized")->visible;
@@ -193,9 +200,13 @@ void GameHud::Resources(const UserOrderContext& orders,const UserFrameReceiver& 
                         float fraction,float elapsed) {
     const auto current=receiver.FocusArmy();
     auto* a=current<orders.armies.size()?orders.armies[current]:nullptr;
-    untilRefresh-=elapsed;
-    bool refresh=focus!=current || untilRefresh<=0;
-    if (refresh) untilRefresh=1;
+    // 0xbe3fa0 uses a one-second performance-counter interval for the
+    // economy even if simulation time stalls. The player can cap its frame
+    // delta after a display reset. Offscreen hosts advance their own clock.
+    if (liveCounters) panels->counterTime=GameSeconds();
+    else panels->counterTime+=elapsed;
+    const bool refresh=focus!=current || panels->counterTime>=panels->refreshAt;
+    if (refresh) panels->refreshAt=panels->counterTime+1.;
     focus=current;
     status.Update(receiver.tick,fraction,a?&a->mEconomy:nullptr,
                   a?a->mValues17C[3]:0,a?a->mValues17C[2]:0,
@@ -260,6 +271,9 @@ bool GameHud::Builders(UserOrderContext& orders,UserFrameReceiver& receiver) {
     for (unsigned i=0;i<HudIdleBuilders::Commander;++i)
         for (auto& entry:controls.Group(i)) if (auto* unit=entry.second.Get())
             idle[i+1].push_back(unit->mId.value);
+    // BuildersFor reports the same order used by HudIdleBuilders::Invoke.
+    auto& engineers=idle[HudIdleBuilders::Engineer+1];
+    std::sort(engineers.begin(),engineers.end());
     for (auto* slot:slots) {
         auto* icon=builders.Find((std::string("icon_")+slot).c_str());
         if (!painter.Prepare(*icon)) return false;
@@ -277,7 +291,7 @@ bool GameHud::Update(UserOrderContext& orders,UserFrameReceiver& receiver,
     if (!extras.Update(commands,painter,orders,receiver.tick,fraction)) return false;
     Orders(orders);
     if (!Builders(orders,receiver)) return false;
-    top.Find("paused_bg")->SetVisible(paused && !menu.visible);
+    top.Find("paused_bg")->SetVisible(paused);
     if (!production.Update(tray,painter,orders,&receiver,services,elapsed,&top)) return false;
     panels->selection.client=&orders;
     panels->selection.sound=services?services->sound:nullptr;
@@ -353,13 +367,96 @@ bool GameHud::SelectGroup(const SelectionBar::Action& action,bool rightClick) {
     return !menu.visible && panels->units.Activate(action,rightClick);
 }
 
+bool GameHud::KeepsWorldHover(const Element* focus) const {
+    // 0xc27940 keeps the unit card for a free pointer or a control owned
+    // by hud_commands. The command still owns mouse input.
+    if (!focus) return true;
+    const auto& layers=commands.Layers();
+    return commands.visible && std::find(layers.begin(),layers.end(),focus)!=layers.end();
+}
+bool GameHud::WheelToWorld(const Element& focus) const {
+    // MauiFrameInput::HandleMouse skips secondary targets on wheel events.
+    // The minimap surface is picked separately, and scrollbars own their input.
+    return focus.secondary && focus.kind!=Kind::Scroll && &focus!=top.Find("map_image");
+}
 bool GameHud::OnSelection(int x,int y) const {
     return selected.visible && !menu.visible && (groups.Hit(x,y).control ||
            selected.Find("selectbar_bg")->Hit(x,y));
 }
+void GameHud::AbilityPointer(const Element* hit,bool press,bool release) {
+    // The PC scene receives the press before the simulation can lock the
+    // slot. A disabled button ignores release and exit (0xb100f0). When it
+    // becomes available again, 0xb10000 uses the state it last accepted.
+    auto*& old=panels->orderHover;
+    Element* next=nullptr;
+    if (hit && commands.visible && hit->kind==Kind::Button && hit->name.compare(0,12,"orders_abil_")==0) {
+        auto* item=commands.Find(hit->id);
+        if (item==hit) next=item;
+    }
+    if (old!=next) {
+        if (old && old->enabled) old->buttonState=0;
+        if (next && next->enabled) next->buttonState=next->buttonPressed?2:1;
+        old=next;
+    }
+    if (!next || !next->enabled) return;
+    if (press) {
+        next->buttonPressed=true;
+        next->buttonState=2;
+    } else if (release) {
+        next->buttonPressed=false;
+        next->buttonState=1;
+    }
+}
+void GameHud::SelectionPointer(const Element* hit,bool press,bool release) {
+    // A press can reduce the selection before the release arrives. Like
+    // SceneButton, the now-disabled slot ignores both exit and release.
+    // Its previous state returns when a group occupies that slot again.
+    auto*& old=panels->slotHover;
+    if (!selected.visible && !old) return;
+    Element* next=nullptr;
+    if (selected.visible && hit && hit->enabled)
+        for (auto& slot:groups.Slots())
+            if (hit==slot.control) { next=selected.Find(hit->id);break; }
+    if (old!=next) {
+        if (old && old->enabled) old->buttonState=0;
+        old=next;
+    }
+    if (!next) return;
+    if (press) next->buttonPressed=true;
+    if (release) next->buttonPressed=false;
+    next->buttonState=next->buttonPressed?2:1;
+}
+const Element* GameHud::SelectionDoubleClick(const Element* hit,int x,int y) const {
+    if (!hit || dialog.visible || !OnSelection(x,y) || At(x,y)!=hit) return nullptr;
+    // The portrait can own event 6 even when its parent slot no longer
+    // accepts presses. SelUnitButton reads the receiving widget's own
+    // zero-based selection index (0xbe7a70), independent of its name.
+    auto* item=selected.Pick(x,y,true);
+    if (!item || item->kind!=Kind::Image || unsigned(item->selectionIndex)>=groups.Slots().size() ||
+        !groups.Slots()[item->selectionIndex].blueprint) return nullptr;
+    auto event=item->events.find(MET_ButtonDClick);
+    if (event!=item->events.end())
+        for (const auto& action:event->second) if (action.name=="SelUnitButton") return item;
+    return nullptr;
+}
+const Element& GameHud::RolloverTarget(const Element& button,int x,int y) const {
+    // PC 0xb212a0 picks the foreground child. Its unhandled enter bubbles
+    // to the button, but moving inside that child does not enter it again.
+    if (auto* clock=extras.ClockAt(button,x,y)) return *clock;
+    if (tray.visible) {
+        const auto slot=production.Hover(x,y);
+        if (slot.kind==ConstructionBar::Kind::SelectCargo && slot.control==&button) {
+            auto* child=tray.Pick(x,y,true);
+            for (auto* p=child?child->parent:nullptr;p;p=p->parent)
+                if (p==&button) return *child;
+        }
+    }
+    return button;
+}
+
 bool GameHud::OnProduction(int x,int y) const {
-    return tray.visible && !menu.visible && (production.Hit(x,y).control ||
-           tray.Find("buildbar_bg")->Hit(x,y) || tray.Find("g_buildqueue")->Hit(x,y));
+    return tray.visible && !menu.visible && (production.Hover(x,y).control ||
+           tray.Find("buildbar_bg")->Hit(x,y));
 }
 const Element* GameHud::At(int x,int y) const {
     if (dialog.visible) {
@@ -374,12 +471,11 @@ const Element* GameHud::At(int x,int y) const {
         if (auto* e=groups.Hit(x,y).control) return e;
         if (auto* e=selected.Find("selectbar_bg");e->Hit(x,y)) return e;
     }
-    // g_buildbar includes hidden off-screen widgets and spans the world.
-    // Only the active buttons and the painted backgrounds own input.
+    // g_buildqueue owns layout only. The queue plate skips input, so
+    // right-clicking a vacated slot sets the factory rally point.
     if (tray.visible) {
-        if (auto* e=production.Hit(x,y).control) return e;
-        for (auto* name:{"buildbar_bg","g_buildqueue"})
-            if (auto* e=tray.Find(name);e->Hit(x,y)) return e;
+        if (auto* e=production.Hover(x,y).control) return e;
+        if (auto* e=tray.Find("buildbar_bg");e->Hit(x,y)) return e;
     }
     if (auto* e=Button(builders,x,y)) return e;
     if (auto* e=Button(commands,x,y)) return e;
@@ -401,12 +497,12 @@ const std::vector<unsigned>& GameHud::BuildersFor(const Element& button) const {
 bool GameHud::Draw(PrimBatcher& batch,const Element* hover,const Element* pressed,
                    const std::function<bool(const Element&)>& surface,bool padCommands) {
     const ScenePainter::State state{width,height,hover,pressed,surface};
-    return DrawMain(batch,state,padCommands) && DrawModal(batch,state);
+    return DrawMain(batch,state,padCommands) && DrawIdleBuilders(batch,state) && DrawModal(batch,state);
 }
 
 bool GameHud::DrawMain(PrimBatcher& batch,const ScenePainter::State& state,bool padCommands) {
     extras.Hover(commands,menu.visible?nullptr:state.hover,panels->pause.localize);
-    for (auto* scene:{&top,&builders,&commands,&tray,&selected}) {
+    for (auto* scene:{&top,&commands,&tray,&selected}) {
         // The command wheel fills the same region as the mouse order and
         // production panels. Keep their state current beneath it.
         if (scene==&top && !TopVisible()) continue;
@@ -414,6 +510,10 @@ bool GameHud::DrawMain(PrimBatcher& batch,const ScenePainter::State& state,bool 
         if (scene->visible && !painter.Draw(batch,*scene,state)) return false;
     }
     return true;
+}
+
+bool GameHud::DrawIdleBuilders(PrimBatcher& batch,const ScenePainter::State& state) {
+    return !builders.visible || painter.Draw(batch,builders,state);
 }
 
 bool GameHud::DrawModal(PrimBatcher& batch,const ScenePainter::State& state) {

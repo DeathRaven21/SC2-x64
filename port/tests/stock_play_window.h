@@ -1,6 +1,8 @@
 #pragma once
 #include "terrain_frame_native.h"
 #include "../src/moho/D3DDevice.h"
+#include "../src/moho/D3DResources.h"
+#include "gpg/Texture.h"
 #include "../src/moho/UserPrefs.h"
 #include "../src/moho/LuaTable.h"
 #include "../src/moho/UnitOverlay.h"
@@ -46,10 +48,32 @@ struct ViewResources final : D3DDeviceListener {
 };
 
 struct Window {
-    struct Input { UINT type; WPARAM key; LPARAM point; };
+    // Only the standalone test harness displays diagnostics in the title.
+#ifdef SC2_BIN_PREVIEW
+    static constexpr bool diagnosticTitle=false;
+#else
+    static constexpr bool diagnosticTitle=true;
+#endif
+    void SetDiagnosticTitle(const wchar_t* text) const {
+        if (diagnosticTitle) SetWindowTextW(window,text);
+    }
+    struct Input { UINT type; WPARAM key; LPARAM point; bool afterRelease=false; };
+    bool releasedCapture=false,captureOnPress=true;
+    std::function<bool(int,int)> sceneCapturesLeft;
+    bool UseWindowCapture(UINT msg,LPARAM point) const {
+        if (!captureOnPress) return false;
+        switch (msg) {
+        case WM_LBUTTONDOWN: case WM_LBUTTONDBLCLK:
+            return !sceneCapturesLeft || !sceneCapturesLeft(short(LOWORD(point)),short(HIWORD(point)));
+        case WM_RBUTTONDOWN: case WM_MBUTTONDOWN: case WM_RBUTTONDBLCLK: case WM_MBUTTONDBLCLK:
+            return true;
+        default:return false;
+        }
+    }
     std::vector<Input> events;
     bool quit=false,minimized=false,watching=false,overflow=false,nativeCursor=false;
     bool returnToMenu=false,allowAdapterOptions=true;
+    const bool interactive;
     HWND window;
     GameWindowHost frameHost;
     std::optional<WSupComFrame> frame;
@@ -57,8 +81,8 @@ struct Window {
     Display display;
     gal::DeviceD3D9& renderer;
     explicit Window(bool visible,lua_State* user=nullptr,CUserPrefs* prefs=nullptr)
-        :window(nullptr),display(nullptr),renderer(Open(visible,user,prefs)) {
-        if (frame && prefs && !renderer.GetContext().GetHead(0).fullscreen) {
+        :interactive(visible),window(nullptr),display(nullptr),renderer(Open(visible,user,prefs)) {
+        if (frame && prefs) {
             frameHost.position=[this] {
                 RECT bounds{};
                 Require(GetWindowRect(window,&bounds)!=0,"Read player position");
@@ -67,6 +91,59 @@ struct Window {
             frameHost.minimized=[this] { return minimized || IsIconic(window); };
             frameHost.prefs=prefs;
         }
+    }
+    // A PC mouse is a textured D3D9 device cursor. Keep a weak sheet so
+    // changing a level or resetting the device can release all its surfaces.
+    std::weak_ptr<ID3DTextureSheet> cursorSheet;
+    int cursorX=0,cursorY=0;
+    bool cursorBound=false,cursorShown=false;
+    void HidePointer() {
+        if (cursorShown) renderer.ShowCursor(false);
+        cursorShown=false;
+    }
+    void ResetPointer() {
+        HidePointer();
+        cursorBound=false;
+        cursorSheet.reset();
+    }
+    bool DevicePointer(const std::shared_ptr<ID3DTextureSheet>& sheet,int x,int y) {
+        POINT screen;
+        if (!sheet || !IsWindowVisible(window) || minimized || !GetCursorPos(&screen)) {
+            HidePointer();
+            return false;
+        }
+        const auto over=WindowFromPoint(screen);
+        RECT client;
+        if ((over!=window && !IsChild(window,over)) || !GetClientRect(window,&client) ||
+            !ScreenToClient(window,&screen) || !PtInRect(&client,screen)) {
+            HidePointer();
+            return false;
+        }
+        if (cursorSheet.lock()!=sheet || x!=cursorX || y!=cursorY) {
+            auto texture=sheet->GetTexture();
+            auto* access=dynamic_cast<gal::TextureAccess9*>(texture.get());
+            auto* source=access?access->SurfaceTexture():nullptr;
+            IDirect3DSurface9* image=nullptr;
+            auto* device=renderer.Native();
+            if (!source || !device || FAILED(source->GetSurfaceLevel(0,&image)) || !image) {
+                HidePointer();
+                return false;
+            }
+            // FrameCommands9::SetCursor (0xb9d2d0) discards the result.
+            // Keep it here so a driver that rejects this image can use
+            // the regular quad cursor in the same frame.
+            cursorBound=SUCCEEDED(device->SetCursorProperties(x,y,image));
+            image->Release();
+            cursorSheet=sheet;
+            cursorX=x;
+            cursorY=y;
+            if (!cursorBound) HidePointer();
+        }
+        if (cursorBound && !cursorShown) {
+            renderer.ShowCursor(true);
+            cursorShown=true;
+        }
+        return cursorBound;
     }
     unsigned MaxAnisotropy() const {
         D3DCAPS9 caps{};
@@ -117,8 +194,6 @@ struct Window {
         GameDisplayHost primary;
         service.primary.display=&primary;
         service.primary.prefs=prefs;
-        const bool positioned=command.Find("/position",2) ||
-            (prefs && !LuaIsNil(prefs->Read("Windows.Main.x")) && !LuaIsNil(prefs->Read("Windows.Main.y")));
         // Startup options.lua setters leave synchronization and multisampling
         // to GameDisplaySetup. It reads the active profile before device creation.
         primary.user=user;
@@ -174,7 +249,10 @@ struct Window {
                 minimized=false;
             }
             left=top=CW_USEDEFAULT;
-            if (!head.fullscreen && positioned) {
+            // 0xc9d701 clamps even wxDefaultPosition to the nearest monitor.
+            // Passing CW_USEDEFAULT here would cascade fresh windows, moving
+            // the same desktop pointer onto different buttons on a reset.
+            if (!head.fullscreen) {
                 left=pos.x;
                 top=pos.y;
             }
@@ -239,7 +317,7 @@ struct Window {
         }
         RECT box{0,0,LONG(width),LONG(height)};
         Require(AdjustWindowRectEx(&box,style,FALSE,extra)!=0,"Window dimensions");
-        auto hwnd=CreateWindowExW(extra,cls.lpszClassName,L"Supreme Commander 2  |  x64 skirmish test",
+        auto hwnd=CreateWindowExW(extra,cls.lpszClassName,L"Supreme Commander 2",
                          style,exclusive?0:left,exclusive?0:top,box.right-box.left,box.bottom-box.top,
                          nullptr,nullptr,cls.hInstance,self);
         Require(hwnd!=nullptr,"Create skirmish window");
@@ -256,10 +334,14 @@ struct Window {
         if (!self) return DefWindowProcW(hwnd,msg,w,l);
         switch (msg) {
         case WM_SETCURSOR:
-            // The rendered Maui cursor owns only this window's client area.
-            if (!self->nativeCursor && LOWORD(l)==HTCLIENT && IsWindowVisible(hwnd)) {
-                SetCursor(nullptr);
-                return TRUE;
+            // Let Windows handle borders and the system menu. Don't
+            // overwrite an active device cursor with the class arrow.
+            if (LOWORD(l)==HTCLIENT && IsWindowVisible(hwnd)) {
+                if (self->cursorShown) return TRUE;
+                if (!self->nativeCursor) {
+                    SetCursor(nullptr);
+                    return TRUE;
+                }
             }
             break;
         case WM_CLOSE: self->quit=true; return 0; // release the device before destroying its HWND
@@ -290,17 +372,17 @@ struct Window {
                 self->watching=TrackMouseEvent(&t)!=0;
             }
             if (msg==WM_MOUSELEAVE) self->watching=false;
-            if (IsWindowVisible(hwnd)) {
-                if (msg==WM_LBUTTONDOWN || msg==WM_RBUTTONDOWN || msg==WM_MBUTTONDOWN ||
-                    msg==WM_LBUTTONDBLCLK || msg==WM_RBUTTONDBLCLK || msg==WM_MBUTTONDBLCLK)
-                    SetCapture(hwnd);
-            }
+            if (self->UseWindowCapture(msg,l) && IsWindowVisible(hwnd)) SetCapture(hwnd);
             try {
-                self->events.push_back({msg,w,l});
+                // Releasing our Win32 capture may generate one extra move
+                // at the release point. Keep real moves at that point distinct.
+                const bool firstMove=msg==WM_MOUSEMOVE && self->releasedCapture;
+                if (msg>=WM_MOUSEFIRST && msg<=WM_MOUSELAST) self->releasedCapture=false;
+                self->events.push_back({msg,w,l,firstMove});
             } catch (...) { self->overflow=true; }
             if ((msg==WM_LBUTTONUP || msg==WM_RBUTTONUP || msg==WM_MBUTTONUP) &&
                 !(w&(MK_LBUTTON|MK_RBUTTON|MK_MBUTTON)) && GetCapture()==hwnd)
-                ReleaseCapture();
+                self->releasedCapture=ReleaseCapture()!=0;
             return 0;
         }
         return DefWindowProcW(hwnd,msg,w,l);
@@ -325,6 +407,7 @@ struct Window {
             if (state==gal::DeviceStatus::Ready && !released) return;
             if (state!=gal::DeviceStatus::Lost) {
                 if (!released) {
+                    ResetPointer();
                     CD3DDevice::Get().Broadcast({SD3DDeviceEvent::Lost,false});
                     released=true;
                 }
@@ -342,26 +425,124 @@ struct Window {
             if (!wait()) return;
         }
     }
+    // Options scripts run inside input dispatch. Wait until the frame ends
+    // before changing the HWND or releasing any of the D3D targets.
+    std::optional<gal::DeviceContext> nextDisplay;
+    std::optional<WindowPoint> windowedPosition;
+    const gal::DeviceContext& RequestedDisplay() const {
+        return nextDisplay?*nextDisplay:renderer.GetContext();
+    }
+    void RequestDisplay(const gal::DeviceContext& mode) {
+        if (!interactive || mode.heads.size()!=1) return;
+        const auto& current=renderer.GetContext();
+        const auto& a=current.GetHead(0);
+        const auto& b=mode.GetHead(0);
+        if (b.mode.width<1024 || b.mode.height<(b.fullscreen?768u:720u) ||
+            b.mode.width>16384 || b.mode.height>16384) return;
+        if (a.fullscreen==b.fullscreen && a.mode.width==b.mode.width &&
+            a.mode.height==b.mode.height && (!b.fullscreen || a.mode.refresh==b.mode.refresh) &&
+            a.sampleType==b.sampleType && a.sampleQuality==b.sampleQuality &&
+            current.vsync==mode.vsync) nextDisplay.reset();
+        else nextDisplay=mode;
+    }
+    void FitWindow(const gal::Head& head) {
+        const bool full=head.fullscreen;
+        auto style=DWORD(GetWindowLongPtrW(window,GWL_STYLE));
+        style&=~(WS_OVERLAPPEDWINDOW|WS_POPUP);
+        style|=full?WS_POPUP:(WS_CAPTION|WS_SYSMENU|WS_MINIMIZEBOX);
+        SetWindowLongPtrW(window,GWL_STYLE,LONG_PTR(style));
+        RECT rect{0,0,LONG(head.mode.width),LONG(head.mode.height)};
+        Require(AdjustWindowRectEx(&rect,style,FALSE,DWORD(GetWindowLongPtrW(window,GWL_EXSTYLE)))!=0,
+                "Display mode dimensions");
+        WindowPoint p{0,0};
+        if (!full) {
+            if (windowedPosition) p=*windowedPosition;
+            else if (auto* prefs=frameHost.prefs)
+                p={prefs->ReadInt("Windows.Main.x",0),prefs->ReadInt("Windows.Main.y",0)};
+        }
+        Require(SetWindowPos(window,full?HWND_TOP:HWND_NOTOPMOST,p.x,p.y,
+                             rect.right-rect.left,rect.bottom-rect.top,
+                             SWP_NOACTIVATE|SWP_FRAMECHANGED)!=0,"Change display frame");
+    }
+    bool WaitForDisplay() {
+        MsgWaitForMultipleObjects(0,nullptr,FALSE,50,QS_ALLINPUT);
+        PumpMessages();
+        return !quit;
+    }
+    bool ReadPresentation(D3DPRESENT_PARAMETERS& params) {
+        IDirect3DSwapChain9* chain=nullptr;
+        if (FAILED(renderer.Native()->GetSwapChain(0,&chain)) || !chain) return false;
+        auto rc=chain->GetPresentParameters(&params);
+        chain->Release();
+        return SUCCEEDED(rc);
+    }
+    void ApplyDisplay() {
+        auto next=std::move(*nextDisplay);
+        nextDisplay.reset();
+        const auto prior=renderer.GetContext();
+        const auto& old=prior.GetHead(0);
+        if (!old.fullscreen) {
+            RECT rect{};
+            if (GetWindowRect(window,&rect)) windowedPosition=WindowPoint{int(rect.left),int(rect.top)};
+        }
+        bool fit=old.fullscreen!=next.GetHead(0).fullscreen;
+        bool fallback=false;
+        RecoverDisplay([this] {
+            return renderer.Test()==gal::DeviceStatus::Lost?
+                   gal::DeviceStatus::Lost:gal::DeviceStatus::NeedsReset;
+        },[&]() {
+            if (fit) {
+                FitWindow(next.GetHead(0));
+                fit=false;
+            }
+            auto rc=renderer.TryReset(next);
+            if (FAILED(rc) && rc!=D3DERR_DEVICELOST && rc!=D3DERR_DEVICENOTRESET && !fallback) {
+                std::fprintf(stderr,"Display mode rejected (0x%08x), restoring previous mode\n",unsigned(rc));
+                fallback=true;
+                next=prior;
+                FitWindow(old);
+                rc=renderer.TryReset(next);
+            }
+            if (SUCCEEDED(rc)) {
+                const auto& head=renderer.GetContext().GetHead(0);
+                width=head.mode.width;
+                height=head.mode.height;
+                moved=false;
+                std::printf("PC display applied %s %ux%u refresh %u sync %d\n",
+                            head.fullscreen?"fullscreen":"windowed",width,height,
+                            head.mode.refresh,int(renderer.GetContext().vsync));
+                D3DPRESENT_PARAMETERS params{};
+                if (ReadPresentation(params))
+                    std::printf("PC display swap interval %u samples %u quality %lu\n",
+                                unsigned(params.PresentationInterval),unsigned(params.MultiSampleType),
+                                static_cast<unsigned long>(params.MultiSampleQuality));
+            }
+            return rc;
+        },[this] { return WaitForDisplay(); });
+    }
     void Poll() {
         PumpMessages();
         // Defer Lua preference writes until outside the window procedure.
         // WM_MOVE can also be sent synchronously during a graphics reset.
-        if (moved && frame && frameHost.prefs && !frameHost.minimized()) {
+        if (moved && frame && frameHost.prefs && !frameHost.minimized() &&
+            !renderer.GetContext().GetHead(0).fullscreen) {
             moved=false;
             frame->OnMove();
             frameHost.prefs->RequestSave();
         }
         if (quit || minimized) return;
-        RecoverDisplay([this] { return renderer.Test(); },
-                       [this] { return renderer.TryReset(); },
-                       [this] {
-                           MsgWaitForMultipleObjects(0,nullptr,FALSE,50,QS_ALLINPUT);
-                           PumpMessages();
-                           return !quit;
-                       });
+        if (nextDisplay) ApplyDisplay();
+        else RecoverDisplay([this] { return renderer.Test(); },
+                            [this] { return renderer.TryReset(); },
+                            [this] { return WaitForDisplay(); });
     }
     void ExerciseReset() {
-        Require(!IsWindowVisible(window) && renderer.Test()==gal::DeviceStatus::Ready,
+        // WM_DISPLAYCHANGE can invalidate a hidden swap chain between
+        // drawing the preview and starting the simulated loss. Finish
+        // any real recovery before observing the two forced attempts.
+        Require(!IsWindowVisible(window),"Reset requires a hidden player");
+        if (renderer.Test()!=gal::DeviceStatus::Ready) Poll();
+        Require(!quit && !IsWindowVisible(window) && renderer.Test()==gal::DeviceStatus::Ready,
                 "Reset requires a hidden, ready player");
         struct Observer final : D3DDeviceListener {
             std::string order;

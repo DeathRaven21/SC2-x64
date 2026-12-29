@@ -30,6 +30,7 @@ public:
     void CancelPointer();
     void Character(int code,unsigned modifiers=0);
     void Confirm(bool accept);
+    void Resize(int width,int height);
     bool Draw(PrimBatcher&,const ScenePainter::State&,float elapsed);
     std::string TakeLoad();
     const std::string& LastError() const;

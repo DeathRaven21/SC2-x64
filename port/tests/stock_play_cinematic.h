@@ -88,6 +88,34 @@ struct PlayerLayers {
         frame->mRenderPass=MauiLayers::campaign;
         frame->SetSize(width,height);
         Require(frame->mRight.Get()==width && frame->mBottom.Get()==height,"Player frame size");
+        // UserSync and gameresult share one pool per player frame. Load
+        // the original layout and text scripts while the UI classes still
+        // belong to this VM, before the world installs its panel imports.
+        stockskirmish::Script(L,R"lua(
+            local original,frame,text,skin=import,campaignFrame,stockText,stockTextSkin
+            local layout=setmetatable({},{__index=_G})
+            doscript('/lua/maui/layouthelpers.lua',layout)
+            local borders={GetMapGroup=function() return frame end}
+            local ui={bodyFont=skin.bodyFont}
+            function ui.CreateText(parent,caption,size,font)
+                local label=text(parent,'Text: '..caption)
+                label:SetFont(font,size)
+                label:SetColor(skin.fontColor)
+                label:SetText(caption)
+                return label
+            end
+            local display=setmetatable({},{__index=_G})
+            function display.GetFrame() return frame end
+            function display.import(path)
+                path=string.lower(path)
+                if path=='/lua/ui/uiutil.lua' then return ui end
+                if path=='/lua/maui/layouthelpers.lua' then return layout end
+                if path=='/lua/ui/game/borders.lua' then return borders end
+                return original(path)
+            end
+            doscript('/lua/ui/game/textdisplay.lua',display)
+            playerScreenText=display
+        )lua");
     }
 
     void Bind(lua_State* L) {

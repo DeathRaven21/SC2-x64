@@ -1,4 +1,5 @@
 #include "UISceneConsole.h"
+#include "UISceneDisplay.h"
 #include "UISceneMovie.h"
 #include "UISceneRadio.h"
 #include "UISceneRadial.h"
@@ -102,6 +103,13 @@ SceneRuntime::~SceneRuntime() {
     auto** link=&active;
     while (*link && *link!=this) link=&(*link)->previous;
     if (*link) *link=previous;
+}
+
+void SceneRuntime::Resize(int w,int h) {
+    if (host.width==w && host.height==h) return;
+    host.width=w;
+    host.height=h;
+    if (host.display) host.display->Resize(w,h);
 }
 
 SceneRuntime* SceneRuntime::Current() { return active; }

@@ -15,6 +15,12 @@ TransmissionView::TransmissionView(lua_State* L,ScenePainter& shared,MauiMovieHo
     host.movies=movies;
 }
 
+void TransmissionView::Resize(int w,int h) {
+    width=w;
+    height=h;
+    panel.Arrange(w,h);
+}
+
 bool TransmissionView::Load(int w,int h) {
     if (hud.scene) return false;
     width=w;

@@ -24,6 +24,7 @@ public:
                           const Camera& reflected,float fraction,float elevation,
                           const UserMeshOptions& options={});
     bool Ready() const;
+    std::vector<std::shared_ptr<ID3DTextureSheet>> PendingTextures() const;
     bool Good() const { return good; }
     const Statistics& Counts() const { return stats; }
     const UserMesh* Find(unsigned id) const;

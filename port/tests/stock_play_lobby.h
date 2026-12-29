@@ -267,7 +267,7 @@ inline bool Setup(Window& host,Launch& next,bool& ai,const char* data,const char
         Require(input.state==Result::Launch,"Launch skirmish");
         library.Verify();
     } else {
-        SetWindowTextW(host.window,L"Supreme Commander 2  |  x64  |  Skirmish");
+        host.SetDiagnosticTitle(L"Supreme Commander 2  |  x64  |  Skirmish");
         ShowWindow(host.window,SW_SHOWNORMAL);
         while (input.state==Result::Waiting) {
             input.Poll();
@@ -287,7 +287,7 @@ inline bool Setup(Window& host,Launch& next,bool& ai,const char* data,const char
                 m.id.c_str(),m.sides.size(),m.Option("Victory").c_str(),m.Option("TeamSpawn").c_str(),
                 m.Option("NoRushOption").c_str(),m.Option("FogOfWar").c_str(),m.Option("GameSpeed").c_str());
     if (!exercise) {
-        SetWindowTextW(host.window,L"Supreme Commander 2  |  Loading skirmish...");
+        host.SetDiagnosticTitle(L"Supreme Commander 2  |  Loading skirmish...");
         ShowWindow(host.window,SW_HIDE);
     }
     return true;

@@ -36,7 +36,10 @@ def check(root, *, game=False):
             size = saved
         if f"Player window {size[0]}x{size[1]}" not in log:
             raise RuntimeError(f"Wrong client size for {name}")
-        if (window or saved) and ("Player position 96 64" if window else "Player position 84 48") not in log:
+        positions = re.findall(r"^Player position (-?\d+) (-?\d+)\s*$", log, re.M)
+        if not positions:
+            raise RuntimeError(f"Missing monitor-clamped window position for {name}")
+        if (window or saved) and positions[-1] != (("96", "64") if window else ("84", "48")):
             raise RuntimeError(f"Wrong window position for {name}")
         expected = 0 if fallback else packed
         interval = 2147483648 if sync == 0 else 1
@@ -61,6 +64,11 @@ def check(root, *, game=False):
                 raise RuntimeError(f"Expected the PC title for {name}")
             if "Stored window position 58 42" not in log:
                 raise RuntimeError(f"Missing position update in {name}")
+            before = Path(f"{image}.title_before.png")
+            restored = Path(f"{image}.title_reset.png")
+            capture(before, f"title-{name}", set(), size)
+            if before.read_bytes() != restored.read_bytes():
+                raise RuntimeError(f"First title frame changed during display reset for {name}")
             capture(Path(f"{image}.display.png"), f"display-{name}", set(), size)
             if name == "restored":
                 again = launch(work, "stockplay", args, timeout=900, game=game)

@@ -77,6 +77,11 @@ struct EventInfo {
     unsigned mode=0,priority=0;
     uint32_t fadeInMs=0,fadeOutMs=0;
     float volume=1,pitch=0,minDistance=0,maxDistance=0;
+    // One pitch spread unit spans four octaves. Level spread is a fraction.
+    float pitchSpread=0,volumeSpread=0;
+    bool IsInterface() const {
+        return category.compare(0,3,"UI/")==0 || category=="SoundFX/DUCKING/Units/Selection";
+    }
     std::vector<LayerInfo> layers;
     std::vector<ParameterInfo> parameters;
     std::vector<PropertyInfo> properties;

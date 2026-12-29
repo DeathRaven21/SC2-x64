@@ -1,6 +1,10 @@
 // Decode the supplied menu and loading movies using the same service as the native
 // frontend, with a manual frame clock and padded destinations.
 #include "../src/moho/UsmVideo.h"
+#include "../src/moho/UsmSubtitles.h"
+#include "../src/moho/UsmDct.h"
+#include <cmath>
+#include <cstring>
 #include "../src/moho/VirtualFileSystem.h"
 #include <algorithm>
 #include <array>
@@ -19,6 +23,86 @@ struct Clock final : MovieCounter {
 void Check(bool ok,const char* what) {
     if (!ok) throw std::runtime_error(what);
 }
+void CheckMovieTransform() {
+    // The streams can scale a non-zero symbol to zero. A negative symbol
+    // has the same magnitude as its positive counterpart after scaling.
+    Check(usm::Dequantize(1,true,3,2)==0 && usm::Dequantize(-1,true,3,2)==0,
+          "zero coefficient");
+    Check(usm::Dequantize(3,true,5,5)==9 && usm::Dequantize(-3,true,5,5)==-9,
+          "intra coefficient sign");
+    Check(usm::Dequantize(2,false,3,4)==3 && usm::Dequantize(-2,false,3,4)==-3,
+          "predicted coefficient sign");
+    Check(usm::Dequantize(1,true,4,4)==1 && usm::Dequantize(-1,true,4,4)==-1,
+          "even coefficient");
+    Check(usm::DC(3)==0 && usm::DC(4)==1 && usm::DC(-4)==-1 &&
+          usm::DC(12)==2 && usm::DC(-12)==-2,"DC rounding");
+    // Compare to the direct cosine sum, keeping the test independent of
+    // the decoder's factorization, layout and precomputed scale factors.
+    double basis[8][8];
+    for (int k=0;k<8;++k)
+        for (int x=0;x<8;++x)
+            basis[k][x]=k==0 ? std::sqrt(1./8.) : .5*std::cos((2*x+1)*k*std::acos(-1.)/16.);
+    for (int k=0;k<64;++k) {
+        int block[64]={};
+        const int ac=(k&1) ? -163 : 177;
+        block[k]=ac;
+        block[0]+=800;
+        usm::InverseDCT(block);
+        for (int y=0;y<8;++y) {
+            for (int x=0;x<8;++x) {
+                double v=100.+ac*basis[k/8][y]*basis[k%8][x];
+                Check(std::abs(block[y*8+x]-v)<.5001,"movie transform");
+            }
+        }
+    }
+    // A mixed block can land exactly between two samples. Coefficient
+    // four contributes +0.125 or -0.125 along each row.
+    int tie[64]={};
+    tie[0]=7;
+    tie[4]=3;
+    usm::InverseDCT(tie);
+    Check(tie[0]==1 && tie[1]==0,"mixed coefficient tie");
+}
+void CheckCaptions() {
+    UsmSubtitles tracks;
+    unsigned char cue[]={
+        0,0,0,0, 30,0,0,0, 2,0,0,0, 3,0,0,0, 5,0,0,0,
+        'A',0xc3,0xa9,0,0
+    };
+    char line[8]{};
+    auto read=[&](int id,unsigned frame,const char* text,unsigned size=sizeof line) {
+        std::fill_n(line,sizeof line,'!');
+        tracks.Copy(id,frame,30000,line,size);
+        Check(!std::memcmp(line,text,std::strlen(text)+1),"subtitle text");
+        if (size<sizeof line) Check(line[size]=='!',"subtitle buffer boundary");
+    };
+    Check(!tracks.Add(nullptr,0) && !tracks.Add(cue,19) &&
+          !tracks.Add(cue,sizeof cue-1),"incomplete subtitle");
+    cue[4]=0;
+    Check(!tracks.Add(cue,sizeof cue),"zero subtitle time base");
+    cue[4]=30;
+    Check(tracks.Add(cue,sizeof cue),"subtitle packet");
+    // A different time base and a final line without a terminator.
+    cue[0]=3;
+    cue[4]=60;
+    cue[16]=1;
+    cue[20]='B';
+    Check(tracks.Add(cue,21),"unterminated final subtitle");
+    read(0,1,"");
+    read(0,2,"A\xc3\xa9");
+    read(0,4,"A\xc3\xa9");
+    read(0,5,"");
+    read(3,0,"");
+    read(3,1,"B");
+    read(3,2,"B");
+    read(3,3,"");
+    read(-1,2,"");
+    read(7,2,"");
+    read(0,2,"A",3);
+    read(0,2,"",1);
+    tracks.Copy(0,2,30000,nullptr,0);
+}
+
 void Run(const char* dir,const char* name,unsigned expected) {
     std::printf("File %s\n",name);
     DISK_SetFileSystem(DISK_CreateFileSystem({},"."));
@@ -57,7 +141,7 @@ void Run(const char* dir,const char* name,unsigned expected) {
         return hash;
     };
     movie->Start();
-    std::uint64_t first=0,previous=0;
+    std::uint64_t first=0,previous=0,tenth=0;
     unsigned changes=0;
     for (unsigned i=0;i<info.frames;++i) {
         movie->Update();
@@ -68,6 +152,7 @@ void Run(const char* dir,const char* name,unsigned expected) {
         auto hash=checksum();
         if (!i) first=hash;
         else if (previous!=hash) ++changes;
+        if (i==10) tenth=hash;
         previous=hash;
         if (i%300==0 || i+1==info.frames) std::printf("frame %u %016llx\n",i,(unsigned long long)hash);
         if (i==10) {
@@ -87,6 +172,17 @@ void Run(const char* dir,const char* name,unsigned expected) {
     Check(movie->Decode() && movie->FrameReady(),"rewind");
     movie->CopyFrame(surfaces);
     Check(checksum()==first,"first frame after rewind");
+    // A delayed display must not turn a 30 fps movie into slow motion.
+    // Decode through the same reference pictures as linear playback.
+    time.now+=10000;
+    movie->Update();
+    for (int i=1;i<=10;++i) {
+        Check(movie->Decode(),"late video frame");
+        Check(bool(movie->FrameReady())==(i==10),"late frame presentation");
+    }
+    movie->CopyFrame(surfaces);
+    Check(checksum()==tenth,"catch up after a late display frame");
+    Check(movie->Decode() && !movie->FrameReady(),"no early frame after catch-up");
     movie->Stop();
     movie.Close();
     runtime.Shutdown();
@@ -99,6 +195,8 @@ int main(int argc,char** argv) {
     if (argc!=2) return 2;
     std::setvbuf(stdout,nullptr,_IONBF,0);
     try {
+        CheckMovieTransform();
+        CheckCaptions();
         for (auto* movie:{"fmv_frontend","UEF_load","cybran_load","illuminate_load"})
             Run(argv[1],movie,1600);
         Run(argv[1],"FMV_CREDITS",7200);

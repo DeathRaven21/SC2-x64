@@ -294,27 +294,22 @@ struct ScenePainter::Graphics {
             if (sheet) ++images;
             return true;
         }
-        unsigned color=(s.color&0xffffffu)|
-            unsigned(std::clamp(s.opacity,0.f,1.f)*float(s.color>>24))<<24;
-        auto image=[&](unsigned index,gpg::Rect2f dest,gpg::Rect2f uv) {
-            if (s.textures[index].empty()) return true;
-            auto t=textures.find(s.textures[index]);
-            if (t==textures.end()) return Fail("Unprepared texture "+s.textures[index]);
-            batch.SetSheet(t->second);
-            if (e.rotation==0.f)
-                draw::DrawClippedQuad(batch,dest,uv,dest,color);
-            else {
-                draw::Point2 center{(dest.x0+dest.x1)*.5f,(dest.y0+dest.y1)*.5f};
-                draw::DrawRotatedQuad(batch,dest,uv,dest,color,center,e.rotation);
-            }
-            ++images;
-            return true;
-        };
         switch (e.kind) {
         case Kind::Button: {
-            unsigned index=!e.enabled?3u:state.hover!=&e?0u:state.pressed==&e?2u:1u;
+            const bool down=e.buttonPressed && e.buttonState==2;
+            const bool over=state.hover==&e ||
+                (e.buttonState==1 && e.name.compare(0,12,"orders_abil_")==0);
+            unsigned index=!e.enabled?3u:down?2u:!over?0u:state.pressed==&e?2u:1u;
             if (s.textures[index].empty()) index=0;
-            return image(index,r,s.uv);
+            const auto& name=s.textures[index];
+            if (name.empty()) return true;
+            auto it=textures.find(name);
+            if (it==textures.end()) return Fail("Unprepared texture "+name);
+            // Use the same tint and pivot as a button with its own sheet.
+            // Only the overlaid image multiplies opacity by the tint alpha.
+            DrawButtonQuad(batch,e,it->second);
+            ++images;
+            return true;
         }
         case Kind::Bar: {
             bool textured=s.image.sheet || !s.textures[0].empty();

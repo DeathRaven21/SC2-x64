@@ -31,11 +31,14 @@ public:
     LocalOptionsView(const LocalOptionsView&)=delete;
     LocalOptionsView& operator=(const LocalOptionsView&)=delete;
     // Bind before GameHud::Load so unavailable hosts keep the disabled button.
+    void Resize(int width,int height);
     bool Bind(GamePauseHost&,Services);
     bool Visible() const;
+    bool StandaloneBindings() const;
     Element* Find(const char*) const;
     Element* Pick(int x,int y) const;
     void Pointer(EMauiEventType,int x,int y,int key=0,int wheel=0);
+    bool BarPressed() const;
     void CancelPointer();
     void Character(int code,int x,int y);
     void Escape();

@@ -16,6 +16,9 @@ struct MovieSoundOutput {
     virtual void Stop()=0;
     virtual void Reset()=0;
     virtual void SetRate(unsigned)=0;
+    // A device-driven sink bounds its own read-ahead. Zero denotes a
+    // pull interface without a hardware playback clock.
+    virtual unsigned BufferFrames() const { return 0; }
 };
 
 struct MovieTime {
@@ -38,6 +41,8 @@ public:
     unsigned Status() const { return mStarted; }        // 0xa70410
     void Pause(unsigned);
     MovieTime Time() const;
+    unsigned BufferFrames() const { return mOutput ? mOutput->BufferFrames() : 0; }
+    std::uint64_t RenderedFrames() const { return mFrames.load(); }
 
 private:
     static std::uint32_t Render(void*,unsigned,float* const*,unsigned);

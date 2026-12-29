@@ -56,6 +56,13 @@ const Element* HoverView::Find(const char* name) const {
     return tip.Find(name);
 }
 
+void HoverView::Resize(int w,int h) {
+    width=w;
+    height=h;
+    hover.Arrange(w,h);
+    tip.Arrange(w,h);
+}
+
 bool HoverView::Load(int w,int h) {
     error.clear();
     width=w;
@@ -136,7 +143,7 @@ bool HoverView::Slot(int x,int y) {
     if (panel.requested && panel.group!=panels->slot) return true;
     panels->slot=nullptr;
     if (!showConstruction || !hud.ProductionVisible()) return false;
-    auto slot=hud.Production().Hit(x,y);
+    auto slot=hud.Production().Hover(x,y);
     using Kind=ConstructionBar::Kind;
     if (!slot.control || !slot.blueprint ||
         (slot.kind!=Kind::ConstructUnit && slot.kind!=Kind::SelectCargo)) return false;
@@ -156,7 +163,7 @@ bool HoverView::Slot(int x,int y) {
     return true;
 }
 
-bool HoverView::Draw(PrimBatcher& batch,int x,int y,UserUnit* worldHover,float) {
+bool HoverView::DrawUnitCard(PrimBatcher& batch,int x,int y,UserUnit* worldHover,bool worldFocused) {
     group=0;
     if (hud.MenuVisible() || hud.ConfirmingExit()) {
         Boxes().Show(false);
@@ -165,12 +172,18 @@ bool HoverView::Draw(PrimBatcher& batch,int x,int y,UserUnit* worldHover,float) 
     }
     auto& groups=hud.Groups();
     groups.Hover(hud.SelectionVisible()?groups.Hit(x,y):SelectionBar::Action{});
-    if (!Units(worldHover?worldHover:groups.Tooltip(),!worldHover)) return false;
+    // 0xc1ae20 applies the world focus gate to both the picked unit and
+    // the selection fallback. A portrait still highlights without a card.
+    auto* target=worldHover?worldHover:groups.Tooltip();
+    if (!Units(worldFocused?target:nullptr,!worldHover)) return false;
     if (!Slot(x,y)) Tooltip().Show(false);
     ScenePainter::State state{width,height,nullptr,nullptr,{}};
-    auto& painter=hud.Painter();
-    return (!hover.visible || painter.Draw(batch,hover,state)) &&
-           (!tip.visible || painter.Draw(batch,tip,state));
+    return !hover.visible || hud.Painter().Draw(batch,hover,state);
+}
+
+bool HoverView::DrawTooltip(PrimBatcher& batch) {
+    ScenePainter::State state{width,height,nullptr,nullptr,{}};
+    return !tip.visible || hud.Painter().Draw(batch,tip,state);
 }
 
 } // namespace Moho::ui

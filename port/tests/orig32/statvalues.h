@@ -44,7 +44,9 @@ inline double __cdecl HostAtof(const char* s) { return std::atof(s); }
 
 inline void PrepareValues(bool classicNumbers=false) {
     SetImport(0x10c5588,reinterpret_cast<void*>(GetCurrentThreadId));
+#ifndef SC2_TEST_GAME_PRINTF
     HookJump(0xf21edc,reinterpret_cast<void*>(Format));
+#endif
     if (classicNumbers) return;
     HookJump(0xeff37c,reinterpret_cast<void*>(HostAtoi));
     HookJump(0xeff46c,reinterpret_cast<void*>(HostAtof));

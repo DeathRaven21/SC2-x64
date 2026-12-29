@@ -20,6 +20,10 @@ const std::filesystem::path& PreviewProfile();
 #include "../src/moho/SoundManager.h"
 #include "../src/moho/UserSound.h"
 #include "../src/moho/XAudioOutput.h"
+#include "../src/moho/ProjectStream.h"
+#include <atomic>
+#include <chrono>
+#include <thread>
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -39,12 +43,49 @@ namespace stockplay {
 using namespace Moho;
 
 // This lifetime surrounds the title, every match and all movie workers.
-// The simulation never opens a device or reads a bank. The window thread
-// drives both the real queue and the private device-free checks.
+// The simulation never opens a device or reads a bank. Only the live PC
+// project renderer needs a separate device thread. All game event handles,
+// callbacks and the offline checks stay on the calling thread.
 class PlayerAudio {
     static inline PlayerAudio* current=nullptr;
     audio::EventMixer mixer;
     audio::XAudioOutput output;
+    audio::ProjectStream* stream=nullptr; // owned by the mixer
+    std::thread playback;
+    std::atomic<bool> stopping{false},outputFailed{false};
+    void JoinOutput() {
+        stopping=true;
+        if (playback.joinable()) playback.join();
+    }
+    void UseDirectOutput() {
+        JoinOutput();
+        stream->ResumeDirect();
+        stream=nullptr;
+    }
+    bool FeedProjects() {
+        if (!mixer.PublishProjectControls() || outputFailed) return false;
+        if (playback.joinable()) return true;
+        static_assert(audio::ProjectFrame::frames==audio::XAudioOutput::BlockFrames);
+        static_assert(audio::ProjectFrame::rate==audio::XAudioOutput::SampleRate);
+        stopping=false;
+        try {
+            playback=std::thread([this] {
+                try {
+                    auto render=[this](float* out,unsigned n) { return stream->Render(out,n); };
+                    while (!stopping) {
+                        if (!output.Pump(render)) { outputFailed=true;return; }
+                        // Each 512-frame device buffer lasts about 10.7 ms.
+                        std::this_thread::sleep_for(std::chrono::milliseconds(4));
+                    }
+                } catch (...) { outputFailed=true; }
+            });
+        } catch (const std::system_error&) {
+            // The render loop can still drive the same project synchronously.
+            std::fputs("Using synchronous audio output\n",stderr);
+            UseDirectOutput();
+        }
+        return true;
+    }
     SharedRandom random{1550000000,1979};
     bool hidden=false,device=false,movies=false;
     double remainder=0;
@@ -76,9 +117,11 @@ class PlayerAudio {
         elapsed=std::clamp(elapsed,0.f,.25f);
         SoundManager::Get().Update(elapsed);
         if (device) {
-            if (!output.Pump([this](float* data,unsigned count) {
-                    return mixer.RenderInterleaved(data,count,output.Speakers());
-                })) {
+            const bool ok=stream?FeedProjects():output.Pump([this](float* data,unsigned count) {
+                return mixer.RenderInterleaved(data,count,output.Speakers());
+            });
+            if (!ok) {
+                if (stream) UseDirectOutput();
                 std::fprintf(stderr,"Audio queue stopped %s\n",output.Error().c_str());
                 output.Stop();
                 device=false;
@@ -162,11 +205,18 @@ public:
                     output.Close();
                     if (!output.Open(Buffering::PCEvents)) { error=output.Error();return false; }
                 }
+                audio::ProjectStream* live=nullptr;
+                if (!hidden) {
+                    auto bridge=std::make_unique<audio::ProjectStream>(std::move(host));
+                    live=bridge.get();
+                    host=std::move(bridge);
+                }
                 if (!mixer.OpenProjects(events,std::move(host))) {
                     error=mixer.Error();
                     output.Close();
                     return false;
                 }
+                stream=live;
                 device=!hidden;
                 std::puts("Player audio source stock PC projects");
                 std::printf("Player audio layout %u speakers\n",mixer.Speakers());
@@ -215,6 +265,7 @@ public:
                     test?"offline":"XAudio",mixer.Stats().events,mixer.Stats().banks);
     }
     ~PlayerAudio() {
+        JoinOutput();
         if (current!=this) return;
         Report();
         current=nullptr;
@@ -359,6 +410,7 @@ record("END")
     }
     static void EndSession() {
         if (!current) return;
+        current->JoinOutput();
         current->Report();
         current->scene="";
         SoundManager::Get().StopAllSounds();

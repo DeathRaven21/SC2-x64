@@ -2,6 +2,15 @@
 
 The Windows x64 port is in active development. Each build has a separate download and matching source archive on [GitHub Releases](https://github.com/DeathRaven21/SC2-x64/releases).
 
+## [Alpha 2](https://github.com/DeathRaven21/SC2-x64/releases/tag/alpha-2)
+
+- Fixed dragging sliders and scrollbars, releasing the mouse outside a control, and applying or cancelling settings from the main menu and pause screen.
+- Updated the skirmish lobby, save and load dialogs, replay speed display and end-of-match score bars.
+- Improved construction and ability buttons, idle builder selection, objective links and research requirements across all three factions.
+- Fixed a blank title frame after display changes. Improved movie playback, subtitles, dialogue and interface sounds.
+
+Alpha 2 starts with its own profile. Earlier builds keep their saves and replays. Some hover sounds, selection order and dialogue timing can still differ from the original PC game.
+
 ## [Alpha 1](https://github.com/DeathRaven21/SC2-x64/releases/tag/alpha-1)
 
 - Restored the main-menu checkbox for installed Infinite War Battle Pack content. It adds ten skirmish maps, fourteen units and the expanded research trees.

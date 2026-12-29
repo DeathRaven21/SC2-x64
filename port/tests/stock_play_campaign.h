@@ -55,8 +55,9 @@ struct CampaignPlayer {
     WindowMovie& video;
     PlayerLayers layers;
     CampaignResults results{s,ctx};
-    const ui::Element* hover=nullptr;
-    const ui::Element* pressed=nullptr;
+    ui::Element* hover=nullptr;
+    ui::Element* pressed=nullptr;
+    int heldButton=0;
     ui::ScenePainter painter{menu.textures.device};
     std::unique_ptr<ui::TransmissionView> pip;
     std::unique_ptr<ui::SceneMovie> clip;
@@ -102,6 +103,12 @@ struct CampaignPlayer {
         tips.remove=[this](const char* alias) { ctx.ui.stack.Remove(alias); };
         tips.raise=[this](ui::Scene* panel) { if (panel) ctx.ui.stack.Raise(panel); };
         tips.unbind=[this](const char* key) { ctx.ui.actions.Unbind(key); };
+        // UIDialog::SetVisible (0xc87f20) requests a regular world pause.
+        // The simulation can still consume orders already in the input queue.
+        tips.requestPause=[this](bool pause) {
+            if (pause) s.input.RequestPause();
+            else s.input.RequestResume();
+        };
         tips.bind=[this](const char* key,DialogAction action) {
             ctx.ui.actions.Bind(key,[this,action](auto&,const MauiEvent& e,const auto&) {
                 return dialog.Dispatch(action,e);
@@ -117,6 +124,11 @@ struct CampaignPlayer {
         };
         movie.Initialize();
         Require(movie.Initialized() && clip,"Campaign movie panel");
+        // 0xb1e3e0 opens a labeled scene movie with the language settings
+        // populated by Localization.lua, including the alternate German VO.
+        const auto& language=LanguageSettings::Get();
+        clip->subtitle=language.subtitleChannel;
+        clip->audio=language.audioTrack;
         SetMovieFinishedSignal(s.sim.mLua,movie.Signal());
         s.services.map=s.sim.mMap;
         s.services.resources=s.sim.mResources;
@@ -124,11 +136,12 @@ struct CampaignPlayer {
         s.frameServices.cameras=&cameras;
         controls->commanderForHome=setup.commander;
         auto& view=controls->v;
-        if (restoring || menu.campaign=="SC2_CA_TUT_01" || menu.campaign=="SC2_CA_TUT_02") {
+        if (!restoring && (menu.campaign=="SC2_CA_TUT_01" || menu.campaign=="SC2_CA_TUT_02")) {
             auto start=s.sim.mArmies.at(s.view.army)->GetStartPosition();
             view.Focus(start.x,start.y,55);
         } else {
-            ConfigureCampaignCamera(view.controller,*view.world.map,{0,0},{float(width),float(height)});
+            ConfigureCampaignCamera(view.controller,*view.world.map,{0,0},{float(width),float(height)},
+                                    cameras.Defaults().settings.extraWidth);
             view.SyncCamera();
         }
         auto frame=[this] { return GameTimeSource::Frame{s.receiver.tick,s.receiver.fraction}; };
@@ -160,6 +173,13 @@ struct CampaignPlayer {
                 if n=='/lua/user/usercamera.lua' then return stockHandler end
                 return previous(name)
             end
+            -- SimCamera can change zoom, pitch and pan settings after the
+            -- first native camera bind, including on the first restored tick.
+            local updateCamera=stockCamera.UpdateCurrentCameraDefaults
+            function stockCamera.UpdateCurrentCameraDefaults(data)
+                updateCamera(data)
+                playerSync.cameraDefaultsChanged=true
+            end
             previous('/lua/user/usercamera.lua').ProcessCameraRequests=stockHandler.ProcessCameraRequests
             assert(GetCamera('WorldCamera') and SyncPlayableRect)
         )lua");
@@ -183,9 +203,13 @@ struct CampaignPlayer {
         pip->Register();
         if (menu.campaign=="SC2_CA_TUT_01" || menu.campaign=="SC2_CA_TUT_02")
             stockcampaign::ConfigureTutorialView(s.L,cameras);
-        // A saved sim has already consumed the opening ready prompt.
-        // OnPostLoad publishes its first frame without rerunning the intro.
-        if (!restoring) loading->StartMission();
+        // A fresh mission starts with the command HUD inactive, even for
+        // Skip Briefing. ScenarioGameSetup restores it via Sync.DeactivateUI
+        // after the opening fade. A restored sim won't send that message.
+        if (!restoring) {
+            stockskirmish::Script(s.L,"DeactivateUI(true)");
+            loading->StartMission();
+        }
     }
     void Tick() {
         units.TakeForeignSelectionError();
@@ -195,10 +219,18 @@ struct CampaignPlayer {
         }
         if (virtualTime) tasks.Tick();
         if (!restoring && loading && loading->screen.enabled) {
-            readyTick=s.sim.mTick;
-            std::printf("Campaign ready tick %d\n",readyTick);
-            loading->ContinueMission();
-            loading.reset();
+            if (!readyTick) {
+                readyTick=s.sim.mTick;
+                std::printf("Campaign ready tick %d\n",readyTick);
+                loading->ShowContinue();
+            }
+            // The prompt accepts a press as soon as permission arrives.
+            // Publish the remaining startup frames while waiting, keeping
+            // UIGetTransitionToGame false until the actual press.
+            if (loading->ContinueMission(s.sim.mTick>=stockworld::Session::StartupTicks)) {
+                std::printf("Campaign continue tick %d\n",s.sim.mTick);
+                loading.reset();
+            }
         }
         movie.Update();
         ReadFlags();
@@ -214,7 +246,17 @@ struct CampaignPlayer {
         nis=flag("nis");
         inactive=flag("inactive") || nis;
         locked=flag("locked");
+        const bool restoreCamera=flag("cameraDefaultsChanged");
+        if (restoreCamera) {
+            lua_pushnil(s.L);
+            lua_setfield(s.L,-2,"cameraDefaultsChanged");
+        }
         lua_pop(s.L,1);
+        if (restoreCamera) {
+            auto& cameras=CameraList::Get();
+            Require(cameras.Defaults().Load(s.L,controls->v.controller,"/lua/system/CameraDefaults.lua",
+                                            "CurrentCameraDefaults",&cameras),"Updated camera defaults");
+        }
         UpdateCapture();
     }
     bool Modal() const { return dialog.IsOpen() || results.summary.active; }
@@ -278,8 +320,15 @@ struct CampaignPlayer {
         // modal so held build keys and captured controls can release.
         if (m.type==WM_CANCELMODE || m.type==WM_CAPTURECHANGED ||
             m.type==WM_KILLFOCUS || m.type==WM_MOUSELEAVE) {
-            if (m.type!=WM_CAPTURECHANGED) hover=nullptr;
+            if (m.type!=WM_CAPTURECHANGED && hover) {
+                MauiEvent leave;
+                leave.type=MET_MouseExit;
+                ctx.ui.ticks.Dispatch(*hover,leave);
+                hover=nullptr;
+            }
+            if (pressed) pressed->buttonPressed=false;
             pressed=nullptr;
+            heldButton=0;
             return false;
         }
         UpdateCapture();
@@ -294,22 +343,49 @@ struct CampaignPlayer {
         }
         if (Modal()) {
             if (controls) controls->PanelPointer(m);
-            auto* panel=dialog.IsOpen()?dialog.Current():results.summary.scene;
-            auto* hit=panel?panel->Pick(short(LOWORD(m.point)),short(HIWORD(m.point)),false):nullptr;
-            if (m.type==WM_MOUSEMOVE || m.type==WM_LBUTTONDOWN || m.type==WM_LBUTTONUP) hover=hit;
-            if (m.type==WM_LBUTTONDOWN) pressed=hit;
-            if (m.type==WM_LBUTTONUP && hit!=pressed) hit=nullptr;
-            if (m.type==WM_LBUTTONUP) pressed=nullptr;
-            if (hit && (m.type==WM_LBUTTONDOWN || m.type==WM_LBUTTONUP || m.type==WM_MOUSEMOVE)) {
-                MauiEvent event;
-                event.x=float(short(LOWORD(m.point)));event.y=float(short(HIWORD(m.point)));
-                event.type=m.type==WM_MOUSEMOVE?MET_MouseMotion:
-                           m.type==WM_LBUTTONDOWN?MET_ButtonPress:MET_ButtonRelease;
-                event.keyCode=m.type==WM_MOUSEMOVE?0:1;
-                auto* current=panel;
-                ctx.ui.ticks.Dispatch(*hit,event);
-                if (current!=(dialog.IsOpen()?dialog.Current():results.summary.active?results.summary.scene:nullptr))
-                    hover=pressed=nullptr;
+            auto current=[this]() -> ui::Scene* {
+                return dialog.IsOpen()?dialog.Current():results.summary.active?results.summary.scene:nullptr;
+            };
+            auto* panel=current();
+            const bool wasDialog=dialog.IsOpen();
+            int down=m.type==WM_LBUTTONDOWN?1:m.type==WM_RBUTTONDOWN?2:m.type==WM_MBUTTONDOWN?3:0;
+            int up=m.type==WM_LBUTTONUP?1:m.type==WM_RBUTTONUP?2:m.type==WM_MBUTTONUP?3:0;
+            if (!panel || (!down && !up && m.type!=WM_MOUSEMOVE)) return true;
+            auto* hit=panel->Pick(short(LOWORD(m.point)),short(HIWORD(m.point)),false);
+            MauiEvent event;
+            event.x=float(short(LOWORD(m.point)));
+            event.y=float(short(HIWORD(m.point)));
+            auto send=[&](ui::Element* item,EMauiEventType type,int button=0) {
+                if (!item) return;
+                event.type=type;
+                event.keyCode=button;
+                ctx.ui.ticks.Dispatch(*item,event);
+            };
+            if (hover!=hit) {
+                send(hover,MET_MouseExit);
+                hover=hit;
+                send(hover,MET_MouseEnter);
+            }
+            if (down) {
+                pressed=hit;
+                heldButton=down;
+                send(hit,MET_ButtonPress,down);
+            } else if (up) {
+                if (hit==pressed && up==heldButton) send(hit,MET_ButtonRelease,up);
+                else if (pressed) pressed->buttonPressed=false;
+                pressed=nullptr;
+                heldButton=0;
+            } else send(hit,MET_MouseMotion);
+            if (current()!=panel) {
+                // Both dialog scenes keep their buttons and loaded textures
+                // between prompts. End the hover on the old scene before
+                // forgetting the target, including tips dismissed on press.
+                if (wasDialog && dialog.Initialized() && hover) {
+                    hover->buttonPressed=false;
+                    send(hover,MET_MouseExit);
+                }
+                hover=pressed=nullptr;
+                heldButton=0;
             }
             return true;
         }

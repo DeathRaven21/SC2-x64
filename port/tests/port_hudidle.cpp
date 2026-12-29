@@ -93,6 +93,26 @@ struct Native {
         if (t.Controller()) Check(!builders.Panel() && !runtime.actions.Size());
         else Check(runtime.actions.Size()==1 && builders.Panel()==&scene && hud.idle.scene==&scene);
     }
+    void CheckEngineerCycle() {
+        Start();
+        // Make the lower entity ID occupy the higher address.
+        std::swap(units[1].mId,units[2].mId);
+        army.SetIdleEngineer(units[2],true);
+        host.transitions={};
+        U focused=0,submitted=0;
+        host.focus=[&](const UserSelection& set) { focused=Selection(set); };
+        host.submit=[&](const UserSelection& set,bool stop) {
+            Check(stop);
+            submitted=Selection(set);
+        };
+        builders.Update(&army,rules,false);
+        for (U id:{1u,2u,1u}) {
+            focused=submitted=0;
+            builders.Invoke(widgets[1],nullptr);
+            Check(focused==id && submitted==id);
+        }
+        Shutdown();
+    }
     void Update(U frame) {
         units[0].mUnitVariable.mFlags68[2]=t.Idle()==bool(frame);
         army.mVariable.mFaction=t.Faction(frame);
@@ -129,6 +149,7 @@ int main(int argc,char** argv) {
     bindtest::Entities host;
     bindtest::EntitiesSession catalog(hudidle::records);
     catalog.Publish();
+    hudidle::Native(catalog.rules.get(),hudidle::Trial{1}).CheckEngineerCycle();
     int n=argc>1?std::atoi(argv[1]):512;
     for (int i=0;i<n;++i) {
         hudidle::Trial t{unsigned(i)};

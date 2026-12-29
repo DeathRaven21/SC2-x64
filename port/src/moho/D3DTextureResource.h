@@ -46,6 +46,9 @@ public:
     ~RD3DDeferredTextureResource() override;                                      // 0x442f80
 
     bool IsReady() const override;                                                // 0x443050
+    // An initial view can demand a pending sheet through the foreground
+    // loader. The ordinary per-frame IsReady check remains nonblocking.
+    void FinishLoad() const;
     std::size_t ByteCount() const;                                               // 0x4431b0
     gpg::Vector3 GetSize() const override;                                       // 0x443220
     std::pair<uint32_t,uint32_t> GetDimensions() const override;                 // 0x443280

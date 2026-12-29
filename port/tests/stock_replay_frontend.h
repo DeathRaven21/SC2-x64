@@ -73,6 +73,14 @@ struct Title : stockfrontend::Context {
                 "active replay missing");
         auto prior=slots.Editable(base);
         unsigned progress=0,removed=0;
+        // These are private test copies. Preserve the original no-replace
+        // behavior without relying on a platform header from another test.
+        auto moveCopy=[](const fs::path& from,const fs::path& to) {
+            std::error_code error;
+            if (fs::exists(to,error) || error) return false;
+            fs::rename(from,to,error);
+            return !error;
+        };
         files.SetStatusFrame([&](bool saving) {
             auto* text=dialog.Current()?dialog.Current()->Find("t_dialog"):nullptr;
             Require(!saving && dialog.IsOpen() && files.ReplaysVisible() && text && text->visible &&
@@ -82,7 +90,7 @@ struct Title : stockfrontend::Context {
         });
         files.SetRecycleBin([&](const std::wstring& path) {
             ++removed;
-            return fs::path(path)==fs::absolute(base) && MoveFileW(path.c_str(),(path+L".recycled").c_str());
+            return fs::path(path)==fs::absolute(base) && moveCopy(path,path+L".recycled");
         });
         auto open=[&] {
             auto& menu=*frontend.main.menu;
@@ -105,7 +113,7 @@ struct Title : stockfrontend::Context {
         controls.Click(*dialog.Current(),"b_2_2");
         Require(!dialog.IsOpen() && fs::exists(base) && !removed,"cancel replay removal");
         remove();
-        Require(MoveFileA(base.c_str(),(base+".stale").c_str()) && fs::copy_file(source,base),
+        Require(moveCopy(base,base+".stale") && fs::copy_file(source,base),
                 "change recording between selection and answer");
         unsigned staged=0;
         std::string error;

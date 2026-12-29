@@ -39,6 +39,7 @@ public:
                  const std::vector<const UserMesh*>& group,unsigned lights,
                  const RMeshMaterialBlueprint* replacement);
     bool Ready() const;
+    void PendingTextures(std::vector<std::shared_ptr<ID3DTextureSheet>>&) const;
     void ResetStreams(bool release) {
         if (release) streams=UnitStreams{};                                    // 0x9dfee0
         else streams.Reset();                                                  // 0x9dff60

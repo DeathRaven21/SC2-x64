@@ -78,7 +78,8 @@ void SaveLoadInput::Delete() const {
 void SaveLoadInput::UpdateErase() const {
     if (!canErase || !menu.scene) return;
     auto& list=menu.list;
-    bool enabled=unsigned(list.selected)<list.items.size() && canErase(list.items[list.selected]);
+    bool enabled=list.selected<0 || list.items.empty() ||
+                 (unsigned(list.selected)<list.items.size() && canErase(list.items[list.selected]));
     if (auto* button=menu.scene->Find("b_02")) button->enabled=enabled;
     if (auto* label=menu.scene->Find("label_b02"))
         label->style.color=enabled?0xffffffffu:0xff8699abu;

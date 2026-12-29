@@ -12,7 +12,7 @@
 #include <string>
 #include <vector>
 
-#define SC2_RELEASE "Alpha-1"
+#define SC2_RELEASE "Alpha-2"
 
 int RunSC2Player(int argc,char** argv);
 #ifdef SC2_PC_AUDIO_EMBEDDED
@@ -26,11 +26,11 @@ namespace fs=std::filesystem;
 using std::wstring;
 
 #ifdef _WIN64
-constexpr auto title=L"Supreme Commander 2  |  x64 Alpha 1";
+constexpr auto title=L"Supreme Commander 2  |  x64 Alpha 2";
 constexpr auto profileFolder=L"SC2-x64";
 constexpr auto banner="SC2-x64-" SC2_RELEASE " combined Windows player\n";
 #else
-constexpr auto title=L"Supreme Commander 2  |  x86 Alpha 1";
+constexpr auto title=L"Supreme Commander 2  |  x86 Alpha 2";
 constexpr auto profileFolder=L"SC2-x86";
 constexpr auto banner="SC2-x86-" SC2_RELEASE " combined Windows player\n";
 #endif

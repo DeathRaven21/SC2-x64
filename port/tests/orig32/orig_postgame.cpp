@@ -1,3 +1,5 @@
+// Verify fractional counters with the original executable's own formatter.
+#define SC2_TEST_GAME_PRINTF
 #include "statvalues.h"
 #include "blueprint.h"
 #include "../postgame_fixture.h"

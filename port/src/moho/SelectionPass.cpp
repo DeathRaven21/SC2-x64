@@ -27,8 +27,10 @@ const char* HighlightTexture(const UserEntity& entity,const UserOrderContext& or
 
 bool Has(const SelectionPass::Set& set,const UserEntity* entity) {
     if (!entity) return false;
-    auto it=set.find(entity->mId.value);
-    return it!=set.end() && it->second.Get()==entity;
+    // Selection slots follow traversal order and can differ from unit IDs.
+    for (const auto& entry:set)
+        if (entry.second.Get()==entity) return true;
+    return false;
 }
 } // namespace
 

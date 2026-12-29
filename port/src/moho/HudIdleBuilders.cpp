@@ -1,9 +1,12 @@
 #include "HudIdleBuilders.h"
+#include "IdleBuilderList.h"
 #include "CameraImpl.h"
 #include "CameraList.h"
 #include "UISceneButton.h"
 #include "UISceneConsole.h"
 #include "UserResearch.h"
+#include <memory>
+#include <string>
 
 namespace Moho::ui {
 namespace {
@@ -188,17 +191,14 @@ void HudIdleBuilders::Invoke(const Element& source,WorldCamera* camera) {
         while (i<Commander && rows[i].button!=&source) ++i;
         if (i==Commander) return;
         // The original stores one-based positions and wraps on the next click.
-        auto members=groups[i];
+        const auto& members=groups[i];
         // 0xab4d10 skips members removed between the update and click.
-        unsigned live=0;
-        for (auto& member:members) if (member.second.Get()) ++live;
-        unsigned pos=next[i]>live?1:next[i];
+        auto live=LiveIdleBuilders(members,i==Engineer);
+        unsigned pos=next[i]>live.size()?1:next[i];
         next[i]=pos+1;
-        for (auto& member:members) {
-            auto* unit=member.second.Get();
-            if (unit && !--pos) { selected.try_emplace(unit,unit);break; }
-        }
-        if (selected.empty()) return;
+        if (live.empty()) return;
+        auto* unit=live[pos-1];
+        selected.try_emplace(unit,unit);
     }
     auto current=lease;
     if (camera) camera->FocusSelection(selected,false,camera->Distance(),0.f);

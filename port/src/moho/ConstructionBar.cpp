@@ -63,8 +63,13 @@ const char* construction::Domain(const RUnitBlueprint& unit) {
 
 namespace {
 void Background(Element& button,const char* domain) {
-    constexpr auto empty="/textures/ui/common/pc/ingame/hud/slot_bgs/empty.dds";
+    // 0xbd2d53 and 0xbd3383 both use the 54 px image under 10_7.
+    constexpr auto empty="/textures/ui/common/pc/10_7/ingame/slot_bgs/empty.dds";
+    // The tray reuses slots across tabs and builders. A disabled module's
+    // cached image would hide all four new button states on the next tab.
     auto& images=button.style.textures;
+    button.style.image.sheet.reset();
+    images[8].clear();
     for (unsigned k=0;k<4;++k) images[k]=empty;
 
     if (!domain) return;
@@ -152,6 +157,7 @@ std::vector<Group> ProductionGroups(UserUnit& unit) {
 bool ConstructionBar::PickTab(unsigned index) {
     if (!index || index>tabs.size() || tabs[index-1]==Tab::None) return false;
     selected=index;
+    storageRefreshed=false;
     offset=0;
     return true;
 }
@@ -165,8 +171,14 @@ bool ConstructionBar::Scroll(int delta) {
 }
 
 ConstructionBar::Action ConstructionBar::Hit(int x,int y) const {
+    auto a=Hover(x,y);
+    return a.control && a.control->enabled ? a : Action{};
+}
+
+ConstructionBar::Action ConstructionBar::Hover(int x,int y) const {
     auto hit=[&](const Action& a) {
-        return a.control && a.control->visible && a.control->enabled && a.control->Hit(x,y);
+        // Owned and queued add-ons still show the cost and play the rollover.
+        return a.control && (a.control->enabled || a.kind==Kind::ConstructUnit) && a.control->Hit(x,y);
     };
     for (const auto& a:controls) if (hit(a)) return a;
     for (const auto& a:slots) if (hit(a)) return a;
@@ -195,6 +207,7 @@ bool ConstructionBar::Update(Scene& scene,ScenePainter& painter,UserOrderContext
     unsigned id=unit ? unit->mId.value : ~0u;
     if (id!=builder || current!=tabs) {
         builder=id;
+        storageRefreshed=false;
         tabs=current;
         selected=tabs[0]==Tab::None ? 0 : 1;
         offset=0;
@@ -251,7 +264,10 @@ bool ConstructionBar::Update(Scene& scene,ScenePainter& painter,UserOrderContext
         }
     }
     auto arrow=[&](unsigned i,const char* name,Kind kind,bool enabled) {
-        if (auto* e=find(name,count>slots.size())) {
+        // PC 0xbd2c28 updates the enabled byte only. The stock desktop
+        // layout hides these arrows even if all tabs together exceed ten
+        // choices. Showing them exposes a second hit area above tab one.
+        if (auto* e=scene.Find(name)) {
             e->enabled=enabled;
             if (e->visible) controls[i]={kind,0,nullptr,-1,e};
         }
@@ -274,7 +290,9 @@ bool ConstructionBar::Update(Scene& scene,ScenePainter& painter,UserOrderContext
         auto* icon=find("buildbar_slot"+n+"_unit",bp);
         if (bp) image(icon,Icon(*bp));
         const bool marked=i<cargo.size() && cargo[i].Marked(*services);
-        find("addon_checkbox_"+n,item.module || marked);
+        // 0xbd345f hides the whole checkbox, including its child image.
+        // Only the all-builders branch at 0xbd35fe brings it back.
+        find("addon_checkbox_"+n,item.acquired || marked);
         image(find("addon_checkmark_"+n,item.acquired || marked),item.pending ?
               "/textures/ui/common/pc/frontend/common/checkmark_on_gray_u.dds":
               "/textures/ui/common/pc/frontend/common/checkmark_on_u.dds");
@@ -293,6 +311,13 @@ bool ConstructionBar::Update(Scene& scene,ScenePainter& painter,UserOrderContext
         if (ui.Initialized()) data=ui.Get();
     }
     construction::BuildModeLabels(data,client.view.lua,scene,top,unit->mBlueprint->mBlueprintId.c_str(),names);
+    // The storage action refreshes the strip (0xbd5570 -> 0xbd2a90)
+    // after build-mode labels were cleared. Showing each occupied slot
+    // restores its number plate, even with no hotkey text assigned.
+    if (tab==Tab::Storage && storageRefreshed)
+        for (unsigned i=0;i<cargo.size();++i)
+            if (auto* label=scene.Find(("buildmode_slot"+std::to_string(i+1)).c_str()))
+                label->SetVisible(true);
 
     auto groups=units.size()==1 ? construction::ProductionGroups(*unit) : std::vector<construction::Group>{};
     bool factory=unit->HasCategory(client.rules,"FACTORY");

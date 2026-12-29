@@ -3,6 +3,7 @@
 #include "Localization.h"
 #include "LuaUtility.h"
 #include "UISceneMovie.h"
+#include "UISceneButton.h"
 #include "gpg/Str.h"
 extern "C" {
 #include <lua.h>
@@ -63,15 +64,15 @@ void CampaignMenu::SetProgress(bool selected) {
 
 void CampaignMenu::Marker(ui::Element* button,bool selected) {
     if (!button) return;
-    auto& textures=button->style.textures;
-    if (selected) {
-        for (unsigned i=0;i<4;++i) textures[i]="/textures/ui/common/pc/frontend/campaign/progress_at.dds";
-    } else {
-        textures[0]="/textures/ui/common/pc/frontend/campaign/progress_unlocked_u.dds";
-        textures[1]="/textures/ui/common/pc/frontend/campaign/progress_unlocked_o.dds";
-        textures[2]="/textures/ui/common/pc/frontend/campaign/progress_unlocked_w.dds";
-        textures[3]="/textures/ui/common/pc/frontend/campaign/progress_locked.dds";
-    }
+    // 0xc2daeb passes down before over to 0xb102c0. On these markers
+    // the white highlight is "_w", and the pressed state is "_o".
+    const char* current="/textures/ui/common/pc/frontend/campaign/progress_at.dds";
+    ui::SetButtonTextures(*button,
+        selected?current:"/textures/ui/common/pc/frontend/campaign/progress_unlocked_u.dds",
+        selected?current:"/textures/ui/common/pc/frontend/campaign/progress_unlocked_o.dds",
+        selected?current:"/textures/ui/common/pc/frontend/campaign/progress_unlocked_w.dds",
+        selected?current:"/textures/ui/common/pc/frontend/campaign/progress_locked.dds",
+        {},host.refresh);
     if (host.prepare) host.prepare(*button);
 }
 

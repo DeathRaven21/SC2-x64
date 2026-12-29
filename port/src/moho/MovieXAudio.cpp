@@ -90,11 +90,11 @@ void MovieXAudio::SetRate(unsigned rate) { // 0xa71220
 
 void MovieXAudio::Fill() { // 0xa71250
     std::lock_guard lock(mLock);
-    unsigned frames=512;
+    unsigned frames=Frames;
     if (mCallback && mPlaying) {
         float* planes[6];
         for (unsigned i=0;i<6;++i) planes[i]=mPlanes[i];
-        frames=std::min(512u,mCallback(mContext,6,planes,512));
+        frames=std::min(Frames,mCallback(mContext,6,planes,Frames));
     } else {
         std::memset(mPlanes,0,sizeof mPlanes);
     }
@@ -107,11 +107,11 @@ void MovieXAudio::Fill() { // 0xa71250
         mVoice->Submit(data,frames*24);
     }
     // A callback returning zero consumes a slot without submitting a buffer.
-    mIndex=(mIndex+1)%4;
+    mIndex=(mIndex+1)%Blocks;
 }
 
 void MovieXAudio::Tick() { // 0xa713f0
-    for (unsigned i=mVoice->Queued();i<4;++i) Fill();
+    for (unsigned i=mVoice->Queued();i<Blocks;++i) Fill();
 }
 
 } // namespace Moho

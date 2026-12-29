@@ -18,6 +18,9 @@ struct PlayerControls {
     View& v;
     std::array<bool,256> keys{};
     bool middle=false,paused=false,worldSuspended=false;
+    // Closing a menu doesn't send a map motion. Keep the last world point
+    // until the mouse moves or another world event supplies a new point.
+    bool panelPointer=false;
     int x=int(width)/2,y=int(height)/2;
     std::function<bool(Window::Input)> intercept{};
     WorldPointer pointer{};
@@ -87,7 +90,7 @@ struct PlayerControls {
     // A mouse left over the PC HUD must not block that world sample.
     bool WorldHover(bool over,bool modal) const {
         if (modal) return false;
-        if (!s.services.controller) return !over;
+        if (!s.services.controller) return !over && !panelPointer;
         return !worldSuspended && !axes.cursorBlocked && !middle && !s.input.mouse.captured &&
                s.cursorState.padFocus && s.keyboard.IsForeground();
     }
@@ -137,7 +140,7 @@ struct PlayerControls {
         if (intercept) intercept({WM_CANCELMODE,0,0});
     }
     void PanelPointer(Window::Input m) {
-        // Dialogues use the same software pointer as the world view.
+        // Dialogues and the world view share the same pointer position.
         switch (m.type) {
         case WM_MOUSEMOVE:
         case WM_LBUTTONDOWN: case WM_LBUTTONDBLCLK: case WM_LBUTTONUP:
@@ -230,6 +233,8 @@ struct PlayerControls {
         POINT pt{short(LOWORD(m.point)),short(HIWORD(m.point))};
         if (m.type==WM_MOUSEWHEEL) ScreenToClient(host.window,&pt);
         auto dx=pt.x-x,dy=pt.y-y;
+        if (panelPointer && m.type==WM_MOUSEMOVE && !dx && !dy && s.input.mouse.inside) return;
+        panelPointer=false;
         x=pt.x;y=pt.y;
         unsigned state=LOWORD(m.key);
         if (m.type==WM_MBUTTONDOWN || m.type==WM_MBUTTONDBLCLK) { middle=true;return; }
@@ -263,6 +268,8 @@ struct PlayerControls {
             // A dialog can open between a world key press and focus loss.
             // Cancel the gesture in both layers even when the UI owns input.
             const bool consumed=intercept && intercept(m);
+            if (consumed && m.type>=WM_MOUSEFIRST && m.type<=WM_MOUSELAST &&
+                !s.services.controller) panelPointer=true;
             if (!consumed || m.type==WM_KILLFOCUS || m.type==WM_CANCELMODE) Handle(m);
         }
     }

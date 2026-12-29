@@ -123,6 +123,13 @@ bool UnitDraw::Prepare(Renderer& renderer,ShaderPrograms& shaders,ID3DDeviceReso
     return true;
 }
 
+void UnitDraw::PendingTextures(std::vector<std::shared_ptr<ID3DTextureSheet>>& textures) const {
+    for (const auto& set:materials)
+        for (const auto& material:set)
+            for (const auto& texture:material->textures)
+                if (texture && !texture->IsReady()) textures.push_back(texture);
+}
+
 bool UnitDraw::Ready() const {
     bool ready=true;
     for (auto& set:materials)

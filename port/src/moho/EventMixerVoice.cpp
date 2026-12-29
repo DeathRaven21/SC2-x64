@@ -143,10 +143,29 @@ void EventMixer::Data::Instance::Start() {
         // A restarted handle can replace the same name in a single frame.
         if (!++owner.nextPlaybackId) ++owner.nextPlaybackId;
         playbackId=owner.nextPlaybackId;
+        // The script for a click may load a scene before the render loop
+        // gets another turn. Let the device hear the cue immediately. The
+        // next ordinary publication still owns delivery of completions.
+        if (owner.playback->Streaming() && info.IsInterface())
+            owner.SubmitBlock(true);
         return;
     }
-    if (admitted && !owner.playback) for (const auto& layer:info.layers)
-        for (const auto& region:layer.regions) tracks.emplace_back(layer,region);
+    if (admitted && !owner.playback) {
+        // PC event start (0xdf5400, 0xdf2f10) picks a gain and pitch once
+        // per trigger. Every layer, including later entries, shares them.
+        // The external project renderer performs its own variation above.
+        float pitch=info.pitch;
+        levelScale=1;
+        if (info.IsInterface()) {
+            const float spread=Fraction(info.volumeSpread);
+            if (spread>0) levelScale=(1.f-spread)+owner.Variation()*spread;
+            if (info.pitchSpread>0)
+                pitch+=4.f*(2.f*owner.Variation()-1.f)*Fraction(info.pitchSpread);
+        }
+        rate=std::exp2(double(pitch));
+        for (const auto& layer:info.layers)
+            for (const auto& region:layer.regions) tracks.emplace_back(layer,region);
+    }
     if (tracks.empty()) Stop(true);
 }
 void EventMixer::Data::Instance::Stop(bool immediate) {
@@ -176,7 +195,7 @@ void EventMixer::Data::Instance::Enter(Track& track) {
     // and unit movement sounds. Mode 1 supplies the one-shot UI and VO.
     track.gain=track.region.volume*profile.volume*(sample.volume/255.f);
     if (!track.voice.Start(bank,wave.index,track.region.mode==0) ||
-        !track.voice.Rate(std::exp2(double(info.pitch)))) {
+        !track.voice.Rate(rate)) {
         track.voice.Stop();
         ++owner.stats.readErrors;
     }
@@ -216,7 +235,7 @@ float EventMixer::Data::Instance::Level(const LayerInfo& layer) const {
     return gain;
 }
 void EventMixer::Data::Instance::Mix(float* out,unsigned frames,unsigned& channels) {
-    float level=volume*info.volume*bus.Gain();
+    float level=volume*info.volume*levelScale*bus.Gain();
     auto route=Spatial(level);
     route.fade=fade;
     if (fade.release) frames=unsigned(std::min<uint64_t>(frames,fade.duration-fade.elapsed));

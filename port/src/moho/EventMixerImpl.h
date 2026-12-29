@@ -61,7 +61,8 @@ struct EventMixer::Data : std::enable_shared_from_this<EventMixer::Data> {
         uint32_t playbackId=0;
         bool playing=false,located=false;
         WaveVoice::Fade fade;
-        float volume=1;
+        float volume=1,levelScale=1;
+        double rate=1;
         gpg::Vector3 position{};
 
         Instance(Data&,const AudioProject&,const EventInfo&,Bus&);
@@ -92,7 +93,7 @@ struct EventMixer::Data : std::enable_shared_from_this<EventMixer::Data> {
     std::unique_ptr<ProjectPlayback> playback;
     bool failed=false;
     uint32_t nextPlaybackId=0,buffered=0,playingChannels=0,outputSpeakers=2;
-    bool SubmitBlock();
+    bool SubmitBlock(bool stageOnly=false);
     unsigned RenderProjects(float*,unsigned);
     Statistics stats;
     std::deque<AudioProject> projects;
@@ -102,6 +103,12 @@ struct EventMixer::Data : std::enable_shared_from_this<EventMixer::Data> {
     std::list<std::shared_ptr<Instance>> instances;
     // Variation must not advance either the simulation or graphics RNG.
     std::mt19937 variants{1979};
+    // Keep independent of both waveform selection and the simulation.
+    uint32_t variationState=1;
+    float Variation() {
+        variationState=variationState*214013u+2531011u;
+        return float((variationState>>16)&32767u)/32767.f;
+    }
     gpg::Vector3 listener{},forward{0,0,-1},up{0,1,0};
     Reverb reverb=ReverbOff;
     Bus* duck=nullptr;

@@ -176,7 +176,7 @@ struct FrontendWindow {
     SkirmishMenu& setup=frontend.setup;
     ui::Element* hover=nullptr;
     ui::Element* pressed=nullptr;
-    int x=-1,y=-1,button=0,wheel=0;
+    int x=-1,y=-1,button=0;
     const char* path;
 
     FrontendWindow(Window& w,MenuLaunchState& f,const char* output)
@@ -195,6 +195,15 @@ struct FrontendWindow {
             auto* scene=ctx.ui.stack.Load(alias,file);
             if (scene) PrepareLayers(*scene,painter,ctx.L);
             return scene;
+        };
+        viewResources.restoreScene=[this] {
+            ctx.ui.Resize(width,height);
+            options.host.viewWidth=int(width);
+            options.host.viewHeight=int(height);
+            // The PC creates each row at the group inset and only applies
+            // its horizontal center flag during a later display layout.
+            auto& editor=frontend.customAI;
+            if (editor.open && editor.scene) editor.scene->Arrange(width,height);
         };
         frontend.customHost.labelWidth=[this](const char* font,const char* text) {
             return painter.Width(font,text);
@@ -225,20 +234,30 @@ struct FrontendWindow {
         load.panel.BindReplays(frontend,[this](const LocalReplay& stream) {
             return load.CheckReplay(stream,load.panel.DLC());
         });
-        options.display.context=[&device=w.renderer]() -> const GameDisplayHost::Context& {
-            return device.GetContext();
+        options.display.context=[&w]() -> const GameDisplayHost::Context& {
+            return w.RequestedDisplay();
         };
+        // Use the same adapter classification as display setup when the PC
+        // creates a profile. Existing options still come from the profile.
+        options.setup.settings.adapterClass=[] { return CD3DDevice::Get().AdapterClass(0); };
         options.setup.settings.maxAnisotropy=[&w] { return w.MaxAnisotropy(); };
         options.setup.settings.modes=[&device=w.renderer](unsigned head,GameDisplaySettings::Modes& modes) {
             if (!head) device.GetDisplayModes(device.GetContext().adapter,modes);
         };
         options.setup.allowAdapterOptions=w.allowAdapterOptions;
-        // The PC has a restart prompt for changes the active view cannot
-        // apply in place. Preserve its menu and keep the live targets intact.
-        options.host.adapterRestricted=true;
+        // An interactive primary view can apply the mode after dispatch.
+        // A hidden capture must keep its private window dimensions.
+        options.host.adapterRestricted=!w.interactive;
+        if (w.interactive)
+            options.display.reset=[&w](const auto& mode) { w.RequestDisplay(mode); };
         frontend.BindOptions(options);
+        // Ordinary PC menu buttons leave Win32 capture alone. Taking it
+        // on every press adds a mouse move when the next panel opens.
+        host.captureOnPress=false;
     }
     ~FrontendWindow() {
+        host.captureOnPress=true;
+        if (GetCapture()==host.window) ReleaseCapture();
         frontend.Shutdown();
         if (ctx.ui.stack.Find("tutorial_dialog")) ctx.ui.stack.Remove("tutorial_dialog");
         options.prepareList={};
@@ -347,6 +366,9 @@ struct FrontendWindow {
             if (!painter.PrepareList(list)) throw std::runtime_error(painter.Error());
         };
         Require(frontend.Initialize(),"Opening the stock frontend");
+        // The first popup fits itself before the list has ever been drawn.
+        setup.optionList.element=setup.menu->Find("lb_option");
+        if (!painter.PrepareList(setup.optionList)) throw std::runtime_error(painter.Error());
         if (!session.settings.Apply(ctx.L) && test) throw std::runtime_error("Title settings");
         if (!background.Open(frontend,session.textures.device,ctx.command,test)) {
             if (test) throw std::runtime_error("Title movie unavailable");
@@ -356,16 +378,18 @@ struct FrontendWindow {
         std::printf("Frontend scenes %zu main %zu skirmish %zu\n",ctx.display.scenes.size(),
                     menu.menu->Layers().size(),setup.menu->Layers().size());
     }
-    ui::Element* Hit() const {
-        if (auto* captured=ctx.ui.host.capture) return captured;
+    ui::Element* Hit(bool secondary=true) const {
+        // The status bar owns the next button release (PC 0x9b74b6).
+        // Mouse motion still goes to the control under the pointer (0x9b753b).
+        if (auto* captured=ctx.ui.host.capture;captured && captured->kind!=ui::Kind::Bar) return captured;
         if (x<0 || y<0) return nullptr;
         if (dialog.IsOpen()) {
             auto* modal=dialog.Current();
-            return modal?modal->Pick(x,y,false):nullptr;
+            return modal?modal->Pick(x,y,secondary):nullptr;
         }
-        if (frontend.customAI.open) return frontend.customAI.scene->Pick(x,y,false);
-        if (frontend.exclusions.active) return frontend.exclusions.menu->Pick(x,y,false);
-        return ui::PickSceneControl(ctx.display.scenes,x,y,false);
+        if (frontend.customAI.open) return frontend.customAI.scene->Pick(x,y,secondary);
+        if (frontend.exclusions.active) return frontend.exclusions.menu->Pick(x,y,secondary);
+        return ui::PickSceneControl(ctx.display.scenes,x,y,secondary);
     }
     void Send(ui::Element* target,EMauiEventType type,int key=0,int steps=0) {
         if (!target) return;
@@ -381,74 +405,91 @@ struct FrontendWindow {
         frontend.Dispatch(*target,event);
         load.Collect();
     }
-    void Motion() {
-        if (hover!=Hit()) {
+    void RefreshHover(bool secondary) {
+        if (hover!=Hit(secondary)) {
             Send(hover,MET_MouseExit);
-            hover=Hit();
+            hover=Hit(secondary);
             Send(hover,MET_MouseEnter);
         }
+    }
+    void Motion() {
+        RefreshHover(true);
         Send(hover,MET_MouseMotion);
-    }
-    void ActivateButton(ui::Element* item) {
-        // Button release checks the hit position. A keyboard action uses
-        // the intended control's center without moving the real cursor.
-        if (!item || !item->enabled || !item->visible) return;
-        MauiEvent event;
-        event.keyCode=1;
-        event.x=float(item->rect.x0+item->rect.x1)*.5f;
-        event.y=float(item->rect.y0+item->rect.y1)*.5f;
-        for (auto type:{MET_ButtonPress,MET_ButtonRelease}) {
-            event.type=type;
-            frontend.Dispatch(*item,event);
-        }
-        load.Collect();
-    }
-    void FileButton(const char* name) { ActivateButton(load.Control(name)); }
-    void Escape() {
-        if (dialog.IsOpen()) dialog.SetVisible(false);
-        else if (frontend.customAI.open) frontend.CloseCustomAI();
-        else if (frontend.exclusions.active) frontend.setupHost.closeExclusions();
-        else if (options.Escape()) return;
-        else if (load.panel.Visible()) FileButton("b_03");
-        else if (campaign.menu && campaign.menu->visible) {
-            MauiEvent event;
-            event.keyCode=1;
-            campaign.Dispatch(CampaignAction::ToMainMenu,event,nullptr,{});
-        } else if (setup.active) {
-            if (setup.HasOpenDropdown()) setup.CloseDropdowns();
-            else if (setup.menu) ActivateButton(setup.menu->Find("btn_back"));
-        } else if (menu.active) {
-            MauiEvent event;
-            menu.Dispatch(MainMenuAction::Exit,event,nullptr,{});
-        }
     }
     void Input(Window::Input e) {
         if (background.credits) {
+            if (e.type==WM_MOUSELEAVE || (e.type==WM_MOUSEMOVE &&
+                    (x!=short(LOWORD(e.point)) || y!=short(HIWORD(e.point))))) {
+                Send(hover,MET_MouseExit);
+                hover=nullptr;
+                x=y=-1;
+            }
             if (e.type==WM_KEYDOWN && (e.key==VK_ESCAPE || e.key==VK_SPACE || e.key==VK_RETURN) &&
                 !(e.point&(1<<30))) background.EndCredits();
             return;
         }
-        auto location=[&] { x=short(LOWORD(e.point));y=short(HIWORD(e.point));Motion(); };
+        auto location=[&] {
+            const int px=short(LOWORD(e.point)),py=short(HIWORD(e.point));
+            const bool moved=px!=x || py!=y;
+            x=px;
+            y=py;
+            RefreshHover(true);
+            // Page clicks change the first row. A subsequent motion event
+            // refreshes the highlighted row even at the same Y (0xb1d1d0).
+            // A press alone does not begin a drag. A repeated position from
+            // Windows must not set the status bar's release target (0xb25620).
+            if (!moved && hover && hover->kind==ui::Kind::Bar) return;
+            if (moved || (e.type==WM_MOUSEMOVE && !e.afterRelease) ||
+                (hover && !hover->secondary && hover->kind!=ui::Kind::Scroll))
+                Send(hover,MET_MouseMotion);
+        };
         switch (e.type) {
-        case WM_MOUSEMOVE:location();break;
+        case WM_MOUSEMOVE:
+            // A new panel may have a different control at the old point.
+            // Re-pick it on a real motion message, including one with
+            // unchanged coordinates. Only a dismissed list also needs the
+            // synthetic move from releasing Win32 capture.
+            if (pressed || ctx.ui.host.capture || x!=short(LOWORD(e.point)) || y!=short(HIWORD(e.point)) ||
+                (hover && ((hover->kind==ui::Kind::List && !hover->visible) ||
+                           (!e.afterRelease && (hover->kind==ui::Kind::Scroll || hover!=Hit())))))
+                location();
+            break;
         case WM_CANCELMODE:case WM_KILLFOCUS:case WM_CAPTURECHANGED:
             if (auto* captured=ctx.ui.host.capture) Send(captured,MET_ButtonRelease,button);
-            if (pressed) Send(pressed,MET_MouseExit);
+            if (pressed) {
+                pressed->buttonPressed=false;
+                Send(pressed,MET_MouseExit);
+            }
             if (hover==pressed) hover=nullptr;
             pressed=nullptr;
             button=0;
             break;
         case WM_MOUSELEAVE:
-            if (!ctx.ui.host.capture) { x=y=-1;Motion(); }
-            break;
-        case WM_MOUSEWHEEL:
-            wheel+=short(HIWORD(e.key));
-            while (std::abs(wheel)>=WHEEL_DELTA) {
-                int delta=wheel>0?WHEEL_DELTA:-WHEEL_DELTA;
-                wheel-=delta;
-                Send(Hit(),MET_WheelRotation,0,delta);
+            if (auto* bar=ctx.ui.host.capture;bar && bar->kind==ui::Kind::Bar) {
+                bar->buttonPressed=false;
+                ctx.ui.host.capture=nullptr;
+            }
+            if (!ctx.ui.host.capture) {
+                // An ordinary click may end outside the window. A surviving
+                // button press must not turn into a click on re-entry.
+                if (pressed) pressed->buttonPressed=false;
+                pressed=nullptr;
+                button=0;
+                x=y=-1;
+                Motion();
             }
             break;
+        case WM_MOUSEWHEEL: {
+            // Maui sends a single rotation, in client coordinates, to the
+            // control below any secondary scrollbar or arrow.
+            POINT p{short(LOWORD(e.point)),short(HIWORD(e.point))};
+            if (!ScreenToClient(host.window,&p)) break;
+            x=p.x;
+            y=p.y;
+            RefreshHover(false);
+            if (auto delta=short(HIWORD(e.key))) Send(hover,MET_WheelRotation,0,delta);
+            break;
+        }
         case WM_LBUTTONDOWN:case WM_LBUTTONDBLCLK:case WM_RBUTTONDOWN:case WM_RBUTTONDBLCLK:
             location();
             button=e.type==WM_LBUTTONDOWN || e.type==WM_LBUTTONDBLCLK?1:2;
@@ -465,10 +506,9 @@ struct FrontendWindow {
             button=0;
             break;
         case WM_KEYDOWN:
-            if (e.key==VK_ESCAPE && !(e.point&(1<<30))) Escape();
-            else if (load.panel.Visible() && !dialog.IsOpen() && e.key==VK_RETURN && !(e.point&(1<<30))) {
-                FileButton("b_01");
-            } else if (auto* hit=Hit();hit && frontend.List(*hit)) {
+            // On PC the menu buttons own back and confirmation. Escape
+            // still skips credits above. It does not dismiss these scenes.
+            if (auto* hit=Hit();hit && frontend.List(*hit)) {
                 int code=0;
                 switch (e.key) {
                 case VK_UP:code=0x13d;break;
@@ -490,6 +530,12 @@ struct FrontendWindow {
             Input(event);
         }
         host.events.clear();
+        // A status bar keeps the release in the scene, without taking
+        // Windows capture. Scroll thumbs still track a drag outside the frame.
+        auto* captured=ctx.ui.host.capture;
+        if (captured && captured->kind!=ui::Kind::Bar && !host.quit && IsWindowVisible(host.window) &&
+            GetCapture()!=host.window)
+            SetCapture(host.window);
     }
     void Tick(float elapsed) {
         frontend.Update(elapsed);
@@ -502,9 +548,28 @@ struct FrontendWindow {
         Require(lua_gettop(ctx.L)==0,"Frontend Lua stack");
     }
     void Draw(const char* suffix=nullptr) {
+        if (!suffix || !path) return DrawFrame(suffix);
+        auto previous=background.draws;
+        try { DrawFrame(suffix); }
+        catch (const terrainframe::CaptureInterrupted&) {
+            // The display can change between Test and GetRenderTargetData.
+            // All references to the old back buffer must unwind before Poll.
+            background.draws=previous;
+            DrawFrame(suffix);
+        }
+    }
+    void DrawFrame(const char* suffix) {
+        if (suffix && path && host.renderer.Test()!=gal::DeviceStatus::Ready) {
+            // The hidden movie clock can advance many frames between polls.
+            // A reset blanks the planes until the next normal worker upload.
+            host.Poll();
+            if (background.credits) background.TestFrames(1);
+            if (preview && preview->playing) background.Advance(*preview,1);
+        }
+        if (suffix && path) background.RestoreFirstTestFrame();
         auto& r=host.renderer;
         r.SetViewport({0,0,width,height,0,1});
-        r.Clear(true,false,false,0xff08101c,1,0);
+        r.Clear(true,false,false,0xff000000,1,0);
         r.BeginScene();
         ui::ScenePainter::State state{int(width),int(height),hover,pressed,{},{}};
         state.list=[this](const ui::Element& e) { return frontend.List(e); };
@@ -555,6 +620,11 @@ struct FrontendWindow {
         Require(list.Row(float(y))==row,"List row coordinates");
         ClickAt(*list.element,r.x0+6,y);
     }
+    void PostWheel(int x,int y,int rotation) {
+        POINT p{x,y};
+        Require(ClientToScreen(host.window,&p)!=0,"Map wheel coordinates");
+        host.Post(WM_MOUSEWHEEL,MAKEWPARAM(0,rotation),MAKELPARAM(p.x,p.y));
+    }
     void ScrollMaps() {
         auto* target=setup.menu->Find("mapsel_scrollbar");
         auto& list=setup.mapList;
@@ -567,10 +637,10 @@ struct FrontendWindow {
         const int cx=(r.x0+r.x1)/2;
         const auto first=MAKELPARAM(cx,r.y0+2),last=MAKELPARAM(cx,r.y1-2);
         host.Post(WM_MOUSEMOVE,0,first);
-        host.Post(WM_MOUSEWHEEL,MAKEWPARAM(0,-WHEEL_DELTA));
+        PostWheel(cx,r.y0+2,-6*WHEEL_DELTA);
         Poll();
-        Require(list.first==1,"Menu wheel down");
-        host.Post(WM_MOUSEWHEEL,MAKEWPARAM(0,WHEEL_DELTA));
+        Require(list.first==1,"A multi-detent menu wheel message scrolls one row");
+        PostWheel(cx,r.y0+2,WHEEL_DELTA);
         host.Post(WM_LBUTTONDOWN,MK_LBUTTON,first);
         Poll();
         Require(!list.first && ctx.ui.host.capture==target && bar.dragging,"Map thumb capture");
@@ -589,8 +659,14 @@ struct FrontendWindow {
         host.Post(WM_LBUTTONUP,0,first);
         Poll();
         Require(!list.first && !ctx.ui.host.capture,"Map list top");
+        const int beforePage=list.Row(float(r.y1-4));
         ClickAt(*target,cx,r.y1-4);
         Require(list.first==visible,"Menu page down");
+        Require(beforePage>=0 && list.hover==beforePage,"Map track keeps the hovered row on release");
+        host.Post(WM_MOUSEMOVE,0,MAKELPARAM(cx,r.y1-4));
+        Poll();
+        Require(list.hover==list.Row(float(r.y1-4)) && list.hover!=beforePage,
+                "Motion at the same track position highlights the new row");
         ClickAt(*target,cx,r.y0+2);
         Require(!list.first,"Menu page up");
         std::printf("Menu wheel, drag and page passed %u of %u visible\n",visible,count);
@@ -689,6 +765,10 @@ struct FrontendWindow {
                 campaign.operation=="SC2_CA_U01","Campaign menu");
         auto* title=campaign.menu->Find("t_op_title");
         Require(title && title->style.text=="Prime Target","Campaign mission title");
+        auto* active=campaign.menu->Find("progress_sc2_ca_u01");
+        Require(active && active->style.textures[8]==active->style.textures[0] &&
+                active->style.textures[0].find("/progress_at.dds")!=std::string::npos,
+                "Active operation marker before moving the mouse");
         std::printf("Campaign mission %s title %s difficulty %d skip %d\n",
                     campaign.operation.c_str(),title->style.text.c_str(),campaign.difficulty,int(campaign.skipNIS));
         Draw(".campaign.png");
@@ -810,6 +890,8 @@ struct FrontendWindow {
         host.Post(WM_KEYDOWN,VK_ESCAPE);
         Poll();
         Tick(1.f/60);
+        Require(settings.advanced->visible,"Escape leaves advanced video open");
+        Click(settings.advanced,"b_accept");
         Click(settings.menu,read?"b_cancel":"b_accept");
         Tick(1.f/60);
         if (!read && resolution!="windowed") {
@@ -852,6 +934,10 @@ struct FrontendWindow {
             Pick(setup.mapList,1);
             auto control="opt"+std::to_string(victory->index)+"_btn";
             Click(setup.menu,control.c_str());
+            const auto& list=setup.optionList;
+            Require(list.element && list.font && list.element->rect.y1-list.element->rect.y0==
+                    int(double(list.items.size())*list.font->height+list.Leading()),
+                    "First victory dropdown fits its choices");
             Pick(setup.optionList,1);
         }
         Require(setup.map && setup.map->id==map && victory->selected==1,
@@ -907,19 +993,68 @@ struct FrontendWindow {
         Require(menu.active && !dialog.IsOpen() && settings.active && settings.values.size()==51,
                 "Title options catalog");
         Click(settings.menu,"btn_controls");
+        std::vector<std::string> slider;
+        auto priorPlay=std::move(ctx.ui.builtins.play);
+        ctx.ui.builtins.play=[&slider](const char* cue) { slider.emplace_back(cue);return true; };
         Click(settings.menu,"controls_1_rightarr");
+        ctx.ui.builtins.play=std::move(priorPlay);
+        Require(slider==std::vector<std::string>{
+            "SC2/SC2/Interface/Options/snd_UI_PC_OPTIONS_Arrow_Highlight",
+            "SC2/SC2/Interface/XBOX360/Skirmish/snd_UI_360_Skirmish_Generic_Select",
+            "SC2/SC2/Interface/Options/snd_UI_PC_OPTIONS_Arrow_Select"},
+            "Slider highlight, change and arrow selection sounds");
         Draw(".controls.png");
+        {
+            auto* bar=settings.menu->Find("controls_1_statusbar");
+            Require(bar && bar->kind==ui::Kind::Bar,"Controls status bar");
+            auto bounds=bar->rect;
+            auto at=[&](int percent) {
+                return MAKELPARAM(bounds.x0+(bounds.x1-bounds.x0)*percent/100,(bounds.y0+bounds.y1)/2);
+            };
+            // Press, drag inside, move off the right edge. The original
+            // changes the value only for motion delivered inside the bar.
+            host.Post(WM_MOUSEMOVE,0,at(50));
+            host.Post(WM_LBUTTONDOWN,MK_LBUTTON,at(50));
+            host.Post(WM_MOUSEMOVE,MK_LBUTTON,at(50));
+            Poll();
+            Require(pressed==bar && bar->buttonPressed && !ctx.ui.host.capture,
+                    "Stationary bar press does not start a drag");
+            host.Post(WM_MOUSEMOVE,MK_LBUTTON,at(25));
+            Poll();
+            const float partial=bar->style.fill;
+            Require(ctx.ui.host.capture==bar && partial>.2f && partial<.3f,"Slider drag in bounds");
+            host.Post(WM_MOUSEMOVE,MK_LBUTTON,at(140));
+            Poll();
+            Require(Hit()!=bar && ctx.ui.host.capture==bar && bar->style.fill==partial,
+                    "Slider outside motion keeps last value");
+            host.Post(WM_LBUTTONUP,0,at(140));
+            Poll();
+            const float chosen=bar->style.fill;
+            host.Post(WM_MOUSEMOVE,0,at(65));
+            Poll();
+            Require(!ctx.ui.host.capture && !bar->buttonPressed && !pressed &&
+                    chosen<.5f && bar->style.fill==chosen,"Slider outside release ends drag");
+        }
         Click(settings.menu,"controls_2_btn");
         Require(settings.dropdownOwner && settings.list && settings.list->visible,"Control choices");
         Draw(".choices.png");
         key();
-        Require(!settings.dropdownOwner && settings.active,"Close options dropdown");
+        Require(settings.dropdownOwner && settings.active,"Escape leaves options dropdown open");
+        // Use the same empty area of the blue panel as the PC input trace.
+        auto* backdrop=settings.menu->Find("blue_overlay");
+        Require(backdrop,"Options panel backdrop");
+        ClickAt(*backdrop,int(width)/2-129,int(height)/2+104);
+        Require(settings.dropdownOwner && settings.active,"Options panel leaves the dropdown open");
+        Click(settings.menu,"controls_2_btn");
+        Require(!settings.dropdownOwner && settings.active,"Second press closes options dropdown");
         Click(settings.menu,"controls_4_btn");
         Require(settings.BindingsVisible() && settings.keyCount>12,"Key bindings");
         Draw(".bindings.png");
         Click(settings.layout,"scrollbar_down");
         Require(settings.keyOffset==1,"Scroll key bindings");
         key();
+        Require(settings.BindingsVisible(),"Escape leaves key bindings open");
+        Click(settings.layout,"b_ok");
         Require(!settings.BindingsVisible() && settings.active,"Close key bindings");
         Click(settings.menu,"btn_interface");
         Require(settings.tabs[1]->visible,"Interface options");
@@ -930,10 +1065,51 @@ struct FrontendWindow {
         Click(settings.menu,"btn_video");
         Require(settings.tabs[3]->visible,"Video options");
         Draw(".video.png");
+        {
+            auto* advanced=settings.menu->Find("video_5_btn");
+            Require(advanced,"Advanced video button");
+            auto& area=advanced->rect;
+            auto at=MAKELPARAM((area.x0+area.x1)/2,(area.y0+area.y1)/2);
+            host.Post(WM_MOUSEMOVE,0,at);
+            host.Post(WM_LBUTTONDOWN,MK_LBUTTON,at);
+            Poll();
+            Require(pressed==advanced && advanced->buttonPressed && !ctx.ui.host.capture,
+                    "Ordinary menu press");
+            host.Post(WM_MOUSELEAVE);
+            host.Post(WM_MOUSEMOVE,0,at);
+            host.Post(WM_LBUTTONUP,0,at);
+            Poll();
+            Require(!pressed && !advanced->buttonPressed && settings.menu->visible &&
+                    !settings.advanced->visible,"Returning after leaving a pressed menu button");
+        }
         Click(settings.menu,"video_5_btn");
         Require(settings.advanced->visible && !settings.menu->visible,"Advanced video");
+        // Opening this panel puts an advanced setting under the button.
+        // An ordinary mouse message at this same point must enter that row.
+        auto* revealed=Hit();
+        Require(revealed && revealed->name.find("videoadv_")==0,"Exposed advanced setting");
+        host.Post(WM_MOUSEMOVE,0,MAKELPARAM(x,y));
+        host.Post(WM_MOUSEMOVE,0,MAKELPARAM(x,y));
+        Poll();
+        Require(hover==revealed,"Advanced video stationary rollover");
         Draw(".advanced.png");
+        Click(settings.advanced,"videoadv_1_btn");
+        Require(settings.list && settings.list->visible && settings.dropdownOwner,
+                "Model quality dropdown");
+        auto& edge=settings.list->rect;
+        auto point=MAKELPARAM((edge.x0+edge.x1)/2,edge.y0-1);
+        host.Post(WM_MOUSEMOVE,0,point);
+        Poll();
+        auto* border=Hit();
+        Require(border && ui::ListBox::InputTarget(border)==settings.list,
+                "Model quality list frame");
+        host.Post(WM_LBUTTONDOWN,MK_LBUTTON,point);
+        host.Post(WM_LBUTTONUP,0,point);
+        Poll();
+        Require(!settings.dropdownOwner,"Dropdown frame picks first entry");
         key();
+        Require(settings.advanced->visible,"Advanced video remains open on Escape");
+        Click(settings.advanced,"b_accept");
         Require(settings.menu->visible && !settings.advanced->visible,"Exit advanced video");
         Click(settings.menu,"b_cancel");
         Require(!settings.active && menu.active && !dialog.IsOpen(),"Cancel options");
@@ -966,8 +1142,19 @@ struct FrontendWindow {
         Require(load.panel.Visible(),"File manager at title");
         host.Post(WM_KEYDOWN,VK_ESCAPE);
         Poll();
+        Require(load.panel.Visible() && !Ready(),"Escape leaves the file manager open");
+        Click(load.panel.Current(),"b_03");
         Require(menu.active && !load.panel.Visible() && !Ready(),"Cancel title load");
         std::printf("Menu movie frames, credits, return and load cancel passed\n");
+    }
+    void ClickBackdrop() {
+        auto point=MAKELPARAM(int(width)/2-438,int(height)/2+187);
+        host.Post(WM_MOUSEMOVE,0,point);
+        host.Post(WM_LBUTTONDOWN,MK_LBUTTON,point);
+        host.Post(WM_LBUTTONUP,0,point);
+        host.Post(WM_CAPTURECHANGED);
+        Poll();
+        Tick(1.f/60);
     }
     void CheckLobbyEscape() {
         auto escape=[&] {
@@ -985,8 +1172,10 @@ struct FrontendWindow {
             Poll();
             Require(popup->visible && setup.active,"Ignore repeated Escape while a list is open");
             escape();
+            Require(popup->visible && setup.active,"Escape leaves the lobby list open");
+            ClickBackdrop();
             Require(!popup->visible && !setup.HasOpenDropdown() && setup.active && !menu.active,
-                    "Escape closes a lobby dropdown without leaving setup");
+                    "A backdrop click closes the list without leaving setup");
         };
         dismiss("p2_empty_bg","g_name_dropdown");
         dismiss("p1_faction_bg_p","g_faction_dropdown");
@@ -1005,8 +1194,10 @@ struct FrontendWindow {
         Require(session && session->PlayerCount()==2 &&
                 !setup.menu->Find("g_name_dropdown")->visible,"Selecting an AI dismisses its list");
         escape();
-        Require(!setup.active && menu.active && !dialog.IsOpen(),"Escape leaves the lobby after AI selection");
-        std::puts("Lobby Escape closes lists and backs out after selection");
+        Require(setup.active && !menu.active && !dialog.IsOpen(),"Escape keeps lobby after AI selection");
+        Click(setup.menu,"btn_back");
+        Require(!setup.active && menu.active && !dialog.IsOpen(),"Back leaves the lobby after AI selection");
+        std::puts("Lobby retained on Escape, backdrop and Back buttons passed");
     }
     void CheckCustomAI() {
         Click(setup.menu,"p2_empty_bg");
@@ -1036,10 +1227,22 @@ struct FrontendWindow {
         host.Post(WM_KEYUP,VK_ESCAPE);
         Poll();
         Tick(1.f/60);
+        Require(editor.open && editor.scene->visible,"Custom AI remains open on Escape");
+        Click(editor.scene,"b_cancel");
         GSMPlayerData player;
         Require(!editor.open && !editor.scene->visible && setup.active && !setup.ReadPlayer(1,player),
-                "Escape cancels Custom AI");
-        std::puts("Skirmish Custom AI drag and Escape passed");
+                "Cancel discards Custom AI");
+        Click(setup.menu,"p2_empty_bg");
+        Pick(setup.playerList,5);
+        auto* cancel=editor.scene->Find("b_cancel");
+        Require(editor.open && cancel && !cancel->buttonPressed && !cancel->buttonState,
+                "Reopened Custom AI clears the prior button highlight");
+        editor.scene->Arrange(width,height);
+        auto* row=editor.rows.at(2)->back;
+        Require(row && row->rect.x0==int(width)/2-editor.width/2,"Center AI slider after resize");
+        Click(editor.scene,"b_cancel");
+        Require(!editor.open && !setup.ReadPlayer(1,player),"Repeated cancel leaves slot empty");
+        std::puts("Skirmish Custom AI drag and cancel passed");
     }
     void CheckExclusions() {
         Click(setup.menu,"btn_exclusions");
@@ -1059,10 +1262,12 @@ struct FrontendWindow {
         host.Post(WM_KEYUP,VK_ESCAPE);
         Poll();
         Tick(1.f/60);
+        Require(panel.active && panel.menu->visible && check->visible,"Escape retains exclusions");
+        Click(panel.menu,"b_2_2");
         Require(!panel.active && !panel.menu->visible && setup.active && !menu.active,
-                "Escape dismisses only the exclusions popup");
+                "Cancel dismisses only the exclusions popup");
         Click(setup.menu,"btn_exclusions");
-        Require(panel.active && !check->visible && panel.game.mOptions.empty(),"Escape discarded No Air");
+        Require(panel.active && !check->visible && panel.game.mOptions.empty(),"Cancel discarded No Air");
         Click(panel.menu,"b_2_2");
         Require(!panel.active && setup.active,"Cancel returns to the same lobby");
         std::puts("Skirmish exclusions Escape and Cancel passed");
@@ -1075,7 +1280,12 @@ struct FrontendWindow {
         CheckExtras();
         host.Post(WM_KEYDOWN,VK_ESCAPE);
         Poll();
+        Require(!dialog.IsOpen() && menu.active,"Escape leaves the main menu active");
+        Click(menu.menu,"rb_quit");
         Require(dialog.IsOpen(),"Exit confirmation");
+        host.Post(WM_KEYDOWN,VK_ESCAPE);
+        Poll();
+        Require(dialog.IsOpen(),"Escape leaves the quit prompt open");
         Draw(".exit.png");
         Click(dialog.Current(),"b_2_2");
         Require(!dialog.IsOpen() && !host.quit,"Cancel exit");
@@ -1144,7 +1354,7 @@ struct FrontendWindow {
         for (int step=0;step<list.Count();++step) {
             int i=row-int(list.first);
             if (i>=0 && unsigned(i)<list.Visible()) break;
-            host.Post(WM_MOUSEWHEEL,MAKEWPARAM(0,i<0?WHEEL_DELTA:-WHEEL_DELTA));
+            PostWheel((r.x0+r.x1)/2,(r.y0+r.y1)/2,i<0?WHEEL_DELTA:-WHEEL_DELTA);
             Poll();
         }
         Pick(list,row);
@@ -1188,7 +1398,10 @@ struct FrontendWindow {
     }
     void Interactive() {
         using Clock=std::chrono::steady_clock;
-        SetWindowTextW(host.window,L"Supreme Commander 2  |  x64  |  Skirmish preview");
+        host.SetDiagnosticTitle(L"Supreme Commander 2  |  x64  |  Skirmish preview");
+        // UIUtil.CreateCursor uses the default PC skin before a world exists.
+        auto mouse=session.textures.device.LoadCachedTexture(
+            "/textures/ui/common/game/cursors/selectable.dds",nullptr,false);
         host.nativeCursor=true;
         ShowWindow(host.window,SW_SHOWNORMAL);
         auto last=Clock::now();
@@ -1204,12 +1417,14 @@ struct FrontendWindow {
             Tick(std::min(.25f,std::chrono::duration<float>(now-last).count()));
             last=now;
             if (Ready()) break;
+            host.DevicePointer(mouse,2,2);
             Draw();
             MsgWaitForMultipleObjects(0,nullptr,FALSE,16,QS_ALLINPUT);
         }
+        host.ResetPointer();
         host.nativeCursor=false;
         if (!host.quit) {
-            SetWindowTextW(host.window,L"Supreme Commander 2  |  Loading skirmish...");
+            host.SetDiagnosticTitle(L"Supreme Commander 2  |  Loading skirmish...");
         }
     }
     void ContinueCampaign(Launch& launch,bool& ai,const std::string& next,int difficulty,bool skip,bool test) {
@@ -1218,7 +1433,9 @@ struct FrontendWindow {
             frontend.sessionHost.ticks=[] { return std::int64_t(20); };
             frontend.services.elapsedTicks=[] { return 1234u; };
         }
-        Require(frontend.Initialize(),"Next mission launch services");
+        // BindMenus already wired the campaign session and launch queue.
+        // Next Mission goes directly to loading. Initializing all title
+        // scenes here also starts the main menu music and background movie.
         campaignHost.game.elapsedTicks=frontend.services.elapsedTicks;
         CampaignSummaryHost actions;
         actions.mission=&campaignHost;
@@ -1226,7 +1443,9 @@ struct FrontendWindow {
         result.difficulty=difficulty;
         result.noNis=skip;
         Require(result.LaunchNext(next) && ctx.launches.Pending(),"Next mission launch request");
-        frontend.Shutdown();
+        // The launch queue owns the manager from here.
+        frontend.front.sessions->Close();
+        if (test) Require(!menu.menu && !frontend.front.background,"Next mission entered the title UI");
         session.Prepare(launch,ai,test);
         Require(session.campaign==next,"Next operation name");
         launch.inspect=test;

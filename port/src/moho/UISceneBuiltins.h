@@ -25,6 +25,7 @@ struct SceneBuiltins {
     std::function<bool(const char*)> play;
     std::function<void(const char*)> execute;
     std::function<SceneScroll*(Element&)> scroll;
+    bool PlaySound(const char*) const;
     void Install(SceneActions&);                                              // 0xb0ebf0
 private:
     const SceneEntry* Owner(const Element&) const;

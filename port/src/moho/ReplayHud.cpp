@@ -95,14 +95,18 @@ bool ReplayHud::Hit(int x,int y) const {
     auto* panel=Find("g_hud_replay");
     return panel && panel->Hit(x,y);
 }
-const Element* ReplayHud::Pick(int x,int y) const {
+const Element* ReplayHud::Hover(int x,int y) const {
     if (!ready) return nullptr;
     const auto& layers=scene.Layers();
     for (auto it=layers.rbegin();it!=layers.rend();++it) {
         auto* e=*it;
-        if (e->kind==Kind::Button && !e->skipHit && e->enabled && e->Hit(x,y)) return e;
+        if (e->kind==Kind::Button && !e->skipHit && e->Hit(x,y)) return e;
     }
     return nullptr;
+}
+const Element* ReplayHud::Pick(int x,int y) const {
+    const auto* button=Hover(x,y);
+    return button && button->enabled ? button : nullptr;
 }
 ReplayAction ReplayHud::Click(const Element& e,unsigned button) const {
     if (!ready || button!=1 || e.kind!=Kind::Button || !e.enabled || !e.visible ||

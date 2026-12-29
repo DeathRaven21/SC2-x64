@@ -31,7 +31,10 @@ float Quantity(const std::vector<UserUnit*>& builders,const RUnitBlueprint& targ
 
 std::string Charge(float value,float count,float scale) {
     char s[128];
-    std::snprintf(s,sizeof s,"%0.0f",double(value)*count*scale);
+    // 0xbd8050 and 0xbd8083. The PC game uses single precision for
+    // both products, then formats exact halves away from zero.
+    const float cost=value*count*scale;
+    std::snprintf(s,sizeof s,"%0.0f",std::round(cost));
     return s;
 }
 } // namespace
@@ -49,8 +52,7 @@ ConstructionTip ConstructionTip::Describe(lua_State* L,const std::vector<UserUni
     result.role=LOC(L,target.mDescription.c_str());                            // 0xc19540
 
     // 0xbd7ba0. The tooltip counts the whole selection for cost, but
-    // a single production cycle for time. The desktop labels are rounded
-    // from double precision. Affordability uses the unrounded floats.
+    // a single production cycle for time. Affordability uses unrounded costs.
     float energy=1,mass=1,rate=1,duration=1;
     if (!bp->mBuild.mExcludedBuildModifiers.mSet.Contains(unsigned(target.mBlueprintOrdinal))) {
         const auto& v=first.mUnitVariable.mAttributes.mValues;

@@ -1,5 +1,6 @@
 #include "FrontendSkirmish.h"
 #include "UISceneConsole.h"
+#include "UISceneButton.h"
 
 namespace Moho {
 void FrontendSkirmish::BindCustomAI() {
@@ -57,6 +58,14 @@ void FrontendSkirmish::BindCustomAI() {
     };
     editor.opened=[this] {
         host.runtime.stack.Raise(customAI.scene);
+        // Closing during button release drops the borrowed hover pointer.
+        // These two buttons survive the dynamic rows and never get its exit.
+        for (auto* name:{"b_accept","b_cancel"}) {
+            if (auto* button=customAI.scene->Find(name)) {
+                button->buttonPressed=false;
+                ui::SetButtonState(*button,0,setupHost.refresh);
+            }
+        }
         for (auto& row:customAI.rows) if (row->bar) row->bar->style.barInteractive=true;
         if (prepareCustomAI) prepareCustomAI();
     };

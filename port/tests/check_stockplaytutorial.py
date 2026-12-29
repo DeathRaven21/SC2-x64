@@ -31,7 +31,7 @@ def check(root, complete=False, window=None, game=False):
               "Tutorial lesson 3 tick", "Tutorial lesson 4 tick", "Tutorial lesson 5 tick",
               "Tutorial first notice retired", "Tutorial commander 0 selected", "transport active", "Tutorial lesson 6 tick", "Tutorial gate tick",
               "Tutorial lesson 7 tick", "Tutorial generator 3 destroyed", "Tutorial lesson 8 tick",
-              "Tutorial warehouse captured", "Tutorial lesson 9 tick")
+              "Display loss, retry, native reset and restore passed", "Tutorial warehouse captured", "Tutorial lesson 9 tick")
     if complete:
         events += ("Tutorial battle tick", "Tutorial lesson 10 tick", "Tutorial built uub0001",
                    "Tutorial built uub0701", "Tutorial built uub0702", "Tutorial lesson 13 tick",
@@ -60,6 +60,8 @@ def check(root, complete=False, window=None, game=False):
                   "tilt", "zoom", "select", "selected", "move", "group", "attack", "capture",
                   "tanks", "returned"):
         capture(Path(f"{path}.{label}.png"), "tutorial-" + label, pics, size)
+    if Path(f"{path}.capture.png").read_bytes() != Path(f"{path}.capture_after.png").read_bytes():
+        raise SystemExit("Capture lesson changed across a display reset at the same tick")
     if complete:
         for label in ("platoon", "land", "train", "rally", "modules", "upgraded", "tut1summary",
                       "science", "overview", "tut2summary", "briefing", "portrait", "moved"):

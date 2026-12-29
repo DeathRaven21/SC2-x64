@@ -140,10 +140,38 @@ static void Query(ID3DTextureSheet& s) {
     auto option50=s.GetOption50();
     Sheet(size.x,size.y,size.z,dims.first,dims.second,option50,bool(s.GetTexture()));
 }
+static void InitialView(const char* path) {
+    // An occupied prefetcher holds this handle pending throughout the test.
+    // Foreground completion should use the same name and fallback policy,
+    // once, without changing the reference trace for deferred polling.
+    struct Foreground final : ID3DDeviceResources {
+        unsigned reads=0;
+        std::string name;
+        U GetSkipLevels() const override { return skipLevels; }
+        std::shared_ptr<ID3DTextureSheet> LoadTexture(const char* p,Moho::ResourceWatcher* watcher,
+                                                    bool fallback) override {
+            Check(!watcher && fallback);
+            ++reads;
+            name=p;
+            return loaded;
+        }
+    } device;
+    auto handle=std::make_shared<Handle>(path);
+    RD3DDeferredTextureResource sheet(device,handle);
+    Check(!sheet.IsReady() && !device.reads);
+    sheet.FinishLoad();
+    Check(sheet.IsReady() && sheet.ByteCount()==file.size() && !handle->IsReady());
+    sheet.FinishLoad();
+    Check(device.reads==1 && device.name==path);
+}
+
 static void Deferred(const char* path) {
+    InitialView(path);
     missingRequest=true;
     auto noHandle=deferred->Load(path);
     Check(noHandle && !noHandle->IsReady());
+    noHandle->FinishLoad();
+    Check(!noHandle->IsReady());
     missingRequest=false;
     auto d=deferred->Load(path);
     Check(!d->IsReady() && d->ByteCount()==0);

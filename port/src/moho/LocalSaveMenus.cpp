@@ -4,7 +4,7 @@
 #include "LocalReplay.h"
 #include "LocalSaveSlots.h"
 #include "Localization.h"
-#include "UISceneEdit.h"
+#include "UIFileValidation.h"
 #include "UserOptions.h"
 #include "gpg/Str.h"
 #include <map>
@@ -76,7 +76,7 @@ struct LocalSaveMenus::Data final : UserDirectories, SpecialFileSearch {
         };
         files.saveHost.requestPause=[this](bool active) { if (!active) write={}; };
         files.save.input.canErase=[this](const std::string& stem) {
-            return mode==Kind::Skirmish && bool(slots.Editable(stem));
+            return bool(slots.Editable(stem));
         };
         files.save.input.erase=[this](const std::string& stem) { Erase(stem); };
         files.save.input.load=[this](const std::string& stem) { Select(stem); };
@@ -192,22 +192,19 @@ struct LocalSaveMenus::Data final : UserDirectories, SpecialFileSearch {
     }
     void RefreshButtons() {
         auto* scene=files.saves.Current();
-        bool saving=files.saves.Mode()==0;
         files.save.input.UpdateErase();
-        if (auto* accept=scene->Find("b_01")) accept->enabled=saving || !names.empty();
-        if (saving) if (auto* edit=scene->Find("edit_name")) {
-            auto box=ui::EditBox(*edit);
-            box.SetText(slots.Suggest());
-            box.SelectAll();
-        }
+        // The PC manager retains the typed name and live buttons even
+        // when there are no rows. Dispatch still requires a real selection
+        // before loading or deleting, and Store validates every filename.
+        if (auto* accept=scene->Find("b_01")) accept->enabled=true;
     }
     void Erase(const std::string& stem) {
-        if (!files.saves.Active() || files.Dialog().IsOpen() || mode!=Kind::Skirmish) return;
+        if (!files.saves.Active() || files.Dialog().IsOpen()) return;
         auto target=slots.Editable(stem);
         if (!target) return files.save.input.UpdateErase();
         error.clear();
-        files.save.Confirm(false,[this,target,stem] {
-            if (!files.saves.Active() || mode!=Kind::Skirmish) return;
+        files.save.Confirm(false,[this,target,stem,original=mode] {
+            if (!files.saves.Active() || mode!=original) return;
             if (!slots.Recycle(target,recycle)) {
                 auto text=LOC_Fallback(files.saveHost.localize("save_load_menu","CantOpen"));
                 return Fail(gpg::STR_Printf(text.c_str(),stem.c_str()));
@@ -221,15 +218,19 @@ struct LocalSaveMenus::Data final : UserDirectories, SpecialFileSearch {
     }
     void Store(const std::string& stem) {
         if (!write || files.saves.Mode()!=0 || !files.saves.Active() || files.Dialog().IsOpen()) return;
+        // Match the PC manager's specific localized messages before
+        // applying the private save directory's stricter leaf checks.
+        auto warning=FilenameValidationMessage(lua,stem);
+        if (!warning.empty()) return Fail(LOC_Fallback(LOC(lua,warning.c_str())));
         auto file=stem+".sav";
         if (!ValidSaveSlot(file))
             return Fail(LOC_Fallback(LOC(lua,"<LOC filepicker_0007>You have requested an invalid file name")));
         if (slots.Available(file)) return WriteSlot(stem,{});
         auto target=slots.Editable(stem);
-        if (mode!=Kind::Skirmish || !target) return Fail("Choose a new name.");
+        if (!target) return Fail("Choose a new name.");
         error.clear();
-        files.save.Confirm(true,[this,target,stem] {
-            if (write && files.saves.Active() && !files.saves.Mode() && mode==Kind::Skirmish)
+        files.save.Confirm(true,[this,target,stem,original=mode] {
+            if (write && files.saves.Active() && !files.saves.Mode() && mode==original)
                 WriteSlot(stem,target);
         });
     }

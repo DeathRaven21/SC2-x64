@@ -54,6 +54,17 @@ struct TutorialWindow {
                 items.back()->complete=="incomplete" && (!game.loading && game.readyTick) &&
                 (number<2 || items[number-2]->complete=="complete"),"Tutorial objective order");
         p.CapturePanel(file);
+        if (number==8) {
+            // The attack has left active effects on screen. Keep the prompt up
+            // through a real device reset before sending the usual OK click.
+            auto tick=s.sim.mTick;
+            auto* prompt=game.dialog.Current();
+            host.Poll();
+            host.ExerciseReset();
+            p.CapturePanel(".capture_after.png");
+            Require(game.dialog.IsOpen() && game.dialog.Current()==prompt &&
+                    s.sim.mTick==tick,"Tutorial capture prompt after display reset");
+        }
         clickTip();
         for (int i=0;i<10;++i) step();
         std::printf("Tutorial camera pitch %.3f distance %.1f limit %.1f pivot reset %d\n",

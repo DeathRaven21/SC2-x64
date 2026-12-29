@@ -40,7 +40,7 @@ gpg::Vector4 Color(unsigned argb) {
 }
 } // namespace
 
-struct CommandOverlay::Graphics {
+struct CommandOverlay::Graphics final : MeshRenderer::Owner {
     UserWorldInput& input;
     gpg::gal::Renderer& renderer;
     ShaderPrograms& shaders;
@@ -64,7 +64,16 @@ struct CommandOverlay::Graphics {
     Graphics(UserWorldInput& input,gpg::gal::Renderer& renderer,ShaderPrograms& shaders,
              ID3DDeviceResources& textures,UnitOverlay& hud)
         : input(input),renderer(renderer),shaders(shaders),hud(hud),
-          resources{ResourceManager::Get(),actors,textures,shaders} {}
+          resources{ResourceManager::Get(),actors,textures,shaders} {
+        Attach(MeshRenderer::Get());
+    }
+
+    // Queued orders live outside the normal unit batches. Release their
+    // dynamic buffers on device loss, keeping the graph for the next draw.
+    void ResetStreams(bool release) override {
+        actors.Reset(release);
+        for (auto& group:groups) group.second.batch.ResetStreams(release);
+    }
 
     bool PrepareModels(const Camera& camera,UICommandGraph& graph) {
         for (auto& [key,group]:groups) group.instances.clear();

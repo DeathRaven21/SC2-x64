@@ -71,10 +71,11 @@ void FocusWorldCamera(CameraImpl& camera,const STIMap& map,draw::Point2 origin,d
     camera.RefreshView();
 }
 
-void ConfigureCampaignCamera(CameraImpl& camera,const STIMap& map,draw::Point2 origin,draw::Point2 size) {
-    // The initial range uses the full map with the pre-viewport aspect
-    // of one. The first displayed pitch uses the actual client aspect.
-    const float widthScale=CameraSettings{}.extraWidth;
+void ConfigureCampaignCamera(CameraImpl& camera,const STIMap& map,draw::Point2 origin,draw::Point2 size,
+                             float widthScale) {
+    // Before loading the new camera script, the original frames the full map
+    // at aspect one with the process's current MaxZoomMult. A mission can
+    // change it for subsequent starts. The displayed pitch uses client aspect.
     const float zoom=std::max(widthScale*map.Width()*widthScale,float(map.Height()));
     ConfigureWorldCamera(camera,map,origin,size,nullptr,zoom);
     camera.singlePrecisionZoom=true;

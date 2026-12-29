@@ -33,7 +33,7 @@ python -B port/tests/check_stockfrontend.py --map-packs
 Run the following command on a PC copy with the complete expansion. Each hidden run uses a temporary profile and offline sound output.
 
 ```powershell
-python -B port/tests/check_stockdlc.py "D:\Supreme Commander 2\bin\SC2-x64-Alpha-1.exe"
+python -B port/tests/check_stockdlc.py "D:\Supreme Commander 2\bin\SC2-x64-Alpha-2.exe"
 ```
 
 The test launches all ten DLC maps, also checks a base map with DLC on and off, and follows research purchases for all three factions. It compares the simulation and player tables, the 14 DLC units, the research layout and factory permissions. The last steps restart, save and reopen a DLC match, then play a recording back to the recorded quit. Use `--files-only` for just the profile, save and replay checks. Use `--missing` only on an existing installation missing a required DLC archive. The test never changes the installed game data.
@@ -43,7 +43,7 @@ The test launches all ten DLC maps, also checks a base map with DLC on and off, 
 After [packaging](BUILD.md#create-a-drop-in-zip), extract both files into a clean copy of the PC game. Run this command to check the installed build. It uses a temporary profile, a hidden window and a device-free mixer. The check clears audio overrides for that process only.
 
 ```powershell
-python -B port/tests/check_preview_package.py ../SC2-alpha Alpha-1 --installed "D:\Supreme Commander 2\bin" --expect-stock
+python -B port/tests/check_preview_package.py ../SC2-alpha Alpha-2 --installed "D:\Supreme Commander 2\bin" --expect-stock
 ```
 
 The stock check compares the profile companion with the embedded resource, starts the title and requires a nonzero mix from the original projects. For an installation using an optional `sounds\fsb` folder, replace `--expect-stock` with `--expect-audio`. Omit both flags to allow a silent launch. You can run `python -B port/tests/test_preview_package.py` to test the package validation rules without a game installation.

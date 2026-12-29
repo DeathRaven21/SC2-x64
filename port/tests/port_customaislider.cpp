@@ -1,7 +1,28 @@
 #include "customaiwidgets_native.h"
+#include "../src/moho/UISceneButton.h"
 
 namespace customaiwidgets {
 struct Native : NativeScene {
+    static void Arrow(ui::Element& item,const char* side) {
+        const std::string path=std::string("/textures/ui/common/pc/frontend/common/arr_01_")+side;
+        ui::SceneButton button;
+        button.Initialize(item);
+        auto& image=item.style.textures[8];
+        Check(image==path+"_u.dds");
+        button.SetState(item,1);
+        Check(image==path+"_w.dds");
+        button.SetState(item,2);
+        Check(image==path+"_o.dds");
+        button.SetState(item,1);
+        Check(image==path+"_w.dds");
+        button.SetState(item,0);
+        item.enabled=false;
+        button.Refresh(item);
+        Check(image==path+"_d.dds");
+        item.enabled=true;
+        button.Refresh(item);
+        Check(image==path+"_u.dds");
+    }
     void Test(Case t) {
         Setup(t);
         unsigned measures=0;
@@ -18,6 +39,8 @@ struct Native : NativeScene {
             Check(Find(node)==i++);
             Trace(node);
         }
+        Arrow(*row->left,"lf");
+        Arrow(*row->right,"rt");
         Release(row);
     }
 };

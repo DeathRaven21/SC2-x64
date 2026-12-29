@@ -12,8 +12,18 @@ struct Native {
     Native() {
         host.lua=vm.Get();
         host.prepare=[](ui::Element& e) {
-            const int count=e.name.rfind("progress_",0)==0?4:1;
-            for (int j=0;j<count;++j) Image(e.name.c_str(),e.style.textures[j].c_str());
+            // The PC fixture traces texture preparation, whose argument order
+            // differs from the scene's normal, over, down, disabled array.
+            auto& paths=e.style.textures;
+            if (e.name.rfind("progress_",0)!=0) {
+                Image(e.name.c_str(),paths[0].c_str());
+                return;
+            }
+            if (paths[0].find("progress_unlocked_u.dds")!=std::string::npos) {
+                Check(paths[1].find("progress_unlocked_w.dds")!=std::string::npos);
+                Check(paths[2].find("progress_unlocked_o.dds")!=std::string::npos);
+            }
+            for (unsigned j:{0u,2u,1u,3u}) Image(e.name.c_str(),paths[j].c_str());
         };
         host.tooltip=Lookup;
         host.preference=[&](const char* key) {

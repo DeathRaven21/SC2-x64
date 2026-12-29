@@ -31,6 +31,7 @@ public:
     ~LocalScoreView();
     LocalScoreView(const LocalScoreView&)=delete;
     LocalScoreView& operator=(const LocalScoreView&)=delete;
+    void Resize(int width,int height);
     bool Bind(GamePauseHost&,Services);
     // Campaigns and replay observers have the F2 callback without a scene.
     bool BindInactive(lua_State*,std::shared_ptr<GameSessionManager>);

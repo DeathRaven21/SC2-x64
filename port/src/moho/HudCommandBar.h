@@ -47,6 +47,7 @@ public:
     bool Load(HudCommandScene&);
     bool Update(Scene&,ScenePainter&,const UserOrderContext&,int tick,float fraction);
     bool Visible() const;
+    const Element* ClockAt(const Element&,int x,int y) const;
     void Hover(Scene&,const Element*,
                const std::function<std::string(const char*,const char*)>& text={});
     void Activate(UserOrderContext&,const Element&) const;

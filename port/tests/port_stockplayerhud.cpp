@@ -59,6 +59,8 @@ void EngineerKeys(stockworld::Session& s,const std::vector<unsigned>& ids) {
             MauiKeyEvent event{MET_Char,KeycodeMSWToMaui(VK_OEM_PERIOD),VK_OEM_PERIOD,false,false,false};
             keys.HandleKey(event,flags);
         }
+        std::printf("Period focus %u target %u expected %u selected %zu\n",
+                    camera.hits,camera.target,expected,s.view.selected.size());
         Require(camera.hits==count && camera.target==expected && s.view.selected.size()==1 &&
                 s.driver.mSelection.Contains(expected),"Period did not select the expected engineer");
     };
@@ -854,10 +856,10 @@ void Play(Sim& sim,freshproduction::LocalClient& client,bool adjustable) {
     hud.GoToBuilder(*commander,camera);
     Require(camera.hits==1 && !camera.target && s.driver.mSelection.Contains(0),"ACU selected");
 
-    // The order of weak pointer keys varies across runs. Follow the page
-    // order and require exactly one focus per press, including wraparound.
+    // The PC opening chooses engineer 1, then 2. A mouse click must not
+    // advance the separate keyboard cursor used by EngineerKeys below.
     auto ids=hud.BuildersFor(*engineer);
-    Require(ids.size()==2 && ((ids[0]==1 && ids[1]==2) || (ids[0]==2 && ids[1]==1)),"opening engineers");
+    Require(ids==std::vector<unsigned>{1,2},"opening engineer order");
     for (unsigned i=0;i<3;++i) {
         auto id=ids[i%2];
         hud.GoToBuilder(*engineer,camera);

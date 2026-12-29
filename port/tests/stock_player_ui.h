@@ -25,6 +25,7 @@
 #include "../src/moho/ConstructionOrders.h"
 #include "../src/moho/ResearchView.h"
 #include "../src/moho/ObjectiveView.h"
+#include "../src/moho/HudTooltip.h"
 #include "../src/moho/TransmissionView.h"
 #include "../src/moho/MiniMap.h"
 #include "../src/moho/UnitEnums.h"
@@ -46,7 +47,6 @@ struct PlayerUI {
     ModalKeys modalKeys;
     WorldViewPanel worldPanel;
     ui::LocalScoreView scores;
-    int chatWheel=0;
     unsigned chatModifiers=0;
     ui::HudAbilityCommand abilityKey{Console::Get(),&s.orders};
     ui::HudFireBinding fire{s.groups,[this] { hud.CycleFire(s.orders); }};
@@ -58,19 +58,22 @@ struct PlayerUI {
     PlayerStrategic strategic{s,ranges.strategic};
     LocalFiles files;
     ui::LocalOptionsView options;
-    int optionsWheel=0;
     ui::HoverView info{s.L,s.orders,s.receiver,hud};
     std::unique_ptr<ui::HudTipInput> tips;
     const bool* displayTips=nullptr;
+    const UIDialog* campaignDialog=nullptr;
     draw::MiniMap map;
     std::unique_ptr<ui::ResearchView> research;
     std::unique_ptr<CConFunc> researchKey;
     std::unique_ptr<ui::ObjectiveView> objectives;
     PlayerPause pauseClock{s,controls.paused};
     unsigned worldButtons=0,panelButtons=0;
+    bool researchSeen=false,researchAboveKeys=false;
     const ui::Element* pressed=nullptr;
     const ui::Element* rightPressed=nullptr;
     std::string soundHover;
+    bool cargoAwaitEnter=false;
+    bool buildTipDismissed=false;
 
     explicit PlayerUI(Controls& c) : controls(c),s(c.s),hud(c.v.device) {
         Require(map.Load(c.v.device,c.v.base),"Minimap");
@@ -89,7 +92,7 @@ struct PlayerUI {
             services.painter=&hud.Painter();
             services.maxAnisotropy=controls.host.MaxAnisotropy();
             services.context=[this]() -> const GameDisplayHost::Context& {
-                return controls.host.renderer.GetContext();
+                return controls.host.RequestedDisplay();
             };
             options.Bind(hud.PauseHost(),std::move(services));
         }
@@ -117,24 +120,55 @@ struct PlayerUI {
                     if (!files.change && !files.panel.Visible() && !scores.ChatActive())
                         ToggleResearch(false);
                 });
-        production.Bind(mission,[this] { info.TooltipScene().visible=false; });
+        production.Bind(mission,[this] {
+            // ModuleFeedback hides the cost on submission. Refreshing the
+            // queue under a stationary pointer is not another MouseEnter.
+            info.Tooltip().Show(false);
+            const auto slot=hud.Production().Hover(controls.x,controls.y);
+            buildTipDismissed=slot.control && slot.control->name==soundHover;
+        });
         unitText.Bind(*production.frame,mission!=nullptr);
         pings.Bind(unitText);
         ranges.Bind();
         if (!mission && !s.launch.replay) rally.emplace(s).Bind();
-        if (!s.launch.replay) strategic.Bind(controls.v.device,hud.Painter(),
+        // Spectators keep the strategic background when zoomed out.
+        // Group eligibility is still checked against the focused army.
+        strategic.Bind(controls.v.device,hud.Painter(),
             [this] { return controls.v.controller.Distance(); },
             [this] { return draw::Point2{float(controls.x),float(controls.y)}; },
             PlayerAudio::Play);
         hud.Find("b_research")->enabled=true;
         if (mission) {
+            // Sync.LockResearch may arrive before the player constructs
+            // ResearchActions and installs its native UIResearchLockHidden.
+            // Replay that first value once. Later changes use the live binding.
+            lua_getglobal(s.L,"playerSync");
+            if (lua_istable(s.L,-1)) {
+                lua_getfield(s.L,-1,"lock");
+                if (lua_isboolean(s.L,-1)) research->SetLocked(lua_toboolean(s.L,-1)!=0);
+                lua_pop(s.L,1);
+            }
+            lua_pop(s.L,1);
             objectives=std::make_unique<ui::ObjectiveView>(s.L,s.objectives,hud.Painter());
+            // The PC objectives panel prepares the large layout in the
+            // shared, still hidden HUD tip (0xbed1c4).
+            objectives->BindTooltip(info.Tooltip());
             if (!objectives->Load(width,height,&controls.v.controller,research.get()))
                 throw std::runtime_error(objectives->Error());
         }
         auto& pause=hud.PauseHost();
         pause.campaign=mission!=nullptr;
-        if (slot && !mission && !slot->Campaign() && !s.launch.replay) {
+        // F10 can reveal a button under a stationary pointer. Refresh its
+        // rollover on the visibility transition, before any new mouse motion.
+        pause.transitions.show=[this](ui::Scene&) {
+            if (!hud.PauseHost().controller && s.input.mouse.inside && !worldButtons)
+                SoundEnter(hud.At(controls.x,controls.y),controls.x,controls.y);
+        };
+        pause.transitions.hide=[this](ui::Scene&) { soundHover.clear(); };
+        // A fresh /map game has no scoreboard on PC. The title supplies
+        // a manager, and a restored game can also use its saved team data.
+        if (slot && !mission && !slot->Campaign() && !s.launch.replay &&
+            (slot->SkirmishManager() || slot->Loaded())) {
             ui::LocalScoreView::Services services;
             services.lua=s.L;
             services.armies=&s.receiver.Player();
@@ -156,7 +190,6 @@ struct PlayerUI {
         }
         if (slot && slot->Campaign()) pause.scenarioName=slot->Operation();
         pauseClock.Bind(hud,[this] {
-            optionsWheel=0;
             controls.CancelDrag();
             controls.Shift(false);
             s.input.mouse.space=false;
@@ -174,8 +207,31 @@ struct PlayerUI {
             else controls.host.quit=true;
         };
         controls.intercept=[this](Window::Input m) { return Input(m); };
+        // These controls leave the mouse in the scene. Taking Win32
+        // capture also delivers moves outside the window, and releasing
+        // it can send an extra move to a newly visible cooldown.
+        controls.host.sceneCapturesLeft=[this](int x,int y) {
+            if (options.Visible() && !options.StandaloneBindings()) {
+                auto* item=options.Pick(x,y);
+                return item && item->kind==ui::Kind::Bar;
+            }
+            return !worldButtons && !Modal() && hud.CommandsVisible() && AbilityButton(At(x,y));
+        };
+    }
+    void Resize(int w,int h) {
+        hud.Resize(w,h);
+        info.Resize(w,h);
+        if (tips) tips->Resize(w,h);
+        if (research) research->Resize(w,h);
+        if (objectives) objectives->Resize(w,h);
+        strategic.runtime.Resize(w,h);
+        scores.Resize(w,h);
+        files.panel.Resize(w,h);
+        options.Resize(w,h);
     }
     ~PlayerUI() {
+        hud.PauseHost().transitions={};
+        controls.host.sceneCapturesLeft={};
         controls.intercept={};
         if (installed) s.orders.allowEndMode=std::move(priorEnd);
     }
@@ -189,7 +245,19 @@ struct PlayerUI {
         if (objectives && !hud.MenuVisible()) if (auto* item=objectives->Find(name)) return item;
         return hud.Find(name);
     }
+    bool ResearchOnTop() const {
+        return researchAboveKeys && options.StandaloneBindings() && research->Open();
+    }
+    SessionChange TakeChange() {
+        // Shutdown releases the pause scene but leaves its request flag
+        // intact (0xbe1c80). Results normally close the menu first. An
+        // immediate exit through the confirmation can leave it requested.
+        if (files.change.kind==SessionChange::Kind::Lobby)
+            files.change.pauseRequested=hud.PauseMenu().Requested();
+        return std::move(files.change);
+    }
     const ui::Element* At(int x,int y) const {
+        if (ResearchOnTop()) if (auto* item=research->At(x,y)) return item;
         if (options.Visible()) return options.Pick(x,y);
         if (files.panel.Visible()) return files.panel.Pick(x,y);
         if (hud.MenuVisible() || hud.ConfirmingExit()) return hud.At(x,y);
@@ -204,9 +272,16 @@ struct PlayerUI {
                options.Visible() || scores.ChatActive();
     }
     void ToggleResearch(bool fromHud) {
-        if (worldButtons || panelButtons || options.Visible() || hud.MenuVisible() ||
-            hud.ConfirmingExit() || s.sim.mStopped) return;
-        soundHover.clear();
+        if (worldButtons || panelButtons || (options.Visible() && !options.StandaloneBindings()) ||
+            hud.MenuVisible() || hud.ConfirmingExit() || s.sim.mStopped) return;
+        // Standalone key bindings and research are non-pausing PC overlays.
+        // Their relative order follows the first registration of each panel.
+        if (!researchSeen) {
+            researchSeen=true;
+            researchAboveKeys=options.StandaloneBindings();
+        }
+        // The research button stays under the pointer when its panel opens.
+        if (!fromHud) soundHover.clear();
         if (hud.ShowingFireOptions()) hud.ToggleFireOptions();
         if (!research->Toggle(fromHud)) throw std::runtime_error(research->Error());
     }
@@ -219,19 +294,23 @@ struct PlayerUI {
                (!worldButtons && s.input.mouse.inside &&
                 (pings.Hit(controls.x,controls.y) || strategic.Hit(controls.x,controls.y)));
     }
-    void UpdateObjectives(float elapsed) {
-        if (objectives) objectives->Advance(elapsed,hud.MenuVisible(),research->Open());
+    void UpdateObjectives(float elapsed,bool nis) {
+        // UISetNISActive writes 0x18f3b25 (0xbe00e0). ObjectivePanel::Tick
+        // reads it at 0xbeec48. Objective icons remain usable beside research.
+        if (objectives) objectives->Advance(elapsed,hud.MenuVisible(),nis);
     }
-    void Advance(float elapsed) {
+    void Advance(float elapsed,bool nis) {
         if (Modal()) pings.Cancel();
         pings.Advance(unitText,elapsed);
         strategic.Advance(elapsed,Modal());
         // HudController advances the objective clock on each UI update,
         // including updates where there is no new back buffer.
-        UpdateObjectives(elapsed);
+        UpdateObjectives(elapsed,nis);
     }
     void UpdateHud(float fraction,float elapsed) {
-        if (!hud.Update(s.orders,s.receiver,controls.paused,fraction,elapsed,&s.services))
+        // UIShowDialog can pause a mission with either dialog layout.
+        const bool paused=controls.paused || (campaignDialog && campaignDialog->RequestsPause());
+        if (!hud.Update(s.orders,s.receiver,paused,fraction,elapsed,&s.services))
             throw std::runtime_error(hud.Error());
         production.Sync();
         scores.Update(elapsed);
@@ -256,6 +335,7 @@ struct PlayerUI {
                          controls.v.controller.Focus().y);
         };
         auto* hover=Hover();
+        if (cargoAwaitEnter && hover==pressed) hover=nullptr;
         // Other panels can use the same control names. Only accept a hit
         // from the in-game HUD before forwarding mouse enter and exit.
         auto* owner=hover && !padCommands && !Modal() && !s.frameServices.uiHidden?
@@ -266,32 +346,40 @@ struct PlayerUI {
                      groups.Hit(controls.x,controls.y) : ui::SelectionBar::Action{});
         auto& batch=overlay.Primitives();
         const ui::ScenePainter::State state{int(width),int(height),hover,pressed,surface};
-        if (!hud.DrawMain(batch,state,padCommands))
-            throw std::runtime_error(hud.Error());
-        if (!research->Open() && !padCommands) {
+        const bool showInfo=!research->Open() && !padCommands;
+        if (showInfo) {
             bool active=s.input.mouse.inside && !worldButtons && !panelButtons && !Modal();
             const auto& cursor=s.cursorState.current;
-            auto* unit=active && !hover && !strategic.Hit(controls.x,controls.y) && cursor.valid ?
-                       dynamic_cast<UserUnit*>(cursor.target.Get()):nullptr;
-            if (!info.Draw(overlay.Primitives(),active?controls.x:-1,active?controls.y:-1,unit,elapsed))
+            const bool focused=active && hud.KeepsWorldHover(hover) &&
+                               !strategic.Hit(controls.x,controls.y);
+            auto* unit=focused && cursor.valid?dynamic_cast<UserUnit*>(cursor.target.Get()):nullptr;
+            const bool slotFocus=active && !buildTipDismissed;
+            if (!info.DrawUnitCard(batch,slotFocus?controls.x:-1,slotFocus?controls.y:-1,unit,focused))
                 throw std::runtime_error(info.Error());
         }
+        if (!hud.DrawMain(batch,state,padCommands))
+            throw std::runtime_error(hud.Error());
+        if (showInfo && !info.DrawTooltip(batch)) throw std::runtime_error(info.Error());
         if (!scores.Draw(overlay.Primitives(),{int(width),int(height),hover,pressed,{}}))
             throw std::runtime_error(hud.Painter().Error());
-        if (!research->Draw(batch,hover,pressed))
+        if (!ResearchOnTop() && !research->Draw(batch,hover,pressed))
             throw std::runtime_error(research->Error());
         // The PC registers hud_pip before objectives and the pause and file scenes.
         drawTransmission();
         if (objectives) {
-            // The PC loads objective_status after research_tip. The research
-            // screen hides the objective list, but its notice stays visible.
+            // The PC draws objective_status after research_tip.
             if (!objectives->Paint(batch,hover,pressed))
                 throw std::runtime_error(objectives->Error());
         }
-        if (!hud.DrawModal(batch,state)) throw std::runtime_error(hud.Error());
+        // 0xbdfc00 registers hud_tip and the scoreboard before the idle
+        // panel, whose shadow overlaps the tip. The pause menu comes next.
+        if (!hud.DrawIdleBuilders(batch,state) || !hud.DrawModal(batch,state))
+            throw std::runtime_error(hud.Error());
         if (!files.panel.Draw(overlay.Primitives(),{int(width),int(height),hover,pressed,{}},elapsed) ||
             !options.Draw(overlay.Primitives(),{int(width),int(height),hover,pressed,{}},elapsed))
             throw std::runtime_error(hud.Painter().Error());
+        if (ResearchOnTop() && !research->Draw(batch,hover,pressed))
+            throw std::runtime_error(research->Error());
     }
     void GoToMap(int x,int y) {
         auto& terrain=*s.sim.mMap;
@@ -305,13 +393,11 @@ struct PlayerUI {
         if (show!=hud.MenuVisible()) hud.ShowMenu(show);
     }
     template<class Panel>
-    bool ModalPointer(Panel& panel,Window::Input m,int& wheelRemainder) {
-        if (m.type==WM_CAPTURECHANGED || m.type==WM_KILLFOCUS || m.type==WM_CANCELMODE) {
-            panel.CancelPointer();
-            if (m.type!=WM_CAPTURECHANGED) wheelRemainder=0;
-            panelButtons=0;
-            pressed=rightPressed=nullptr;
-        } else if (m.type==WM_MOUSELEAVE) {
+    bool ModalPointer(Panel& panel,Window::Input m) {
+        // Input handles interruptions while the previous press is still known.
+        if (m.type==WM_CAPTURECHANGED || m.type==WM_KILLFOCUS || m.type==WM_CANCELMODE)
+            return true;
+        if (m.type==WM_MOUSELEAVE) {
             panel.Pointer(MET_MouseExit,-1,-1);
             return false;
         } else {
@@ -322,9 +408,8 @@ struct PlayerUI {
             switch (m.type) {
             case WM_MOUSEMOVE:break;
             case WM_MOUSEWHEEL:
-                wheelRemainder+=short(HIWORD(m.key));
-                wheel=wheelRemainder/WHEEL_DELTA;
-                wheelRemainder%=WHEEL_DELTA;
+                wheel=short(HIWORD(m.key));
+                if (!wheel) return true;
                 type=MET_WheelRotation;
                 break;
             case WM_LBUTTONDOWN:case WM_LBUTTONDBLCLK:
@@ -338,12 +423,9 @@ struct PlayerUI {
             controls.x=p.x;
             controls.y=p.y;
             if (!s.input.mouse.inside) controls.Pointer(MET_MouseEnter,0,LOWORD(m.key),0);
-            if (type==MET_WheelRotation) {
-                // High-resolution wheels may send a fraction of a detent.
-                // The stock list and scrollbar inspect the sign per event.
-                int step=wheel>0?1:-1;
-                for (;wheel;wheel-=step) panel.Pointer(type,p.x,p.y,0,step);
-            } else panel.Pointer(type,p.x,p.y,button);
+            // A PC list uses the sign of each wheel event, including when
+            // Windows groups several detents into a single message.
+            panel.Pointer(type,p.x,p.y,button,wheel);
         }
         return true;
     }
@@ -364,10 +446,9 @@ struct PlayerUI {
                 scores.Character(KeycodeMSWToMaui(int(m.key)),chatModifiers);
         } else {
             if (m.type==WM_KILLFOCUS || m.type==WM_CANCELMODE) chatModifiers=0;
-            if (!ModalPointer(scores,m,chatWheel)) return false;
+            if (!ModalPointer(scores,m)) return false;
         }
         if (!scores.ChatActive()) {
-            chatWheel=0;
             chatModifiers=0;
         }
         return true;
@@ -377,14 +458,18 @@ struct PlayerUI {
         // Let PlayerControls clear that key even if the action was rebound.
         if (m.type==WM_KEYUP && m.key<controls.keys.size() && controls.keys[m.key]) return false;
         if (m.type==WM_KEYDOWN && !panelButtons) {
-            if (m.key==VK_ESCAPE) {
-                if (!(m.point&(1L<<30))) options.Escape();
-            } else if (m.key==VK_UP || m.key==VK_DOWN || m.key==VK_PRIOR || m.key==VK_NEXT) {
+            if (options.StandaloneBindings() && modalKeys.Handle(m.key,m.point,"ToggleResearchMenu")) return true;
+            if (m.key==VK_UP || m.key==VK_DOWN || m.key==VK_PRIOR || m.key==VK_NEXT) {
                 options.Character(KeycodeMSWToMaui(int(m.key)),controls.x,controls.y);
             }
             return true;
         }
-        return ModalPointer(options,m,optionsWheel);
+        if (m.type==WM_MOUSELEAVE && options.BarPressed()) {
+            options.CancelPointer();
+            panelButtons=0;
+            return false;
+        }
+        return ModalPointer(options,m);
     }
     bool FileInput(Window::Input m) {
         auto& panel=files.panel;
@@ -393,18 +478,17 @@ struct PlayerUI {
         } else if (m.type==WM_KEYDOWN || m.type==WM_KEYUP) {
             // Ctrl and Shift may change while dragging inside the name field.
             if (!panelButtons || m.key==VK_SHIFT || m.key==VK_CONTROL)
-                files.Key(unsigned(m.key),m.type==WM_KEYDOWN,bool(m.point&(1L<<30)));
+                files.Key(unsigned(m.key),m.type==WM_KEYDOWN);
         } else {
             if (m.type==WM_KILLFOCUS || m.type==WM_CANCELMODE) files.modifiers=0;
-            if (!ModalPointer(panel,m,files.wheel)) return false;
+            if (!ModalPointer(panel,m)) return false;
         }
         files.Collect();
         if (panel.Visible() || files.change) return true;
-        // The PC skirmish returns directly to the world after saving
-        // or backing out. Release just the selector's own pause request.
+        // Both campaign and skirmish return directly to the world after
+        // saving or backing out. Keep any independent manual pause.
         panelButtons=0;
         pauseClock.Leave();
-        if (files.session && files.session->Campaign()) Menu(true);
         return true;
     }
     void Builder(const ui::Element& button) {
@@ -418,11 +502,25 @@ struct PlayerUI {
         if (it!=e.events.end())
             for (auto& a:it->second) if (a.name=="PlaySound") PlayerAudio::Play(a.argument.c_str());
     }
-    void SoundEnter(const ui::Element* item) {
-        if (!item || !item->enabled || !item->visible) { soundHover.clear();return; }
-        // The grid can be rebuilt between messages. Never retain its controls.
-        if (soundHover==item->name) return;
-        soundHover=item->name;
+    static bool AbilityButton(const ui::Element* e) {
+        return e && e->kind==ui::Kind::Button && e->name.compare(0,12,"orders_abil_")==0;
+    }
+    static bool ActsOnPress(const ui::Element& e) {
+        auto it=e.events.find(MET_ButtonPress);
+        if (it!=e.events.end())
+            for (const auto& action:it->second) if (action.name!="PlaySound") return true;
+        return false;
+    }
+    void SoundEnter(const ui::Element* item,int x,int y) {
+        // Like SceneButton, disabled slots still dispatch MouseEnter.
+        if (!item || !item->visible) { cargoAwaitEnter=false;soundHover.clear();return; }
+        // Keep the actual child that received MouseEnter. An unhandled
+        // event bubbles to its owning button.
+        const auto& hit=hud.RolloverTarget(*item,x,y).name;
+        if (soundHover==hit) return;
+        cargoAwaitEnter=false;
+        buildTipDismissed=false;
+        soundHover=hit;
         SoundEvent(*item,MET_MouseEnter);
     }
     void Action(const ui::Element& e,const ui::Action& a) {
@@ -447,6 +545,10 @@ struct PlayerUI {
             auto action=e.events.find(7);
             if (!right && action!=e.events.end())
                 for (auto& a:action->second) hud.HandleMenu(e,a);
+            // Closing the confirmation reveals a pause button under the
+            // pointer, even when the next frame returns to the title.
+            if (!hud.ConfirmingExit() && hud.MenuVisible())
+                SoundEnter(hud.At(controls.x,controls.y),controls.x,controls.y);
             return;
         }
         if (scores.Visible() && scores.Pick(controls.x,controls.y)==&e) {
@@ -476,18 +578,32 @@ struct PlayerUI {
                 return;
             }
             if (a.kind==Kind::SelectCargo) {
-                // Mark the same passenger set the world order handler will
-                // read, even when several events land before the next beat.
-                if (bar.ActivateCargo(s.orders,a,s.receiver,s.services) &&
-                    !hud.Update(s.orders,s.receiver,controls.paused,s.cursorState.fraction,0,&s.services))
-                    throw std::runtime_error(hud.Error());
+                // ConstructUnit rejects button 3 before its storage branch (0xbda9b0).
+                if (right) return;
+                if (bar.ActivateCargo(s.orders,a,s.receiver,s.services)) {
+                    if (!hud.Update(s.orders,s.receiver,controls.paused,s.cursorState.fraction,0,&s.services))
+                        throw std::runtime_error(hud.Error());
+                    // The refresh clears the pressed texture, not the pick.
+                    // A new number plate under the pointer can trigger an
+                    // enter on the next event, but staying on the slot cannot.
+                    cargoAwaitEnter=true;
+                }
+                if (auto& sound=production.input.feedback.sound)
+                    sound("SC2/SC2/Interface/HUD/snd_UI_HUD_Generic_Click");
                 return;
             }
             ui::construction::Activate(bar,a,s.orders,
                        {right,bool(state&MK_SHIFT),bool(state&MK_CONTROL)},production.input.feedback);
             return;
         }
-        if (right) return;
+        if (right) {
+            // GotoBuilder also selects on a secondary press. Other HUD
+            // actions here (menu, minimap and orders) require the left button.
+            auto it=e.events.find(MET_ButtonPress);
+            if (it!=e.events.end())
+                for (auto& a:it->second) if (a.name=="GotoBuilder") Builder(e);
+            return;
+        }
         // PC scene definitions use different click bindings for the HUD,
         // the main menu and the two-button in-game dialog.
         int event=hud.MenuVisible()?22:5;
@@ -497,18 +613,39 @@ struct PlayerUI {
     bool Input(Window::Input m) {
         modalKeys.Track(m.type,m.key);
         const bool cancelled=m.type==WM_CANCELMODE || m.type==WM_CAPTURECHANGED || m.type==WM_KILLFOCUS;
+        if (objectives && (m.type==WM_MOUSELEAVE || (cancelled && (panelButtons || m.type!=WM_CAPTURECHANGED)))) {
+            MauiEvent leave;
+            leave.type=MET_MouseExit;
+            objectives->ScrollPointer(nullptr,leave,controls.v.device);
+        }
         if (cancelled) {
             if (m.type!=WM_CAPTURECHANGED) { production.Release();soundHover.clear(); }
+            // ReleaseCapture sends WM_CAPTURECHANGED after the final up.
+            // Preserve hover in that case. An interrupted press still owns
+            // a panel button and must let go of its scrollbar or edit field.
+            if (panelButtons || m.type!=WM_CAPTURECHANGED) {
+                if (options.Visible()) options.CancelPointer();
+                else if (files.panel.Visible()) files.panel.CancelPointer();
+                else if (scores.ChatActive()) scores.CancelPointer();
+            }
             pressed=rightPressed=nullptr;
             panelButtons=worldButtons=0;
         }
         if (cancelled || Modal()) {
             pings.Cancel();
-            strategic.Cancel();
+            if (m.type==WM_CAPTURECHANGED && !Modal()) strategic.CaptureChanged();
+            else strategic.Cancel();
         }
         if (files.change) return true;
-        if (options.Visible() || files.panel.Visible() || scores.ChatActive()) soundHover.clear();
-        if (options.Visible()) return OptionsInput(m);
+        // Research registered above the standalone F1 screen owns its
+        // pointer events until the button is released, even outside the tree.
+        bool overResearch=ResearchOnTop() && m.type>=WM_MOUSEFIRST && m.type<=WM_MOUSELAST &&
+            (pressed || rightPressed || research->At(short(LOWORD(m.point)),short(HIWORD(m.point))));
+        if (!overResearch && (options.Visible() || files.panel.Visible() || scores.ChatActive())) soundHover.clear();
+        if (m.type==WM_KEYDOWN && !panelButtons && !s.sim.mStopped &&
+            (files.panel.Visible() || options.Visible() || hud.MenuVisible()) &&
+            modalKeys.Handle(m.key,m.point,"UI_Lua UIToggleScoreboard()")) return true;
+        if (options.Visible() && !overResearch) return OptionsInput(m);
         if (files.panel.Visible()) return FileInput(m);
         if (scores.ChatActive()) return ChatInput(m);
         if (!Modal() && pings.Key(m,controls.keys)) return true;
@@ -525,9 +662,8 @@ struct PlayerUI {
                     !Modal() && !hud.ShowingFireOptions()) return false;
                 if (m.point&(1L<<30)) return true;
                 if (panelButtons) { pressed=rightPressed=nullptr;return true; }
-                if (hud.ConfirmingExit()) hud.ConfirmExit(false);
-                else if (hud.MenuVisible()) Menu(false);
-                else if (hud.ShowingFireOptions()) hud.ToggleFireOptions();
+                if (hud.ConfirmingExit() || hud.MenuVisible()) return true;
+                if (hud.ShowingFireOptions()) hud.ToggleFireOptions();
                 else if (worldButtons) { controls.CancelDrag();return true; }
                 else if (fallback && GetUserCommandMode(s.L).name.empty()) Menu(true);
                 else return false;
@@ -537,6 +673,13 @@ struct PlayerUI {
         }
         if (cancelled) return false;
         if (m.type==WM_MOUSELEAVE) {
+            hud.SelectionPointer(nullptr,false,false);
+            hud.AbilityPointer(nullptr,false,false);
+            if (AbilityButton(pressed)) {
+                // A release outside the window will not be delivered.
+                pressed=nullptr;
+                panelButtons&=~MK_LBUTTON;
+            }
             soundHover.clear();
             strategic.Pointer(m,false);
             return pings.Pointer(m,false);
@@ -558,11 +701,39 @@ struct PlayerUI {
         case WM_MBUTTONUP: up=MK_MBUTTON;break;
         }
         if (down) production.Release();
+        if (m.type==WM_MOUSEMOVE || down || up) research->Pointer(p.x,p.y,down || up);
         auto* e=At(p.x,p.y);
+        const auto* icon=!worldButtons && (m.type==WM_LBUTTONDBLCLK || m.type==WM_RBUTTONDBLCLK)
+            ? hud.SelectionDoubleClick(e,p.x,p.y) : nullptr;
+        if (icon) e=icon;
+        if (objectives && !worldButtons && !Modal() &&
+            (m.type==WM_MOUSEMOVE || m.type==WM_MOUSEWHEEL || down || up)) {
+            MauiEvent scroll;
+            scroll.type=m.type==WM_MOUSEWHEEL?MET_WheelRotation:down?MET_ButtonPress:
+                        up?MET_ButtonRelease:MET_MouseMotion;
+            scroll.x=float(p.x);
+            scroll.y=float(p.y);
+            scroll.keyCode=(down|up)==MK_LBUTTON?1:0;
+            scroll.wheelRotation=short(HIWORD(m.key));
+            scroll.wheelDelta=WHEEL_DELTA;
+            objectives->ScrollPointer(e,scroll,controls.v.device);
+        }
+        // A wheel event falls through a secondary target to the world. Leave
+        // the target now, then let the next pointer event enter it again, even
+        // if the cursor is still over the same button (PC 0x9b6dc0, 0xb212a0).
+        const bool wheelToWorld=m.type==WM_MOUSEWHEEL && !panelButtons && !Modal() &&
+                                e && hud.WheelToWorld(*e);
         // The score and file scenes dispatch their own Maui events.
-        bool direct=e && !worldButtons && (!scores.Visible() || scores.Pick(p.x,p.y)!=e);
-        SoundEnter(direct?e:nullptr);
-        if (direct && e->enabled && down==MK_LBUTTON) SoundEvent(*e,MET_ButtonPress);
+        const bool direct=e && !worldButtons && !wheelToWorld && (!scores.Visible() || scores.Pick(p.x,p.y)!=e);
+        hud.SelectionPointer(direct?e:nullptr,m.type==WM_LBUTTONDOWN,up==MK_LBUTTON || up==MK_RBUTTON);
+        hud.AbilityPointer(direct?e:nullptr,down==MK_LBUTTON,up==MK_LBUTTON || up==MK_RBUTTON);
+        // Each mouse message picks the foremost child (PC 0x9b7273 and
+        // 0x9b73b1), even at the same point while the button is held.
+        // Only ignore the extra move from releasing Win32 capture.
+        const bool stillOnAbility=m.type==WM_MOUSEMOVE && m.afterRelease &&
+            p.x==controls.x && p.y==controls.y && direct &&
+            AbilityButton(e) && soundHover==e->name;
+        if (!stillOnAbility) SoundEnter(direct?e:nullptr,p.x,p.y);
         if (down && hud.ShowingFireOptions() &&
             (!e || (e->name!="orders_firemode" && e->name.compare(0,9,"firemode_")!=0)))
             hud.ToggleFireOptions();
@@ -577,22 +748,29 @@ struct PlayerUI {
             return true;
         }
         // Keep ownership from press to release, even across the panel boundary.
-        if (worldButtons || (!panelButtons && !e && !Modal())) {
+        if (worldButtons || wheelToWorld || (!panelButtons && !Modal() && !e)) {
             worldButtons=(worldButtons|down)&~up;
             return false;
         }
         controls.x=p.x;
         controls.y=p.y;
         if (!s.input.mouse.inside) controls.Pointer(MET_MouseEnter,0,LOWORD(m.key),0);
+        // The selection portrait is an image. Its own event 6 remains
+        // active after the first press disables the parent slot. Only
+        // SelectionDoubleClick can supply a validated portrait here.
+        if (direct && (icon || e->enabled) && (down==MK_LBUTTON || down==MK_RBUTTON)) {
+            // The PC dispatches event 5 on the down stroke. In particular
+            // GotoBuilder plays the unit selection before the button cue.
+            // Research nodes, dialog buttons and tabs wait for release.
+            if (icon) {
+                hud.SelectGroup(hud.Groups().Slots()[icon->selectionIndex],down==MK_RBUTTON);
+                SoundEvent(*icon,MET_ButtonDClick);
+            } else {
+                if (ActsOnPress(*e)) Click(*e,down==MK_RBUTTON,LOWORD(m.key));
+                SoundEvent(*e,MET_ButtonPress);
+            }
+        }
         panelButtons=(panelButtons|down)&~up;
-        if (m.type==WM_MOUSEWHEEL && !Modal() && hud.OnSelection(p.x,p.y)) {
-            hud.Groups().Scroll(-short(HIWORD(m.key))/WHEEL_DELTA);
-            return true;
-        }
-        if (m.type==WM_MOUSEWHEEL && !Modal() && hud.OnProduction(p.x,p.y)) {
-            hud.Production().Scroll(-short(HIWORD(m.key))/WHEEL_DELTA);
-            return true;
-        }
         if (down==MK_LBUTTON) pressed=e;
         if (down==MK_RBUTTON) rightPressed=e;
         if (pressed && pressed->name=="map_image" &&
@@ -609,7 +787,7 @@ struct PlayerUI {
                     if (e->kind==ui::Kind::Button || e->kind==ui::Kind::Toggle) SoundEvent(*e,22);
                     if (e->kind==ui::Kind::Toggle) SoundEvent(*e,21);
                 }
-                Click(*origin,right,LOWORD(m.key));
+                if (!direct || !ActsOnPress(*origin)) Click(*origin,right,LOWORD(m.key));
             }
         }
         return true;

@@ -20,7 +20,12 @@ void FrontendSkirmish::BindCampaign(CampaignHost& actions,CampaignMenu& menu) {
     actions.check=[&ui](ui::Element& item) {
         ui::SceneRadio radio;
         radio.BindTextures(ui.host.device,&ui.textures);
-        radio.Select(item,true,false);
+        // Campaign checks send event 21, even during profile restoration
+        // (0xc2f79d and 0xc2fe4d). SelectFaction updates the mission details.
+        radio.dispatch=[&ui](ui::Element& e,const MauiEvent& event) {
+            return ui.ticks.Dispatch(e,event);
+        };
+        radio.Select(item,true);
     };
     actions.navigation=mainHost.navigation;
     actions.navigationChanged=&navigationChanged;

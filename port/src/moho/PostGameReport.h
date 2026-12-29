@@ -29,6 +29,8 @@ struct PostGameReport {
     unsigned localArmy=0;
     bool victory=false;
 
+    static std::string FormatAmount(float value);
+
     // 0xca76e0 inserts each key into a string-ordered map. The PC detail
     // panels enumerate it per category, using the same key for translation.
     inline static constexpr const char* Keys[]={

@@ -142,8 +142,9 @@ struct Native {
             visible.push_back(nullptr);
         }
         selection.selected.clear();
+        unsigned slot=0;
         for (auto& e:s.entities) if (e.selected)
-            selection.selected[e.id].Set(frame->FindUnit({e.id}));
+            selection.selected[slot++].Set(frame->FindUnit({e.id}));
         orders.cursorTarget.Set(visible[s.hover]);
         draw::Camera camera;
         camera.scaled=s.scaled;

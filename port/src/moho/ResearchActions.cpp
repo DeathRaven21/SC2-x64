@@ -50,12 +50,17 @@ bool ResearchActions::Toggle() {
         sound(mOpen?"SC2/SC2/Interface/Research/snd_UI_Research_window_close":
                     "SC2/SC2/Interface/Research/snd_UI_Research_window_open");
     }
-    if (mOpen) Close();
-    else {
-        if (viewBlocked || Locked()) return false;
-        mPanel.Refresh();
-        mOpen=true;
-    }
+    if (!mOpen) return Show();
+    Close();
+    return true;
+}
+
+// Objective links use the direct open path (0xbfaeb0), without the
+// window toggle sound. The category's own selection event can play a cue.
+bool ResearchActions::Show() {
+    if (!windowReady || hudBlocked || viewBlocked || Locked()) return false;
+    mPanel.Refresh();
+    mOpen=true;
     return true;
 }
 

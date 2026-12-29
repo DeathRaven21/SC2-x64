@@ -32,7 +32,7 @@ class GameHud {
     bool mapOpen=false,fireOptions=false;
     int width=0,height=0;
     unsigned focus=~0u;
-    float untilRefresh=0;
+    bool liveCounters=false;
     std::array<std::vector<unsigned>,6> idle;
     std::vector<unsigned> fireSelection;
     int fireState=3;
@@ -52,7 +52,9 @@ class GameHud {
 public:
     explicit GameHud(ID3DDeviceResources&);
     ~GameHud();
+    void UseSystemClockForResources() { liveCounters=true; }
     void SetOrderInstaller(std::function<void()> fn) { commandHost.installOrderHandler=std::move(fn); }
+    void Resize(int width,int height);
     bool Load(lua_State*,int width,int height);
     bool Load(lua_State*,int width,int height,bool localFiles);
     bool Load(lua_State*,int width,int height,bool localFiles,const CUserPrefs*);
@@ -75,6 +77,8 @@ public:
     bool TopVisible() const;
     bool MapVisible() const { return TopVisible() && mapOpen; }
     bool CommandsVisible() const { return commands.visible; }
+    bool KeepsWorldHover(const Element* focus) const;
+    bool WheelToWorld(const Element& focus) const;
     gpg::Rect2f MapRect() const;
     const HudStatus& Status() const { return status; }
     const std::string& Error() const { return error.empty()?painter.Error():error; }
@@ -87,6 +91,10 @@ public:
     bool SelectGroup(const SelectionBar::Action&,bool rightClick=false);
     bool SelectionVisible() const { return selected.visible; }
     bool OnSelection(int x,int y) const;
+    const Element* SelectionDoubleClick(const Element* hit,int x,int y) const;
+    const Element& RolloverTarget(const Element& button,int x,int y) const;
+    void SelectionPointer(const Element* hit,bool press,bool release);
+    void AbilityPointer(const Element* hit,bool press,bool release);
     bool ProductionVisible() const { return tray.visible; }
     bool OnProduction(int x,int y) const;
     const Element* At(int x,int y) const;
@@ -95,6 +103,7 @@ public:
     const std::vector<unsigned>& BuildersFor(const Element&) const;
     // The campaign's research and objective scenes precede the pause menu.
     bool DrawMain(PrimBatcher&,const ScenePainter::State&,bool padCommands=false);
+    bool DrawIdleBuilders(PrimBatcher&,const ScenePainter::State&);
     bool DrawModal(PrimBatcher&,const ScenePainter::State&);
     bool Draw(PrimBatcher&,const Element* hover,const Element* pressed,
               const std::function<bool(const Element&)>& surface,bool padCommands=false);

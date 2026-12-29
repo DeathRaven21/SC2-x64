@@ -22,6 +22,7 @@ def check(root, game=False):
     if list(root.glob("*.sav.writing")):
         raise SystemExit("Incomplete save publication")
     for event in ("Save name released Ctrl and Shift while holding the mouse",
+                  "Re-entered filename after empty Save warning",
                   "Open Palms saving tick 45 queued 2", "Overwrite accepted and returned to skirmish",
                   "MissingLaunch kept pause menu at tick 65",
                   "MissingMap kept pause menu at tick 65",

@@ -242,7 +242,8 @@ class AudioProject::Reader {
         Take(16);                            // GUID
         e.volume=Real();
         e.pitch=Real();
-        Take(8);
+        e.pitchSpread=Real();
+        e.volumeSpread=Real();
         e.priority=Word();
         Take(8);
         e.mode=Word();

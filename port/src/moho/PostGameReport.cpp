@@ -37,13 +37,15 @@ int Points(lua_State* L,SimArmy& army) {
     return result;
 }
 
-std::string Amount(float value) {
+} // namespace
+
+std::string PostGameReport::FormatAmount(float value) {
+    // The game's %.0f rounds halves away from zero. The current CRT can
+    // instead round 130.5 to 130, changing both the label and tied leaders.
     char buffer[64];
-    std::snprintf(buffer,sizeof buffer,"%.0f",double(value));
+    std::snprintf(buffer,sizeof buffer,"%.0f",std::round(double(value)));
     return buffer;
 }
-
-} // namespace
 
 const char* PostGameReport::Player::FactionName() const {
     return faction==1?"cybran":faction==2?"illuminate":"uef";
@@ -77,7 +79,7 @@ PostGameReport CaptureSkirmishReport(const Sim& sim,const SkirmishSetup::Map& ma
         auto* stats=army->GetStats();
         for (unsigned j=0;j<player.values.size();++j) {
             auto* item=stats?stats->Find(PostGameReport::Keys[j]):nullptr;
-            player.values[j]=Amount(item?StatFloat(*item):0.f);
+            player.values[j]=PostGameReport::FormatAmount(item?StatFloat(*item):0.f);
         }
         player.score=std::max(0,Points(sim.mLua,*army));
     }

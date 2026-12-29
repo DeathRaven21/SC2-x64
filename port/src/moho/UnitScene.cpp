@@ -91,6 +91,14 @@ bool UnitScene::PrepareBatches(UserFrameReceiver& receiver,ResourceFactoryHost& 
     return true;
 }
 
+std::vector<std::shared_ptr<ID3DTextureSheet>> UnitScene::PendingTextures() const {
+    // Return owning references. Pumping the loading UI can reset the
+    // display device, which invalidates the live batch order.
+    std::vector<std::shared_ptr<ID3DTextureSheet>> textures;
+    for (auto* group:order) group->batch.PendingTextures(textures);
+    return textures;
+}
+
 bool UnitScene::Ready() const {
     bool ready=good;
     for (auto* group:order) if (!group->batch.Ready()) ready=false;

@@ -135,9 +135,14 @@ RD3DDeferredTextureResource::~RD3DDeferredTextureResource() {
 bool RD3DDeferredTextureResource::IsReady() const {
     if (!mSheet) {
         if (!mRequest || !mRequest->IsReady()) return false;
-        mSheet=mResources.LoadTexture(mRequest->GetName(),nullptr,true);
+        FinishLoad();
     }
     return true;
+}
+
+void RD3DDeferredTextureResource::FinishLoad() const {
+    if (!mSheet && mRequest)
+        mSheet=mResources.LoadTexture(mRequest->GetName(),nullptr,true);
 }
 
 std::size_t RD3DDeferredTextureResource::ByteCount() const {

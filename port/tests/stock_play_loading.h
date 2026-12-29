@@ -63,6 +63,19 @@ struct MatchLoading {
         if (screen.panel) screen.Shutdown();
     }
     void Draw(const std::string& capture={}) {
+        if (capture.empty()) return DrawFrame(capture);
+        auto previous=draws;
+        try { DrawFrame(capture); }
+        catch (const terrainframe::CaptureInterrupted&) {
+            draws=previous;
+            DrawFrame(capture);
+        }
+    }
+    void DrawFrame(const std::string& capture) {
+        if (!capture.empty() && host.renderer.Test()!=gal::DeviceStatus::Ready) {
+            host.Poll();
+            if (test && movie && movie->playing) video.Advance(*movie,1);
+        }
         auto& r=host.renderer;
         r.SetViewport({0,0,width,height,0,1});
         r.Clear(true,false,false,0xff000000,1,0);
@@ -158,19 +171,32 @@ assert(not UIGetTransitionToGame())
         ctx.Script("UILoadingAllowPlayerReady(false) UILoadingScreenPushToFront() "
                    "UILoadingScreenLoadComplete() assert(not UIGetTransitionToGame())");
         Require(screen.ready && !screen.enabled && !screen.completed,"Waiting for campaign permission");
-    }
-    void PlayerReady() {
-        for (auto* item:screen.panel->Layers()) for (auto& group:item->events)
-            for (auto& action:group.second) if (action.name=="PlayerReady") {
-                MauiEvent event;
-                event.type=EMauiEventType(group.first);
-                event.keyCode=1;
-                ctx.ui.actions.Dispatch(*item,event,action.name.c_str(),action.argument.c_str());
-                return;
+        if (test) {
+            for (auto name:{"movie_bg","top_bg","btm_bg"}) {
+                auto* item=screen.panel->Find(name);
+                Require(item!=nullptr,"Loading screen surface");
+                const auto& r=item->rect;
+                int x=(r.x0+r.x1)/2,y=(r.y0+r.y1)/2;
+                Require(screen.panel->Pick(x,y,true)==item,"Loading screen hit test");
+                PlayerReady(1,x,y);
+                Require(!screen.completed,"Early press waits for campaign permission");
             }
-        throw std::runtime_error("Missing PlayerReady binding");
+        }
     }
-    void ContinueMission() {
+    void PlayerReady(int button,int x,int y) {
+        // The bars above and below the movie have their own press actions.
+        // Loading intentionally blocks normal menu input, so route this
+        // event to the control under the pointer on the loading scene.
+        auto* item=screen.panel->Pick(x,y,true);
+        if (!item) return;
+        MauiEvent event;
+        event.type=MET_ButtonPress;
+        event.keyCode=button;
+        event.x=float(x);
+        event.y=float(y);
+        ctx.ui.ticks.Dispatch(*item,event);
+    }
+    void ShowContinue() {
         Require(screen.ready && screen.enabled && !screen.completed,"Campaign permission");
         auto* group=screen.panel->Find("g_load_complete");
         Require(group && group->visible,"Campaign prompt");
@@ -179,24 +205,32 @@ assert(not UIGetTransitionToGame())
             host.Post(WM_LBUTTONDOWN,MK_LBUTTON,MAKELPARAM(width/2,height/2));
             host.Post(WM_LBUTTONUP,0,MAKELPARAM(width/2,height/2));
         }
+    }
+    bool ContinueMission(bool wait) {
         while (!screen.completed) {
             host.Poll();
             if (host.quit) throw Closed{};
             for (auto& event:host.events) {
-                if ((event.type==WM_KEYDOWN && !(event.point&(1<<30))) || event.type==WM_LBUTTONDOWN) {
-                    PlayerReady();
-                    break;
+                // Each of the three loading-screen surfaces binds PlayerReady
+                // to the mouse press. Keys leave the ready prompt in place.
+                int button=event.type==WM_LBUTTONDOWN?1:event.type==WM_RBUTTONDOWN?2:
+                           event.type==WM_MBUTTONDOWN?3:0;
+                if (button) {
+                    PlayerReady(button,short(LOWORD(event.point)),short(HIWORD(event.point)));
+                    if (screen.completed) break;
                 }
             }
             host.events.clear();
             if (test) Require(screen.completed,"Click to start the campaign");
             if (!screen.completed) {
                 Redraw();
+                if (!wait) return false;
                 MsgWaitForMultipleObjects(0,nullptr,FALSE,16,QS_ALLINPUT);
             }
         }
         ctx.Script("assert(UIGetTransitionToGame())");
         Complete();
+        return true;
     }
     void Finish() {
         Update();

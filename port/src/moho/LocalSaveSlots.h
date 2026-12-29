@@ -12,7 +12,7 @@ namespace Moho {
 // <name>.sav.writing. Original PC filenames are accepted for loading only.
 class LocalSaveSlots {
 public:
-    // Only an exact local skirmish row from this scan can be confirmed.
+    // Only an exact local save row from this scan can be confirmed.
     // The opaque target binds the operation to the original file identity.
     struct Target;
     using Selection=std::shared_ptr<const Target>;

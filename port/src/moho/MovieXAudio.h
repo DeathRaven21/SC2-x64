@@ -61,6 +61,7 @@ public:
     void SetCallback(MoviePCM,void*) override;
     void Reset() override {}                                // 0xa71210
     void SetRate(unsigned) override;
+    unsigned BufferFrames() const override { return Blocks*Frames; }
 private:
     explicit MovieXAudio(std::unique_ptr<MovieAudioPump>);
     void Fill();
@@ -72,8 +73,9 @@ private:
     MoviePCM mCallback=nullptr;
     void* mContext=nullptr;
     unsigned mIndex=0;
-    float mPlanes[6][512]{};
-    float mOutput[4][6*2048]{};
+    static constexpr unsigned Blocks=4,Frames=512;
+    float mPlanes[6][Frames]{};
+    float mOutput[Blocks][6*2048]{};
 };
 
 } // namespace Moho

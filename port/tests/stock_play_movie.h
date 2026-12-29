@@ -32,6 +32,16 @@ struct WindowMovie {
         system.runtime.Initialize(*codec);
         player=system.Maui(&command);
     }
+    static void WaitForUpload(ui::SceneMovie& video,CMovie& stream,unsigned before,
+                              std::chrono::steady_clock::time_point timeout) {
+        do {
+            video.Update();
+            if (stream.FrameIndex()!=before) return;
+            if (std::chrono::steady_clock::now()>=timeout)
+                throw std::runtime_error("Movie worker did not upload a new frame");
+            std::this_thread::yield();
+        } while (true);
+    }
     // Drive one worker upload at a time in the hidden test so image changes
     // can be verified independently of the host's CPU and disk speed.
     void Advance(ui::SceneMovie& video,unsigned count) {
@@ -40,13 +50,7 @@ struct WindowMovie {
         for (unsigned i=0;i<count;++i) {
             unsigned before=stream.FrameIndex();
             clock.now+=std::uint64_t(std::ceil(double(clock.Frequency())/stream.GetFrameRate()))+1;
-            do {
-                video.Update();
-                if (stream.FrameIndex()!=before) break;
-                if (std::chrono::steady_clock::now()>=timeout)
-                    throw std::runtime_error("Movie worker did not upload a new frame");
-                std::this_thread::yield();
-            } while (true);
+            WaitForUpload(video,stream,before,timeout);
         }
     }
 };
@@ -56,6 +60,7 @@ struct MenuBackground : WindowMovie {
     std::unique_ptr<ui::SceneMovie> control,credits;
     std::function<void()> finished;
     unsigned draws=0;
+    std::weak_ptr<ID3DTextureSheet> firstPlane;
 
     bool Open(FrontendSkirmish& frontend,CD3DDeviceResources& device,const CommandLine& command,bool test) {
         auto* scene=frontend.front.background;
@@ -93,18 +98,42 @@ struct MenuBackground : WindowMovie {
             next->loop=false;
             next->Play();
             credits=std::move(next);
+            // The PC movie screen (0xc89450) mutes event categories except
+            // VO. Leave the title track running under the movie so it resumes
+            // at the right position on Escape or at the end of playback.
+            SoundManager::Get().MuteExcept("VO");
             std::printf("Credits movie %s %dx%d %d frames\n",name,credits->player->Width(),
                         credits->player->Height(),credits->player->GetNumFrames());
         };
         control->loop=true;
         control->Play();
         auto& stream=*control->player;
+        if (test) firstPlane=stream.Plane(0);
         std::printf("Title movie %dx%d %d frames %.3f fps\n",stream.Width(),stream.Height(),
                     stream.GetNumFrames(),double(stream.GetFrameRate()));
         return stream.IsLoaded() && stream.Plane(0) && stream.Plane(1) && stream.Plane(2);
     }
-    void EndCredits() {
+    void RestoreFirstTestFrame() {
+        // Recreated movie planes are blank (0xa72fe0). A live clock
+        // advances to the next picture, but a test at time zero needs
+        // the original first picture again, without advancing the clock.
+        if (system.runtime.clock!=&clock || clock.now || credits || !control || !control->playing) return;
+        auto& stream=dynamic_cast<CMovie&>(*control->player);
+        auto plane=stream.Plane(0);
+        if (plane && plane==firstPlane.lock()) return;
+        if (!plane || !stream.IsLoaded()) throw std::runtime_error("Missing title plane after reset");
+        unsigned before=stream.FrameIndex();
+        stream.Restart();
+        WaitForUpload(*control,stream,before,std::chrono::steady_clock::now()+std::chrono::seconds(15));
+        firstPlane=plane;
+    }
+    void CloseCredits() {
+        if (!credits) return;
         credits.reset();
+        SoundManager::Get().UnmuteAll();
+    }
+    void EndCredits() {
+        CloseCredits();
         if (auto done=std::move(finished)) done();
     }
     void Update() {
@@ -128,7 +157,7 @@ struct MenuBackground : WindowMovie {
         frontend.front.movie={};
         frontend.host.runtime.movie={};
         finished={};
-        credits.reset();
+        CloseCredits();
         control.reset();
         system.runtime.Shutdown();
     }

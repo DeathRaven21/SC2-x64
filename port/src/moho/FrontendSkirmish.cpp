@@ -1,4 +1,5 @@
 #include "FrontendSkirmish.h"
+#include "UISceneListInput.h"
 #include "FrontendMods.h"
 #include "FrontendFileMenus.h"
 #include "FrontendOptions.h"
@@ -232,12 +233,8 @@ ui::ListBox* FrontendSkirmish::List(const ui::Element& target) {
 bool FrontendSkirmish::Dispatch(ui::Element& target,const MauiEvent& event) {
     auto& ui=host.runtime;
     if (!initialized || ui.disabled) return false;
-    if (auto* list=List(target)) {
-        if (list->Handle(event,ui.ticks.actions)) return true;
-        auto* parent=static_cast<ui::Element*>(target.parent);
-        return parent && ui.ticks.Dispatch(*parent,event);
-    }
-    return ui.ticks.Dispatch(target,event);
+    return ui::DispatchListInput(ui.ticks,target,event,
+        [this](const ui::Element& node) { return List(node); });
 }
 
 void FrontendSkirmish::Update(float elapsed) {

@@ -190,6 +190,9 @@ private:
 };
 
 using Snapshot=std::vector<uint32_t>;
+struct CaptureInterrupted : std::runtime_error {
+    CaptureInterrupted() : std::runtime_error("Display lost while reading a frame") {}
+};
 inline Snapshot Readback(gal::DeviceD3D9& renderer,const std::shared_ptr<gal::RenderTarget>& target,const char* path) {
     auto* device=renderer.Native();
     auto* native=dynamic_cast<gal::RenderTargetD3D9*>(target.get());
@@ -217,7 +220,9 @@ inline Snapshot Readback(gal::DeviceD3D9& renderer,const std::shared_ptr<gal::Re
                 "Resolve multisampled frame");
         source=single;
     }
-    Require(SUCCEEDED(device->GetRenderTargetData(source,surface)),"Read frame");
+    rc=device->GetRenderTargetData(source,surface);
+    if (FAILED(rc) && renderer.Test()!=gal::DeviceStatus::Ready) throw CaptureInterrupted();
+    Require(SUCCEEDED(rc),"Read frame");
     Snapshot frame(width*height);
     // Full RGB keeps distinct shades on fog-heavy maps such as SC2_CA_U03.
     std::vector<bool> seen(1u<<24);

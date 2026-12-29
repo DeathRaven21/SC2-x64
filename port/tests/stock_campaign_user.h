@@ -144,16 +144,14 @@ void ConfigurePlayer(Host& host,stockworld::Session& view,CTaskStage& tasks,
     if (hooks.afterInit) hooks.afterInit(L);
     // Use the same headless panels as the world input test, with the
     // campaign manager, transmission handler and user sync from lua.old.
-    // The screen records messages and fades without presenting frames.
+    // PlayerLayers supplies the live frame before the first script sync.
     Script(L,stockworld::ui);
     Script(L,R"lua(
         local campaign=setmetatable({},{__index=_G})
         doscript('/lua/ui/campaign/campaignmanager.lua',campaign)
-        local display={PrintToScreen=function(data) playerSync.text=data end}
         local importUI=import
         function import(path)
             if string.lower(path)=='/lua/ui/campaign/campaignmanager.lua' then return campaign end
-            if string.lower(path)=='/lua/ui/game/textdisplay.lua' then return display end
             return importUI(path)
         end
         local mission=import('/lua/ui/game/missiontext.lua')

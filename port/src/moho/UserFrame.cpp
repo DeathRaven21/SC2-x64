@@ -323,6 +323,8 @@ bool UserFrameReceiver::UIHidden() const { return services && services->uiHidden
 void UserFrameReceiver::ApplyAt(const SimFrame& f,float fraction,Broadcaster<UserUnit*>* healthChanges) {
     const bool firstStop=f.mStopped && !stopped;
     stopped|=f.mStopped;
+    if (auto* world=mOrders.view.world; firstStop && world)
+        world->selection.allowFocusChange=true;                                // 0xa89f7e..0xa89fc9
     auto* camera=services ? services->Begin(f,firstStop):nullptr;
     beat=f.mBeat;
     tick=f.mTick;

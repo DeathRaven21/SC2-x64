@@ -26,6 +26,7 @@ public:
     ~SceneRuntime();                                                          // 0xb25e90
     SceneRuntime(const SceneRuntime&)=delete;
     SceneRuntime& operator=(const SceneRuntime&)=delete;
+    void Resize(int width,int height);
     static SceneRuntime* Current();
 
     SceneTicks ticks;

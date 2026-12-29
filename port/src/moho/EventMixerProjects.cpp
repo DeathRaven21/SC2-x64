@@ -44,7 +44,15 @@ bool EventMixer::OpenProjects(const std::filesystem::path& projects,std::unique_
     return true;
 }
 
-bool EventMixer::Data::SubmitBlock() {
+bool EventMixer::PublishProjectControls() {
+    if (!data || !data->playback || data->failed) return false;
+    if (!data->SubmitBlock()) return false;
+    data->buffered=0;
+    data->Collect();
+    return true;
+}
+
+bool EventMixer::Data::SubmitBlock(bool stageOnly) {
     auto& frame=playback->Frame();
     auto& req=frame.input;
     req.reverb=reverb;
@@ -83,6 +91,7 @@ bool EventMixer::Data::SubmitBlock() {
             out.params[i]={item.revision,item.reset,item.value};
         }
     }
+    if (stageOnly) return playback->Stage();
     const auto count=req.voiceCount;
     if (!playback->Submit()) return false;
     playingChannels=std::min(frame.output.channels,channelLimit);

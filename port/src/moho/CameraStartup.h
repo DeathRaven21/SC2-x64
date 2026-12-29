@@ -11,5 +11,6 @@ void FocusWorldCamera(CameraImpl&,const STIMap&,draw::Point2 origin,draw::Point2
                       const gpg::Vector3* focus,float range);
 // Fresh campaign cinematics save the world overview before moving the
 // camera. The script can override its focus and zoom on restoration.
-void ConfigureCampaignCamera(CameraImpl&,const STIMap&,draw::Point2 origin,draw::Point2 size);
+void ConfigureCampaignCamera(CameraImpl&,const STIMap&,draw::Point2 origin,draw::Point2 size,
+                             float widthScale=CameraSettings{}.extraWidth);
 } // namespace Moho

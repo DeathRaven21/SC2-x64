@@ -26,6 +26,7 @@ class ResearchView {
     std::vector<ResearchPanel::Node> nodes;
     std::vector<Element> cells,links;
     Element shield;
+    int tipX=-1,tipY=-1;
     unsigned lastBeat=~0u;
     ResearchHover highlight;
     ResearchDisplay display;
@@ -33,16 +34,22 @@ class ResearchView {
     bool RefreshGrid(bool links);
     bool Rebuild(const std::string* forced=nullptr);
     bool Faction(int direction);
+    enum class Request { Command, Hud, Objective };
+    bool OpenForArmy(Request);
     bool Choose(const std::string&);
     bool Fail(const std::string& message) { error=message;return false; }
 public:
     ResearchView(lua_State*,UserOrderContext&,ScenePainter&);
+    void Resize(int width,int height);
     bool Load(int w,int h);
     void SetSound(std::function<void(const std::string&)> play) { actions.sound=std::move(play); }
     bool Open() const { return actions.Open(); }
+    void SetLocked(bool locked) { actions.SetLocked(locked); }
     bool Toggle(bool fromHud=false);
+    bool OpenObjective() { return Open() || OpenForArmy(Request::Objective); }
     void Close() { actions.Close(); }
     bool Click(const Element&);
+    void Pointer(int x,int y,bool button);
     void Hover(const Element*);
     void BindObjectives(ObjectiveResearch&);
     const Element* At(int x,int y) const;

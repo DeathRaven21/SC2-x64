@@ -21,10 +21,12 @@ class HoverView {
 public:
     HoverView(lua_State*,UserOrderContext&,UserFrameReceiver&,GameHud&);
     ~HoverView();
+    void Resize(int width,int height);
     bool Load(int width,int height);
-    // Draw after GameHud. Pass the currently picked unit, or null when the
-    // pointer belongs to the HUD. No unit is retained across player frames.
-    bool Draw(PrimBatcher&,int x,int y,UserUnit* worldHover,float elapsed);
+    // The unit card sits below hud_commands. Construction and other
+    // tooltips sit above the main HUD. No unit is retained across frames.
+    bool DrawUnitCard(PrimBatcher&,int x,int y,UserUnit* worldHover,bool worldFocused);
+    bool DrawTooltip(PrimBatcher&);
     const std::string& Error() const;
     int VisibleGroup() const { return group; }
     bool TipVisible() const { return tip.visible; }

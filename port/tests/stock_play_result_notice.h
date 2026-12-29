@@ -73,42 +73,24 @@ private:
             ResultTranslate=nil
             ResultArmies=nil
             local original=import
-            local frame=campaignFrame
-            local ui,layout,display={},{},{}
+            local display=assert(playerScreenText)
             -- Resolve at dispatch time so an installed music service owns
             -- playback and the ordinary per-map music remains untouched.
             local music={SetMusicEvent=function(path)
                 import('/lua/user/usermusic.lua').SetMusicEvent(path)
                 playerSync.resultMusic=path
             end}
-            local text=assert(__modules["/lua/maui/text.lua"])
             local function context(t)
                 return setmetatable(t,{__index=_G})
             end
             local function resolve(path)
                 path=string.lower(path)
                 if path=='/lua/user/usermusic.lua' then return music end
-                if path=='/lua/ui/uiutil.lua' then return ui end
-                if path=='/lua/maui/layouthelpers.lua' then return layout end
-                if path=='/lua/ui/game/borders.lua' then return {GetMapGroup=function() return frame end} end
                 if path=='/lua/ui/game/textdisplay.lua' then return display end
+                if path=='/lua/ui/uiutil.lua' or path=='/lua/maui/layouthelpers.lua' or
+                   path=='/lua/ui/game/borders.lua' then return display.import(path) end
                 return original(path)
             end
-            local skin={}
-            doscript('/lua/ui/skins/skins.lua',context(skin))
-            doscript('/lua/maui/layouthelpers.lua',context(layout))
-            local family=skin.skins['default']
-            ui.bodyFont=family.bodyFont
-            function ui.CreateText(parent,caption,size,font)
-                local label=text.Text(parent,'Text: '..caption)
-                label:SetFont(font,size)
-                label:SetColor(family.fontColor)
-                label:SetText(caption)
-                return label
-            end
-            function display.GetFrame() return frame end
-            display.import=resolve
-            doscript('/lua/ui/game/textdisplay.lua',context(display))
             local result={
                 import=resolve, LOC=translate,
                 GetArmiesTable=GetArmiesTable or function() return roster end,

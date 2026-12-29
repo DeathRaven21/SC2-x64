@@ -41,7 +41,7 @@ struct Batch final : BuildOrderTarget {
 };
 } // namespace
 
-struct PlacementOverlay::Graphics {
+struct PlacementOverlay::Graphics final : MeshRenderer::Owner {
     gpg::gal::Renderer& renderer;
     ShaderPrograms& shaders;
     UnitOverlay& overlay;
@@ -69,7 +69,16 @@ struct PlacementOverlay::Graphics {
     std::vector<Group*> order;
 
     Graphics(gpg::gal::Renderer& r,ShaderPrograms& s,ID3DDeviceResources& d,UnitOverlay& o)
-        : renderer(r),shaders(s),overlay(o),resources{ResourceManager::Get(),actors,d,s} {}
+        : renderer(r),shaders(s),overlay(o),resources{ResourceManager::Get(),actors,d,s} {
+        Attach(MeshRenderer::Get());
+    }
+
+    // Placement owns batches outside the main unit queue. Their default-pool
+    // streams must be released even while a ghost is waiting under the mouse.
+    void ResetStreams(bool release) override {
+        actors.Reset(release);
+        for (auto& entry:groups) entry.second.batch.ResetStreams(release);
+    }
 
     void Reset() {
         pendingCamera.reset();

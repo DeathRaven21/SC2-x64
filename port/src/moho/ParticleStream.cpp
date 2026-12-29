@@ -117,6 +117,7 @@ bool ParticleTimes::Advance(float time) {
 
 ParticlePage::ParticlePage(ParticleBuffer& b) : mBuffer(b) {
     mTimes.reserve(b.Capacity());
+    mPacked.reserve(b.Capacity());
 }
 
 void ParticlePage::Upload(float time,const std::vector<SWorldParticle>& pending,std::size_t& next) {
@@ -124,6 +125,7 @@ void ParticlePage::Upload(float time,const std::vector<SWorldParticle>& pending,
     auto count=std::uint32_t(std::min<std::size_t>(pending.size()-next,mBuffer.Capacity()-Written()));
     auto* dest=Written() ? mBuffer.Lock(Written(),count) : mBuffer.Lock(count);
     if (!dest) {
+        mPacked.clear();
         Reset();
         next=pending.size();
         return;
@@ -132,10 +134,21 @@ void ParticlePage::Upload(float time,const std::vector<SWorldParticle>& pending,
         auto& p=pending[next+i];
         float start=p.startTime+time;
         mTimes.push_back({start,p.lifetime});
-        dest[i]=Pack(p,start);
+        mPacked.push_back(Pack(p,start));
+        dest[i]=mPacked.back();
     }
     mBuffer.Unlock();
     next+=count;
+}
+
+bool ParticlePage::Restore() const {
+    if (!Written()) return true;
+    if (mPacked.size()!=Written()) return false;
+    auto* output=mBuffer.Lock(Written());
+    if (!output) return false;
+    std::copy(mPacked.begin(),mPacked.end(),output);
+    mBuffer.Unlock();
+    return true;
 }
 
 void ParticlePage::Draw() const {
@@ -164,6 +177,7 @@ void TrailPage::Upload(float time,std::vector<WorldTrail>& pending) {
     if (!count) return;
     auto* dest=Written() ? mBuffer.Lock(Written(),count) : mBuffer.Lock(count);
     if (!dest) {
+        mPacked.clear();
         Reset();
         pending.clear();
         return;
@@ -175,16 +189,27 @@ void TrailPage::Upload(float time,std::vector<WorldTrail>& pending) {
         t.startTime[0]=time+t.startTime[0]+1.0f;
         t.startTime[1]=t.startTime[1]+time+1.0f;
         t.time=t.time+time+1.0f;
-        *dest++=Pack(t,0,true);
-        *dest++=Pack(t,1,true);
-        *dest++=Pack(t,1,false);
-        *dest++=Pack(t,0,false);
+        mPacked.push_back(Pack(t,0,true));
+        mPacked.push_back(Pack(t,1,true));
+        mPacked.push_back(Pack(t,1,false));
+        mPacked.push_back(Pack(t,0,false));
+        dest=std::copy(mPacked.end()-4,mPacked.end(),dest);
     }
     // The x86 erase shifts the remaining records through the x87 copy path.
     for (std::size_t i=count;i<pending.size();++i)
         pending[i-count]=CopyTrail(pending[i]);                                 // 0x4cc810
     pending.resize(pending.size()-count);
     mBuffer.Unlock();
+}
+
+bool TrailPage::Restore() const {
+    if (!Written()) return true;
+    if (mPacked.size()!=4*Written()) return false;
+    auto* output=mBuffer.Lock(Written());
+    if (!output) return false;
+    std::copy(mPacked.begin(),mPacked.end(),output);
+    mBuffer.Unlock();
+    return true;
 }
 
 void TrailPage::Draw() const {

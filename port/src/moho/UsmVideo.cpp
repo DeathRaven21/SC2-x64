@@ -1,5 +1,6 @@
 #include "UsmVideo.h"
 #include "UsmAudio.h"
+#include "UsmSubtitles.h"
 #include "Disk.h"
 #include <algorithm>
 #include <cmath>
@@ -10,8 +11,16 @@
 #include <mutex>
 #include <vector>
 
+#include "UsmDct.h"
+
+#define PLM_SOFDEC_DEQUANTIZE Moho::usm::Dequantize
+#define PLM_SOFDEC_IDCT Moho::usm::InverseDCT
+#define PLM_SOFDEC_DC Moho::usm::DC
 #define PL_MPEG_IMPLEMENTATION
 #include <pl_mpeg.h>
+#undef PLM_SOFDEC_DC
+#undef PLM_SOFDEC_IDCT
+#undef PLM_SOFDEC_DEQUANTIZE
 
 namespace Moho {
 namespace {
@@ -60,6 +69,7 @@ struct Video {
     std::vector<Byte> stream;
     std::unique_ptr<plm_video_t,decltype(&plm_video_destroy)> reader{nullptr,plm_video_destroy};
     MovieInfo info{};
+    UsmSubtitles subtitles;
 
     plm_frame_t* Decode(unsigned delivered) {
         auto* v=reader.get();
@@ -91,6 +101,11 @@ struct Video {
             first+=8+bytes;
             auto* payload=part+8+offset;
             const auto n=bytes-offset-padding;
+            if (!std::memcmp(part,"@SBT",4)) {
+                // An invalid optional caption must not prevent video playback.
+                if (part[15]==0) subtitles.Add(payload,n);
+                continue;
+            }
             if (audio.Enabled() && !std::memcmp(part,"@SFA",4)) {
                 const unsigned id=part[12];
                 if (part[15]==0) audio.Data(id,payload,n);
@@ -141,7 +156,7 @@ struct Video {
 class Codec final : public MovieCodec {
     MovieSystemTimer& clock;
     UsmAudio audio;
-    int channel=0;
+    int channel=0,subtitle=-1;
     Video video;
     std::string path;
     const Byte* memory=nullptr;
@@ -160,12 +175,12 @@ class Codec final : public MovieCodec {
         return now;
     }
 
-    bool Due() const {
+    bool Due(unsigned frame) const {
         // Compare before division. On a 44.1 kHz clock, frame 59 at
         // exactly 86730 samples otherwise rounds down to 58.99999999999999.
         return state==Playing && !paused &&
             static_cast<long double>(time.count)*video.info.rateMilli>=
-            static_cast<long double>(delivered)*time.frequency*1000;
+            static_cast<long double>(frame)*time.frequency*1000;
     }
     void Advance() {
         next=nullptr;
@@ -200,8 +215,15 @@ public:
         std::lock_guard lock(mutex);
         channel=id;
     }
-    void SubtitleTrack(int) override {}
-    void Subtitle(char* data,unsigned size) override { if (data && size) *data='\0'; }
+    void SubtitleTrack(int id) override {
+        std::lock_guard lock(mutex);
+        subtitle=id;
+    }
+    void Subtitle(char* data,unsigned size) override {
+        std::lock_guard lock(mutex);
+        const bool visible=state==Playing && delivered;
+        video.subtitles.Copy(visible?subtitle:-1,visible?delivered-1:0,video.info.rateMilli,data,size);
+    }
     void SetPlayMode(unsigned) override {}
     void Start() override {
         std::lock_guard lock(mutex);
@@ -242,24 +264,29 @@ public:
         std::lock_guard lock(mutex);
         if (state!=Playing || paused || next || delivered>=video.info.frames) return 0;
         next=video.Decode(delivered);
-        if (!next) state=Error;
-        return next?1:0;
+        if (!next) { state=Error;return 0; }
+        // Decode every reference picture, but do not wait for the window
+        // to present a frame whose entire interval has already elapsed.
+        // Keep the first and last frames and release the lock between
+        // pictures so pause and stop can interrupt catch-up.
+        if (delivered && delivered+1<video.info.frames && time.frequency && Due(delivered+1))
+            Advance();
+        return 1;
     }
     void Update() override {
         std::lock_guard lock(mutex);
         if (state==Error) audio.Stop();
         if (state!=Playing || paused) return;
-        const auto now=Elapsed();
+        const auto now=audio.Update(Elapsed());
         if (now.frequency) time=now;
-        audio.Update(now);
-        if (delivered==video.info.frames && Due()) {
+        if (delivered==video.info.frames && Due(delivered)) {
             audio.Stop();
             state=Ended;
         }
     }
     int FrameReady() override {
         std::lock_guard lock(mutex);
-        return next && Due();
+        return next && Due(delivered);
     }
     void SkipFrame() override {
         std::lock_guard lock(mutex);

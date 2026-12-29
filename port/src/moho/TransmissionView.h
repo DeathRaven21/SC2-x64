@@ -19,6 +19,7 @@ class TransmissionView {
 public:
     TransmissionView(lua_State*,ScenePainter&,MauiMovieHost*);
     ~TransmissionView();
+    void Resize(int width,int height);
     bool Load(int w,int h);
     void Register();
     void Tick(float elapsed);

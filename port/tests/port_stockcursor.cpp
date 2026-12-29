@@ -118,7 +118,15 @@ void Render(stockworld::Session& s) {
     scene.Step(.004f);
     texture("selectable-02",2);
     Require(v.Capture(&scene)!=build,"Animated build texture");
+    // A stall can wake the animation once. The next texture then
+    // receives a full wait, regardless of the previous overshoot.
     scene.Step(.5f);
+    texture("selectable-03",2);
+    scene.Step(.08f);
+    texture("selectable-03",2);
+    scene.Step(.004f);
+    texture("selectable-04",2);
+    for (int i=0;i<4;++i) scene.Step(.084f);
     Require(v.Capture(&scene)==build,"Build frame wrap");
     stockskirmish::Script(s.L,"mode.EndCommandMode(true)");
     scene.Step();
@@ -145,6 +153,8 @@ void Render(stockworld::Session& s) {
     Require(v.Capture(&scene)==attack,"Attack cursor on world reentry");
     std::puts("HUD crossing restored waypoint and attack cursors");
     scene.Step(.751f);
+    texture("attack-02",15);
+    for (int i=0;i<8;++i) scene.Step(.084f);
     texture("attack-10",15);
     Require(attack!=normal && attack!=patrol,"Distinct attack cursor");
     stockskirmish::Script(s.L,"mode.EndCommandMode(true)");

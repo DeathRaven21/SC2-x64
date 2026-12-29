@@ -176,6 +176,37 @@ void Events(const char* projectDir,const char* bankDir) {
         return handle;
     };
     {
+        // Restarts of the same handle pick fresh event variation. The
+        // campaign highlight has a pitch range, the menu click only gain.
+        auto variation=[&](const char* name,bool changePitch) {
+            auto cue=start(name);
+            unsigned shortest=48000,longest=0;
+            float quietest=1,loudest=0;
+            for (int i=0;i<12;++i) {
+                if (i) cue.Start();
+                float peak=0;
+                unsigned frames=0;
+                while (cue.IsPlaying() && frames<48000) {
+                    Check(mixer.Render(output.data(),32)==32,"UI sound block");
+                    frames+=32;
+                    for (unsigned j=0;j<64;++j) peak=std::max(peak,std::abs(output[j]));
+                }
+                Check(peak>0 && frames<48000,"UI cue played through");
+                quietest=std::min(quietest,peak);
+                loudest=std::max(loudest,peak);
+                shortest=std::min(shortest,frames);
+                longest=std::max(longest,frames);
+            }
+            if (changePitch)
+                Check(longest>shortest+32 && longest<shortest*1.09f,"campaign rollover pitch spread");
+            else
+                Check(longest==shortest && quietest<loudest*.99f &&
+                      quietest>loudest*.89f,"menu click level spread");
+        };
+        variation("SC2/SC2/Interface/Frontend/snd_UI_PC_Frontend_Select",false);
+        variation("SC2/SC2/Interface/Lobby/snd_UI_PC_Campaign_Generic_Highlight",true);
+    }
+    {
         auto music=start("SC2/MUSIC/Main_Menu");
         float loud=0;
         for (int i=0;i<220;++i) loud=std::max(loud,pump());

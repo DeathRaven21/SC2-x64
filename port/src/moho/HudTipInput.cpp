@@ -52,6 +52,10 @@ HudTipInput::HudTipInput(lua_State* L,SceneRuntime* runtime,HudTooltip& tip,int 
     : state(std::make_unique<State>(L,runtime,tip,width,height)) {}
 HudTipInput::~HudTipInput()=default;
 
+void HudTipInput::Resize(int w,int h) {
+    state->host.windowSize=[w,h] { return std::pair{w,h}; };
+}
+
 void HudTipInput::Update(Element* over,bool enabled,float elapsed) {
     auto& hud=state->hud;
     hud.tipsEnabled=enabled;

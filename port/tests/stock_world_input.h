@@ -79,6 +79,11 @@ local modules={
     ['/lua/ui/uiutil.lua']={SkinnableFile=function(p) return p end,
         VK_ESCAPE=27,VK_TAB=9,VK_BACKSPACE=8,VK_PAUSE=310},
     ['/lua/maui/control.lua']={Control=Class{}},
+    -- Live frames use the installed game's textdisplay.lua. A session
+    -- without a renderer records the last message instead.
+    ['/lua/ui/game/textdisplay.lua']=playerScreenText or {
+        PrintToScreen=function(data) playerSync.text=data end,
+    },
     ['/lua/maui/layouthelpers.lua']={},
     ['/lua/maui/group.lua']={},
     ['/lua/maui/grid.lua']={},
@@ -185,7 +190,7 @@ function import(name)
             or name=='/lua/ui/campaign/campaignmanager.lua' or name=='/lua/ui/dialogs/eschandler.lua'
             or name=='/lua/ui/game/buildmodedata.lua' or name=='/lua/ui/game/buildmode.lua'
             or name=='/lua/ui/game/tabs.lua' or name=='/lua/ui/game/construction.lua'
-            or name=='/lua/ui/game/commands/orderstable.lua'
+            or name=='/lua/ui/game/commands/orderstable.lua' or name=='/lua/ui/file_validation.lua'
             or name=='/lua/ui/game/orders.lua' or name=='/lua/ui/controls/worldview.lua'
             or name=='/lua/ui/game/commandgraphparams.lua' or name=='/lua/sim/game.lua'
             or name=='/lua/ui/game/commandwaypoint.lua' or name=='/lua/ui/game/commandgraph.lua',name)
@@ -319,6 +324,7 @@ struct Session {
                     break;
                 }
         view.army=launch.replay?~0u:0u;
+        driver.mFocusArmy=client.launch?client.launch->mUnknown68:int(view.army);
         view.lua=L;view.session=&driver;
         orders.rules=sim.mRules;
         orders.paths=sim.mPathGrids;
@@ -339,6 +345,9 @@ struct Session {
         frameServices.placement=&services;
         services.waterChecks=sim.mWaterChecks;
         if (client.launch) {
+            // As in WldPlayerState, local skirmishes pass the launch flag
+            // at +0x88 into the focus checks at session +0x530.
+            input.selection.debugAllowed=client.launch->mUnknown88;
             launch.sources=client.launch->mCommandSources;
             scenario=LuaDecode(client.launch->mScenarioInfo,L);
             const int top=lua_gettop(L);
@@ -351,6 +360,9 @@ struct Session {
             }
             lua_settop(L,top);
         }
+        // CWldSession's observation permission (+0x4bf) is consulted both
+        // by SessionIsObservingAllowed and the focus request itself.
+        input.selection.allowAfterDefeat=allowObservers;
         if (auto* source=client.clients.LocalClient()) launch.localIndex=source->mCommandSource;
         session.current=[this] {
             const bool hasArmy=receiver.Player().Army(receiver.FocusArmy())!=nullptr;
@@ -396,6 +408,7 @@ function source.import(name)
     return import(name=='uiutil.lua' and '/lua/ui/uiutil.lua' or name)
 end
 doscript('/lua/ui/uimain.lua',source)
+actions.OnApplicationResize=source.OnApplicationResize
 actions.IncreaseGameSpeed=source.IncreaseGameSpeed
 actions.DecreaseGameSpeed=source.DecreaseGameSpeed
 actions.SetEscapeHandler=source.SetEscapeHandler
@@ -404,9 +417,11 @@ actions.ShowEscapeDialog=source.ShowEscapeDialog
 )lua");
     }
 
+    static constexpr int StartupTicks=10;
     struct Mission {
         std::function<void()> initialize,tick;
         std::function<UserUnit*()> commander;
+        std::function<void()> beforeSync;
     };
     void Prepare(const char* setup,std::function<void(const SimFrame&)> receive={},
                  const Mission* mission=nullptr,std::function<void(lua_State*)> beforeUI={},
@@ -438,10 +453,12 @@ actions.ShowEscapeDialog=source.ShowEscapeDialog
         BindPauseSound(L,orders);
         Script(L,"assert(type(GetActiveBuildTemplate)=='function')");
         auto tick=mission?mission->tick:std::function<void()>{};
-        client.onFrame=[this,receive=std::move(receive),tick=std::move(tick)](const SimFrame& frame) {
+        client.onFrame=[this,receive=std::move(receive),tick=std::move(tick),
+                        beforeSync=mission?mission->beforeSync:std::function<void()>{}](const SimFrame& frame) {
             // Live OnSync runs before the clock consumes this beat. The
             // initial frame and scripted mission checks start at zero.
             if (tick) {
+                if (beforeSync) beforeSync();
                 receiver.ApplyAt(frame,syncFraction);
                 tick();
             } else receiver.Apply(frame);
@@ -459,7 +476,7 @@ actions.ShowEscapeDialog=source.ShowEscapeDialog
         // A playable skirmish starts with the initial publication. The
         // fixed-input fixtures start from their recorded tick-ten state.
         const bool opened=!restored && openingView && client.PublishOpening();
-        if (!restored && !opened) while (sim.mTick<10) {
+        if (!restored && !opened) while (sim.mTick<StartupTicks) {
             if (launch.replay) {
                 // Save Replay can produce a complete file before tick ten.
                 if (client.AtReplayEnd() || receiver.stopped) break;

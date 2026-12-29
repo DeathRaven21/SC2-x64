@@ -2,6 +2,10 @@
 // recover safely if an optional backend disappears during a match.
 #include "../src/moho/EventMixer.h"
 #include "../src/moho/ProjectPlayback.h"
+#include "../src/moho/ProjectStream.h"
+#include <chrono>
+#include <functional>
+#include <future>
 #include "../src/moho/AudioEvent.h"
 #include <algorithm>
 #include <array>
@@ -21,10 +25,12 @@ struct Fixture final : ProjectPlayback {
     unsigned blocks=0,speakers=2;
     unsigned Speakers() const override { return speakers; }
     bool fail=false;
+    std::function<void()> onSubmit;
     ProjectFrame::Status result=ProjectFrame::Playing;
     ProjectFrame& Frame() override { return frame; }
     bool Submit() override {
         ++blocks;
+        if (onSubmit) onSubmit();
         if (fail) return false;
         auto& out=frame.output;
         out.channels=frame.input.voiceCount;
@@ -127,6 +133,84 @@ void release(const std::filesystem::path& projects) {
     std::puts("Project fade, restart and immediate stop passed");
 }
 
+void live(const std::filesystem::path& projects) {
+    auto engine=std::make_unique<Fixture>();
+    auto& fixture=*engine;
+    auto owned=std::make_unique<ProjectStream>(std::move(engine));
+    auto& stream=*owned;
+    EventMixer mixer;
+    if (!mixer.OpenProjects(projects,std::move(owned))) throw std::runtime_error(mixer.Error());
+    Event* cue=nullptr;
+    require(!mixer.GetEvent("SC2/SC2/Interface/Research/snd_UI_Research_Buy_Unit",0,cue) && cue,
+            "research event");
+    auto lease=cue->Retain();
+    auto before=completions;
+    auto publish=[&] { require(mixer.PublishProjectControls(),"stream publication"); };
+    std::array<float,ProjectFrame::frames*2> buffer{};
+    auto render=[&] { return stream.Render(buffer.data(),ProjectFrame::frames); };
+    cue->SetCallback(finished,9);
+    cue->Start();
+    // Simulate missing the whole render frame while the UI loads textures.
+    fixture.result=ProjectFrame::Finished;
+    require(render()==512 && fixture.frame.input.voiceCount==1,"start one-shot before next frame");
+    const auto first=fixture.frame.input.voice[0].id;
+    Event* other=nullptr;
+    require(!mixer.GetEvent("SC2/SC2/Interface/Research/snd_UI_Research_Rollover",0,other) &&
+            other,"rollover event");
+    auto retained=other->Retain();
+    other->Start();
+    require(render()==512 && fixture.frame.input.voiceCount==1 &&
+            fixture.frame.input.voice[0].id!=first,"stage another cue without replaying its predecessor");
+    for (unsigned i=0;i<12;++i)
+        require(render()==512 && !fixture.frame.input.voiceCount,"do not replay during slow frame");
+    require(completions==before,"completion before foreground update");
+    publish();
+    publish();
+    require(completions==before+1 && cue->State()==1 && other->State()==1,
+            "consume staged completions on foreground only");
+
+    // The game must be able to replace the event during a slow hardware
+    // block. The earlier completion may not interrupt the new event.
+    cue->Start();
+    publish();
+    std::promise<void> entered,proceed;
+    auto ready=entered.get_future(),go=proceed.get_future();
+    bool unblocked=false;
+    fixture.onSubmit=[&] {
+        entered.set_value();
+        unblocked=go.wait_for(std::chrono::seconds(5))==std::future_status::ready;
+    };
+    auto block=std::async(std::launch::async,render);
+    require(ready.wait_for(std::chrono::seconds(5))==std::future_status::ready,"start output");
+    cue->SetCallback(finished,9);
+    cue->Start();
+    publish();
+    proceed.set_value();
+    require(block.get()==512 && unblocked,"control publication waited on renderer");
+    fixture.onSubmit={};
+    auto old=fixture.frame.input.voice[0].id;
+    publish();
+    require(completions==before+1 && cue->State()==17,"ignore obsolete completion");
+    auto* master=mixer.FindCategory("master");
+    require(master,"master category");
+    master->Mute(true);
+    publish();
+    require(render()==512 && fixture.frame.input.voiceCount==1 &&
+            fixture.frame.input.voice[0].id!=old,"replacement voice");
+    require(std::all_of(buffer.begin(),buffer.end(),[](float v){return v==0;}),"stream master mute");
+    publish();
+    require(completions==before+2 && cue->State()==1,"muted clock advances");
+    master->Mute(false);
+    cue->Start();
+    publish();
+    fixture.fail=true;
+    require(!render() && !mixer.PublishProjectControls(),"propagate device failure");
+    stream.ResumeDirect();
+    require(mixer.Render(buffer.data(),512)==512 && mixer.Stats().readErrors==1 &&
+            std::all_of(buffer.begin(),buffer.end(),[](float v){return v==0;}),"device loss fallback");
+    std::puts("Project stream completions, restart, mute, failure passed");
+}
+
 void test(const std::filesystem::path& projects) {
     auto owned=std::make_unique<Fixture>();
     auto& fixture=*owned;
@@ -200,6 +284,7 @@ int main(int argc,char** argv) {
     try {
         test(argv[1]);
         release(argv[1]);
+        live(argv[1]);
         for (auto width:{0u,1u,3u,6u,8u,9u}) layout(argv[1],width);
         return 0;
     } catch (const std::exception& e) {

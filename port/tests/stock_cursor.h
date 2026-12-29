@@ -20,10 +20,12 @@ local function pump()
     local ok,delay=coroutine.resume(active.co)
     assert(ok,delay)
     assert(delay and delay>0)
-    active.wait=active.wait+delay
+    -- userInit.lua WaitSeconds wakes on the first UI frame at or
+    -- after the deadline. Each new wait starts at that frame.
+    active.wait=delay
 end
 local function fork(fn)
-    local thread={co=coroutine.create(fn),wait=0}
+    local thread={co=coroutine.create(fn)}
     active=thread
     pump()
     return thread
@@ -79,7 +81,7 @@ return function(dt,worldHover)
     end
     if active then
         active.wait=active.wait-dt
-        while active and active.wait<=0 do pump() end
+        if active.wait<=0 then pump() end
     end
 end
 )lua";

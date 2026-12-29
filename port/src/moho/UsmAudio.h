@@ -22,7 +22,7 @@ public:
     void Finish();
     void Start(int channel);
     void Pause(bool);
-    void Update(MovieTime video);
+    MovieTime Update(MovieTime video);
     void Stop();
 private:
     struct Stream;

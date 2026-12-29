@@ -2874,7 +2874,19 @@ plm_frame_t *plm_video_decode(plm_video_t *self) {
 	plm_frame_t *frame = NULL;
 	do {
 		if (self->start_code != PLM_START_PICTURE) {
+#ifdef PLM_SOFDEC_IDCT
+			// SC2: an I picture may bring new quantizers. A slice can
+			// leave the sequence code pending or still in the buffer.
+			do {
+				if (self->start_code == PLM_START_SEQUENCE &&
+					!plm_video_decode_sequence_header(self)) {
+					return NULL;
+				}
+				self->start_code = plm_buffer_next_start_code(self->buffer);
+			} while (self->start_code != PLM_START_PICTURE && self->start_code != -1);
+#else
 			self->start_code = plm_buffer_find_start_code(self->buffer, PLM_START_PICTURE);
+#endif
 			
 			if (self->start_code == -1) {
 				// If we reached the end of the file and the previously decoded
@@ -2960,8 +2972,14 @@ int plm_video_decode_sequence_header(plm_video_t *self) {
 		return FALSE;
 	}
 
-	self->width = plm_buffer_read(self->buffer, 12);
-	self->height = plm_buffer_read(self->buffer, 12);
+	int width = plm_buffer_read(self->buffer, 12);
+	int height = plm_buffer_read(self->buffer, 12);
+	// SC2: existing reference frames must retain their original dimensions.
+	if (self->has_sequence_header && (width != self->width || height != self->height)) {
+		return FALSE;
+	}
+	self->width = width;
+	self->height = height;
 
 	if (self->width <= 0 || self->height <= 0) {
 		return FALSE;
@@ -2983,7 +3001,11 @@ int plm_video_decode_sequence_header(plm_video_t *self) {
 		PLM_VIDEO_PIXEL_ASPECT_RATIO[pixel_aspect_ratio_code];
 
 	// Get frame rate
-	self->framerate = PLM_VIDEO_PICTURE_RATE[plm_buffer_read(self->buffer, 4)];
+	double rate = PLM_VIDEO_PICTURE_RATE[plm_buffer_read(self->buffer, 4)];
+	if (self->has_sequence_header && rate != self->framerate) {
+		return FALSE;
+	}
+	self->framerate = rate;
 
 	// Skip bit_rate, marker, buffer_size and constrained bit
 	plm_buffer_skip(self->buffer, 18 + 1 + 10 + 1);
@@ -3010,6 +3032,13 @@ int plm_video_decode_sequence_header(plm_video_t *self) {
 		memcpy(self->non_intra_quant_matrix, PLM_VIDEO_NON_INTRA_QUANT_MATRIX, 64);
 	}
 
+#ifdef PLM_SOFDEC_IDCT
+	// SC2: leave delayed reference pictures and the timeline intact.
+	self->start_code = -1;
+	if (self->has_sequence_header) {
+		return TRUE;
+	}
+#endif
 	self->mb_width = (self->width + 15) >> 4;
 	self->mb_height = (self->height + 15) >> 4;
 	self->mb_size = self->mb_width * self->mb_height;
@@ -3431,7 +3460,12 @@ void plm_video_decode_block(plm_video_t *self, int block) {
 		self->dc_predictor[plane_index] = self->block_data[0];
 
 		// Dequantize + premultiply
+#ifdef PLM_SOFDEC_IDCT
+		// SC2: the floating point transform applies its own scaling.
+		self->block_data[0] *= 1 << self->dc_shift;
+#else
 		self->block_data[0] <<= (self->dc_shift + 5); /* SC2: was (3 + 5) */
+#endif
 
 		quant_matrix = self->intra_quant_matrix;
 		n = 1;
@@ -3480,6 +3514,11 @@ void plm_video_decode_block(plm_video_t *self, int block) {
 		int de_zig_zagged = PLM_VIDEO_ZIG_ZAG[n];
 		n++;
 
+#ifdef PLM_SOFDEC_IDCT
+		// SC2: apply the current quantizer to the magnitude first.
+		self->block_data[de_zig_zagged] = PLM_SOFDEC_DEQUANTIZE(
+			level, self->macroblock_intra, self->quantizer_scale, quant_matrix[de_zig_zagged]);
+#else
 		// Dequantize, oddify, clip
 		level = (unsigned)level << 1;
 		if (!self->macroblock_intra) {
@@ -3498,6 +3537,7 @@ void plm_video_decode_block(plm_video_t *self, int block) {
 
 		// Save premultiplied coefficient
 		self->block_data[de_zig_zagged] = level * PLM_VIDEO_PREMULTIPLIER_MATRIX[de_zig_zagged];
+#endif
 	}
 
 	// Move block to its place
@@ -3524,15 +3564,30 @@ void plm_video_decode_block(plm_video_t *self, int block) {
 
 	int *s = self->block_data;
 	int si = 0;
+#ifdef PLM_SOFDEC_IDCT
+	// SC2: DC-only blocks use different tie breaking than full transforms.
+	if (n == 1) {
+		s[0] = PLM_SOFDEC_DC(s[0]);
+	}
+	else {
+		PLM_SOFDEC_IDCT(s);
+	}
+#else
+	if (n == 1) {
+		s[0] = (s[0] + 128) >> 8;
+	}
+	else {
+		plm_video_idct(s);
+	}
+#endif
 	if (self->macroblock_intra) {
 		// Overwrite (no prediction)
 		if (n == 1) {
-			int clamped = plm_clamp((s[0] + 128) >> 8);
+			int clamped = plm_clamp(s[0]);
 			PLM_BLOCK_SET(d, di, dw, si, 8, 8, clamped);
 			s[0] = 0;
 		}
 		else {
-			plm_video_idct(s);
 			PLM_BLOCK_SET(d, di, dw, si, 8, 8, plm_clamp(s[si]));
 			memset(self->block_data, 0, sizeof(self->block_data));
 		}
@@ -3540,12 +3595,11 @@ void plm_video_decode_block(plm_video_t *self, int block) {
 	else {
 		// Add data to the predicted macroblock
 		if (n == 1) {
-			int value = (s[0] + 128) >> 8;
+			int value = s[0];
 			PLM_BLOCK_SET(d, di, dw, si, 8, 8, plm_clamp(d[di] + value));
 			s[0] = 0;
 		}
 		else {
-			plm_video_idct(s);
 			PLM_BLOCK_SET(d, di, dw, si, 8, 8, plm_clamp(d[di] + s[si]));
 			memset(self->block_data, 0, sizeof(self->block_data));
 		}

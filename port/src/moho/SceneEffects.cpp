@@ -28,6 +28,18 @@ SceneEffects::SceneEffects(gal::Renderer& r,D3DShaderLibrary& shaders,D3DDeviceS
     good=gal::Device::GetInstance()==&renderer;
 }
 
+bool SceneEffects::RestoreStreams() const {
+    // Dynamic pages can still have live effects after the device has
+    // discarded their buffers. Restore the same offsets and lifetimes.
+    auto restore=[](const auto& groups) {
+        for (const auto& entry:groups)
+            for (const auto& page:entry.second->Pages())
+                if (!page.Restore()) return false;
+        return true;
+    };
+    return restore(world.mParticles) && restore(world.mRefraction) && restore(world.mTrails);
+}
+
 bool SceneEffects::Ready() const {
     auto ready=[](const auto& groups) {
         for (auto& [key,batch]:groups)

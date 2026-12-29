@@ -3,6 +3,7 @@
 #include "worldview_native.h"
 #include "terrain_frame_native.h"
 #include "../src/moho/Console.h"
+#include "../src/moho/ConstructionTip.h"
 #include "../src/moho/GameHud.h"
 #include "../src/moho/HoverView.h"
 #include "../src/moho/ScriptState.h"
@@ -119,6 +120,32 @@ void Test(RRuleGameRules& rules,const char* base) {
     Require(u && builder && u->IsSelectable(&rules) && builder->IsSelectable(&rules),
             "Selectable snapshot units");
     auto& product=*u->mBlueprint->AsUnit();
+    // Prices observed on PC after UEF construction and air research.
+    // Include products just below a half as well as exact ties.
+    auto checkCost=[&](float discount,float mass,float energy,const char* wantMass,
+                       const char* wantEnergy) {
+        auto& v=builder->mUnitVariable.mAttributes.mValues;
+        auto& e=product.mEconomy;
+        const float oldMass=e.mMassValue,oldEnergy=e.mEnergyValue;
+        const float old21=v[21],old22=v[22];
+        v[21]=v[22]=discount;
+        e.mMassValue=mass;
+        e.mEnergyValue=energy;
+        const auto cost=ui::ConstructionTip::Describe(L,{builder},product,
+                                                      {energy*discount,mass*discount,0});
+        Require(cost.mass==wantMass && cost.energy==wantEnergy &&
+                !cost.shortMass && !cost.shortEnergy,"Researched construction cost");
+        e.mMassValue=oldMass;
+        e.mEnergyValue=oldEnergy;
+        v[21]=old21;
+        v[22]=old22;
+    };
+    checkCost(.65f,100,250,"65","163");
+    checkCost(.65f,70,100,"46","65");
+    checkCost(.65f,450,1000,"293","650");
+    checkCost(.65f,190,750,"123","487");
+    checkCost(.90f,55,120,"50","108");
+    checkCost(.90f,75,175,"68","158");
     ui::GameHud hud(textures.device);
     ui::HoverView boxes(L,client.orders,frame,hud);
     if (!hud.Load(L,width,height) || !boxes.Load(width,height))
@@ -126,7 +153,8 @@ void Test(RRuleGameRules& rules,const char* base) {
     auto refresh=[&]() {
         if (!hud.Update(client.orders,frame,false,0,.016f)) throw std::runtime_error(hud.Error());
     };
-    auto render=[&](UserUnit* target,const ui::Element* over=nullptr,const char* save=nullptr) {
+    auto render=[&](UserUnit* target,const ui::Element* over=nullptr,const char* save=nullptr,
+                    bool focused=true) {
         int x=600,y=220;
         if (over) {
             auto q=over->rect;
@@ -135,7 +163,8 @@ void Test(RRuleGameRules& rules,const char* base) {
         device.SetViewport({0,0,width,height,0,1});
         device.Clear(true,false,false,0xff142038,1,0);
         device.BeginScene();
-        if (!hud.Draw(batch,over,nullptr,{}) || !boxes.Draw(batch,x,y,target,.016f))
+        if (!boxes.DrawUnitCard(batch,x,y,target,focused) || !hud.Draw(batch,over,nullptr,{}) ||
+            !boxes.DrawTooltip(batch))
             throw std::runtime_error(hud.Error()+" "+boxes.Error());
         device.EndScene();
         device.GetPipelineState()->ClearTextures();
@@ -177,6 +206,8 @@ void Test(RRuleGameRules& rules,const char* base) {
     Require(thumb && thumb->visible,"Selection slot");
     render(nullptr,thumb,".selection.png");
     Require(boxes.VisibleGroup()==6 && !boxes.Find("health_g6")->visible,"Thumbnail details");
+    render(nullptr,thumb,nullptr,hud.KeepsWorldHover(thumb));
+    Require(!boxes.VisibleGroup() && hud.Groups().Tooltip(),"Portrait keeps highlight without a card");
     client.view.selected.clear();
     client.view.selected.try_emplace(0,builder);
     refresh();

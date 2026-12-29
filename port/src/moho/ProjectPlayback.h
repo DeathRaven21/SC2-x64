@@ -61,5 +61,9 @@ public:
     // Output stays valid until the next submission.
     virtual ProjectFrame& Frame()=0;
     virtual bool Submit()=0;
+    // A live output thread can see new controls before the end of the
+    // game frame. Staging never advances playback or delivers callbacks.
+    virtual bool Streaming() const { return false; }
+    virtual bool Stage() { return false; }
 };
 } // namespace Moho::audio

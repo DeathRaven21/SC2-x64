@@ -13,13 +13,17 @@ struct XAudioBackend;
 class XAudioOutput final {
 public:
     static constexpr unsigned SampleRate=48000,Channels=2,BlockFrames=512,QueueBlocks=6;
-    // The original game mixes four 1024-frame blocks ahead of the output
-    // device. Keep the device and movie block size independent of that ring.
+    // The original mixes four 1024-frame blocks. Project playback runs on
+    // its own device thread. Appending the entire direct-render queue here
+    // put clicks about 42 ms behind the original on 48 kHz loopback.
     enum class Buffering { Direct, PCEvents, PCSpeakers };
     static constexpr unsigned MaxSpeakers=8;
     static constexpr unsigned PCMixFrames=4*1024;
-    static_assert(PCMixFrames%BlockFrames==0);
-    static constexpr unsigned PCQueueBlocks=QueueBlocks+PCMixFrames/BlockFrames;
+    // Leave one mix block for handoff. Direct PCM and movies continue to
+    // use their own six-block queues.
+    static constexpr unsigned PCHandoffFrames=1024;
+    static_assert((PCMixFrames+PCHandoffFrames)%BlockFrames==0);
+    static constexpr unsigned PCQueueBlocks=(PCMixFrames+PCHandoffFrames)/BlockFrames;
     using Render=std::function<unsigned(float* interleaved,unsigned frames)>;
 
     XAudioOutput();

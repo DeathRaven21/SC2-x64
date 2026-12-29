@@ -223,6 +223,16 @@ void Play(Sim& sim,freshproduction::LocalClient& client) {
     Require(s.view.selected.size()==2 && s.driver.mSelection.Contains(idA) &&
             s.driver.mSelection.Contains(idB) && !s.driver.mSelection.Contains(1),
             "clicking selects both grouped tanks");
+    const auto countAfterRelease=cues.size();
+    strategic.CaptureChanged();
+    send(WM_MOUSEMOVE);
+    Require(runtime.host.current==box && cues.size()==countAfterRelease,
+            "release capture keeps hover without replaying the marker cue");
+    send(WM_LBUTTONDOWN,MK_LBUTTON);
+    strategic.CaptureChanged();
+    Require(!strategic.Captured() && !runtime.host.current && !runtime.host.capture &&
+            !box->buttonPressed && s.view.selected.size()==2,
+            "losing capture before release cancels the marker press");
     s.orders.Select(single);
     send(WM_LBUTTONDOWN,MK_LBUTTON|MK_SHIFT);
     send(WM_LBUTTONUP,MK_SHIFT);

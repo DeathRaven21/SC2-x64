@@ -14,6 +14,7 @@ struct PlayerResults {
     ResultNotice notices;
     std::unique_ptr<SkirmishResults> owner;
     SkirmishResults& view;
+    bool resigned=false;
 
     static SkirmishResults& RequireOwner(const std::unique_ptr<SkirmishResults>& p) {
         if (!p) throw std::runtime_error("Missing skirmish results owner");
@@ -32,7 +33,12 @@ struct PlayerResults {
 
     void Bind() {
         notices.Bind(controls.s,menu.context,view.ActiveManager());
-        view.BindPause(panels.hud.PauseHost());
+        view.BindPause(panels.hud.PauseHost(),[this] {
+            resigned=true;
+            panels.hud.ShowMenu(false);
+            // A player may have paused manually before opening the menu.
+            if (controls.s.input.pause.depth>0) controls.s.driver.Resume();
+        });
         auto next=std::move(controls.intercept);
         controls.intercept=[this,next](Window::Input event) {
             if (!view.Visible()) return next && next(event);
@@ -50,6 +56,9 @@ struct PlayerResults {
         view.Update();
         view.Change(panels.files.change);
     }
+    // The PC draws the score snapshot immediately, while UserSync still
+    // delivers commander loss, destruction effects and the result music.
+    bool Finishing() const { return resigned && notices.lastMusic.empty() && !controls.s.sim.mStopped; }
     bool Visible() const { return view.Visible(); }
     void Draw(PrimBatcher& batch,float elapsed) {
         if (view.Visible()) {

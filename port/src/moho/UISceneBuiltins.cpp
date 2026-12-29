@@ -40,13 +40,17 @@ void SceneBuiltins::Scroll(Element& child,const MauiEvent& event,SceneScroll::St
     if (auto* bar=scroll(*parent)) bar->Move(step);
 }
 
+bool SceneBuiltins::PlaySound(const char* name) const {
+    if (play) return play(name);
+    SoundHandle sound;
+    if (!SoundManager::Get().GetEvent(name,sound)) return false;
+    sound.Start();
+    return true;
+}
+
 void SceneBuiltins::Install(SceneActions& table) {
     table.Bind("PlaySound",[this](Element&,const MauiEvent&,const std::string& name) {
-        if (play) return play(name.c_str());
-        SoundHandle sound;
-        if (!SoundManager::Get().GetEvent(name.c_str(),sound)) return false;
-        sound.Start();
-        return true;
+        return PlaySound(name.c_str());
     });
     table.Bind("PlayAnimation",[this](Element& item,const MauiEvent&,const std::string& name) {
         if (auto* entry=Owner(item))

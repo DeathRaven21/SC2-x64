@@ -5,7 +5,9 @@
 #include "UnitBlueprint.h"
 #include "UserFrame.h"
 #include <algorithm>
+#include <functional>
 #include <optional>
+#include <vector>
 
 namespace Moho::draw {
 namespace {
@@ -44,6 +46,15 @@ unsigned DrawStrategicIcons(StrategicIconPassTarget& target,StrategicIconState& 
     auto* focus=frame.Player().Army(orders.view.army);
     StrategicIconView style{camera,focus,state.colors,frame.tick,view.fraction,settings.scale,
                             settings.blinkRate,settings.blinkDuration,view.teamColors};
+    // UserOrderContext::Select uses consecutive slots in view.selected.
+    // Resolve the weak links once, then look up each visible entity by identity.
+    std::vector<const UserEntity*> selection;
+    selection.reserve(orders.view.selected.size());
+    for (const auto& entry:orders.view.selected)
+        if (auto* entity=entry.second.Get()) selection.push_back(entity);
+    const std::less<const UserEntity*> before;
+    if (!std::is_sorted(selection.begin(),selection.end(),before))
+        std::sort(selection.begin(),selection.end(),before);
     std::optional<StrategicIcon> hovered;
     for (auto* entity:visible) {
         if (!entity || entity->mDead || !entity->mBlueprint) continue;
@@ -85,7 +96,7 @@ unsigned DrawStrategicIcons(StrategicIconPassTarget& target,StrategicIconState& 
             }
             if (!mesh->mShowIconInStrategicMode) hideBase=true;
         }
-        bool selected=orders.view.selected.find(entity->mId.value)!=orders.view.selected.end();
+        bool selected=std::binary_search(selection.begin(),selection.end(),entity,before);
         bool hover=orders.cursorTarget.Get()==entity;
         auto base=SelectIcon(state.icons,*entity,bp,eligible,hover,selected);
         if (!base) continue;

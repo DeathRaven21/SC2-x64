@@ -53,6 +53,8 @@ public:
     void Press(unsigned);                                                     // 0xc887e0..0xc88820
     bool Dispatch(DialogAction,const MauiEvent&);                             // 0xc88980..0xc88b30
     bool IsOpen() const { return open; }
+    bool TutorialOpen() const { return open && useTutorial; }
+    bool RequestsPause() const { return open && pause; }
     bool Initialized() const { return initialized; }
     unsigned Step() const { return step; }
     float Remaining() const { return remaining; }

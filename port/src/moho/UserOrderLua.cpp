@@ -6,6 +6,7 @@
 #include "GameRules.h"
 #include "UnitBlueprint.h"
 #include "UserOrder.h"
+#include "IdleBuilderList.h"
 #include "DockPlatform.h"
 #include "UserBuildOptions.h"
 #include "UserResearch.h"
@@ -362,7 +363,15 @@ template<bool Factory> int GetIdleUnits(lua_State* L) {                        /
     auto* player=client?client->player:nullptr;
     auto* army=player?player->Army(client->view.army):nullptr;
     if (!army) return 0;
-    return PushUnits(L,Factory?army->GetIdleFactories():army->GetIdleEngineers());
+    if constexpr (Factory) return PushUnits(L,army->GetIdleFactories());
+    auto engineers=LiveIdleBuilders(army->GetIdleEngineers(),true);
+    if (engineers.empty()) lua_pushnil(L);
+    else {
+        lua_createtable(L,int(engineers.size()),0);
+        int i=0;
+        for (auto* unit:engineers) PutUnit(L,++i,*unit);
+    }
+    return 1;
 }
 
 int SelectUnits(lua_State* L) {                                                // 0xab2ac0

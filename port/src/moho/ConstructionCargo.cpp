@@ -109,7 +109,7 @@ bool ToggleCargo(UserOrderContext& client,WorldOrderServices& view,const UserUni
 } // namespace construction
 
 bool ConstructionBar::ActivateCargo(UserOrderContext& client,const Action& action,
-                                    const UserFrameReceiver& receiver,WorldOrderServices& view) const {
+                                    const UserFrameReceiver& receiver,WorldOrderServices& view) {
     if (action.kind!=Kind::SelectCargo || !action.index || action.index>slots.size() ||
         !selected || tabs[selected-1]!=ConstructionTab::Storage) return false;
     auto units=construction::Builders(client);
@@ -120,7 +120,9 @@ bool ConstructionBar::ActivateCargo(UserOrderContext& client,const Action& actio
     auto groups=construction::Cargo(client,it->second.data.mAttachments,offset);
     if (action.index>groups.size()) return false;
     const auto& group=groups[action.index-1];
-    return group.blueprint==action.blueprint &&
-           construction::ToggleCargo(client,view,*units.front(),group);
+    if (group.blueprint!=action.blueprint ||
+        !construction::ToggleCargo(client,view,*units.front(),group)) return false;
+    storageRefreshed=true;
+    return true;
 }
 } // namespace Moho::ui

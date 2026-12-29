@@ -1,5 +1,6 @@
 #include "MultiplayerSummary.h"
 #include "FrontendHosting.h"
+#include "PostGameReport.h"
 #include "UIStatusBar.h"
 #include "gpg/Str.h"
 #include "../gpg/FloatMath.h"
@@ -29,7 +30,7 @@ void MultiplayerSummary::ShowOverview() {
             bar->style.fill=state.fill;
         }
         auto* number=Find(gpg::STR_Printf("p%d_score_val",index));
-        SetText(number,gpg::STR_Printf("%0.0f",value>0.f?double(value):0.));
+        SetText(number,ui::PostGameReport::FormatAmount(value>0.f?value:0.f));
     };
     if (!host.controller) {
         show(Find("g_summary"),true);

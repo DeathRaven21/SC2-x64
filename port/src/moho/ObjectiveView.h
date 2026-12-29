@@ -1,6 +1,7 @@
 #pragma once
 #include "ObjectivePanel.h"
 #include "UISceneDraw.h"
+#include "UISceneLabel.h"
 #include "UISceneScripts.h"
 
 namespace Moho::ui {
@@ -18,6 +19,10 @@ class ObjectiveView {
     ResearchView* research=nullptr;
     std::map<std::string,ObjectiveAction,std::less<>> aliases;
     Element* hovered=nullptr;
+    Element *description=nullptr,*scroll=nullptr,*capture=nullptr;
+    SceneLabel text;
+    bool onScroll=false;
+    void LayoutText();
     int width=0,height=0;
     std::string error;
     bool Dispatch(Element&,int type,int button);
@@ -27,10 +32,13 @@ class ObjectiveView {
     Element* Button(const Element*) const;
 public:
     ObjectiveView(lua_State*,ObjectiveHud&,ScenePainter&);
+    void BindTooltip(ObjectiveTooltip& tip) { host.tooltip=&tip; }
+    void Resize(int width,int height);
     bool Load(int width,int height,CameraImpl* worldCamera,ResearchView*);
     const Element* At(int x,int y) const;
     const Element* Find(const char*) const;
     bool Click(const Element&,bool right);
+    void ScrollPointer(const Element* hit,const MauiEvent&,ID3DDeviceResources&);
     // A player's update loop may advance many times between two paints.
     // The combined Tick/Draw forms are also used by individual scene tests.
     void Advance(float elapsed,bool hidden,bool blocked);

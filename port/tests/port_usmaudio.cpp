@@ -316,6 +316,7 @@ void Host(const gpg::MemBuffer<char>& bytes) {
     wake();
     Check(fake.voice.nonzero==before,"pause emitted samples");
     movie->Pause(false);
+    std::uint64_t consumed=0;
     for (unsigned i=0;i<info.frames;++i) {
         clock.count=(std::uint64_t(i)*44100000+info.rateMilli-1)/info.rateMilli;
         movie->Update();
@@ -327,14 +328,36 @@ void Host(const gpg::MemBuffer<char>& bytes) {
             throw std::runtime_error("video not due with active voice");
         }
         movie->SkipFrame();
-        fake.voice.queued=0;
-        wake();
+        // A real 44.1 kHz voice does not drain four blocks every video
+        // frame. Release only the blocks consumed at this sample time.
+        for (;consumed+512<=clock.count;consumed+=512) {
+            if (fake.voice.queued) --fake.voice.queued;
+            wake();
+        }
     }
     clock.count=(std::uint64_t(info.frames)*44100000+info.rateMilli-1)/info.rateMilli;
     movie->Update();
     Check(movie->Status()==MovieCodec::Ended && !wake && !fake.voice.playing,"end did not retire voice");
     movie->Start();
     Check(wake && fake.created==2,"voice restart");
+    // The window stops updating for 64 audio blocks. The first submitted
+    // block after restart was silent. The other 68 contain real samples.
+    Check(fake.voice.queued==1,"restart silence");
+    wake();
+    for (unsigned i=0;i<65;++i) {
+        --fake.voice.queued;
+        wake();
+        Check(fake.voice.queued==4,"starved voice during display reset");
+    }
+    clock.count+=64*512;
+    movie->Update();
+    const auto due=std::uint64_t(64*512)*info.rateMilli/44100000;
+    Check(due>1 && due<info.frames,"stall test duration");
+    Check(movie->Decode() && movie->FrameReady(),"missing initial frame");
+    movie->SkipFrame();
+    for (unsigned i=1;i<=due;++i) {
+        Check(movie->Decode() && bool(movie->FrameReady())==(i==due),"movie lost audio clock");
+    }
     movie.Close();
     Check(!wake && fake.voice.retired==2 && !fake.voice.queued,"open voice after close");
     runtime.Shutdown();

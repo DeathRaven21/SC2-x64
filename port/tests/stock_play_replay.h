@@ -38,10 +38,10 @@ struct ReplayPlayer {
             if (watch.Pressed()) watch.CancelPointer();
             return false;
         }
-        if (panels.Modal()) {
-            watch.CancelPointer();
+        // The replay strip is drawn above F10, F1 and Options. It still
+        // handles its buttons while the open panel owns keyboard input.
+        if (panels.Modal() && (event.type<WM_MOUSEFIRST || event.type>WM_MOUSELAST))
             return false;
-        }
         // Modifiers may have been released before the original key.
         // Always let the controls clear their held state on key-up.
         if (event.type==WM_KEYUP) return false;
@@ -57,8 +57,18 @@ struct ReplayPlayer {
         const bool held=watch.Pressed()!=nullptr;
         const bool hit=watch.hud.Hit(p.x,p.y);
         if (!held && !hit) return false;
+        const bool moved=!controls.s.input.mouse.inside || controls.x!=p.x || controls.y!=p.y;
         controls.PanelPointer(event);
+        // The finished replay still dispatches rollovers on its disabled
+        // speed buttons. A press cue belongs only to an enabled button.
+        auto* over=watch.hud.Hover(p.x,p.y);
+        // Maui picks the current button on every pointer event. A play/pause
+        // swap changes that target even if the next press is at the same pixel.
+        if (moved || !event.afterRelease) panels.SoundEnter(over,p.x,p.y);
         bool down=event.type==WM_LBUTTONDOWN || event.type==WM_LBUTTONDBLCLK;
+        if (over && over->enabled && (down || event.type==WM_RBUTTONDOWN ||
+                                      event.type==WM_RBUTTONDBLCLK))
+            panels.SoundEvent(*over,MET_ButtonPress);
         if (down || event.type==WM_LBUTTONUP) {
             watch.Button(down,p.x,p.y);
             if (watch.ReturnToTitle())
@@ -67,9 +77,9 @@ struct ReplayPlayer {
         return true;
     }
     void Draw(PrimBatcher& batch) {
-        if (panels.Modal()) return;
         auto& painter=panels.hud.Painter();
         auto* over=Over()?watch.hud.Pick(controls.x,controls.y):nullptr;
+        if (over && over->name!=panels.soundHover) over=nullptr;
         if (!watch.hud.Draw(batch,painter,{int(width),int(height),over,watch.Pressed(),{}}))
             throw std::runtime_error("Replay HUD "+painter.Error());
     }

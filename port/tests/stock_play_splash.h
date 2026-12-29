@@ -99,7 +99,7 @@ struct SplashWindow {
         Start(false);
         if (opening.Done()) return true;
         host.nativeCursor=false;
-        SetWindowTextW(host.window,L"Supreme Commander 2  |  x64");
+        host.SetDiagnosticTitle(L"Supreme Commander 2  |  x64");
         ShowWindow(host.window,SW_SHOWNORMAL);
         auto last=Clock::now();
         while (!host.quit && !opening.Done()) {

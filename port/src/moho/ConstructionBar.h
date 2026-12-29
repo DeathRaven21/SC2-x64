@@ -56,7 +56,8 @@ public:
     bool Update(Scene&,ScenePainter&,UserOrderContext&,const UserFrameReceiver*,
                 WorldOrderServices*,float elapsed,Scene* top);
     bool ActivateCargo(UserOrderContext&,const Action&,const UserFrameReceiver&,
-                       WorldOrderServices&) const;
+                       WorldOrderServices&);
+    Action Hover(int x,int y) const;
     Action Hit(int x,int y) const;
     bool PickTab(unsigned index);
     bool Scroll(int delta);
@@ -67,6 +68,7 @@ public:
 private:
     unsigned builder=~0u,selected=0,offset=0,count=0;
     ConstructionTabs tabs{};
+    bool storageRefreshed=false;
     std::array<Action,10> slots{};
     std::array<Action,13> queue{};
     std::array<Action,7> controls{};

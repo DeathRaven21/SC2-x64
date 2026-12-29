@@ -133,12 +133,14 @@ bool HudCommandBar::Update(Scene& panel,ScenePainter& painter,const UserOrderCon
         if (slot.ability && !units.empty())
             if (auto* info=units.front()->FindAbility(slot.ability->mBlueprintId))
                 slot.activated=info->mState==EAST_Activated;
-        button.visible=slot.entry && !units.empty();
-        if (!button.visible) {
+        // Unassigned commands keep their disabled pc_empty.dds button.
+        // A selection with no extra orders still shows the whole grid.
+        button.visible=!units.empty();
+        if (!slot.entry || !button.visible) {
             button.enabled=false;
             slot.clock->SetVisible(false);
-            continue;
         }
+        if (!button.visible) continue;
         auto& path=button.style.textures[0];
         if (path!=slot.preparedPath) {
             if (!painter.Prepare(button)) return false;
@@ -146,6 +148,15 @@ bool HudCommandBar::Update(Scene& panel,ScenePainter& painter,const UserOrderCon
         }
     }
     return true;
+}
+
+const Element* HudCommandBar::ClockAt(const Element& button,int x,int y) const {
+    for (const auto& slot:slots) {
+        if (slot.button!=&button || !slot.entry || !slot.clock) continue;
+        if (slot.clock->visible && !slot.clock->skipHit && slot.clock->Hit(x,y)) return slot.clock;
+        break;
+    }
+    return nullptr;
 }
 
 bool HudCommandBar::Visible() const {

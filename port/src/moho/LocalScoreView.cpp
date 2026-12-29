@@ -264,6 +264,13 @@ struct LocalScoreView::Inactive {
 LocalScoreView::LocalScoreView()=default;
 LocalScoreView::~LocalScoreView()=default;
 
+void LocalScoreView::Resize(int w,int h) {
+    if (!data) return;
+    data->services.width=w;
+    data->services.height=h;
+    data->runtime.Resize(w,h);
+}
+
 bool LocalScoreView::Bind(GamePauseHost& pause,Services services) {
     if (data || inactive || pause.campaign || pause.controller || pause.replay || pause.multiplayer ||
         !services.lua || !services.armies || !services.focusArmy ||

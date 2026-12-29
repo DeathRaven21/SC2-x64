@@ -15,6 +15,7 @@ public:
     bool Locked() const;
     void SetLocked(bool);
     bool Toggle();                                                            // 0xbfaf50
+    bool Show();
     void Close();
     bool HudOpenResearch(unsigned event);                                      // 0xbe4fe0
     bool CloseResearchMenu(unsigned event);                                    // 0xc02380, PC

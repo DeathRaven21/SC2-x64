@@ -1,6 +1,7 @@
 #include "stock_world_input.h"
 #include "stock_objective.h"
 #include "../src/moho/ResearchView.h"
+#include "../src/moho/HudTooltip.h"
 #include "../src/moho/UserResearch.h"
 
 namespace stockobjective {
@@ -17,8 +18,22 @@ void Play(Sim& sim,freshproduction::LocalClient& client) {
     ui::ResearchView tree(s.L,s.orders,painter);
     if (!tree.Load(1366,768)) throw std::runtime_error(tree.Error());
     {
+        ui::Scene tipScene;
+        if (!painter.Load(tipScene,s.L,"hud_tip",1366,768)) throw std::runtime_error(painter.Error());
+        ui::HudTooltipHost owner;
+        owner.lua=s.L;
+        ui::HudTooltip tip(owner);
+        tip.Attach(tipScene);
         ui::ObjectiveView view(s.L,s.objectives,painter);
+        view.BindTooltip(tip);
         if (!view.Load(1366,768,nullptr,&tree)) throw std::runtime_error(view.Error());
+        Require(!tip.requested && !tipScene.visible && tip.active &&
+                tip.group==tipScene.Find("ttip_large") && tip.closeGroup && tip.closeGroup->visible,
+                "PC objective layout prepared before first tip");
+        tip.UseSimple();
+        tip.Show(true);
+        Require(tipScene.visible && !tip.active && !tip.closeGroup->visible,"Ordinary hover hides Close");
+        tip.Show(false);
         auto control=[&](const char* name) {
             auto* e=view.Find(name);
             Require(e!=nullptr,name);

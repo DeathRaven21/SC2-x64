@@ -31,6 +31,7 @@ public:
     void Resize(int width,int height);
     const Element* Find(const char*) const;
     bool Hit(int x,int y) const;
+    const Element* Hover(int x,int y) const;
     const Element* Pick(int x,int y) const;
     ReplayAction Click(const Element&,unsigned button=1) const;
     bool Draw(PrimBatcher&,ScenePainter&,const ScenePainter::State&);

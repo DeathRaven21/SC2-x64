@@ -266,6 +266,32 @@ tasks[1]()
             view.CancelPointer();
             view.Pointer(MET_ButtonRelease,x,y,1);
             Require(view.Visible() && paused,"focus cancellation");
+            auto* slider=view.Find("controls_1_statusbar");
+            Require(slider && slider->kind==ui::Kind::Bar,"Controls bar");
+            const int startX=slider->rect.x0,width=slider->rect.x1-startX;
+            const int centerY=(slider->rect.y0+slider->rect.y1)/2;
+            auto barEvent=[&](EMauiEventType type,int percent) {
+                view.Pointer(type,startX+width*percent/100,centerY,type==MET_MouseMotion?0:1);
+            };
+            barEvent(MET_MouseMotion,50);
+            barEvent(MET_ButtonPress,50);
+            barEvent(MET_MouseMotion,50);
+            barEvent(MET_MouseMotion,140);
+            barEvent(MET_ButtonRelease,140);
+            // A stationary press has no release capture. Returning to the
+            // bar still moves the thumb until a release reaches it.
+            Require(slider->buttonPressed && slider->style.fill>.49f && slider->style.fill<=.5f,
+                    "Press left before first drag");
+            barEvent(MET_MouseMotion,25);
+            const float partial=slider->style.fill;
+            barEvent(MET_MouseMotion,140);
+            Require(partial>.2f && partial<.3f && slider->style.fill==partial,
+                    "Drag ignores movement beyond the bar");
+            barEvent(MET_ButtonRelease,140);
+            const float settled=slider->style.fill;
+            barEvent(MET_MouseMotion,75);
+            Require(!slider->buttonPressed && settled<.5f && slider->style.fill==settled,
+                    "Release after dragging inside returns to the bar");
             Click(view,"controls_1_rightarr");
             view.Escape();
             Require(!view.Visible() && prefs.ReadInt(key,-1)==initial+5,"discard after re-open");

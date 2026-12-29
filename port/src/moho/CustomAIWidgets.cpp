@@ -1,5 +1,6 @@
 #include "CustomAIMenu.h"
 #include "UILabelLines.h"
+#include "UISceneButton.h"
 
 namespace Moho::UICustomAI {
 namespace {
@@ -10,11 +11,10 @@ constexpr char arrows[]="/textures/ui/common/pc/frontend/common/arr_01_";
 constexpr char selectSound[]="SC2/SC2/Interface/Options/snd_UI_PC_OPTIONS_Arrow_Select";
 constexpr char hoverSound[]="SC2/SC2/Interface/Options/snd_UI_PC_OPTIONS_Arrow_Highlight";
 void Textures(ui::Element& element,const std::string& name) {
-    auto& textures=element.style.textures;
-    textures[0]=name+"_u.dds";
-    textures[1]=name+"_o.dds";
-    textures[2]=name+"_w.dds";
-    textures[3]=name+"_d.dds";
+    // 0xc386d0 and 0xc3ac40 pass u, o, w, d to 0xb102c0. The PC
+    // draws the third argument on hover and the second while held.
+    ui::SetButtonTextures(element,(name+"_u.dds").c_str(),(name+"_o.dds").c_str(),
+                          (name+"_w.dds").c_str(),(name+"_d.dds").c_str(),{},{});
 }
 void Label(ui::Element& label,unsigned color=0xffffffff) {
     label.style.font="pc_button_font_3";
@@ -30,6 +30,7 @@ OptionControls* Menu::AddEdit(const std::string& key,int left,int top) {
     const std::string suffix=key.c_str();
     entry->group=layers.Make(ui::Kind::Group,"group_select_"+suffix);
     entry->back=layers.Make(ui::Kind::Button,"back_string_"+suffix);
+    entry->back->layout.centerX=1;
     entry->name=layers.Make(ui::Kind::Label,"name_string_"+suffix);
     entry->value=layers.Make(ui::Kind::Edit,"value_string_"+suffix);
     entry->back->SetParent(entry->group);
@@ -55,6 +56,7 @@ OptionControls* Menu::AddSelection(const std::string& key,int left,int top) {
     const std::string suffix=key.c_str();
     entry->group=layers.Make(ui::Kind::Group,"group_select_"+suffix);
     entry->back=layers.Make(ui::Kind::Button,"background_select_"+suffix);
+    entry->back->layout.centerX=1;
     entry->name=layers.Make(ui::Kind::Label,"name_select_"+suffix);
     entry->track=layers.Make(ui::Kind::Button,"selection_select_"+suffix);
     entry->button=layers.Make(ui::Kind::Toggle,"arrow_select_"+suffix);
@@ -100,6 +102,7 @@ OptionControls* Menu::AddRange(const std::string& key,int left,int top) {
     const std::string suffix=key.c_str();
     entry->group=layers.Make(ui::Kind::Group,"group_range_"+suffix);
     entry->back=layers.Make(ui::Kind::Button,"back_range_"+suffix);
+    entry->back->layout.centerX=1;
     entry->name=layers.Make(ui::Kind::Label,"name_range_"+suffix);
     entry->value=layers.Make(ui::Kind::Label,"value_range_"+suffix);
     entry->track=layers.Make(ui::Kind::Image,"backimg_range_"+suffix);

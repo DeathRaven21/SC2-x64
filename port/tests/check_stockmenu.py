@@ -84,7 +84,7 @@ def check(root, window=None, game=False):
                    for n, _ in names)):
         raise SystemExit("Unexpected replay publication or map")
     for expected in (
-        "Lobby Escape closes lists and backs out after selection",
+        "Lobby retained on Escape, backdrop and Back buttons passed",
         "Menu click b_faction_dropdown_1",
         "Title movie 1280x720 1600 frames 30.000 fps",
         "main 66 skirmish 480",

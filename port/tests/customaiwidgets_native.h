@@ -47,7 +47,9 @@ struct NativeScene {
             Word(item->style.horizontal);
             Word(item->style.vertical);
         }
-        if (type==7) for (U i=0;i<4;++i) Text(item->style.textures[i]);
+        // The original probe reads the four sequential strings at +0xa0.
+        // Packed scenes index them by visual state instead (0xb10000).
+        if (type==7) for (U i:{0u,2u,1u,3u}) Text(item->style.textures[i]);
         if (type==8) {
             Word(item->checked);
             for (U i=0;i<8;++i) Text(item->style.textures[i]);

@@ -1,4 +1,5 @@
 #include "LocalOptionsView.h"
+#include "UISceneListInput.h"
 #include "AniLuaInternal.h"
 #include "DiskBdf.h"
 #include "FrontendOptions.h"
@@ -46,6 +47,7 @@ struct LocalOptionsView::Data {
     bool previousAdapters;
     decltype(FrontendOptions::prepareList) previousList;
     Element *hover=nullptr,*pressed=nullptr;
+    int hoverX=-1,hoverY=-1;
     int button=0;
 
     Data(Services& config,GamePauseHost& owner)
@@ -83,13 +85,15 @@ struct LocalOptionsView::Data {
         scripts.state=L;
         runtime.Initialize(scripts);
 
-        // The game borrows the launcher's registered commands. Keep the
-        // current backbuffer and adapter fixed for the running match.
+        // The pause menu shares the title's device and mode list. Only
+        // an actual startup override (or a host with no mode provider)
+        // should replace the choices with "Command Line Override".
         panel.display={};
         panel.display.user=L;
         panel.display.context=services.context;
+        panel.display.reset=previousDisplay.reset;
         panel.windows.primary.prefs=services.preferences;
-        panel.setup.allowAdapterOptions=false;
+        panel.setup.allowAdapterOptions=previousAdapters && bool(panel.setup.settings.modes);
         if (local) panel.setup.settings.maxAnisotropy=[this] { return services.maxAnisotropy; };
         panel.prepareList=[this](ListBox& list) {
             if (auto* painter=services.painter; painter && !painter->PrepareList(list))
@@ -104,6 +108,8 @@ struct LocalOptionsView::Data {
         actions.preferences=services.preferences;
         actions.profileName=GetUserProfileName(L);
         actions.inGame=true;
+        // A live title view can switch modes for its paused session too.
+        actions.adapterRestricted=previousHost.adapterRestricted || !panel.display.reset;
         actions.pauseBlocked=pause.multiplayer;
         actions.pause=[this](bool value) {
             auto& request=value?pause.pause:pause.resume;
@@ -152,10 +158,8 @@ struct LocalOptionsView::Data {
     void Send(Element* item,const MauiEvent& event) {
         if (!item) return;
         auto* before=Current();
-        if (auto* list=panel.List(*item)) {
-            if (!list->Handle(event,runtime.ticks.actions) && item->parent)
-                runtime.ticks.Dispatch(*static_cast<Element*>(item->parent),event);
-        } else runtime.ticks.Dispatch(*item,event);
+        DispatchListInput(runtime.ticks,*item,event,
+            [this](const Element& node) { return panel.List(node); });
         pause.options=Current();
         if (before!=pause.options) Reset();
     }
@@ -167,6 +171,15 @@ LocalOptionsView::~LocalOptionsView() {
     pause->openOptions={};
     data.reset();
     Restore(services.lua,"UIShowKeyBindings",previousBindings);
+}
+
+void LocalOptionsView::Resize(int w,int h) {
+    services.width=w;
+    services.height=h;
+    if (!data) return;
+    data->panel.host.viewWidth=w;
+    data->panel.host.viewHeight=h;
+    data->runtime.Resize(w,h);
 }
 
 bool LocalOptionsView::Bind(GamePauseHost& owner,Services config) {
@@ -212,20 +225,33 @@ void LocalOptionsView::Open() {
 }
 
 bool LocalOptionsView::Visible() const { return data && data->Current(); }
+bool LocalOptionsView::StandaloneBindings() const {
+    return data && !data->menu.active && data->menu.BindingsVisible();
+}
 Element* LocalOptionsView::Find(const char* name) const {
     auto* scene=data?data->Current():nullptr;
     return scene?scene->Find(name):nullptr;
 }
 Element* LocalOptionsView::Pick(int x,int y) const {
     if (!Visible()) return nullptr;
-    if (auto* captured=data->runtime.host.capture) return captured;
-    return data->Current()->Pick(x,y,false);
+    // 0x9b74b6 dispatches release to the dragging status bar. Motion
+    // (0x9b753b) is picked at the cursor, including outside the bar.
+    if (auto* captured=data->runtime.host.capture;captured && captured->kind!=Kind::Bar) return captured;
+    return ListBox::InputTarget(data->Current()->Pick(x,y,true));
 }
 
 void LocalOptionsView::Pointer(EMauiEventType type,int x,int y,int key,int wheel) {
     if (!Visible()) return;
     auto& d=*data;
     auto* item=type==MET_MouseExit?nullptr:Pick(x,y);
+    if (type==MET_WheelRotation && !d.runtime.host.capture)
+        item=ListBox::InputTarget(d.Current()->Pick(x,y,false));
+    // An extra move after releasing capture bubbles through the arrow and
+    // can highlight the row newly scrolled under a stationary pointer.
+    if (type==MET_MouseMotion && item && (item->secondary || item->kind==Kind::Bar) && item==d.hover &&
+        x==d.hoverX && y==d.hoverY) return;
+    d.hoverX=x;
+    d.hoverY=y;
     MauiEvent event;
     event.x=float(x);
     event.y=float(y);
@@ -248,11 +274,19 @@ void LocalOptionsView::Pointer(EMauiEventType type,int x,int y,int key,int wheel
     if (type==MET_ButtonRelease) {
         auto* target=d.runtime.host.capture;
         if (!target && key==d.button && item==d.pressed) target=item;
-        if (d.pressed && d.pressed!=target) d.pressed->buttonPressed=false;
+        // A status bar that never received an inside drag has no release
+        // target. PC 0xb25620 keeps its press until its own release arrives.
+        if (d.pressed && d.pressed!=target && d.pressed->kind!=Kind::Bar) d.pressed->buttonPressed=false;
         d.pressed=nullptr;
         d.button=0;
         d.Send(target,event);
     } else d.Send(item,event);
+}
+
+bool LocalOptionsView::BarPressed() const {
+    if (!data) return false;
+    const auto* bar=data->runtime.host.capture?data->runtime.host.capture:data->pressed;
+    return bar && bar->kind==Kind::Bar;
 }
 
 void LocalOptionsView::CancelPointer() {

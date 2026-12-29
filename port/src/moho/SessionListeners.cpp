@@ -70,14 +70,34 @@ lua_State* CurrentUI(UserWorldInput* input) {
     return view.world==input ? view.lua : nullptr;
 }
 
-void PushUnits(lua_State* L,const UserSelection& selection) {
+// The PC passes the ACU first when it is added with the engineers.
+// selection.lua uses the first UISelection it finds. Heap order varies
+// between runs on x64, so preserve this ordering only for that delta.
+UserUnit* BuilderCommander(const UserSelection& added,const RRuleGameRules* rules) {
+    if (!rules || added.size()<2) return nullptr;
+    UserUnit* commander=nullptr;
+    for (auto& item:added) {
+        auto* unit=dynamic_cast<UserUnit*>(item.second.Get());
+        if (!unit || !unit->mBlueprint) return nullptr;
+        if (unit->HasCategory(rules,"COMMAND")) {
+            if (commander) return nullptr;
+            commander=unit;
+        } else if (!unit->HasCategory(rules,"ENGINEER")) return nullptr;
+    }
+    return commander;
+}
+
+void PushUnits(lua_State* L,const UserSelection& selection,UserUnit* first=nullptr) {
     lua_newtable(L);
     int index=1;
-    for (auto& item:selection) {
-        auto* unit=dynamic_cast<UserUnit*>(item.second.Get());
-        if (!unit) continue;
+    auto append=[&](UserUnit* unit) {
         if (unit->Table().PushArgument(L).State()) lua_rawseti(L,-2,index);
         ++index;
+    };
+    if (first) append(first);
+    for (auto& item:selection) {
+        auto* unit=dynamic_cast<UserUnit*>(item.second.Get());
+        if (unit && unit!=first) append(unit);
     }
 }
 
@@ -104,7 +124,7 @@ void SelectionListener::OnEvent(const UserSelectionChange& change) {
     const int base=lua_gettop(L);
     PushUnits(L,change.previous);
     PushUnits(L,change.current);
-    PushUnits(L,change.added);
+    PushUnits(L,change.added,BuilderCommander(change.added,world->Orders().rules));
     PushUnits(L,change.removed);
     NotifyUI(L,base,"OnSelectionChanged");
 }

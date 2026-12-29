@@ -11,7 +11,7 @@ inline U Slot(U object,U index) { return Word(Word(object)+4*index); }
 inline U Lookup(U descriptor) { return Call(0xb5c4a0,{},{descriptor}); }
 
 static int __cdecl AtExit(void*) { return 0; }
-static int __cdecl Print(char* dest,size_t count,const char* fmt,va_list ap) {
+[[maybe_unused]] static int __cdecl Print(char* dest,size_t count,const char* fmt,va_list ap) {
     return _vsnprintf(dest,count,fmt,ap);
 }
 static size_t __cdecl Read(void* p,size_t s,size_t n,FILE* f) { return std::fread(p,s,n,f); }
@@ -21,7 +21,9 @@ static int __cdecl Error(FILE* f) { return std::ferror(f); }
 
 inline void Redirect() {
     HookJump(0xefdfec,reinterpret_cast<void*>(&AtExit));
+#ifndef SC2_TEST_GAME_PRINTF
     HookJump(0xf21edc,reinterpret_cast<void*>(&Print));
+#endif
     HookJump(0xf04eea,reinterpret_cast<void*>(&Read));
     HookJump(0xf01469,reinterpret_cast<void*>(&Write));
     HookJump(0xf058f5,reinterpret_cast<void*>(&Eof));

@@ -31,6 +31,13 @@ struct ProductionCheck {
         };
         auto initial=slots();
         Require(bar.SelectedTab()==1 && initial,"Initial construction tab");
+        for (const char* name:{"buildbar_leftarrow","buildbar_rightarrow"}) {
+            auto* arrow=p.panels.hud.ProductionScene().Find(name);
+            Require(arrow && !arrow->visible,"Desktop construction arrows stay hidden");
+            int x=int((arrow->rect.x0+arrow->rect.x1)*.5f),y=int(arrow->rect.y0)+2;
+            Require(bar.Hover(x,y).control!=arrow && p.panels.hud.At(x,y)!=arrow,
+                    "No invisible navigation above the build tabs");
+        }
         p.PanelClick("rb_tab_2");
         p.Render(true);
         auto advanced=slots();
@@ -228,6 +235,14 @@ struct ProductionCheck {
         auto first=[&]() { return owner.mQueue->First(); };
         auto count=[&] { return first()?first()->Count():0; };
         Require(!first(),"Production queue already in use");
+        auto queueHit=[&](const char* name,bool occupied) {
+            auto* slot=p.panels.Find(name);
+            Require(slot && slot->visible==occupied,"Production queue slot visibility");
+            const int x=(slot->rect.x0+slot->rect.x1)/2,y=(slot->rect.y0+slot->rect.y1)/2;
+            Require(p.panels.hud.OnProduction(x,y)==occupied &&
+                    p.panels.At(x,y)==(occupied?slot:nullptr),"Only occupied slots intercept the map");
+        };
+        queueHit("buildqueue_1",false);
         // Feed both events before any draw so the key sees the button's
         // immediate state, even if the simulation has not replied yet.
         auto checked=[&](const char* name) {
@@ -267,6 +282,8 @@ struct ProductionCheck {
         int requested=batch?5:1;
         Require(count()==requested,"Factory batch quantity");
         beat(6);
+        queueHit("buildqueue_1",true);
+        queueHit("buildqueue_2",false);
         Require(flags[3] && !flags[8] && count()==requested &&
                 first() && !first()->mPending,"Paused simulation queue");
         Require(bar.Queue().front().commandId==id,"Grouped order ID");
@@ -303,6 +320,10 @@ struct ProductionCheck {
         RUnitBlueprint* addon=nullptr;
         for (auto& slot:bar.Slots()) {
             if (!slot.control || !slot.blueprint || !slot.control->enabled) continue;
+            auto key="addon_checkbox_"+std::to_string(slot.index);
+            auto* box=p.panels.Find(key.c_str());
+            Require(box && !box->visible && slot.control->style.textures[3]==
+                    "/textures/ui/common/pc/10_7/ingame/slot_bgs/empty.dds","Available add-on background");
             if (!addon) addon=slot.blueprint;
             ++available;
         }
@@ -315,8 +336,28 @@ struct ProductionCheck {
             Require(first() && first()->mConstant.mBlueprint==addon && !first()->mPending,
                     "Confirmed factory add-on");
             bool blocked=false;
-            for (auto& slot:bar.Slots()) if (slot.blueprint==addon && slot.control && !slot.control->enabled)
+            for (auto& slot:bar.Slots()) if (slot.blueprint==addon && slot.control && !slot.control->enabled) {
+                auto key="addon_checkbox_"+std::to_string(slot.index);
+                auto* box=p.panels.Find(key.c_str());
+                Require(box && box->visible,"Queued add-on checkbox");
+                auto& r=slot.control->rect;
+                const int x=(r.x0+r.x1)/2,y=(r.y0+r.y1)/2;
+                Require(bar.Hover(x,y).blueprint==addon && p.panels.At(x,y)==slot.control &&
+                        !bar.Hit(x,y).control,"Queued add-on accepts hover only");
+                Require(!p.panels.info.TipVisible(),"Queued add-on dismissed its cost");
+                auto move=[&](int mx,int my) {
+                    p.host.Post(WM_MOUSEMOVE,0,MAKELPARAM(mx,my));
+                    p.controls.Poll();
+                    p.Render(true);
+                };
+                move(x+2,y);
+                Require(!p.panels.info.TipVisible(),"Same slot kept add-on cost dismissed");
+                move(15,210);
+                move(x,y);
+                Require(p.panels.info.TipVisible(),"Queued add-on cost returns on re-entry");
+                std::puts("Factory add-on cost hidden until pointer re-entry");
                 blocked=true;
+            }
             Require(blocked,"Pending add-on disabled");
             for (int i=0;i<600 && first();++i) {
                 p.Update(.1);

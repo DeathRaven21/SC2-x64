@@ -29,6 +29,13 @@ std::string Lower(std::string s) {
 ResearchView::ResearchView(lua_State* state,UserOrderContext& client,ScenePainter& scenePainter)
     : L(state),orders(client),painter(scenePainter),panel(L,orders),actions(L,panel),tips(L) {}
 
+void ResearchView::Resize(int w,int h) {
+    width=w;
+    height=h;
+    tree.Arrange(w,h);
+    tip.Arrange(w,h);
+}
+
 bool ResearchView::Load(int w,int h) {
     width=w;
     height=h;
@@ -107,10 +114,16 @@ bool ResearchView::Faction(int direction) {
 }
 
 bool ResearchView::Toggle(bool fromHud) {
+    return OpenForArmy(fromHud?Request::Hud:Request::Command);
+}
+
+bool ResearchView::OpenForArmy(Request request) {
+    tipX=tipY=-1;
     auto index=orders.view.army;
     auto* army=index<orders.armies.size()?orders.armies[index]:nullptr;
     if (!army) return true;
-    if (fromHud) actions.HudOpenResearch(1);
+    if (request==Request::Objective) actions.Show();
+    else if (request==Request::Hud) actions.HudOpenResearch(1);
     else actions.Toggle();
     if (!Open()) return true;
     auto current=army->mFaction;
@@ -134,6 +147,10 @@ void ResearchView::BindObjectives(ObjectiveResearch& jump) {
         selector.background=tree.Find("bg");
         selector.refreshImage=[this](Element& e){painter.Prepare(e);};
         selector.radio.actions=[this](Element&,const MauiEvent&,const char* name,const char* arg) {
+            if (std::strcmp(name,"PlaySound")==0) {
+                if (actions.sound) actions.sound(arg);
+                return true;
+            }
             return std::strcmp(name,"SetResearchUnitType")==0 && Choose(arg);
         };
         selector.Select(tab);
@@ -178,7 +195,11 @@ bool ResearchView::Rebuild(const std::string* forced) {
     for (auto* control:highlight.controls)
         if (!painter.Prepare(*control)) return false;
     lastBeat=orders.driver.mBeat;
-    return RefreshGrid(true);
+    if (!RefreshGrid(true)) return false;
+    // A forced objective grid also consumes earlier research changes.
+    // Rebuilding on the first draw would discard the just-selected tile.
+    display.pending=false;
+    return true;
 }
 
 bool ResearchView::RefreshGrid(bool paths) {
@@ -202,8 +223,23 @@ const Element* ResearchView::Find(const char* name) const {
     for (auto& line:links) if (line.name==name) return &line;
     return tip.Find(name);
 }
+void ResearchView::Pointer(int x,int y,bool button) {
+    // Windows can issue more motion notifications for a stationary
+    // pointer during a resize or focus change. Wait for actual movement.
+    if (!button && x==tipX && y==tipY) return;
+    tipX=tipY=-1;
+    if (!Open() || !tip.visible) return;
+    auto* bg=tip.Find("ttip_bg");
+    if (!bg || !bg->Hit(x,y)) return;
+    // The old tip owns this movement. Release it immediately so a
+    // following press in the same event batch can reach the node.
+    highlight.HideTooltip();
+    tipX=x;
+    tipY=y;
+}
 const Element* ResearchView::At(int x,int y) const {
     if (!Open()) return nullptr;
+    if (x==tipX && y==tipY && tipX>=0) return &shield;
     for (std::size_t i=0;i<cells.size();i+=stride)
         if (!cells[i].skipHit && cells[i].Hit(x,y)) return &cells[i];
     for (auto* e:tree.Layers())
