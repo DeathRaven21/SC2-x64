@@ -12,7 +12,7 @@
 #include <string>
 #include <vector>
 
-#define SC2_RELEASE "Alpha-3"
+#define SC2_RELEASE "Alpha-3.1"
 
 int RunSC2Player(int argc,char** argv);
 #ifdef SC2_PC_AUDIO_EMBEDDED

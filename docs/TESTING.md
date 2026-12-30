@@ -20,6 +20,8 @@ python -B port/tests/check_stockplaycontroller.py --game
 
 Expect 117 keyboard bindings, two repeating keys and 18 controller mappings. The test checks held modifiers during camera movement, pointer exit and focus loss. It also covers selection, Guard, waypoints, trigger thresholds, mouse handoff and reconnects. The same run temporarily assigns the PC split-view and chat line actions. It checks the two camera targets, a mouse selection in the second view, text editing and focus after closing chat. The original bindings are restored before exit. Use the normal skirmish test above to exercise commands on the map.
 
+The same test checks a held right mouse button before and after the 250 ms delay, an empty sweep, two enemy buildings, a repeat pass, cancellation and an engineer move. The `pad-paint` screenshot shows the red circle. For a manual check, sweep across two enemies and back to the first. The two attacks should remain queued in that order when you release.
+
 The stock game leaves Home unassigned. Pan away and press **Home** to check that the camera holds its position. **Comma** should select and frame the commander. When testing a controller, report the model and whether you used native XInput or a remapping layer.
 
 The display check simulates focus loss, retries a failed reset and resets the actual hidden Direct3D device. It checks movie playback and compares the skirmish before and after the reset. It leaves your desktop display mode alone. For the separate exclusive mode check, run `python -B port/tests/check_stockfullscreen.py --help`. It briefly switches away from a visible game window and returns to the same match. The x64 and original PC builds both recovered at 2560 by 1440 and 60 Hz.
@@ -45,7 +47,7 @@ python -B port/tests/check_stockfrontend.py --map-packs
 Run the following command on a PC copy with the complete expansion. Each hidden run uses a temporary profile and offline sound output.
 
 ```powershell
-python -B port/tests/check_stockdlc.py "D:\Supreme Commander 2\bin\SC2-x64-Alpha-3.exe"
+python -B port/tests/check_stockdlc.py "D:\Supreme Commander 2\bin\SC2-x64-Alpha-3.1.exe"
 ```
 
 The test launches all ten DLC maps, also checks a base map with DLC on and off, and follows research purchases for all three factions. It compares the simulation and player tables, the 14 DLC units, the research layout and factory permissions. The last steps restart, save and reopen a DLC match, then play a recording back to the recorded quit. Use `--files-only` for just the profile, save and replay checks. Use `--missing` only on an existing installation missing a required DLC archive. The test never changes the installed game data.
@@ -55,7 +57,7 @@ The test launches all ten DLC maps, also checks a base map with DLC on and off, 
 After [packaging](BUILD.md#create-a-drop-in-zip), extract both files into a clean copy of the PC game. Run this command to check the installed build. It uses a temporary profile, a hidden window and a device-free mixer. The check clears audio overrides for that process only.
 
 ```powershell
-python -B port/tests/check_preview_package.py ../SC2-alpha Alpha-3 --installed "D:\Supreme Commander 2\bin" --expect-stock
+python -B port/tests/check_preview_package.py ../SC2-alpha Alpha-3.1 --installed "D:\Supreme Commander 2\bin" --expect-stock
 ```
 
 The stock check compares the profile companion with the embedded resource, starts the title and requires a nonzero mix from the original projects. For an installation using an optional `sounds\fsb` folder, replace `--expect-stock` with `--expect-audio`. Omit both flags to allow a silent launch. You can run `python -B port/tests/test_preview_package.py` to test the package validation rules without a game installation.

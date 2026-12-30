@@ -3,6 +3,7 @@
 #include "stock_range_projection.h"
 #include "../src/moho/RangeOverlayLua.h"
 #include "../src/moho/StrategicView.h"
+#include "../src/moho/StretchCursor.h"
 
 namespace stockplay {
 struct PlayerRanges {
@@ -13,6 +14,7 @@ struct PlayerRanges {
     RangeRenderer renderer;
     RangeOverlaySession filters;
     StrategicView strategic{&s.orders};
+    const Moho::UIReticleManager* brush=nullptr;
     explicit PlayerRanges(stockworld::Session& source):s(source) {}
     void Bind() {
         filters.renderer=&renderer;
@@ -71,7 +73,14 @@ struct PlayerRanges {
     }
     void Refresh() { renderer.SetActive(filters.OverlayNames()); }
     RangeView View(float fraction) {
-        return {s.receiver,s.orders,s.cursorState.current,fraction,&s.keyboard};
+        RangeView view{s.receiver,s.orders,s.cursorState.current,fraction,&s.keyboard};
+        if (brush && s.input.areaSelection) {
+            const auto& paint=brush->paint;
+            view.areaSelection=true;
+            view.areaRadius=paint.radius;
+            view.areaColor={paint.color[0],paint.color[1],paint.color[2],paint.color[3]};
+        }
+        return view;
     }
 
     bool Enabled() const {

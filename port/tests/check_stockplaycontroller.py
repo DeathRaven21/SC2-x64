@@ -16,6 +16,7 @@ def check(root, game=False):
             or "Controller loaded all 18 PC button, stick and trigger mappings" not in report
             or "Split view zoom, mouse selection and single view restore passed" not in report
             or "Legacy chat navigation, text editing and focus release passed" not in report
+            or "Right hold timing, attack sweep, release, cancellation and engineer move passed" not in report
             or "Controller center, Guard/Assist and cancel passed" not in report
             or "Controller right trigger waypoint and ability focus passed" not in report
             or "Controller warning stayed open across disconnect and held reconnect" not in report
@@ -25,7 +26,7 @@ def check(root, game=False):
     if any(root.glob("*.sav")) or any(root.glob("*.SC2Replay*")):
         raise SystemExit("Unexpected local game files")
     pictures = set()
-    for suffix in ("center", "commands", "guard", "threshold", "waypoint", "warning", "pc"):
+    for suffix in ("center", "commands", "guard", "threshold", "waypoint", "warning", "pc", "paint"):
         capture(Path(f"{image}.{suffix}.png"), "pad-" + suffix, pictures)
     print("Controller input, rendering, dialog and handoff passed")
 

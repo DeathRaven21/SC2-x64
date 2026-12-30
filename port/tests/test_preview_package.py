@@ -59,7 +59,7 @@ class PackageTests(unittest.TestCase):
                 release(invalid)
 
     def test_installed_dlc_profile_tracks_the_player(self):
-        for build in ("Alpha-1", "Alpha-2", "Alpha-3", "Alpha-10"):
+        for build in ("Alpha-1", "Alpha-2", "Alpha-3", "Alpha-3.1", "Alpha-10"):
             exe = Path("bin") / filenames(build)[0]
             self.assertEqual(player_profile(exe), build)
         self.assertEqual(player_profile(Path("SC2-X64-ALPHA-2.EXE")), "Alpha-2")
@@ -67,6 +67,21 @@ class PackageTests(unittest.TestCase):
         for invalid in ["SupremeCommander2.exe", "Alpha-2.exe", "SC2-x64-Alpha-2.old"]:
             with self.assertRaises(ValueError):
                 player_profile(Path(invalid))
+
+    def test_alpha_hotfix_is_a_separate_install(self):
+        version = release("alpha-3.1")
+        self.assertEqual(version, "Alpha-3.1")
+        self.assertEqual(release_folder(version), "Alpha-3.1")
+        player, notice = filenames(version)
+        self.assertEqual(player, "SC2-x64-Alpha-3.1.exe")
+        self.assertEqual(notice, "THIRD-PARTY-NOTICES.txt")
+        check_images({player: bundled(self.helper, version=version)}, version)
+        with self.assertRaisesRegex(ValueError, "matching combined"):
+            check_images({player: bundled(self.helper, version="Alpha-3")}, version)
+        for bad in ("Alpha-3.", "Alpha-3.0", "Alpha-3.01", "Alpha-3..1", "Alpha-3.1.2",
+                    "Alpha-3.1/other", "Alpha-3.1.exe"):
+            with self.assertRaises(ValueError):
+                release(bad)
 
     def test_different_companion(self):
         with self.assertRaisesRegex(ValueError, "Mismatched"):

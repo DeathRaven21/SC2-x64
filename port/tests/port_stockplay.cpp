@@ -389,6 +389,8 @@ struct Player final : draw::SceneGeometry {
         }
         if (!replay) {
             if (checkController) padFixture=std::make_unique<ControllerFixture>();
+            controls.paint.Bind(s.input,s.L,padFixture?&padFixture->clock:nullptr);
+            panels.ranges.brush=&controls.paint.Brush();
             controller.Bind(panels.hud,!exercise,padFixture.get());
             controller.localize=panels.hud.PauseHost().localize;
             controller.dialog=[this](const DialogRequest& r) { panels.hud.PauseDialog().Show(r); };
@@ -629,6 +631,9 @@ struct Player final : draw::SceneGeometry {
         v.SyncCamera(controls.MouseCamera());
         panels.Advance(elapsed,mission && mission->nis);
         const bool worldInput=controller.Advance(panels.Over() || (replay && replay->Over()),locked,elapsed);
+        controls.paint.Advance(controls.axes,controls.MouseCamera(),
+                               worldInput && !s.services.controller && !s.input.mouse.captured,
+                               controls.keys[VK_SHIFT],elapsed);
         bool worldCursor=worldInput;
         // BDF controls own their clicks, but the PC WorldView stays under
         // them. Re-evaluate its last map point as the camera or selection
@@ -4621,6 +4626,7 @@ void Observe(Sim& sim,freshproduction::LocalClient& client,stocksave::Session& s
         CheckController(p);
         CheckSplitViews(p);
         CheckChatKeys(p);
+        CheckAttackPaint(p);
     }
     else if (checkCombatAudio) PlayerAudio::CombatCheck(p.s.L);
     else if (checkTeam) team.Verify(p);

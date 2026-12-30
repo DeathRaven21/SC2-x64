@@ -184,7 +184,7 @@ function import(name)
             or name=='/lua/keymap/keydescriptions.lua' or name=='/lua/keymap/properkeynames.lua'
             or name=='/lua/keymap/defaultkeymap.lua' or name=='/lua/keymap/keyactions.lua'
             or name=='/lua/keymap/joynames.lua' or name=='/lua/keymap/defaultjoymap.lua'
-            or name=='/lua/keymap/keycategories.lua'
+            or name=='/lua/keymap/keycategories.lua' or name=='/lua/ui/paintsettings.lua'
             or name=='/lua/system/cameradefaults.lua'
             or name=='/lua/ui/game/strategicsettings.lua' or name=='/lua/ui/game/tracking.lua'
             or name=='/lua/ui/game/zoomslider.lua' or name=='/lua/ui/game/transmissionlog.lua'

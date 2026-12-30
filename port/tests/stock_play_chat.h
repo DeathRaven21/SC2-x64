@@ -78,6 +78,11 @@ inline void BindLegacyChat(lua_State* L,Moho::BatchTextureCache& textures) {
             user.import('/lua/ui/uiutil.lua').SetCurrentSkin('uef')
             local chat=user.import('/lua/ui/game/chat.lua')
             chat.CreateChat()
+            -- effecthelpers creates a full-screen container under our ping
+            -- view. Only its children should participate in hit testing.
+            view:ApplyFunction(function(control)
+                if control:GetName()=='Effect Helper ScreenGroup' then control:DisableHitTest() end
+            end)
             return chat
         end
         local panel

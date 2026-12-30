@@ -48,8 +48,16 @@ public:
         : source(joystick),input(view),axes(pad),now(current),
           start(std::move(input.startTimer)),stop(std::move(input.stopTimer)),
           restart(std::move(axes.restart)) {
-        input.startTimer=[this](Input::Timer id,int ms){ timers[Index(id)].Start(now,ms); };
-        input.stopTimer=[this](Input::Timer id){ timers[Index(id)]={}; };
+        input.startTimer=[this](Input::Timer id,int ms) {
+            if (id==Input::Timer::Context && !input.Services().controller && start)
+                return start(id,ms);
+            timers[Index(id)].Start(now,ms);
+        };
+        input.stopTimer=[this](Input::Timer id) {
+            if (id==Input::Timer::Context && !input.Services().controller && stop)
+                stop(id);
+            timers[Index(id)]={};
+        };
         axes.restart=[this](Pad::Timer id,int ms){ timers[world+id].Start(now,ms); };
         source.SetTimers([this](int id,int ms,bool once){
             if (unsigned(id)<world) timers[id].Start(now,ms,once);

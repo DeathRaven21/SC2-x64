@@ -227,8 +227,104 @@ void CheckChatKeys(Player& p) {
     advance();
     Require(!MAUI_KeyboardFocus() && !p.panels.scores.ChatActive() &&
             GetUserCommandMode(L).name.empty() && !p.host.quit && !lua_gettop(L),"Chat returns focus");
+    Require(!p.panels.pings.Hit(640,465),"Chat returns map input");
     UIKeyMap::Get().Clear();
     UIKeyMap::Get().Load(L);
     std::puts("Legacy chat navigation, text editing and focus release passed");
+}
+
+// Run last in the isolated controller session. A map drag suspends controller
+// polling, so waiting on a joystick timer here would lose the mouse hold.
+template<class Player>
+void CheckAttackPaint(Player& p) {
+    using namespace Moho;
+    using stockskirmish::Require;
+    using stockskirmish::Script;
+    auto& s=p.s;
+    Require(p.padFixture && !IsWindowVisible(p.host.window) && !p.controller.Active(),
+            "Hidden mouse hold check");
+    Script(s.sim.mLua,R"lua(
+        for _,x in ipairs({653,687}) do
+            assert(CreateUnit('ucb0702',2,x,GetTerrainHeight(x,339),339))
+        end
+    )lua");
+    Script(s.L,R"lua(
+        GetCamera('WorldCamera'):SnapTo({669.5,19.3359375,345.5},{math.pi,math.pi/2,0},60)
+        SelectUnits({GetUnitById(0)})
+    )lua");
+    p.controls.Stop();
+    for (int i=0;i<4;++i) p.Update(.1);
+    auto send=[&](UINT type,WPARAM state,int x,int y) {
+        p.host.Post(type,state,MAKELPARAM(x,y));
+        p.controls.Poll();
+    };
+    auto press=[&] {
+        send(WM_MOUSEMOVE,0,640,465);
+        send(WM_RBUTTONDOWN,MK_RBUTTON,640,465);
+    };
+    auto wait=[&] {
+        // Each Update advances the fixture clock by 8 ms.
+        p.padFixture->Step(241);
+        p.Update(0);
+        Require(!s.input.areaSelection,"No brush at 249 milliseconds");
+        p.Update(0);
+    };
+    auto& brush=p.controls.paint.Brush();
+    press();
+    wait();
+    Require(s.input.areaSelection && brush.AreaMode()==2 && brush.painted.empty() &&
+            brush.paint.attackColor==0xffff0000 && brush.paint.radius>11 && brush.paint.radius<12,
+            "Right hold on empty ground");
+    send(WM_RBUTTONUP,0,640,465);
+    p.Update(.1);
+    Script(s.L,"assert(table.getn(GetUnitById(0):GetCommandQueue() or {})==0)");
+    press();
+    p.padFixture->Step(242);
+    p.Update(0);
+    Require(s.input.areaSelection && brush.AreaMode()==2,"Right hold at 250 milliseconds");
+    auto sweep=[&](int x,size_t count) {
+        send(WM_MOUSEMOVE,MK_RBUTTON,x,210);
+        p.Update(.025);
+        Require(s.input.areaSelection && brush.painted.size()==count && s.orders.highlighted.size()==count,
+                "Sweep highlights each enemy once");
+    };
+    sweep(284,1);
+    sweep(1020,2);
+    sweep(284,2);
+    p.CapturePanel(".paint.png");
+    Require(p.panels.ranges.renderer.pass>0,"Paint range projection");
+    send(WM_RBUTTONUP,0,284,210);
+    p.Update(.1);
+    Require(!s.input.areaSelection && !brush.AreaMode() && !WorldViewPad::held &&
+            s.orders.highlighted.empty(),"Paint release clears highlights");
+    Script(s.L,R"lua(
+        local q=GetUnitById(0):GetCommandQueue()
+        assert(table.getn(q)==2 and q[1].type=='Attack' and q[2].type=='Attack')
+        assert(q[1].position[1]==653 and q[2].position[1]==687)
+    )lua");
+    press();
+    send(WM_CANCELMODE,0,0,0);
+    wait();
+    Require(!s.input.areaSelection && !WorldViewPad::held,"Cancelled right hold");
+    press();
+    wait();
+    Require(s.input.areaSelection,"Brush rearmed after cancellation");
+    send(WM_CAPTURECHANGED,0,0,0);
+    p.Update(0);
+    Require(!s.input.areaSelection && !WorldViewPad::held && !brush.AreaMode() &&
+            s.orders.highlighted.empty(),"Lost capture clears an active brush");
+    Script(s.L,"assert(table.getn(GetUnitById(0):GetCommandQueue())==2)");
+    press();
+    send(WM_RBUTTONUP,0,640,465);
+    p.Update(.1);
+    Script(s.L,"assert(GetUnitById(0):GetCommandQueue()[1].type=='FormMove')");
+    Script(s.L,"SelectUnits({GetUnitById(1)})");
+    press();
+    wait();
+    Require(!s.input.areaSelection,"Engineer keeps context action");
+    send(WM_RBUTTONUP,0,640,465);
+    p.Update(.1);
+    Script(s.L,"assert(GetUnitById(1):GetCommandQueue()[1].type=='FormMove')");
+    std::puts("Right hold timing, attack sweep, release, cancellation and engineer move passed");
 }
 } // namespace stockplay

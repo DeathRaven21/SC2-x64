@@ -1,5 +1,6 @@
 #pragma once
 #include "stock_play_window.h"
+#include "stock_play_paint.h"
 #include "stock_frame_view.h"
 #include "../src/moho/CameraList.h"
 #include "../src/moho/CameraLua.h"
@@ -32,6 +33,7 @@ struct PlayerControls {
     // the gesture but leaves the reset armed for a later zoom out.
     WorldViewPad axes{s.input.stick,s.input.pad,s.input.mouse.rotated};
     WorldViewFrame frame{pointer,s.input.mouse,axes};
+    AttackPaint paint{};
 
     void BindCamera() {
         auto& cameras=CameraList::Get();
@@ -171,6 +173,7 @@ struct PlayerControls {
         keys[VK_SHIFT]=down;
     }
     void CancelDrag() {
+        paint.Cancel();
         s.input.CancelSelection();
         s.input.CancelBuild();
         s.input.CancelEdit();

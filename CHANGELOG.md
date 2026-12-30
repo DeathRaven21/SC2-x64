@@ -2,6 +2,14 @@
 
 The Windows x64 port is in active development. Each build has a separate download and matching source archive on [GitHub Releases](https://github.com/DeathRaven21/SC2-x64/releases).
 
+## [Alpha 3.1](https://github.com/DeathRaven21/SC2-x64/releases/tag/alpha-3.1)
+
+- Restored [hold right-click to queue attacks](docs/PLAYING.md#orders-and-construction). The red circle follows the cursor, highlights enemies and plays the confirmation sound as you add targets. Passing over a target again keeps one order.
+- Releasing a paint gesture removes the circle and leaves the orders in place. Quick clicks still give contextual orders. Engineers without an attack keep their normal right-click behavior.
+- Fixed a hidden layer that could block map clicks after you closed the legacy chat window.
+
+This hotfix includes the Alpha 3 changes below and uses a separate profile.
+
 ## [Alpha 3](https://github.com/DeathRaven21/SC2-x64/releases/tag/alpha-3)
 
 - Fixed **Ctrl** and **Shift** being lost when you released **Space** or moved the pointer outside the window. The player now loads the installed controller mappings for each match.
