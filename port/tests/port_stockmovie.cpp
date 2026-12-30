@@ -1,6 +1,8 @@
-// Decode the supplied menu and loading movies using the same service as the native
+// Decode the supplied movies and portraits using the same service as the native
 // frontend, with a manual frame clock and padded destinations.
 #include "../src/moho/UsmVideo.h"
+#include "../src/moho/MovieSystem.h"
+#include "../src/moho/D3DDevice.h"
 #include "../src/moho/UsmSubtitles.h"
 #include "../src/moho/UsmDct.h"
 #include <cmath>
@@ -17,7 +19,8 @@ namespace {
 using namespace Moho;
 struct Clock final : MovieCounter {
     std::uint64_t now=0;
-    std::uint64_t Frequency() override { return 30000; }
+    unsigned rate=30000;
+    std::uint64_t Frequency() override { return rate; }
     std::uint64_t Now() override { return now; }
 };
 void Check(bool ok,const char* what) {
@@ -103,7 +106,7 @@ void CheckCaptions() {
     tracks.Copy(0,2,30000,nullptr,0);
 }
 
-void Run(const char* dir,const char* name,unsigned expected) {
+void Run(const char* dir,const char* name,unsigned expected,unsigned rate=30000,unsigned w=1280,unsigned h=720) {
     std::printf("File %s\n",name);
     DISK_SetFileSystem(DISK_CreateFileSystem({},"."));
     auto* disk=DISK_GetFileSystem();
@@ -111,15 +114,21 @@ void Run(const char* dir,const char* name,unsigned expected) {
     auto path=disk->Resolve((std::string("/movies/")+name+".usm").c_str());
     Check(!path.empty(),"movie path");
     Clock time;
+    time.rate=rate;
     auto service=CreateUsmVideoHost();
-    MovieRuntime runtime;
+    MovieSystem system;
+    system.device=&CD3DDevice::Get();
+    auto& runtime=system.runtime;
     runtime.clock=&time;
     runtime.Initialize(*service);
+    if (!std::strcmp(name,"PH_Brain"))
+        Check(system.Duration("/movies/PH_Brain.sfd")==std::nextafter(20.f,0.f),
+              "campaign duration and rounding");
     MovieDecoder movie;
     Check(movie.Open(runtime,path.c_str()),"open video");
     MovieInfo info;
-    Check(movie->Info(info)==1 && info.tracks==1 && info.width==1280 && info.height==720 &&
-          info.frames==expected && info.rateMilli==30000,"video track");
+    Check(movie->Info(info)==1 && info.tracks==1 && info.width==w && info.height==h &&
+          info.frames==expected && info.rateMilli==rate,"video track");
     movie->Prepare();
     std::array<std::vector<unsigned char>,3> data;
     std::array<MoviePlane,3> surfaces{};
@@ -141,7 +150,10 @@ void Run(const char* dir,const char* name,unsigned expected) {
         return hash;
     };
     movie->Start();
-    std::uint64_t first=0,previous=0,tenth=0;
+    // Keep the delayed update under the timer's half-second reset
+    // threshold even on the slower campaign portraits.
+    const unsigned delayed=std::min(10u,rate/2500);
+    std::uint64_t first=0,previous=0,catchup=0;
     unsigned changes=0;
     for (unsigned i=0;i<info.frames;++i) {
         movie->Update();
@@ -152,7 +164,7 @@ void Run(const char* dir,const char* name,unsigned expected) {
         auto hash=checksum();
         if (!i) first=hash;
         else if (previous!=hash) ++changes;
-        if (i==10) tenth=hash;
+        if (i==delayed) catchup=hash;
         previous=hash;
         if (i%300==0 || i+1==info.frames) std::printf("frame %u %016llx\n",i,(unsigned long long)hash);
         if (i==10) {
@@ -172,16 +184,16 @@ void Run(const char* dir,const char* name,unsigned expected) {
     Check(movie->Decode() && movie->FrameReady(),"rewind");
     movie->CopyFrame(surfaces);
     Check(checksum()==first,"first frame after rewind");
-    // A delayed display must not turn a 30 fps movie into slow motion.
+    // A delayed display must not turn a movie into slow motion.
     // Decode through the same reference pictures as linear playback.
-    time.now+=10000;
+    time.now+=1000*delayed;
     movie->Update();
-    for (int i=1;i<=10;++i) {
+    for (unsigned i=1;i<=delayed;++i) {
         Check(movie->Decode(),"late video frame");
-        Check(bool(movie->FrameReady())==(i==10),"late frame presentation");
+        Check(bool(movie->FrameReady())==(i==delayed),"late frame presentation");
     }
     movie->CopyFrame(surfaces);
-    Check(checksum()==tenth,"catch up after a late display frame");
+    Check(checksum()==catchup,"catch up after a late display frame");
     Check(movie->Decode() && !movie->FrameReady(),"no early frame after catch-up");
     movie->Stop();
     movie.Close();
@@ -200,6 +212,9 @@ int main(int argc,char** argv) {
         for (auto* movie:{"fmv_frontend","UEF_load","cybran_load","illuminate_load"})
             Run(argv[1],movie,1600);
         Run(argv[1],"FMV_CREDITS",7200);
+        Run(argv[1],"PH_Brain",240,12000,192,192);
+        Run(argv[1],"U1_NIS_VICTORY_010_SD_0070",14,12000,192,192);
+        Run(argv[1],"U6_NIS_OP_010_GR_0020",123,29970,200,200);
         return 0;
     }
     catch (const std::exception& e) { std::fprintf(stderr,"stockmovie %s\n",e.what());return 1; }

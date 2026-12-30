@@ -78,19 +78,21 @@ void UserWorldInput::UpdateCursor(WorldCursorState& state,draw::Point2 screen) {
     if (controller) screen={float(unsigned(view->size.x)/2),float(unsigned(view->size.y)/2)};
     WorldCursor hit;
     hit.feedback={screen.x,screen.y,0};
+    auto* impl=dynamic_cast<CameraImpl*>(camera);
     if (state.terrain) hit.position=state.terrain(screen);
+    // WorldView passes true to the camera's ScreenToWorld (0xc20e40).
+    // Include the plane beyond the height field. Otherwise a wheel event
+    // over the margins reuses the last on-map pointer at strategic zoom.
+    else if (impl && impl->tracking.terrain) hit.position=impl->ScreenToWorld(screen,true);
     else if (mServices.map) hit.position=mServices.map->TraceHeightField(view->ScreenRay(screen));
     else throw std::logic_error("cursor requires a terrain query");
     hit.valid=controller || HasCoordinates(hit.position);
     bool active=state.focused && !state.blocked;
     auto display=[&](const WorldCursor& cursor) {
         if (state.display) state.display(cursor);
-        else if (mServices.map) {
-            if (auto* impl=dynamic_cast<CameraImpl*>(camera))
-                UpdateCursorStats(*impl,mServices.map->Heights(),cursor);
-        }
+        else if (mServices.map && impl) UpdateCursorStats(*impl,mServices.map->Heights(),cursor);
     };
-    // Off-map movement clears the HUD but preserves the last world cursor.
+    // A ray that misses the surface clears the HUD but preserves the last world cursor.
     if (active && !hit.valid) {
         display(hit);
         return;

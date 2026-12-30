@@ -7,6 +7,7 @@ import struct
 import tempfile
 
 from check_stockframe import BUILD, launch
+from stock_research_pages import PAGES, research_groups
 
 
 def loading(report, movie, count):
@@ -30,14 +31,8 @@ def capture(source, name, frames, size=(1280, 720)):
 
 
 def research(image, name, report, frames, size=(1280, 720)):
-    expected = {
-        "uef": [(23, 21), (16, 13), (25, 24), (25, 23)],
-        "cybran": [(17, 16), (18, 17), (19, 18), (21, 19)],
-        "illuminate": [(17, 15), (0, 0), (22, 20), (20, 18)],
-    }
-    for tab, (nodes, links) in zip(("air", "naval", "structures", "commander"), expected[name]):
-        if f"Research {tab.upper()} nodes {nodes} links {links}\n" not in report:
-            raise SystemExit(f"Unexpected {name} {tab} research")
+    research_groups(report, name)
+    for tab in PAGES:
         capture(Path(f"{image}.research-{tab}.png"), f"{name}-{tab}", frames, size)
 
 

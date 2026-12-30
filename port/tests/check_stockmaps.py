@@ -11,12 +11,13 @@ import subprocess
 import tempfile
 
 from check_stockframe import BUILD, DATA, bundle, run_packages, stage
+from stock_research_pages import PAGES, research_groups
 
 
 FACTIONS = {
-    "uef": ("uub0702", 8, 24, 5),
-    "cybran": ("ucb0702", 8, 23, 5),
-    "illuminate": ("uib0702", 7, 26, 4),
+    "uef": ("uub0702", 8, 24),
+    "cybran": ("ucb0702", 8, 23),
+    "illuminate": ("uib0702", 7, 26),
 }
 
 
@@ -64,7 +65,7 @@ def inspect(root, folder, name, size, i, all_ai, crossing=False, *, game=False, 
     sides = list(FACTIONS)
     side_index = i if paired else i + 1
     side, other = sides[side_index % 3], sides[(side_index + 1) % 3]
-    generator, builds, land, tabs = FACTIONS[side]
+    generator, builds, land = FACTIONS[side]
     ai = paired or all_ai or i % 2
     first, second = (1, 2)
     if i % 4 == 1 and not crossing and not paired:
@@ -81,7 +82,7 @@ def inspect(root, folder, name, size, i, all_ai, crossing=False, *, game=False, 
         f"Skirmish {name} {w} x {h} {slots} slots",
         f"Start 1 ARMY_{first} faction {sides.index(side) + 1} ",
         f"Start 2 ARMY_{second} faction {sides.index(other) + 1} ",
-        f"Map player {name} {generator} builds {builds} land {land} tabs {tabs} icons 3 tick 30",
+        f"Map player {name} {generator} builds {builds} land {land} tabs 5 icons 3 tick 30",
         "additional permutations 0",
         "finished 30 callback_errors 0 fatal 0",
     ]
@@ -100,8 +101,10 @@ def inspect(root, folder, name, size, i, all_ai, crossing=False, *, game=False, 
         raise RuntimeError(f"Invalid playable bounds in {log}")
     if name == "sc2_mp_002" and (x0, z0, x1, z1) != (172, 156, 852, 868):
         raise RuntimeError("Open Palms bounds")
+    research_groups(report, side)
     seen = set()
-    for capture in (image, Path(f"{image}.cost.png"), Path(f"{image}.research.png")):
+    for capture in (image, Path(f"{image}.cost.png"), Path(f"{image}.research.png"),
+                    *(Path(f"{image}.research-{tab}.png") for tab in PAGES)):
         data = capture.read_bytes()
         header = data[:24]
         if header[:8] != b"\x89PNG\r\n\x1a\n" or header[16:24] != bytes.fromhex("00000500000002d0"):
@@ -134,7 +137,7 @@ def check(root, ids, all_ai=False, *, game=False, paired=False):
             if name == "sc2_mp_103" and not paired:
                 inspect(root, folder, name, available[name], i, True, crossing=True, game=game)
                 runs += 1
-        except (RuntimeError, subprocess.TimeoutExpired, OSError) as exc:
+        except (RuntimeError, ValueError, subprocess.TimeoutExpired, OSError) as exc:
             print(exc, flush=True)
             failed.append(name)
     if failed:

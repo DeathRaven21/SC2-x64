@@ -22,6 +22,7 @@ class ProjectStream final : public ProjectPlayback {
     std::array<Completion,ProjectFrame::voices> completed{};
     unsigned count=0,channels=0;
     bool muted=false,failed=false,direct=false;
+    bool preserveTail=false; // game thread, sampled when publishing controls
 
     void Finish(uint32_t id,ProjectFrame::Status state) {
         // A stop or replacement can arrive while this block is rendering.
@@ -44,6 +45,9 @@ public:
     // After joining the device thread, the device-free fallback can use
     // the same renderer synchronously without losing its playback position.
     void ResumeDirect() { direct=true; }
+    // When the PC window is minimized, the project mutes its sources but
+    // its reverb can still decay. Keep an explicit zero volume silent.
+    void PreserveMuteTail(bool value) { preserveTail=value; }
 
     // Game thread. Report completions against the submitted IDs. The
     // regular mixer handles the corresponding callbacks after we return.
@@ -81,7 +85,7 @@ private:
         for (unsigned i=0;i<req.busCount;++i) {
             const auto& bus=req.bus[i];
             if (!std::strncmp(bus.path,"master",sizeof(bus.path))) {
-                muted=bus.muted || !(bus.volume>0);
+                muted=!(bus.volume>0) || (bus.muted && !preserveTail);
                 break;
             }
         }

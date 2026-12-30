@@ -20,6 +20,26 @@ def fixture(start=5900):
 
 
 class TeamRestoreTests(unittest.TestCase):
+    def test_late_save_has_its_own_launch_header(self):
+        pc, x64 = fixture(18010)
+        with self.assertRaises(ValueError):
+            compare(pc, x64)
+        late = x64.replace("seed 73531", "seed 123869704")
+        self.assertEqual(compare(pc, late)["status"], "match")
+        rows = pc.splitlines()
+        rows[4:6] = ["info: SC2TEAMBATCH 2 " + "|".join(rows[4:6])]
+        batched = "\n".join(rows)
+        self.assertEqual(compare(batched, late), compare(pc, late))
+        with self.assertRaises(ValueError):
+            compare(batched.replace("BATCH 2 ", "BATCH 3 "), late)
+        with self.assertRaises(ValueError):
+            compare(batched.replace("|SC2TEAMS U", "|SC2TEAMS T"), late)
+        with self.assertRaises(ValueError):
+            compare(pc, late.replace("SC2TEAMS T 18170", "missing"))
+        original, other = fixture()
+        with self.assertRaises(ValueError):
+            compare(original, other.replace("seed 73531", "seed 123869704"))
+
     def test_ignores_iteration_order(self):
         for tick in (2250, 4180, 5900):
             pc, native = fixture(tick)

@@ -3,6 +3,7 @@
 #include "terrain_frame_native.h"
 #include "../src/moho/UnitScene.h"
 #include "../src/moho/ScenePostProcess.h"
+#include "../src/moho/SceneRender.h"
 #include "../src/moho/CommandMarkers.h"
 
 namespace stockframe {
@@ -58,10 +59,10 @@ struct View {
         session.input.selection.bounds={};
     }
     void Focus(float x,float z,float zoom) {
-        gpg::Vector3 center{x,world.map->SurfaceHeight(x,z),z};
+        gpg::Vector3 center{x,session.sim.mMap->SurfaceHeight(x,z),z};
         // Bringing the camera home must preserve map and player settings.
         auto focus=cameraDefaultsLoaded?FocusWorldCamera:ConfigureWorldCamera;
-        focus(controller,*world.map,{0,0},{float(width),float(height)},&center,zoom);
+        focus(controller,*session.sim.mMap,{0,0},{float(width),float(height)},&center,zoom);
         SyncCamera();
     }
     void SyncArea() {
@@ -72,14 +73,15 @@ struct View {
         controller.playable=area;
         controller.ClampFocus();
     }
-    void SyncCamera() {
-        session.camera=controller.View();
-        session.cursorState.viewDistance=controller.EyeRange();
-        frame.focusDistance=controller.EyeRange();
+    void SyncCamera() { SyncCamera(controller); }
+    void SyncCamera(const CameraImpl& camera) {
+        session.camera=camera.View();
+        session.cursorState.viewDistance=camera.EyeRange();
+        frame.focusDistance=camera.EyeRange();
     }
     void Prepare(float fraction=1,bool wait=true,const draw::TerrainLights* lights=nullptr,
-                 const draw::CommandMarkers* markers=nullptr) {
-        SyncCamera();
+                 const draw::CommandMarkers* markers=nullptr,const CameraImpl* view=nullptr) {
+        SyncCamera(view?*view:controller);
         frame.time=(session.receiver.tick+fraction-1.f)*.1f;
         auto& resources=ResourceManager::Get();
         if (markers)
@@ -95,8 +97,11 @@ struct View {
     void Draw(draw::SceneGeometry* content,draw::TerrainTargets inputs={},draw::TerrainLights* lights=nullptr,
               const draw::RangeProjection& ranges={},bool presentToWindow=false) {
         const bool multisample=presentToWindow && renderer.GetContext().GetHead(0).sampleType!=0;
+        // SkyState writes only RGB. Bloom samples the alpha left by the
+        // scene clear. Keep the opaque test backdrop out of the player.
+        const unsigned background=post ? draw::SceneRenderSettings::clearColor : backdrop;
         Require(target.Draw(renderer,library,device,gpu,*world.terrain,*world.environment,
-                            session.camera,frame,backdrop,inputs,content,lights,post && post->NeedsDepth(),ranges,
+                            session.camera,frame,background,inputs,content,lights,post && post->NeedsDepth(),ranges,
                             multisample?&renderer.GetHeadOutput(0):nullptr),
                 "Scene composition");
         Require(scene.Good(),"Unit drawing");

@@ -1,5 +1,6 @@
 #pragma once
 #include "stock_play_control.h"
+#include "stock_play_chat.h"
 #include "stock_play_pause.h"
 #include "stock_play_tracking.h"
 #include "stock_play_files.h"
@@ -129,6 +130,7 @@ struct PlayerUI {
         });
         unitText.Bind(*production.frame,mission!=nullptr);
         pings.Bind(unitText);
+        if (!s.launch.replay) BindLegacyChat(s.L,production.layers.textures);
         ranges.Bind();
         if (!mission && !s.launch.replay) rally.emplace(s).Bind();
         // Spectators keep the strategic background when zoomed out.
@@ -743,6 +745,8 @@ struct PlayerUI {
             controls.PanelPointer(m);
             return true;
         }
+        if (m.type==WM_MOUSEWHEEL && !worldButtons && !panelButtons && !e && !Modal() &&
+            pings.Wheel(p.x,p.y,m.key,controls.keys[VK_MENU])) return true;
         if (!worldButtons && !panelButtons && pings.Pointer(m,!e && !Modal())) {
             controls.PanelPointer(m);
             return true;

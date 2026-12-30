@@ -46,7 +46,7 @@ def release(value):
         return int(value)
     match = re.fullmatch(r"alpha-([1-9][0-9]*)", str(value), re.I)
     if not match:
-        raise ValueError("Use a preview number or a release such as Alpha-2")
+        raise ValueError("Use a preview number or a release such as Alpha-3")
     return "Alpha-" + match[1]
 
 
@@ -206,7 +206,7 @@ def installed_check(executable, expect_audio, expect_stock=False):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("root", type=Path, help="directory containing the player files and ZIP")
-    parser.add_argument("version", type=release, help="Alpha-2 or a preview number")
+    parser.add_argument("version", type=release, help="Alpha-3 or a preview number")
     parser.add_argument("--installed", type=Path, help="also check an installed copy in this bin folder")
     audio = parser.add_mutually_exclusive_group()
     audio.add_argument("--expect-audio", action="store_true", help="require working sounds/fsb banks")

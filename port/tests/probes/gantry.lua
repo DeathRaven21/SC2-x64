@@ -13,7 +13,7 @@ local function observe()
         brain:GiveResource('MASS',850)
         brain:GiveResource('ENERGY',2800)
         brain:GiveResource('RESEARCH',20)
-        local vehicle,victim,release
+        local vehicle,victim,release,gun,original
         local fired = 0
         local techs = {'ULB_RANGE','ULU_ARTILLERY','ULU_FATBOY'}
         while true do
@@ -34,8 +34,8 @@ local function observe()
             if vehicle and not release and not vehicle:IsBeingBuilt()
                 and vehicle:GetParent() ~= gantry and not q[1] then
                 release = t
-                local gun = assert(vehicle:GetWeapon('MainTurret01'))
-                local original = gun.CreateProjectileAtMuzzle
+                gun = assert(vehicle:GetWeapon('MainTurret01'))
+                original = gun.CreateProjectileAtMuzzle
                 gun.CreateProjectileAtMuzzle = function(self,muzzle)
                     original(self,muzzle)
                     fired = fired+1
@@ -50,9 +50,12 @@ local function observe()
                 t,mask,brain:GetEconomyStored('MASS'),brain:GetEconomyStored('ENERGY'),brain:GetEconomyStored('RESEARCH'),
                 cmd,vehicle and vehicle:GetEntityId() or -1,vehicle and vehicle:GetFractionComplete() or 0,
                 p[1],p[2],p[3],release or 0,fired,hp))
-            if t >= 1620 then break end
+            if t >= 1660 then break end
             WaitTicks(2)
         end
+        -- The original can continue simulating during UI shutdown. Restore
+        -- the muzzle handler before declaring the observation complete.
+        if gun then gun.CreateProjectileAtMuzzle = original end
         log('END ' .. tostring(GetGameTick()))
     end)
 end

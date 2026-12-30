@@ -3,6 +3,25 @@ local function observe()
     local emit=SC2_TEST_LOG or LOG
     local first=GetGameTick()
     local last=-1
+    -- The late match has about 700 living units. Send several complete
+    -- observations per PC log call and never carry a batch across ticks.
+    local pack = not SC2_TEST_LOG and first==18010
+    local batch,bytes={},0
+    local function flush()
+        if bytes==0 then return end
+        emit('SC2TEAMBATCH '..table.getn(batch)..' '..table.concat(batch,'|'))
+        batch,bytes={},0
+    end
+    local function unitRecord(line)
+        if not pack then
+            emit(line)
+            return
+        end
+        local size=string.len(line)+1
+        if bytes+size>850 then flush() end
+        table.insert(batch,line)
+        bytes=bytes+size
+    end
     -- Record the simulation tick of each dialogue request and completed reply.
     -- A post-load factory may already have completed earlier dialogue.
     if ScenarioInfo and ScenarioInfo.type=="campaign" then
@@ -48,11 +67,12 @@ local function observe()
                         local pos=o.position or {0,0,0}
                         table.insert(a,string.format(" %s %.9g %.9g %.9g",o.type or "-",pos[1],pos[2],pos[3]))
                     end
-                    emit(table.concat(a,""))
+                    unitRecord(table.concat(a,""))
                     count=count+1
                 end
             end
         end
+        flush()
         emit(string.format("SC2TEAMS T %d %d %d",tick,table.getn(ArmyBrains),count))
     end
     state()

@@ -197,9 +197,15 @@ struct FrontendWindow {
             return scene;
         };
         viewResources.restoreScene=[this] {
-            ctx.ui.Resize(width,height);
+            const bool resized=ctx.ui.host.width!=int(width) || ctx.ui.host.height!=int(height);
+            // Popup placement uses the live viewport separately from the
+            // scene layout. A resolution change can precede opening the lobby.
+            frontend.setupHost.viewWidth=int(width);
+            frontend.setupHost.viewHeight=int(height);
             options.host.viewWidth=int(width);
             options.host.viewHeight=int(height);
+            ctx.ui.Resize(width,height);
+            if (resized && setup.active) setup.Resize();
             // The PC creates each row at the group inset and only applies
             // its horizontal center flag during a later display layout.
             auto& editor=frontend.customAI;
@@ -1156,6 +1162,91 @@ struct FrontendWindow {
         Poll();
         Tick(1.f/60);
     }
+    void CheckResize() {
+        Require(!IsWindowVisible(host.window),"Hidden resize check");
+        auto style=GetWindowLongPtrW(host.window,GWL_STYLE);
+        Require((style&WS_OVERLAPPEDWINDOW)==WS_OVERLAPPEDWINDOW,"Resizable player frame");
+        MINMAXINFO limits{};
+        SendMessageW(host.window,WM_GETMINMAXINFO,0,reinterpret_cast<LPARAM>(&limits));
+        Require(limits.ptMinTrackSize.x==1024 && limits.ptMinTrackSize.y==768,"PC minimum frame");
+        auto check=[&](int w,int h) {
+            auto rect=host.clientDisplay.clientSize();
+            D3DPRESENT_PARAMETERS swap{};
+            Require(host.ReadPresentation(swap) && swap.Windowed &&
+                    int(swap.BackBufferWidth)==w && int(swap.BackBufferHeight)==h &&
+                    rect.width==w && rect.height==h && int(width)==w && int(height)==h &&
+                    ctx.ui.host.width==w && ctx.ui.host.height==h &&
+                    frontend.setupHost.viewWidth==w && frontend.setupHost.viewHeight==h &&
+                    options.host.viewWidth==w && options.host.viewHeight==h,"Viewport after client resize");
+        };
+        auto drag=[&](int w,int h,bool belowMinimum=false) {
+            auto startWidth=width,startHeight=height;
+            SendMessageW(host.window,WM_ENTERSIZEMOVE,0,0);
+            for (int delta:{-36,belowMinimum?-96:0}) {
+                RECT box{0,0,w+delta,h+delta};
+                Require(AdjustWindowRectEx(&box,DWORD(style),FALSE,
+                        DWORD(GetWindowLongPtrW(host.window,GWL_EXSTYLE)))!=0,"Resize check frame");
+                Require(SetWindowPos(host.window,nullptr,0,0,box.right-box.left,box.bottom-box.top,
+                        SWP_NOMOVE|SWP_NOACTIVATE|SWP_NOZORDER)!=0,"Resize check client");
+                Poll();
+                Require(startWidth==width && startHeight==height,"No reset inside the sizing loop");
+            }
+            SendMessageW(host.window,WM_EXITSIZEMOVE,0,0);
+            Poll();
+            check(w,h);
+            Require(ctx.prefs.ReadInt("Windows.Main.width",-1)==w &&
+                    ctx.prefs.ReadInt("Windows.Main.height",-1)==h,"Persist windowed client size");
+            Tick(1.f/60);
+        };
+        auto popup=[&](const char* button,const char* group,bool alreadyOpen=false) {
+            if (!alreadyOpen) Click(setup.menu,button);
+            auto* anchor=setup.menu->Find(button);
+            auto* list=setup.menu->Find(group);
+            Require(anchor && list && list->visible,"Visible resized dropdown");
+            auto a=anchor->rect,r=list->rect;
+            int center=a.x0+(a.x1-a.x0)/2;
+            std::printf("Popup %s %ux%u anchor %d %d bounds %d %d %d %d\n",
+                        group,width,height,center,a.y1,r.x0,r.y0,r.x1,r.y1);
+            Require(r.x0==center-(r.x1-r.x0)/2 && r.y0==a.y1 &&
+                    r.x0>=0 && r.x1<=int(width),"Popup anchored to its current row");
+        };
+        // At this width an old 1024-pixel clipping rectangle would displace
+        // the faction list and the button hit areas to its left.
+        drag(1216,816);
+        drag(1024,768,true);
+        drag(2400,1080);
+        Click(menu.menu,"rb_skirmish");
+        Click(menu.menu,"rb_creategame");
+        Require(setup.active && !menu.active,"Lobby after title resize");
+        popup("p1_faction_bg_p","g_faction_dropdown");
+        Draw(".wide.png");
+        Click(setup.menu,"b_faction_dropdown_2");
+        GSMPlayerData player;
+        Require(setup.ReadPlayer(0,player) && player.mUnknown29==1 && !player.mUnknown34,
+                "Resized Cybran selection");
+        popup("p1_faction_bg_p","g_faction_dropdown");
+        drag(1251,815);
+        popup("p1_faction_bg_p","g_faction_dropdown",true);
+        ClickBackdrop();
+        popup("p1_team_bg_p","g_team_dropdown");
+        ClickBackdrop();
+        popup("p1_color_bg_p","g_color_dropdown");
+        ClickBackdrop();
+        popup("p2_empty_bg","g_name_dropdown");
+        ClickBackdrop();
+        drag(2400,1080);
+        popup("p1_faction_bg_p","g_faction_dropdown");
+        Click(setup.menu,"b_faction_dropdown_3");
+        Require(setup.ReadPlayer(0,player) && player.mUnknown29==2 && !player.mUnknown34,
+                "Resized Illuminate selection");
+        drag(1024,768);
+        popup("p1_faction_bg_p","g_faction_dropdown");
+        Draw(".small.png");
+        Click(setup.menu,"b_faction_dropdown_1");
+        Require(setup.ReadPlayer(0,player) && !player.mUnknown29 && !player.mUnknown34,
+                "Resized UEF selection");
+        std::puts("Windowed resize and skirmish popups passed");
+    }
     void CheckLobbyEscape() {
         auto escape=[&] {
             host.Post(WM_KEYDOWN,VK_ESCAPE);
@@ -1403,7 +1494,7 @@ struct FrontendWindow {
         auto mouse=session.textures.device.LoadCachedTexture(
             "/textures/ui/common/game/cursors/selectable.dds",nullptr,false);
         host.nativeCursor=true;
-        ShowWindow(host.window,SW_SHOWNORMAL);
+        ShowWindow(host.window,SW_SHOW);
         auto last=Clock::now();
         while (!host.quit && !Ready()) {
             Poll();

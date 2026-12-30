@@ -66,7 +66,7 @@ struct CampaignPlayer {
     int readyTick=0;
     unsigned transmissions=0,movieFrames=0;
     bool nis=false;
-    bool inactive=false,locked=false;
+    bool inactive=false,locked=false,firstView=true;
 
     CampaignPlayer(stockworld::Session& session,CampaignServices& services,
                    std::unique_ptr<MatchLoading>& current,bool restored)
@@ -134,16 +134,12 @@ struct CampaignPlayer {
         s.services.resources=s.sim.mResources;
         auto& cameras=CameraList::Get();
         s.frameServices.cameras=&cameras;
-        controls->commanderForHome=setup.commander;
         auto& view=controls->v;
-        if (!restoring && (menu.campaign=="SC2_CA_TUT_01" || menu.campaign=="SC2_CA_TUT_02")) {
-            auto start=s.sim.mArmies.at(s.view.army)->GetStartPosition();
-            view.Focus(start.x,start.y,55);
-        } else {
-            ConfigureCampaignCamera(view.controller,*view.world.map,{0,0},{float(width),float(height)},
-                                    cameras.Defaults().settings.extraWidth);
-            view.SyncCamera();
-        }
+        // Missions and tutorials both open on the full map. Their first
+        // camera requests set the limits and move to the scripted shot.
+        ConfigureCampaignCamera(view.controller,*s.sim.mMap,{0,0},{float(width),float(height)},
+                                cameras.Defaults().settings.extraWidth);
+        view.SyncCamera();
         auto frame=[this] { return GameTimeSource::Frame{s.receiver.tick,s.receiver.fraction}; };
         view.controller.InstallClocks(frame);
         // The hidden runner advances dialogue and rendering without waiting
@@ -234,6 +230,18 @@ struct CampaignPlayer {
         }
         movie.Update();
         ReadFlags();
+        if (firstView && !restoring) {
+            firstView=false;
+            // These frames are published before the window starts drawing.
+            // Apply the first Sync defaults before the mission saves its
+            // opening pose. A new zoom limit is not a mouse-wheel gesture.
+            auto& view=controls->v;
+            auto& camera=view.controller;
+            camera.distance=std::min(camera.distance,camera.MaxDistance());
+            camera.Advance(*s.sim.mMap,1.f,0.f);
+            camera.RefreshView();
+            view.SyncCamera();
+        }
     }
     void ReadFlags() {
         lua_getglobal(s.L,"playerSync");

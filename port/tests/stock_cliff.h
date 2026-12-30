@@ -94,8 +94,15 @@ struct Cliff : Pilot {
         Aim(acu);
         Build(acu,0,"uib0701",Deposit("Mass 01"));
         actions.Wait(350);
+        // The opening air raid sometimes leaves the southern extractor in place.
+        // Approach it with the ACU and clear the site before placing our own.
+        const auto south=Deposit("Mass 14");
+        Deploy(acu,south.x+3.f,south.z-8.f,true);
+        actions.Wait(230);
+        if (AttackContact("uib0701",1,south.z-1.f,south.z+1.f,3.f))
+            actions.Wait(180);
         Aim(acu);
-        Build(acu,0,"uib0701",Deposit("Mass 14"));
+        Build(acu,0,"uib0701",south);
         actions.Wait(472);
         Goal("<LOC SCENARIO_0279>","complete","(4/4)");
         std::printf("cliff all four mesa extractors tick %d\n",view.sim.mTick);

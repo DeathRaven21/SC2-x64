@@ -12,14 +12,18 @@ from check_stockframe import BUILD, launch
 from check_stockmenu import capture, loading
 
 
-def check_import(root, source, *, game=False):
-    """Use a private copy of an early Prime Target save, with live commander."""
+def check_import(root, source, *, game=False, operation="SC2_CA_U01"):
+    """Load an isolated campaign checkpoint with a live commander and objective."""
+    if not re.fullmatch(r"SC2_CA_[UIC]0[1-6]", operation):
+        raise ValueError("Expected a campaign operation ID")
     target = root / "PC mission.SC2SaveGame"
     with source.open("rb") as src, target.open("xb") as dst:
         shutil.copyfileobj(src, dst)
     before = hashlib.sha256(target.read_bytes()).digest()
-    report = launch(root, "stockplay", ["--test-campaign-import", root / "import.png"],
-                    timeout=1200, game=game).replace("\r", "")
+    args = ["--test-campaign-import", root / "import.png"]
+    if operation != "SC2_CA_U01":
+        args.append(operation)
+    report = launch(root, "stockplay", args, timeout=1200, game=game).replace("\r", "")
     if hashlib.sha256(target.read_bytes()).digest() != before or any(root.glob("*.sav")):
         raise RuntimeError("Read-only campaign import changed the local files")
     if (report.count("Title selected PC mission.SC2SaveGame\n") != 1
@@ -109,11 +113,14 @@ def check(root, *, game=False):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--game", action="store_true", help="read the PC packages directly without staging")
-    parser.add_argument("--pc-save", type=Path, help="also check a private early Prime Target checkpoint")
+    parser.add_argument("--pc-save", type=Path, help="also check a private campaign checkpoint")
+    parser.add_argument("--operation", help="operation ID of the supplied checkpoint, default SC2_CA_U01")
     args = parser.parse_args()
+    if args.operation and (not args.pc_save or not re.fullmatch(r"SC2_CA_[UIC]0[1-6]", args.operation)):
+        parser.error("--operation requires --pc-save and an ID such as SC2_CA_I03")
     ctypes.windll.kernel32.SetErrorMode(0x8003)
     with tempfile.TemporaryDirectory(prefix="missionfiles-", dir=BUILD) as folder:
         check(Path(folder), game=args.game)
     if args.pc_save:
         with tempfile.TemporaryDirectory(prefix="missionimport-", dir=BUILD) as folder:
-            check_import(Path(folder), args.pc_save, game=args.game)
+            check_import(Path(folder), args.pc_save, game=args.game, operation=args.operation or "SC2_CA_U01")

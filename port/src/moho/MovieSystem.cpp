@@ -3,6 +3,7 @@
 #include "Disk.h"
 #include "MovieMixer.h"
 #include "Path.h"
+#include "SimPrecision.h"
 #include <algorithm>
 #include <thread>
 
@@ -43,6 +44,13 @@ float MovieSystem::Duration(const char* name) { // 0xa73280
     }
     decoder.Close();
     if (!info.tracks) return 0;
+    // The PC player and simulation round the rate to single precision
+    // before division. GetMovieDuration for PH_Brain is one float below
+    // 20 seconds. The standalone codec harness retains the x87 product.
+    if (device || SimPrecision::Single()) {
+        const float fps=float(info.rateMilli)*.001f;
+        return float(info.frames)/fps;
+    }
     return float(static_cast<long double>(info.frames)/(static_cast<long double>(info.rateMilli)*.001f));
 }
 

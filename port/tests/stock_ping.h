@@ -212,6 +212,7 @@ struct PlayerPings {
             // Windows sends text, Return, Backspace and Escape via WM_CHAR.
             // Forward navigation keys here and swallow world shortcuts.
             if (key!=VK_LEFT && key!=VK_RIGHT && key!=VK_END && key!=VK_HOME &&
+                key!=VK_UP && key!=VK_DOWN && key!=VK_PRIOR && key!=VK_NEXT &&
                 key!=VK_DELETE && key!=VK_INSERT) return true;
             code=KeycodeMSWToMaui(key);
         }
@@ -237,6 +238,15 @@ struct PlayerPings {
             MauiMouseEvent leave{MauiMouseMessage::Motion,-1,-1};
             frame->Input().HandleMouse(leave,{});
         }
+    }
+    bool Wheel(int x,int y,WPARAM buttons,bool alt) {
+        if (!Hit(x,y) || MAUI_GetDragger()) return false;
+        const auto state=LOWORD(buttons);
+        MauiMouseEvent event{MauiMouseMessage::Wheel,x,y,bool(state&MK_LBUTTON),
+            bool(state&MK_MBUTTON),bool(state&MK_RBUTTON),bool(state&MK_CONTROL),
+            bool(state&MK_SHIFT),alt,short(HIWORD(buttons)),WHEEL_DELTA};
+        frame->Input().HandleMouse(event,{});
+        return !event.skipped;
     }
     bool Pointer(Window::Input m,bool enabled) {
         if (!frame || (!Active() && !Captured())) return false;

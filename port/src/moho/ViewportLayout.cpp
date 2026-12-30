@@ -25,11 +25,14 @@ void ViewportLayout::Prepare(const CMauiControl& control,const ViewportIndicator
         }
     }
     // The camera may cross the threshold without a change of layout.
-    auto& camera=view.CurrentCamera();
+    CheckPivot(view.CurrentCamera(),resetPending);
+}
+
+void ViewportLayout::CheckPivot(CameraImpl& camera,bool& pending) {
     if (camera.Distance()>=StrategicSettings::zoomLowerBound &&
-        !defaultIndicators.freeCamera && resetPending) {
+        !defaultIndicators.freeCamera && pending) {
         camera.Reset();
-        resetPending=false;
+        pending=false;
     }
 }
 } // namespace Moho::draw

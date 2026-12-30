@@ -6,6 +6,7 @@
 #include "../src/moho/MauiControl.h"
 #include "../src/moho/MauiFrameInput.h"
 #include "../src/moho/WorldViewFrame.h"
+#include "../src/moho/ViewportLayout.h"
 #include "../src/moho/UIWorldView.h"
 #include <functional>
 
@@ -23,9 +24,13 @@ struct PlayerControls {
     bool panelPointer=false;
     int x=int(width)/2,y=int(height)/2;
     std::function<bool(Window::Input)> intercept{};
+    std::function<bool(int)> routeCamera{};
+    Moho::CameraImpl* pointerCamera=nullptr;
+    Moho::CameraImpl& MouseCamera() const { return pointerCamera?*pointerCamera:v.controller; }
     WorldPointer pointer{};
-    bool resetPad=false;
-    WorldViewPad axes{s.input.stick,s.input.pad,resetPad};
+    // Mouse and pad mark the same viewport pivot. Releasing Space stops
+    // the gesture but leaves the reset armed for a later zoom out.
+    WorldViewPad axes{s.input.stick,s.input.pad,s.input.mouse.rotated};
     WorldViewFrame frame{pointer,s.input.mouse,axes};
 
     void BindCamera() {
@@ -73,19 +78,68 @@ struct PlayerControls {
                 "stock keyboard layout");
         return loadCamera;
     }
+    bool Foreground() const {
+        return IsWindowVisible(host.window) && GetForegroundWindow()==host.window;
+    }
+    void BindPointer() {
+        // 0xc1e4c0 uses the top left of the outer window plus half the
+        // viewport, including in windowed mode. Keep normal edge scrolling
+        // in client coordinates. Only the captured pointer is in screen pixels.
+        pointer.window=[this](unsigned) {
+            RECT bounds{};
+            GetWindowRect(host.window,&bounds);
+            return gpg::Rect2i{int(bounds.left),int(bounds.top),
+                               int(bounds.left)+int(width),int(bounds.top)+int(height)};
+        };
+        pointer.read=[this] {
+            POINT p{};
+            if (pointer.active && GetCursorPos(&p)) return WorldPointer::Point{int(p.x),int(p.y)};
+            return WorldPointer::Point{x,y};
+        };
+        pointer.move=[this](WorldPointer::Point p) {
+            if (Foreground()) SetCursorPos(p.x,p.y);
+        };
+        v.controller.capture=[this](bool enabled) {
+            if (!middle) Capture(enabled);
+        };
+    }
+    void Capture(bool enabled) {
+        if (pointer.window && (!enabled || Foreground())) pointer.Capture(nullptr,enabled);
+    }
+    // Synthetic motion and WM_MOUSELEAVE have no mouse button word. Preserve
+    // held modifiers until their key-up or until the window loses focus.
+    unsigned PointerModifiers() const {
+        return (keys[VK_SHIFT]?MK_SHIFT:0)|(keys[VK_CONTROL]?MK_CONTROL:0);
+    }
+    void SampleDrag() {
+        // One physical delta per frame. WM_MOUSEMOVE includes our own
+        // recenter events and cannot also be added to this delta.
+        if (!pointer.active || !Foreground() || worldSuspended) return;
+        pointer.Update();
+        const auto delta=pointer.delta;
+        pointer.delta={};
+        if (!delta.x && !delta.y) return;
+        if (middle) {
+            MouseCamera().Scroll({float(delta.x),float(delta.y)},false);
+        } else {
+            s.input.mouse.deltaX=delta.x;
+            s.input.mouse.deltaY=delta.y;
+            Pointer(MET_MouseMotion,0,PointerModifiers(),0);
+        }
+    }
+    void EndMiddle() {
+        if (!middle) return;
+        middle=false;
+        if (!s.input.mouse.captured) Capture(false);
+    }
     ~PlayerControls() {
+        Capture(false);
+        v.controller.capture={};
         s.keyboard.keyState={};
         CameraList::Get().Remove(v.controller);
         UIKeyMap::Get().Clear();
     }
 
-    std::function<UserUnit*()> commanderForHome{};
-    void Home() {
-        auto* commander=commanderForHome?commanderForHome():s.receiver.FindUnit({0});
-        if (!commander) return;
-        auto p=commander->mPosition;
-        v.Focus(p.x,p.z,55);
-    }
     // The pad samples the viewport center in UserWorldInput::UpdateCursor.
     // A mouse left over the PC HUD must not block that world sample.
     bool WorldHover(bool over,bool modal) const {
@@ -107,7 +161,11 @@ struct PlayerControls {
         frame.controller=s.services.controller;
         v.controller.controller=frame.controller;
         CUIWorldView::ApplyInputSettings(s.input);
-        frame.AdvanceControls(v.controller,dt,s.L);
+        frame.secondary=pointerCamera!=nullptr;
+        frame.AdvanceControls(MouseCamera(),dt,s.L);
+    }
+    void PrepareView() {
+        draw::ViewportLayout::CheckPivot(MouseCamera(),s.input.mouse.rotated);
     }
     void Shift(bool down) {
         keys[VK_SHIFT]=down;
@@ -118,7 +176,7 @@ struct PlayerControls {
         s.input.CancelEdit();
         s.input.context={};
         s.services.ResetFormation();
-        middle=false;
+        EndMiddle();
     }
     // A mission can take focus between a press and its release. End the
     // old gestures once without sending an artificial click to the world.
@@ -166,7 +224,7 @@ struct PlayerControls {
         keys[key]=down;
         if (key==VK_SPACE) {
             s.input.mouse.space=down;
-            if (!down) Pointer(MET_MouseMotion,0,0,0);
+            if (!down) Pointer(MET_MouseMotion,0,PointerModifiers(),0);
         }
         if (!down) return;
         if (repeat) flags|=1u<<30;
@@ -175,11 +233,6 @@ struct PlayerControls {
         MauiKeyEvent event{MET_Char,KeycodeMSWToMaui(int(key)),int(key),
                            keys[VK_SHIFT],keys[VK_CONTROL],keys[VK_MENU]};
         auto& bindings=UIKeyMap::Get();
-        // Home centers the camera only while this chord has no stock or user binding.
-        if (key==VK_HOME && !bindings.HasAction(event)) {
-            if (!(flags&(1u<<30)) && !MAUI_KeyboardFocus() && !MAUI_SceneKeyboardFocus()) Home();
-            return;
-        }
         if (key==VK_ESCAPE) {
             if (s.input.SelectionDrag() || s.input.BuildDrag() || s.input.EditDrag() || middle) {
                 if (!repeat) CancelDrag();
@@ -229,7 +282,7 @@ struct PlayerControls {
             }
             return;
         }
-        if (m.type==WM_MOUSELEAVE) { Pointer(MET_MouseExit,0,0,0);return; }
+        if (m.type==WM_MOUSELEAVE) { Pointer(MET_MouseExit,0,PointerModifiers(),0);return; }
         POINT pt{short(LOWORD(m.point)),short(HIWORD(m.point))};
         if (m.type==WM_MOUSEWHEEL) ScreenToClient(host.window,&pt);
         auto dx=pt.x-x,dy=pt.y-y;
@@ -237,10 +290,18 @@ struct PlayerControls {
         panelPointer=false;
         x=pt.x;y=pt.y;
         unsigned state=LOWORD(m.key);
-        if (m.type==WM_MBUTTONDOWN || m.type==WM_MBUTTONDBLCLK) { middle=true;return; }
-        if (m.type==WM_MBUTTONUP) { middle=false;return; }
+        if (routeCamera && !routeCamera(x)) {
+            if (s.input.mouse.inside) Pointer(MET_MouseExit,0,state,0);
+            return;
+        }
+        if (m.type==WM_MBUTTONDOWN || m.type==WM_MBUTTONDBLCLK) {
+            middle=true;
+            Capture(true);
+            return;
+        }
+        if (m.type==WM_MBUTTONUP) { EndMiddle();return; }
         if (middle && m.type==WM_MOUSEMOVE) {
-            if (!worldSuspended) v.controller.Scroll({float(dx),float(dy)},false);
+            if (!worldSuspended) MouseCamera().Scroll({float(dx),float(dy)},false);
             return;
         }
         if (!s.input.mouse.inside) Pointer(MET_MouseEnter,0,state,0);
@@ -261,10 +322,13 @@ struct PlayerControls {
         host.Poll();
         if (IsWindowVisible(host.window))
             s.keyboard.foreground=reinterpret_cast<MauiKeyInput::Handle>(GetForegroundWindow());
+        SampleDrag();
         std::vector<Window::Input> pending;
         pending.swap(host.events);
         for (auto m:pending) {
             if (host.quit) break;
+            if (pointer.active && m.type==WM_MOUSEMOVE) continue;
+            if (middle && m.type==WM_MBUTTONUP) { EndMiddle();continue; }
             // A dialog can open between a world key press and focus loss.
             // Cancel the gesture in both layers even when the UI owns input.
             const bool consumed=intercept && intercept(m);

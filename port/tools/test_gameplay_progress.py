@@ -59,6 +59,27 @@ class GameplayTests(unittest.TestCase):
         for key in tracker.TRACKS:
             self.assertEqual(self.read()["checks"][0][key]["status"], "stale")
 
+    def test_linked_difference_keeps_both_scores(self):
+        self.record("native", "different")
+        self.record("pc", build="another")
+        self.assertFalse(self.read()["checks"][0]["paired_difference"])
+        before = self.read()["x64_review"]
+        self.assertTrue(self.read()["checks"][0]["needs_x64_review"])
+        self.record("pc", proof="other.json " + "a" * 64)
+        self.assertFalse(self.read()["checks"][0]["paired_difference"])
+        self.record("pc")
+        data = self.read()
+        self.assertTrue(data["checks"][0]["paired_difference"])
+        self.assertFalse(data["checks"][0]["needs_x64_review"])
+        self.assertEqual(data["x64_review"], before - 1)
+        self.assertEqual(data["scores"]["native"]["passed"], 0)
+        self.assertEqual(data["scores"]["pc"]["passed"], 1)
+        self.assertIn("differences reproduced on PC", tracker.summary(data))
+        self.record("native", "different", note="new observation")
+        self.assertFalse(self.read()["checks"][0]["paired_difference"])
+        self.assertEqual(self.read()["x64_review"], before)
+        self.assertEqual(self.read()["checks"][0]["pc"]["status"], "stale")
+
     def test_bad_result_preserves_ledger(self):
         self.record()
         original = self.log.read_bytes()

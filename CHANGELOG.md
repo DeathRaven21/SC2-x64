@@ -2,6 +2,17 @@
 
 The Windows x64 port is in active development. Each build has a separate download and matching source archive on [GitHub Releases](https://github.com/DeathRaven21/SC2-x64/releases).
 
+## [Alpha 3](https://github.com/DeathRaven21/SC2-x64/releases/tag/alpha-3)
+
+- Fixed **Ctrl** and **Shift** being lost when you released **Space** or moved the pointer outside the window. The player now loads the installed controller mappings for each match.
+- Corrected **Home** so it leaves the camera in place when unbound. **Comma** selects and frames the commander. The [controls guide](docs/PLAYING.md#controls) covers group selection, construction and faction abilities.
+- Restored the unassigned split-view and legacy chat line commands. Neither adds a default shortcut.
+- Updated map framing and camera tilt in skirmishes and campaigns. Zooming out after rotating the view now restores the map angle at the PC threshold.
+- Restored window resizing, repositioned skirmish popups after display changes and matched how the PC game mutes audio when minimized.
+- Updated campaign skies, portrait playback and mission timing checks. Improved skirmish research tabs, combat feedback and replay endings.
+
+Alpha 3 has its own profile. In a comparison of three saves, construction drones showed the same small movement differences in both games after a prior match. The port preserves that behavior.
+
 ## [Alpha 2](https://github.com/DeathRaven21/SC2-x64/releases/tag/alpha-2)
 
 - Fixed dragging sliders and scrollbars, releasing the mouse outside a control, and applying or cancelling settings from the main menu and pause screen.

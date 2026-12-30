@@ -21,7 +21,7 @@ struct TeamSaveCheck {
     std::array<Words,times.size()> expected;
     unsigned index=0;
 
-    bool reopen=false;
+    bool reopen=false,preplayed=false;
     std::string File(unsigned n) const {
         const auto id=reopen?std::string("copy"):std::to_string(GetCurrentProcessId());
         return "Team_"+id+"_"+std::to_string(times[n])+".sav";
@@ -123,14 +123,16 @@ struct TeamSaveCheck {
                 while (sim.mTick<times[n] && !sim.mStopped) client.Advance();
                 Require(sim.mTick==times[n] && !lua_gettop(sim.mLua),"Team save tick");
                 expected[n]=Snapshot(sim);
-                if (!slot.Save(File(n).c_str(),s)) throw std::runtime_error(slot.LastError());
+                // The PC comparison supplies three existing slots. Play the
+                // same lead-in and verify them without rewriting the input.
+                if (!reopen && !slot.Save(File(n).c_str(),s)) throw std::runtime_error(slot.LastError());
                 // Test the serialized name. The local loader can still find
                 // the map via the scenario when the header is wrong.
                 Moho::ScriptState user;
                 auto saved=stocksave::detail::ReadSlot(File(n),user.Get());
                 Require(gpg::STR_ToLower(saved.mName.c_str())==match.Base()+".scmap",
                         "Wrong team save map in launch header");
-                std::printf("Team save %d at %s\n",sim.mTick,File(n).c_str());
+                std::printf("Team %s %d at %s\n",reopen?"reference":"save",sim.mTick,File(n).c_str());
             }
         };
         return stocksave::Run(true,save,gameData,nullptr,nullptr,nullptr,&match);
@@ -140,7 +142,8 @@ struct TeamSaveCheck {
         auto& s=player.s;
         Require(index<times.size() && s.sim.mArmies.size()==8 && s.sim.mTick==times[index],
                 "Missing team save");
-        if (!reopen) Require(Snapshot(s.sim)==expected[index],"Team units, motion, health, orders, beams or random state");
+        if (!reopen || preplayed)
+            Require(Snapshot(s.sim)==expected[index],"Team units, motion, health, orders, beams or random state");
         Report(s.sim);
         auto* acu=s.receiver.FindUnit({0});
         bool alive=acu && !acu->mDead;

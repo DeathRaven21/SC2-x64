@@ -50,7 +50,10 @@ struct SplashWindow {
         input.HandleMouse(mouse,{});
     }
     void Poll() {
+        const auto oldWidth=width,oldHeight=height;
         host.Poll();
+        if (!opening.Done() && (oldWidth!=width || oldHeight!=height))
+            opening.Root().SetSize(width,height);
         for (auto e:host.events) {
             if (opening.Done() || host.quit) break;
             Input(e);

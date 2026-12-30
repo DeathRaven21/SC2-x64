@@ -186,7 +186,7 @@ OBSERVERS = {
 }
 
 
-def check(executable, level, strict=False, intro=False, restore=None, observer=None, movie_log=None):
+def check(executable, level, strict=False, intro=False, restore=None, observer=None, movie_log=None, difficulty=2):
     executable = executable.resolve()
     armies, title, commander, expected = evidence(level, intro)
     with tempfile.TemporaryDirectory(prefix=f"stockmissions-{level}-", dir=executable.parent) as folder:
@@ -223,6 +223,8 @@ def check(executable, level, strict=False, intro=False, restore=None, observer=N
             command.append("--" + observer)
         elif intro:
             command.append("--intro")
+        elif difficulty != 2:
+            command.extend(["--difficulty", str(difficulty)])
         run = subprocess.run(
             command, cwd=root, env=env,
             stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
@@ -242,7 +244,7 @@ def check(executable, level, strict=False, intro=False, restore=None, observer=N
             raise RuntimeError(f"{level} failed with 0x{run.returncode & 0xffffffff:08x}")
         if observer:
             if observer in triggers.CASES:
-                triggers.observations(log, name=observer)
+                triggers.observations(log, name=observer, require_clock=True)
             else:
                 observations = importlib.import_module(f"check_{observer}_probe").observations
                 observations(log)
@@ -261,7 +263,7 @@ def check(executable, level, strict=False, intro=False, restore=None, observer=N
                 raise RuntimeError(f"Unexpected escape pod callback for {level}")
         elif callbacks:
             raise RuntimeError(f"Unexpected script callback for {level}")
-        settings = f"armies {armies} difficulty 2 skip {int(not intro)}"
+        settings = f"armies {armies} difficulty {difficulty} skip {int(not intro)}"
         if intro:
             if f"new {level} tick 0 {settings}" not in log or list(root.glob("*.sav*")):
                 raise RuntimeError(f"Unexpected intro settings or checkpoint for {level}")
@@ -287,7 +289,7 @@ def check(executable, level, strict=False, intro=False, restore=None, observer=N
             raise RuntimeError(f"Operation metadata changed for {level}")
         if different and f"repeated tick {ticks['resumed']} " not in log:
             raise RuntimeError(f"Missing repeated run for {level}")
-        if level == "SC2_CA_I02":
+        if level == "SC2_CA_I02" and difficulty == 2:
             landing = re.findall(r"(?m)^landing (\w+) 45/45 tick (\d+)$", log)
             phases = ["continuous", "resumed"] + (["repeated"] if different else [])
             if ([phase for phase, _ in landing] != phases or
@@ -331,6 +333,8 @@ if __name__ == "__main__":
     scope.add_argument("--mission", choices=LEVELS, action="append", type=str.upper)
     scope.add_argument("--all", action="store_true", help="also include the opening mission of each faction")
     mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--difficulty", type=int, choices=(1, 2, 3), default=2,
+                      help="use the menu to select Easy (1), Normal (2) or Hard (3) before saving and reloading")
     mode.add_argument("--intro", action="store_true",
                       help="play and verify the full opening instead of testing a checkpoint")
     mode.add_argument("--restore", nargs=2, type=Path, metavar=("SAVE", "PC_LOG"),
@@ -358,7 +362,8 @@ if __name__ == "__main__":
         check(args.executable, args.mission[0], restore=args.restore)
         raise SystemExit(0)
     levels = args.mission or [level for level in LEVELS if args.all or not level.endswith("01")]
-    changed = [level for level in levels if check(args.executable, level, args.strict_continuation, args.intro)]
+    changed = [level for level in levels if check(args.executable, level, args.strict_continuation, args.intro,
+                                                  difficulty=args.difficulty)]
     if args.intro:
         print(f"Verified {len(levels)} complete openings")
     else:

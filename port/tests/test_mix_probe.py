@@ -24,6 +24,17 @@ class TestCombatAudio(unittest.TestCase):
     def test_complete(self):
         self.assertEqual(compare(*inputs())["status"], "match")
 
+    def test_installed_player(self):
+        pc, x64 = inputs()
+        x64 = x64.replace("SC2_PCM_BANKS", "stock PC projects")
+        helper = "Player audio helper profile Audio-0123456789abcdef/SC2-StockAudio32.exe\n"
+        layout = "Player audio layout 2 speakers\n"
+        self.assertEqual(compare(pc, helper + layout + x64), compare(pc, x64))
+        for bad in (helper * 2, layout * 2, layout.replace("2", "0"),
+                    helper.replace("profile", "failed"), "Player audio missing 1\n"):
+            with self.subTest(line=bad), self.assertRaises(ValueError):
+                compare(pc, bad + x64)
+
     def test_reference(self):
         pc, x64 = inputs()
         for old, new in [("PLAY tank true", "PLAY tank false"), ("MUTE 0", "MUTE 1"),

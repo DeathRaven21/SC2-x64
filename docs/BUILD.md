@@ -58,7 +58,7 @@ $env:SC2_ZLIB = "C:\path\to\zlib-1.4.tar.gz"
 python -B build.py -j 2
 ```
 
-The default build produces the combined `port/build/port64_stockplay.exe`. Packaging names it `SC2-x64-Alpha-2.exe`.
+The default build produces the combined `port/build/port64_stockplay.exe`. Packaging names it `SC2-x64-Alpha-3.exe`.
 
 - The x64 player includes the Windows entry point, engine, native audio mixer and zlib.
 - The build compiles `SC2-StockAudio32.exe` from source and uses LLVM-MinGW windres to embed it as Windows resource `RCDATA/311`. The loose copy in the build directory is an intermediate file.
@@ -90,7 +90,7 @@ Use a new output directory. From the source root, run the following commands.
 
 ```powershell
 python -B port/tools/pack_preview.py ../SC2-alpha
-python -B port/tests/check_preview_package.py ../SC2-alpha Alpha-2
+python -B port/tests/check_preview_package.py ../SC2-alpha Alpha-3
 ```
 
 The packager reads the combined x64 player and third-party notices. It
@@ -101,7 +101,7 @@ a source commit in the comment, supply `--revision` and a Git commit hash.
 Extract both files from the ZIP into the game’s `bin` directory.
 Keep `SupremeCommander2.exe` in place. The player finds the game relative
 to the running EXE and stores its profile, saves and `last-launch.log` in
-`%LOCALAPPDATA%\SC2-x64\Alpha-2`. Neither the source release nor the
+`%LOCALAPPDATA%\SC2-x64\Alpha-3`. Neither the source release nor the
 player ZIP includes game data, recordings or sound banks.
 
 ## Content detection

@@ -17,7 +17,13 @@ def player_profile(exe):
     prefix = "SC2-x64-"
     if exe.stem[:len(prefix)].casefold() != prefix.casefold() or exe.suffix.casefold() != ".exe":
         raise ValueError("Use the installed player's original filename")
-    return release_folder(release(exe.stem[len(prefix):]))
+    build = exe.stem[len(prefix):]
+    # Private players have their own profile. Keep the release packager's
+    # allowlist separate from the builds we can exercise in the lab.
+    dev = re.fullmatch(r"Dev-([1-9][0-9]*)", build, re.I)
+    if dev:
+        return "Dev-" + dev[1]
+    return release_folder(release(build))
 
 
 def play(exe, mode, *args, files=None):

@@ -155,16 +155,16 @@ struct Operation : stockcampaign::CampaignOrders {
             }
             pending=true;
         }
-        void Check(stockworld::Session& view) {
+        void Check(Sim& sim) {
             Require(!unexpected,"unexpected Kraken callback error");
             if (!pending) return;
-            Script(view.sim.mLua,R"lua(
+            Script(sim.mLua,R"lua(
                 local k=ScenarioInfo.P2_Kraken
                 assert(k and k:IsDead() and k.packed and k:GetWeapon("BodyAim")==nil)
             )lua");
             pending=false;
             observed=true;
-            std::printf("strike Kraken PC stop callback after weapon cleanup tick %d\n",view.sim.mTick);
+            std::printf("strike Kraken PC stop callback after weapon cleanup tick %d\n",sim.mTick);
         }
     };
     void Kraken() {
@@ -176,10 +176,13 @@ struct Operation : stockcampaign::CampaignOrders {
         // dive after it takes damage. Use the actual vertical position.
         bool surfaced=false,dived=false;
         KrakenCallbacks callbacks;
-        for (int i=0;i<320 && goal.complete=="incomplete";++i) {
+        // The fleet can lose ships on the way in and need more than
+        // four passes. Allow one more attack while the objective is open.
+        constexpr int passes=5, samplesPerPass=80;
+        for (int i=0;i<passes*samplesPerPass && goal.complete=="incomplete";++i) {
             for (int n=0;n<10;++n) {
                 actions.step();
-                callbacks.Check(view);
+                callbacks.Check(view.sim);
             }
             if (goal.complete!="incomplete") break;
             if (i%40==0) {
@@ -188,12 +191,12 @@ struct Operation : stockcampaign::CampaignOrders {
                 if (std::abs(p.y-water)<.2f) surfaced=true;
                 if (surfaced && p.y<water-1.f) dived=true;
             }
-            if (i%80==40) AttackContact("ucx0113");
-            callbacks.Check(view);
+            if (i%samplesPerPass==samplesPerPass/2) AttackContact("ucx0113");
+            callbacks.Check(view.sim);
         }
         Require(surfaced && dived && goal.complete=="complete" && goal.progress=="(1/1)","Get Kraken");
         Script(S,"assert(ScenarioInfo.P2_Kraken:IsDead() and not ScenarioInfo.S1_obj10.Active)");
-        callbacks.Check(view);
+        callbacks.Check(view.sim);
         std::printf("strike Get Kraken surfaced and dived tick %d\n",view.sim.mTick);
     }
     // Issue a viewport order to a selected group. For the distant bay,

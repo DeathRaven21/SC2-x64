@@ -97,6 +97,16 @@ def measure(plan=PLAN, log=LOG):
         if (item["pc"]["status"] == "pass" and code in failures
                 and failures[code] > latest[code, "pc"]):
             item["pc"]["status"] = "stale"
+        # An exact comparison can explain a difference between two native
+        # runs. Only link the results when one report covers both questions.
+        # Neither score changes, and any subsequent difference needs review.
+        pc, native = item["pc"], item["native"]
+        item["paired_difference"] = (
+            pc["status"] == "pass" and native["status"] == "different"
+            and pc["event"]["build"] == native["event"]["build"]
+            and pc["event"]["proof"] == native["event"]["proof"]
+        )
+        item["needs_x64_review"] = native["status"] != "pass" and not item["paired_difference"]
         for track in TRACKS:
             counts[track][item[track]["status"]] += 1
     total = len(checks)
@@ -105,7 +115,8 @@ def measure(plan=PLAN, log=LOG):
     native_only = sum(i["native"]["status"] == "pass" and i["pc"]["status"] != "pass"
                       for i in checks.values())
     return dict(updated=max((stamp for stamp, _ in latest.values()), default=""), total=total,
-                scores=scores, native_only=native_only, checks=list(checks.values()))
+                scores=scores, native_only=native_only, checks=list(checks.values()),
+                x64_review=sum(i["needs_x64_review"] for i in checks.values()))
 
 
 def summary(data, short=False):
@@ -113,7 +124,8 @@ def summary(data, short=False):
     def label(key):
         a = data["scores"][key]
         return f"{a['passed']}/{n} ({a['percent']:.1f}%)"
-    line = f"PC matches {label('pc')}    x64 checks passed {label('native')}"
+    line = (f"PC matches {label('pc')}    x64 checks passed {label('native')}"
+            f"    x64 reviews open {data['x64_review']}")
     if short:
         return line
     output = ["SC2  /  OFFLINE SKIRMISH                                 GAMEPLAY CHECKS",
@@ -127,14 +139,18 @@ def summary(data, short=False):
         output.append(f"{area:<30} {a:>6}/{k:<3} {b:>6}/{k:<3}    [{bar:<16}]")
     score = data["scores"]["pc"]
     differences = [c["label"] for c in data["checks"] if c["pc"]["status"] == "different"]
-    issues = [c["label"] for c in data["checks"] if c["native"]["status"] in ("failed", "different")]
+    paired = [c["label"] for c in data["checks"] if c["paired_difference"]]
+    issues = [c["label"] for c in data["checks"]
+              if c["native"]["status"] in ("failed", "different") and not c["paired_difference"]]
     output += ["", f"{score['remaining']} still need a PC match. {data['native_only']} passed only in x64."]
     if differences:
         output.append("Observed differences   " + ", ".join(differences))
     if issues:
         output.append("Open x64 issues        " + ", ".join(issues))
+    if paired:
+        output.append("Resolved x64 differences reproduced on PC    " + ", ".join(paired))
     output += ["", "Each check counts once. Percentages describe this checklist only.",
-               "Campaign and multiplayer are deferred. Code coverage is separate."]
+               "Campaign, multiplayer and code coverage are tracked separately."]
     return "\n".join(output)
 
 

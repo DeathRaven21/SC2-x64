@@ -90,7 +90,7 @@ struct Video {
 
     bool Open(const Byte* data,std::size_t size,UsmAudio& audio) {
         if (!data || size<32 || std::memcmp(data,"CRID",4)) return false;
-        unsigned precision=8,frames=0,packets=0;
+        unsigned precision=8,frames=0,packets=0,rateMilli=0;
         std::size_t first=0;
         stream.reserve(size);
         while (first<size) {
@@ -131,6 +131,13 @@ struct Video {
                 Header table{payload+8,Big32(payload+4)};
                 precision=table.Read("mpeg_dcprec",8);
                 frames=table.Read("total_frames");
+                // USM presentation timestamps can differ from the MPEG
+                // sequence rate. PH_Brain schedules 240 frames over 20 s.
+                const unsigned n=table.Read("framerate_n"),d=table.Read("framerate_d");
+                if (n && d) {
+                    const auto rate=(std::uint64_t(n)*1000+d/2)/d;
+                    if (rate<=~0u) rateMilli=unsigned(rate);
+                }
                 break;
             }
         }
@@ -143,7 +150,8 @@ struct Video {
         plm_video_set_dc_precision(reader.get(),int(precision));
         info.width=unsigned(plm_video_get_width(reader.get()));
         info.height=unsigned(plm_video_get_height(reader.get()));
-        info.rateMilli=unsigned(std::lround(plm_video_get_framerate(reader.get())*1000));
+        info.rateMilli=rateMilli ? rateMilli :
+            unsigned(std::lround(plm_video_get_framerate(reader.get())*1000));
         info.frames=frames?frames:packets;
         info.tracks=1;
         return info.rateMilli && info.width && info.height && !(info.width%2 || info.height%2);

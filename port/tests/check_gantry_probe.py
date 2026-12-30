@@ -1,11 +1,12 @@
-"""Check a paid Fatboy II build, two main turret volleys and target damage."""
+"""Check a paid Fatboy II build, three main turret volleys and target damage."""
+from collections import Counter
 import sys
 
 from check_opening_probe import require, uint
 from check_outcome_probe import numbers, run_report
 from check_trial import compare_trials, finish, probe_rows
 
-LAST = 1620
+LAST = 1660
 
 
 def parse(text):
@@ -51,12 +52,14 @@ def parse(text):
             require(hp == -1 and row[6] == ("BuildFactory" if t >= 91 else "-"), "Missing build order")
         frames[t] = row[2:]
     finish(rows, LAST)
-    require(last_level == 7 and release and hit and len(shots) == 6 and len(set(shots.values())) == 2,
+    volleys = Counter(shots.values())
+    require(last_level == 7 and release and hit and list(volleys.values()) == [3, 3, 3],
             "Missing research, deployment, shots or impact")
     mass, energy = (float(frames[91][i])-float(frames[92][i])+income for i, income in ((1, .1), (2, .5)))
     require(abs(mass-600) < .001 and abs(energy-2350) < .001, "Unexpected Fatboy II build cost")
     return dict(gantry=frames, shots=shots), dict(tech_ticks=list(research.values()), release=release,
-                first_fire=shots[1], impact=hit, target_hp=float(frames[hit][-1]), shots=len(shots))
+                first_fire=shots[1], impact=hit, target_hp=float(frames[hit][-1]), shots=len(shots),
+                volley_ticks=list(volleys), final_hp=float(frames[LAST][-1]))
 
 
 def compare(pc, x64):

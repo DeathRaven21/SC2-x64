@@ -95,8 +95,12 @@ struct Prison : Pilot {
         MoveSelected(gunship,625,459,true);
         actions.Wait(358);
         Require(Attack("scb2304",1,5)>0,"prison gate control attack");
-        MoveSelected(gunship,586,411,true);
-        Attack("scb2304",1,6);
+        // Both gate controls can fall during the first attack. Avoid
+        // ordering another pass over their wrecks after that happens.
+        if (Read(S,"return tostring(ScenarioInfo.S1_obj10 and ScenarioInfo.S1_obj10.Complete)")!="true") {
+            MoveSelected(gunship,586,411,true);
+            Attack("scb2304",1,6);
+        }
         Goal("<LOC SCENARIO_0253>","complete","(2/2)");
         Script(S,R"lua(
             local i=ScenarioInfo

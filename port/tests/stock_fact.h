@@ -53,6 +53,11 @@ struct FactFinder : Pilot {
         Build(engineer,0,"ucb0102",{458,0,553});
         Build(engineer,1,"ucb0102",{506,0,572});
         Buy("CCB_TRAINING1",3);
+#ifdef SC2_RECORD_CAMPAIGN
+        // The controlled chapter clock shifts the attacking wave. Move
+        // the commander back under cover while the download runs.
+        Deploy(acu,494,553,true);
+#endif
         Buy("CAB_TRAINING1",3);
         Produce(airfield,0,{{fighter,18}});
         Aim(acu);
@@ -68,6 +73,9 @@ struct FactFinder : Pilot {
         Build(engineer,0,"ucb0101",{448,0,558});
         Build(engineer,1,"ucb0102",{498,0,551});
         actions.Wait(1640);
+        // The download can finish before the dialogue assigns the gate.
+        // Allow the handoff to complete, but still require the fourth goal.
+        AwaitGoals(4,180);
         Goal("<LOC SCENARIO_0155>","complete");
         Goal("<LOC SCENARIO_0157>","incomplete","(0/1)");
         Script(S,"assert(ScenarioInfo.M1_obj10.Complete and not ScenarioInfo.P1_PLAYER_Brain:IsDead())");

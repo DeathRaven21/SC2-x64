@@ -55,6 +55,10 @@ struct PlayerRanges {
             target.ToggleMilitary=panel.ToggleMilitary
             target.ToggleIntel=panel.ToggleIntel
             target.ToggleStrategicView=panel.ToggleStrategicView
+            -- The two unassigned legacy actions still resolve on PC.
+            -- Keep their original handlers and do not create extra buttons.
+            target.ToggleDefense=panel.ToggleDefense
+            target.ToggleEconomy=panel.ToggleEconomy
             -- Reapply just the three in-match option keys, in the same
             -- order and with the same callbacks as optionslogic.Apply.
             local options=fromPlayer('/lua/ui/options/optionslogic.lua')
@@ -89,10 +93,10 @@ struct PlayerRanges {
         if (renderer.pass) inputs.fogIntel=(renderer.pass&1 ? first : second).get();
         return true;
     }
-    bool Project(stockframe::View& v,draw::TerrainTargets& inputs,float fraction) {
+    bool Project(stockframe::View& v,draw::TerrainTargets& inputs,float fraction,float distance) {
         PlayerRangePass layers(v,renderer);
         if (Enabled() && !layers.Prepare(masks)) return false;
-        bool ok=Submit(layers,inputs,v.controller.Distance(),fraction);
+        bool ok=Submit(layers,inputs,distance,fraction);
         layers.Finish();
         return ok;
     }

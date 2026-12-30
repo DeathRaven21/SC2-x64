@@ -1,6 +1,7 @@
 """Launch local games, saves and a replay through the PC startup dispatcher."""
 import argparse
 import ctypes
+import math
 from pathlib import Path
 import re
 import stat
@@ -8,7 +9,7 @@ import tempfile
 
 from check_stockframe import BUILD, launch, run_packages
 from check_stockmenu import capture, loading
-from check_stockplayreplay import missing_map, seed
+from check_stockplayreplay import OBSERVER_STEPS, missing_map, seed
 
 
 CASES = ("opening", "opening101", "menu-opening", "launcher", "fullscreen", "safe", "ffa", "teams", "campaign", "menu", "campaign-menu", "replay")
@@ -119,28 +120,46 @@ def restore(saved, case, operation, tick, managed, game):
         return report
 
 
-def opening(root, image, case, game, frames):
-    """Use the live tick-zero entrance. Input fixtures start at tick ten."""
-    op, distance, x, z, tick = {
-        "opening": ("001", 1239.04004, 669.5, 344.67621, 30),
-        "opening101": ("101", 726.0, 349.5, 555.16034, 30),
-        "menu-opening": ("105", 968.0, 512.435, 712.48145, 37),
-    }[case]
-    args = ["--test-skirmish-opening"]
-    if case != "menu-opening":
-        args += ["/nofmv", "/map", "SC2_MP_" + op, "/seed", "73531", "/faction", "1", "/playerlimit", "2"]
-    log = run(root, image, args, game)
+OPENINGS = {
+    "opening": ("001", 1239.04004, 669.5, 344.67621, 30),
+    "opening101": ("101", 726.0, 349.5, 555.16034, 30),
+    "menu-opening": ("105", 968.0, 512.435, 712.48145, 37),
+}
+
+
+def check_opening_samples(log, case):
+    """Compare the commander entrance on the fixed 100 ms display clock."""
+    op, distance, x, z, tick = OPENINGS[case]
     require(log, "HUD map camera sc2_mp_" + op, "Skirmish camera 0 ")
     data = [tuple(map(float, row.split()[2:])) for row in log.splitlines() if row.startswith("Skirmish camera ")]
     if len(data) != 31 or any(len(row) != 6 for row in data):
         raise RuntimeError("Missing opening samples")
+    require(log, "Skirmish pivot release, threshold 400.0, smooth return and scripted view passed")
+    # The first user frame publishes the terrain-aligned avatar. The
+    # two-second zoom starts on the next frame. Selection uses the
+    # simulation clock, which runs faster in the menu fixture.
     begin, end = data[0], data[-1]
-    if (begin[0] != 0 or begin[-1] or abs(begin[3] - distance) > .001 or abs(begin[4] - distance) > .001
+    for frame, row in enumerate(data):
+        t = min(1.0, max(0.0, (frame - 1) / 20.0))
+        zoom = distance + (40.0 - distance) * t * t * (3.0 - 2.0 * t)
+        target = distance if frame < 2 else 40.0
+        if (not all(map(math.isfinite, row)) or abs(row[3] - zoom) > .001
+                or abs(row[4] - target) > .001 or row[5] != int(row[0] >= 12)):
+            raise RuntimeError(f"Wrong opening frame {frame} on {op}: {row}")
+    if (begin[0] != 0
             or end[0] != tick or abs(end[1] - x) > .01 or abs(end[2] - z) > .01
-            or any(b[0] <= a[0] or b[3] > a[3] + .001 for a, b in zip(data, data[1:]))
-            or any(row[4] != 40 or row[5] != int(row[0] > 10) for row in data[1:])
-            or any(abs(row[3] - 40) > .001 for row in data[20:])):
+            or any(b[0] <= a[0] or b[3] > a[3] + .001 for a, b in zip(data, data[1:]))):
         raise RuntimeError(f"Wrong skirmish camera, zoom or selection on {op}")
+
+
+def opening(root, image, case, game, frames):
+    """Use the live tick-zero entrance. Input fixtures start at tick ten."""
+    op = OPENINGS[case][0]
+    args = ["--test-skirmish-opening"]
+    if case != "menu-opening":
+        args += ["/nofmv", "/map", "SC2_MP_" + op, "/seed", "73531", "/faction", "1", "/playerlimit", "2"]
+    log = run(root, image, args, game)
+    check_opening_samples(log, case)
     for name in ("overview", "zoom", "commander"):
         frame = image if name == "commander" else Path(f"{image}.{name}.png")
         capture(frame, f"pc-{case}-{name}", frames)
@@ -156,7 +175,7 @@ def check(root, case="ffa", game=False):
         log = opening(root, image, case, game, frames)
     elif case == "replay":
         with tempfile.TemporaryDirectory(prefix="pc-record-", dir=BUILD) as temp:
-            data = seed(Path(temp))
+            data = seed(Path(temp), game=game)
         if game:
             with tempfile.TemporaryDirectory(prefix="unavailable-map-", dir=BUILD) as work:
                 folder = Path(work)
@@ -172,9 +191,7 @@ def check(root, case="ffa", game=False):
         file = root / "Battle.SC2Replay"
         file.write_bytes(data)
         log = run(root, image, [*args, "/replay", file.name], game)
-        require(log, "Loading complete ", "Replay local army followed 0, 1 and 0",
-                "Replay player tick 485 speed 10 focus 0 observer 255",
-                "replay finished 485 beats 485 commands 10")
+        require(log, "Loading complete ", *OBSERVER_STEPS)
         if file.read_bytes() != data or list(root.glob("*.SC2Replay*")) != [file] or list(root.glob("*.sav*")):
             raise RuntimeError("The startup observer changed the match files")
         for suffix in ("observer", "held", "fast", "followed", "finished"):

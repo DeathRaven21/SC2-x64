@@ -247,7 +247,7 @@ constexpr Observer observers[]={
 
 void Exercise(LaunchHost& host,const Mission& mission,Sim& sim,freshproduction::LocalClient& client,
               stocksave::Session& slot,Comparison& saved,bool intro,WaveTrial* wave=nullptr,bool checkpoint=false,
-              const Observer* observer=nullptr) {
+              const Observer* observer=nullptr,int selectedDifficulty=2) {
     const bool restored=slot.Loaded();
     const auto& game=slot.Manager().mGame;
     const std::string id=mission.id;
@@ -266,7 +266,7 @@ void Exercise(LaunchHost& host,const Mission& mission,Sim& sim,freshproduction::
         Require(slot.Campaign() && game.mUnknown48==id &&
                 game.mUnknown64=="/maps/"+id+"/"+id+"_scenario.lua","mission metadata");
     }
-    Require(difficulty==2 && bool(skip)==!intro,"campaign difficulty and cinematic settings");
+    Require(difficulty==selectedDifficulty && bool(skip)==!intro,"campaign difficulty and cinematic settings");
     Require(sim.mArmies.size()==mission.armies,"campaign armies");
     CheckCampaignRules(mission.id,slot.Original(),*sim.mRules,sim.mLua);
     std::printf("%s %s tick %d armies %zu difficulty %d skip %d\n",restored?"loaded":"new",
@@ -280,7 +280,7 @@ void Exercise(LaunchHost& host,const Mission& mission,Sim& sim,freshproduction::
     ui::ScenePainter painter(sheets);
     std::unique_ptr<ui::ObjectiveView> panel;
     std::unique_ptr<Opening> opening;
-    if (intro) opening=std::make_unique<Opening>(view);
+    if (intro && !restored) opening=std::make_unique<Opening>(view);
     int ready=0,first=0,active=0,foreign=0;
     stockworld::Session::Mission setup;
     setup.initialize=[&] {
@@ -338,7 +338,8 @@ void Exercise(LaunchHost& host,const Mission& mission,Sim& sim,freshproduction::
         cursor=std::make_unique<WorldCursorLua>(view.widget,view.input,view.world,view.services,
                                                 view.cursorState,&view.orders);
     slot.Restore(view);
-    const bool landing=!intro && id=="SC2_CA_I02";
+    // The separate I02 defense and reward checks use the Normal enemy roster.
+    const bool landing=!intro && id=="SC2_CA_I02" && selectedDifficulty==2;
     const bool repeat=saved.repeat;
     if (landing && !restored) saved.marked.Identify(sim);
     Landing targets=saved.marked;
@@ -527,6 +528,7 @@ void Exercise(LaunchHost& host,const Mission& mission,Sim& sim,freshproduction::
         std::printf("intro complete tick %d objectives %zu\n",sim.mTick,view.objectives.items.size());
         return;
     }
+    Script(sim.mLua,("assert(ScenarioInfo.Options.Difficulty=="+std::to_string(selectedDifficulty)+")").c_str());
     if (!restored) {
         saved.before=Observe("save",mission,sim,view);
         if (!slot.Save("mission.sav",view)) throw std::runtime_error(slot.LastError());
@@ -602,13 +604,21 @@ void Mount(const char* data) {
 }
 
 int main(int argc,char** argv) {
-    const bool intro=argc==4 && std::string(argv[3])=="--intro";
+    const bool savedIntro=(argc==5 || argc==6) && std::string(argv[3])=="--checkpoint-intro";
+    const bool intro=savedIntro || (argc==4 && std::string(argv[3])=="--intro");
     const bool wave=argc==6 && std::string(argv[3])=="--wave" && std::string(argv[2])=="SC2_CA_U01";
-    const bool checkpoint=(argc==5 || argc==6) && std::string(argv[3])=="--checkpoint";
+    int difficulty=2;
+    const bool specified=argc==5 && std::string(argv[3])=="--difficulty";
+    if (specified) {
+        const std::string value=argv[4];
+        if (value!="1" && value!="2" && value!="3") return 2;
+        difficulty=value.front()-'0';
+    }
+    const bool checkpoint=savedIntro || ((argc==5 || argc==6) && std::string(argv[3])=="--checkpoint");
     const Observer* observer=nullptr;
     if (argc==4) for (const auto& entry:observers)
         if (std::string(argv[3])==entry.flag && std::string(argv[2])==entry.level) observer=&entry;
-    if (argc!=3 && !intro && !wave && !checkpoint && !observer) return 2;
+    if (argc!=3 && !intro && !wave && !checkpoint && !observer && !specified) return 2;
     std::setvbuf(stdout,nullptr,_IONBF,0);
     try {
         const auto& mission=Operation(argv[2]);
@@ -617,7 +627,7 @@ int main(int argc,char** argv) {
         LaunchHost host;
         std::unique_ptr<OpeningQueries> cameraQueries;
         if (intro) cameraQueries=std::make_unique<OpeningQueries>(host.groups.sim);
-        auto pending=host.Start(mission,!intro,unsigned(std::string(mission.id).back()-'1'));
+        auto pending=host.Start(mission,!intro,unsigned(std::string(mission.id).back()-'1'),nullptr,difficulty);
         Comparison saved;
         WaveTrial trial;
         const bool replies=checkpoint && argc==6;
@@ -631,7 +641,7 @@ int main(int argc,char** argv) {
                 DISK_GetFileSystem()->AddSearchPath((std::string(argv[1])+"/"+key).c_str(),"/",false);
         };
         auto play=[&](Sim& sim,freshproduction::LocalClient& client,stocksave::Session& slot) {
-            Exercise(host,mission,sim,client,slot,saved,intro,(wave || replies)?&trial:nullptr,checkpoint,observer);
+            Exercise(host,mission,sim,client,slot,saved,intro,(wave || replies)?&trial:nullptr,checkpoint,observer,difficulty);
         };
         if (checkpoint) {
             pending.reset();

@@ -88,7 +88,7 @@ struct LaunchHost : stockfrontend::Context {
     // The title screen's tutorial button bypasses catalog navigation.
     // Its lazy initialization uses the same host and private profile.
     std::unique_ptr<SessionLaunch> Start(const Mission& mission,bool skip,unsigned previous=0,
-                                         void (*fromTitle)(LaunchHost&)=nullptr) {
+                                         void (*fromTitle)(LaunchHost&)=nullptr,int difficulty=2) {
         const std::string id=mission.id;
         groups.core.Apply(L);
         groups.user.Apply(L);
@@ -185,6 +185,11 @@ struct LaunchHost : stockfrontend::Context {
             Require(catalog.operation==id,"faction operation");
             auto* title=catalog.menu->Find("t_op_title");
             Require(title && !title->style.text.empty(),"missing operation title");
+            // Use the same menu action as the player, including the wrap from Hard to Easy.
+            Require(difficulty>=1 && difficulty<=3,"requested difficulty");
+            for (int n=0;n<2 && catalog.difficulty!=difficulty;++n)
+                Click(*catalog.menu,"CampaignToggleDifficulty");
+            Require(catalog.difficulty==difficulty,"menu difficulty");
             if (catalog.skipNIS!=skip) Click(*catalog.menu,"SkipNisToggle");
             Require(catalog.skipNIS==skip,"campaign opening selection");
             Click(*catalog.menu,"StartSelectedCampaignOp");

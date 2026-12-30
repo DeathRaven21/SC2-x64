@@ -12,6 +12,8 @@ struct ViewportLayout {
     Point2 origin{},size{};                                                    // viewport +0x08..14
     bool resetPending=false;                                                  // viewport +0x70e
 
+    // Called after the displayed zoom advances, also on unchanged viewports.
+    static void CheckPivot(CameraImpl&,bool& pending);
     void Prepare(const CMauiControl&,const ViewportIndicators&,WorldCursor&,
                  bool updateCursor);                                          // 0xc20740
 };

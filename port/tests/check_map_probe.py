@@ -15,6 +15,7 @@ import sys
 from check_opening_probe import require
 from check_outcome_probe import difference
 from check_trial import probe_rows
+from stock_research_pages import research_groups
 
 NAMES = [f"sc2_mp_{i:03}" for group in (range(1, 8), range(101, 107), range(201, 207),
                                          range(301, 307)) for i in group]
@@ -68,7 +69,7 @@ def parse_pc(name, text, side):
     require(end == ["END", "30"] and len(stop) == 3 and int(stop[1]) >= 35 and stop[2] == "5",
             "Incomplete PC session")
     return dict(size=size, bounds=bounds, starts=spawns, generator=build[1],
-                builds=len(basic)-1, land=int(research[3]), tabs=int(research[2]))
+                builds=len(basic)-1, land=int(research[3]), groups=int(research[2]))
 
 
 def parse_player(name, text, side):
@@ -84,8 +85,12 @@ def parse_player(name, text, side):
     gen, count, land, tabs = one(text, rf"^Map player {name} (\w+) builds (\d+) land (\d+) tabs (\d+) icons 3 tick 30")
     require("AI active 1 " in text and "finished 30 callback_errors 0 fatal 0" in text,
             "Incomplete player session")
+    # maps_ui.lua counts layout tables. Illuminate has no NAVAL table but
+    # the original research window still lets the player open the empty tab.
+    require(int(tabs) == 5, "Missing research tab")
+    groups = research_groups(text, FACTIONS[side].lower())
     return dict(size=[int(w), int(h)], bounds=list(map(int, bounds)), starts=spawns,
-                generator=gen, builds=int(count), land=int(land), tabs=int(tabs))
+                generator=gen, builds=int(count), land=int(land), groups=groups)
 
 
 def compare(pc, player):

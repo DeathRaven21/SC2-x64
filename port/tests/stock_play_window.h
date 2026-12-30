@@ -76,12 +76,37 @@ struct Window {
     const bool interactive;
     HWND window;
     GameWindowHost frameHost;
+    GameDisplayHost clientDisplay;
     std::optional<WSupComFrame> frame;
-    bool moved=false;
+    bool moved=false,clientChanged=false,inSizeMove=false;
+    void (*onMinimize)(bool)=nullptr;
     Display display;
     gal::DeviceD3D9& renderer;
     explicit Window(bool visible,lua_State* user=nullptr,CUserPrefs* prefs=nullptr)
         :interactive(visible),window(nullptr),display(nullptr),renderer(Open(visible,user,prefs)) {
+        // The PC frame and the render child share one HWND in the player.
+        // Bind the frame only after CreateWindow and device startup have
+        // finished sending their initial size notifications.
+        if (!frame) {
+            frameHost.create=[this](const wchar_t*,WindowPoint,WindowSize,std::int32_t,const wchar_t*) {
+                return reinterpret_cast<GameWindowHost::Handle>(window);
+            };
+            frame.emplace(frameHost,"Supreme Commander 2",WindowPoint{},WindowSize{int(width),int(height)},0);
+        }
+        frameHost.display=&clientDisplay;
+        clientDisplay.context=[this]() -> const gal::DeviceContext& { return RequestedDisplay(); };
+        clientDisplay.clientSize=[this] {
+            RECT rect{};
+            Require(GetClientRect(window,&rect)!=0,"Read player client size");
+            return WindowSize{int(rect.right),int(rect.bottom)};
+        };
+        clientDisplay.resizeClient=[this](WindowRect rect,unsigned) {
+            auto actual=clientDisplay.clientSize();
+            if (!IsZoomed(window) && (actual.width!=rect.width || actual.height!=rect.height))
+                FitClient(rect.width,rect.height);
+        };
+        clientDisplay.ready=[] { return true; };
+        clientDisplay.reset=[this](const auto& mode) { RequestDisplay(mode); };
         if (frame && prefs) {
             frameHost.position=[this] {
                 RECT bounds{};
@@ -163,6 +188,7 @@ struct Window {
     static void ReadSize(int& argc,char** argv) {
         int first=std::strcmp(argv[3],"--frontend")==0?3:
                   (std::strcmp(argv[3],"--test-startup")==0 ||
+                   std::strcmp(argv[3],"--test-resize")==0 ||
                    std::strcmp(argv[3],"--test-display")==0)?4:0;
         if (!first && argc<7) return;
         int start=first?first:argc-4;
@@ -305,7 +331,7 @@ struct Window {
         cls.lpszClassName=L"SC2StockPlay";
         static const ATOM registered=RegisterClassExW(&cls);
         Require(registered!=0,"Window class");
-        DWORD style=exclusive?WS_POPUP:(WS_OVERLAPPED|WS_CAPTION|WS_SYSMENU|WS_MINIMIZEBOX);
+        DWORD style=exclusive?WS_POPUP:WS_OVERLAPPEDWINDOW;
         DWORD extra=visible ? 0 : WS_EX_TOOLWINDOW|WS_EX_NOACTIVATE;
         // The PC summary is authored at 1024 by 768. Prefer its full
         // height where the desktop can also fit the border and caption.
@@ -317,10 +343,28 @@ struct Window {
         }
         RECT box{0,0,LONG(width),LONG(height)};
         Require(AdjustWindowRectEx(&box,style,FALSE,extra)!=0,"Window dimensions");
+        // The PC applies the wx frame minimum to the outer rectangle on
+        // creation. WM_GETMINMAXINFO cannot do that here until the HWND is
+        // bound. Hidden render checks have no desktop frame to constrain.
+        if (visible && !exclusive) {
+            const auto minimum=self->frameHost.minimum;
+            box.right=std::max(box.right,box.left+minimum.width);
+            box.bottom=std::max(box.bottom,box.top+minimum.height);
+        }
         auto hwnd=CreateWindowExW(extra,cls.lpszClassName,L"Supreme Commander 2",
                          style,exclusive?0:left,exclusive?0:top,box.right-box.left,box.bottom-box.top,
                          nullptr,nullptr,cls.hInstance,self);
         Require(hwnd!=nullptr,"Create skirmish window");
+        if (visible && !exclusive) {
+            RECT client{};
+            if (!GetClientRect(hwnd,&client) || client.right<=0 || client.bottom<=0) {
+                DestroyWindow(hwnd);
+                throw std::runtime_error("Read initial player client size");
+            }
+            // Size the first back buffer, camera and HUD to the same client.
+            width=unsigned(client.right);
+            height=unsigned(client.bottom);
+        }
         std::printf("Player window %ux%u\n",width,height);
         if (left!=CW_USEDEFAULT) std::printf("Player position %d %d\n",left,top);
         return hwnd;
@@ -345,7 +389,23 @@ struct Window {
             }
             break;
         case WM_CLOSE: self->quit=true; return 0; // release the device before destroying its HWND
-        case WM_SIZE: self->minimized=w==SIZE_MINIMIZED; break;
+        case WM_GETMINMAXINFO:
+            if (hwnd==self->window && !self->frameHost.configuring &&
+                (GetWindowLongPtrW(hwnd,GWL_STYLE)&WS_THICKFRAME)) {
+                // The wx frame constrains the outer tracking rectangle.
+                // WSupComFrame::Resize clamps the client on release.
+                auto& minimum=reinterpret_cast<MINMAXINFO*>(l)->ptMinTrackSize;
+                minimum={self->frameHost.minimum.width,self->frameHost.minimum.height};
+                return 0;
+            }
+            break;
+        case WM_ENTERSIZEMOVE: self->inSizeMove=true; break;
+        case WM_EXITSIZEMOVE: self->inSizeMove=false; break;
+        case WM_SIZE:
+            if ((w==SIZE_MAXIMIZED || w==SIZE_RESTORED) && hwnd==self->window &&
+                !self->frameHost.configuring && (GetWindowLongPtrW(hwnd,GWL_STYLE)&WS_THICKFRAME))
+                self->clientChanged=true;
+            break;
         case WM_MOVE:
             if (self->frameHost.prefs && !IsIconic(hwnd)) self->moved=true;
             break;
@@ -395,6 +455,15 @@ struct Window {
             DispatchMessageW(&message);
         }
         Require(!overflow,"Input queue allocation");
+        // CScApp::Frame (0xc9e030) checks IsIconic. A visible window that
+        // loses focus keeps its audio. Also handle exclusive device waits,
+        // which pump messages without running a normal player frame.
+        const bool iconic=IsIconic(window)!=FALSE;
+        if (iconic!=minimized) {
+            minimized=iconic;
+            if (onMinimize) onMinimize(minimized);
+            std::printf("Minimized %s\n",minimized?"true":"false");
+        }
     }
     // As in CD3DDevice::RenderFrame, don't draw while the device is lost.
     // Reset may dispatch messages or lose focus again. Keep the suspended
@@ -433,7 +502,7 @@ struct Window {
         return nextDisplay?*nextDisplay:renderer.GetContext();
     }
     void RequestDisplay(const gal::DeviceContext& mode) {
-        if (!interactive || mode.heads.size()!=1) return;
+        if (mode.heads.size()!=1 || (!interactive && mode.GetHead(0).fullscreen)) return;
         const auto& current=renderer.GetContext();
         const auto& a=current.GetHead(0);
         const auto& b=mode.GetHead(0);
@@ -445,11 +514,54 @@ struct Window {
             current.vsync==mode.vsync) nextDisplay.reset();
         else nextDisplay=mode;
     }
+    // Size changes can arrive during input, in the modal border loop, or
+    // synchronously inside a mode change. Commit only the final client at a
+    // frame boundary, before dispatching any clicks in its new coordinates.
+    void CommitClientSize() {
+        if (!clientChanged || minimized || inSizeMove) return;
+        clientChanged=false;
+        const auto& head=RequestedDisplay().GetHead(0);
+        if (head.fullscreen || renderer.GetContext().GetHead(0).fullscreen) return;
+        const auto size=clientDisplay.clientSize();
+        if (size.width<=0 || size.height<=0) return;
+        const bool zoomed=IsZoomed(window)!=FALSE;
+        if (frame->maximized==zoomed && unsigned(size.width)==head.mode.width &&
+            unsigned(size.height)==head.mode.height) return;
+        if (zoomed || frame->maximized) {
+            frame->Process(WM_SIZE,zoomed?SIZE_MAXIMIZED:SIZE_RESTORED,0);
+        } else {
+            // Coalesced drag, keyboard size and Snap all finish through
+            // the PC end-of-resize path, including Windows.Main.width/height.
+            frame->DefaultProcess(WM_SYSCOMMAND,SC_SIZE,0);
+            frame->Process(WM_EXITSIZEMOVE,0,0);
+        }
+        if (frameHost.prefs) frameHost.prefs->RequestSave();
+    }
+    void FitClient(int w,int h) {
+        RECT rect{0,0,w,h};
+        Require(AdjustWindowRectEx(&rect,DWORD(GetWindowLongPtrW(window,GWL_STYLE)),FALSE,
+                                  DWORD(GetWindowLongPtrW(window,GWL_EXSTYLE)))!=0,"Client dimensions");
+        frameHost.configuring=true;
+        auto ok=SetWindowPos(window,nullptr,0,0,rect.right-rect.left,rect.bottom-rect.top,
+                             SWP_NOACTIVATE|SWP_NOMOVE|SWP_NOZORDER);
+        frameHost.configuring=false;
+        Require(ok!=0,"Set player client size");
+    }
     void FitWindow(const gal::Head& head) {
         const bool full=head.fullscreen;
+        frameHost.configuring=true;
+        if (IsZoomed(window)) {
+            ShowWindow(window,SW_RESTORE);
+            frame->Maximize(false);
+            // Restore to the normal frame location after fullscreen. A
+            // maximized frame can extend beyond the monitor on every side.
+            RECT bounds{};
+            if (full && GetWindowRect(window,&bounds))
+                windowedPosition=WindowPoint{int(bounds.left),int(bounds.top)};
+        }
         auto style=DWORD(GetWindowLongPtrW(window,GWL_STYLE));
         style&=~(WS_OVERLAPPEDWINDOW|WS_POPUP);
-        style|=full?WS_POPUP:(WS_CAPTION|WS_SYSMENU|WS_MINIMIZEBOX);
+        style|=full?WS_POPUP:WS_OVERLAPPEDWINDOW;
         SetWindowLongPtrW(window,GWL_STYLE,LONG_PTR(style));
         RECT rect{0,0,LONG(head.mode.width),LONG(head.mode.height)};
         Require(AdjustWindowRectEx(&rect,style,FALSE,DWORD(GetWindowLongPtrW(window,GWL_EXSTYLE)))!=0,
@@ -463,6 +575,7 @@ struct Window {
         Require(SetWindowPos(window,full?HWND_TOP:HWND_NOTOPMOST,p.x,p.y,
                              rect.right-rect.left,rect.bottom-rect.top,
                              SWP_NOACTIVATE|SWP_FRAMECHANGED)!=0,"Change display frame");
+        frameHost.configuring=false;
     }
     bool WaitForDisplay() {
         MsgWaitForMultipleObjects(0,nullptr,FALSE,50,QS_ALLINPUT);
@@ -485,7 +598,10 @@ struct Window {
             RECT rect{};
             if (GetWindowRect(window,&rect)) windowedPosition=WindowPoint{int(rect.left),int(rect.top)};
         }
-        bool fit=old.fullscreen!=next.GetHead(0).fullscreen;
+        const auto& requested=next.GetHead(0);
+        bool fit=old.fullscreen!=requested.fullscreen ||
+                 (requested.fullscreen && (old.mode.width!=requested.mode.width ||
+                                            old.mode.height!=requested.mode.height));
         bool fallback=false;
         RecoverDisplay([this] {
             return renderer.Test()==gal::DeviceStatus::Lost?
@@ -531,6 +647,7 @@ struct Window {
             frameHost.prefs->RequestSave();
         }
         if (quit || minimized) return;
+        CommitClientSize();
         if (nextDisplay) ApplyDisplay();
         else RecoverDisplay([this] { return renderer.Test(); },
                             [this] { return renderer.TryReset(); },

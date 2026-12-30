@@ -9,6 +9,9 @@ from check_trial import MAP, probe_report
 
 
 CHECKPOINTS = (2250, 4180, 5900)
+# The 30-minute slot comes from a separate match. Its serialized launch
+# seed differs from the UI seed chosen when the original match started.
+EXTENDED = 18010
 DURATION = 160
 FIELDS = ("army", "blueprint", "position", "velocity", "health", "queue")
 
@@ -29,13 +32,23 @@ def command(fields):
     return kind, *numbers(pos)
 
 
+def records(log):
+    for line in log.splitlines():
+        if "SC2TEAMBATCH " in line:
+            size, _, payload = line.split("SC2TEAMBATCH ", 1)[1].partition(" ")
+            batch = payload.split("|")
+            require(size == str(len(batch)) and all(s.startswith("SC2TEAMS U ") for s in batch),
+                    "Truncated or malformed unit batch")
+            yield from batch
+        elif "SC2TEAMS " in line:
+            yield line
+
+
 def frames(log, start, armies=8):
     tick = start
     units = {}
     ended = False
-    for line in log.splitlines():
-        if "SC2TEAMS " not in line:
-            continue
+    for line in records(log):
         row = line.split("SC2TEAMS ", 1)[1].split()
         require(not ended and len(row) >= 2 and row[1] == str(tick), "Missing or unordered tick")
         if row[0] == "END":
@@ -63,10 +76,12 @@ def frames(log, start, armies=8):
 
 def compare(pc, x64):
     header = re.findall(r"^restored tick (\d+) armies 8 view [1-9]\d* team\s*$", x64, re.M)
-    require(len(header) == 1 and int(header[0]) in CHECKPOINTS
-            and [s for s in x64.splitlines() if s.startswith("map ")] == ["map SC2_MP_001 seed 73531 seats 8"],
+    require(len(header) == 1 and int(header[0]) in (*CHECKPOINTS, EXTENDED),
             "Expected one eight-army native checkpoint")
     start = int(header[0])
+    seed = 123869704 if start == EXTENDED else 73531
+    require([s for s in x64.splitlines() if s.startswith("map ")] ==
+            [f"map SC2_MP_001 seed {seed} seats 8"], "Unexpected checkpoint launch header")
     require("OnPostLoad" in pc and "CloseConnector" in pc
             and {s.lower() for s in re.findall(r"Map loader (\S+?\.scmap)\b", pc, re.I)} == {MAP}
             and events(pc, "SC2LAB") == [["LOAD", str(start)], ["UI", str(start)],

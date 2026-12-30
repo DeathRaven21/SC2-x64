@@ -51,8 +51,19 @@ struct SurfaceTension : Pilot {
         Aim(engineer,1);
         Build(engineer,1,"ucb0101",{307,0,778});
         Send(fighter,331,760);
-        Require(AttackContact("ucs0103",1,0,0,3.5f),"Salem contact");
-        actions.Wait(514);
+        if (AttackContact("ucs0103",1,0,0,3.5f)) {
+            actions.Wait(514);
+        } else {
+            // The patrol can be west of the player's radar when the air wing
+            // first reaches the coast. Look for a visible contact on the way back.
+            MoveSelected(fighter,402,807,true);
+            actions.Wait(140);
+            if (!AttackContact("ucs0103",1,0,0,3.5f)) {
+                Send(fighter,316,784);
+                actions.Wait(374);
+                Require(Attack("ucs0103",1,4)>0,"Salem patrol contact");
+            } else actions.Wait(374);
+        }
         Aim(engineer);
         Build(engineer,0,"ucb0801",{282,0,758});
         Aim(engineer,1);
@@ -72,6 +83,23 @@ struct SurfaceTension : Pilot {
         Goal("<LOC SCENARIO_0207>","complete","(1/1)");
     }
 
+    void StrikeCarrier(int number,float x,float z) {
+        const auto target="("+std::to_string(number)+"/3)";
+        auto sunk=[&]() {
+            for (const auto& item:view.objectives.items)
+                if (item && item->title.find("<LOC SCENARIO_0205>")==0 && item->progress==target) return true;
+            return false;
+        };
+        int attacks=Attack("ucs0901",1,3);
+        if (!sunk()) {
+            // A detachment can be lost or lose sight of a moving carrier.
+            // Send the remaining gunships to the patrol area before retrying.
+            Send(gunship,x,z);
+            for (int n=0;n<16 && !sunk();++n) attacks+=Attack("ucs0901",1,1);
+        }
+        Require(attacks>0 && sunk(),"carrier patrol contact or completion");
+    }
+
     void Carriers() {
         Buy("CAB_HEALTH",4);
         Buy("CAP_SHIELDS",7);
@@ -88,20 +116,65 @@ struct SurfaceTension : Pilot {
         Goal("<LOC SCENARIO_0205>","incomplete","(1/3)");
         Detachment(gunship,12,323,792,706,720);
         actions.Wait(369);
-        Require(Attack("ucs0901",1,3)>0,"second carrier contact");
+        StrikeCarrier(2,690,719);
         Goal("<LOC SCENARIO_0205>","incomplete","(2/3)");
-        MoveSelected("patrol",524,493,true);
+        if (!view.orders.Selected().empty()) MoveSelected("patrol",524,493,true);
+        else Send(gunship,524,493);
         actions.Wait(259);
-        Require(Attack("ucs0901",1,3)>0,"third carrier contact");
+        StrikeCarrier(3,504,506);
         Goal("<LOC SCENARIO_0205>","complete","(3/3)");
         Goal("<LOC SCENARIO_0203>","incomplete","(0/1)");
+    }
+
+    // Which gunships survive the carrier raid can depend on briefing timing.
+    // Check the selected wing and every live member's actual command instead
+    // of assuming the formation still has a particular number of survivors.
+    void CheckWingOrder(bool attack) {
+        const auto owned=actions.Own(gunship);
+        std::vector<EntId> ids;
+        for (auto& pair:view.orders.Selected()) {
+            auto* unit=dynamic_cast<UserUnit*>(pair.second.Get());
+            Require(unit && !unit->mBeingBuilt && std::find(owned.begin(),owned.end(),unit)!=owned.end(),
+                    "surface selection contains a non-gunship");
+            ids.push_back(unit->mId);
+        }
+        Require(!ids.empty(),"surface gunship selection");
+        actions.step();
+        unsigned live=0,orders=0;
+        for (auto id:ids) {
+            auto* unit=view.receiver.FindUnit(id);
+            if (!unit || unit->mDead) continue;
+            ++live;
+            auto* order=unit->mQueue?unit->mQueue->First():nullptr;
+            if (!order) continue;
+            if (!attack) {
+                if (order->Type()==UNITCOMMAND_Move || order->Type()==UNITCOMMAND_FormMove) ++orders;
+            } else if (order->Type()==UNITCOMMAND_Attack || order->Type()==UNITCOMMAND_FormAttack) {
+                auto target=order->Target(view.orders.entities);
+                auto* aim=dynamic_cast<UserUnit*>(target.entity.Get());
+                if (aim && aim->mBlueprint && aim->mBlueprint->mBlueprintId=="uil0001"
+                    && ((aim->mId.value>>20)&255u)==1) ++orders;
+            }
+        }
+        std::printf("surface wing %s selected %zu live %u orders %u\n",attack?"attack":"move",ids.size(),live,orders);
+        Require(orders && orders==live,"surface incomplete gunship order");
     }
 
     void Stockwell() {
         Buy("CAB_TRAINING5",7);
         Send(gunship,651,407);
-        actions.Wait(472);
-        Require(Attack("uil0001",1,5)>0,"Stockwell contact");
+        CheckWingOrder(false);
+        actions.Wait(471);
+        int attacks=0;
+        for (int n=0;n<5 && !completion.host.dialog.IsOpen();++n) {
+            bool issued=!actions.Camera().IsNISMode() && AttackContact("uil0001",1,0,0,3.5f);
+            if (issued) {
+                CheckWingOrder(true);
+                ++attacks;
+            }
+            actions.Wait(issued?79:80);
+        }
+        Require(attacks>0,"Stockwell contact");
 
         Goal("<LOC SCENARIO_0203>","complete","(1/1)");
         Script(S,R"lua(

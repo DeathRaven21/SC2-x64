@@ -171,8 +171,10 @@ if campaignGroup then
 end
 function import(name)
     name=string.lower(name)
-    if name=='defaultkeymap.lua' or name=='keyactions.lua' then name='/lua/keymap/'..name end
+    if name=='defaultkeymap.lua' or name=='keyactions.lua' or name=='keynames.lua'
+        or name=='joynames.lua' or name=='defaultjoymap.lua' then name='/lua/keymap/'..name end
     if name=='/lua/ui/game/unittext.lua' and playerUnitText then return playerUnitText end
+    if name=='/lua/ui/game/chat.lua' and playerLegacyChat then return playerLegacyChat() end
     if not modules[name] then
         assert(name=='/lua/ui/game/commandmode.lua' or name=='/lua/ui/game/commandresources.lua'
             or name=='/lua/user/userupgrade.lua' or name=='/lua/user/userplayerquery.lua'
@@ -181,6 +183,8 @@ function import(name)
             or name=='/lua/keymap/keynames.lua' or name=='/lua/keymap/keymapper.lua'
             or name=='/lua/keymap/keydescriptions.lua' or name=='/lua/keymap/properkeynames.lua'
             or name=='/lua/keymap/defaultkeymap.lua' or name=='/lua/keymap/keyactions.lua'
+            or name=='/lua/keymap/joynames.lua' or name=='/lua/keymap/defaultjoymap.lua'
+            or name=='/lua/keymap/keycategories.lua'
             or name=='/lua/system/cameradefaults.lua'
             or name=='/lua/ui/game/strategicsettings.lua' or name=='/lua/ui/game/tracking.lua'
             or name=='/lua/ui/game/zoomslider.lua' or name=='/lua/ui/game/transmissionlog.lua'
@@ -414,6 +418,9 @@ actions.DecreaseGameSpeed=source.DecreaseGameSpeed
 actions.SetEscapeHandler=source.SetEscapeHandler
 actions.EscapeHandler=source.EscapeHandler
 actions.ShowEscapeDialog=source.ShowEscapeDialog
+actions.OnMouseButtonPress=source.OnMouseButtonPress
+actions.AddOnMouseClickedFunc=source.AddOnMouseClickedFunc
+actions.RemoveOnMouseClickedFunc=source.RemoveOnMouseClickedFunc
 )lua");
     }
 

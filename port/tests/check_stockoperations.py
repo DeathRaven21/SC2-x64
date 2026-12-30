@@ -1,6 +1,7 @@
 """Play a campaign operation from the catalog through the victory summary."""
 import argparse
 import os
+import re
 from pathlib import Path
 import subprocess
 import tempfile
@@ -86,7 +87,8 @@ ROUTES = {
         "surface detachment uca0103 12/12",
         "surface attack ucs0901 at",
         "surface attack ucs0901 at",
-        "surface group uca0103 34 selected",
+        "surface move uca0103 651 407 tick ",
+        "surface wing move selected ",
         "surface attack uil0001 at",
         "surface all carriers and Stockwell defeated",
     )),
@@ -129,6 +131,25 @@ def check(executable, level="I02"):
     verify_route(level, log)
 
 
+def verify_surface_orders(log):
+    # Count the units the player actually selected. Casualties can change the
+    # size of a formation between the coast and each order against Stockwell.
+    groups = re.findall(r"^surface group uca0103 (\d+) selected tick \d+\s*$", log, re.M)
+    attacks = re.findall(r"^surface attack uil0001 at ", log, re.M)
+    records = [v for v in log.splitlines() if v.startswith("surface wing ")]
+    if not groups or not attacks or len(records) != len(attacks)+1:
+        raise RuntimeError("Missing final gunship group or queue sample")
+    available = int(groups[-1])
+    for i, row in enumerate(records):
+        m = re.fullmatch(r"surface wing (move|attack) selected (\d+) live (\d+) orders (\d+)", row)
+        if not m or m[1] != ("attack" if i else "move"):
+            raise RuntimeError("Unexpected gunship order sequence")
+        selected, live, received = map(int, m.groups()[1:])
+        if not 0 < received == live <= selected <= available or (i == 0 and selected != available):
+            raise RuntimeError("Unexpected gunship selection or lost order")
+        available = live
+
+
 def verify_route(level, log):
     following, count, steps = ROUTES[level]
     end = f"next SC2_CA_{following}" if following else "campaign complete"
@@ -141,6 +162,8 @@ def verify_route(level, log):
         if offset < 0:
             raise RuntimeError(f"Missing or out of order in {level}: {marker}")
         offset += len(marker)
+    if level == "C05":
+        verify_surface_orders(log)
 
 
 if __name__ == "__main__":

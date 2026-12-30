@@ -30,6 +30,6 @@ else
     function OnPostLoad()
         previous()
         LOG("SC2LAB LOAD "..tostring(GetGameTick()))
-        observe(LOG,490)
+        observe(LOG,GetGameTick()==18010 and 18110 or 490)
     end
 end

@@ -25,11 +25,11 @@ details{border-top:1px solid var(--edge)}summary .label{font-weight:550}summary 
 <div class="panel checks">
 <div class="tools"><h2 id="shown" aria-live="polite">Checks</h2>
 <div class="choose"><input type="search" id="q" placeholder="Search checks" aria-label="Search checks">
-<select id="filter" aria-label="Filter results"><option value="all">All results</option><option value="issues">Differences and issues</option><option value="pc">PC matches</option><option value="pcopen">Needs PC evidence</option><option value="nat">x64 passed</option><option value="todo">x64 work remaining</option></select>
+<select id="filter" aria-label="Filter results"><option value="all">All results</option><option value="issues">Differences and issues</option><option value="pc">PC matches</option><option value="pcopen">Needs PC evidence</option><option value="nat">x64 passed</option><option value="todo">x64 review needed</option><option value="paired">Variation matched on PC</option></select>
 <button id="clear">Reset</button></div></div>
 <div class="row cols"><span>Check</span><span>Original</span><span>x64</span><span></span></div><div id="list"></div></div>
 </section>
-<footer><strong>How to read the scores</strong><br>PC matches require a comparison with original gameplay for the full stated check. An x64 pass can establish that the feature works in the port alone. Routine-level comparisons, repeated runs and counts of ticks or bytes add no extra points. The scores describe the listed checks across builds. Campaign and multiplayer are deferred.<br>Open Gameplay Parity - Live.bat for a 30-second console refresh. Reload this page after results change.</footer>
+<footer><strong>How to read the scores</strong><br>PC matches require a comparison with original gameplay for the full stated check. The x64 score counts independent passes, including strict repeatability tests. If a difference between runs also occurs on the original PC game, the x64 column still shows that difference. Scores cover the listed skirmish checks across builds.<br>Open Gameplay Parity - Live.bat for a 30-second console refresh. Reload this page after results change.</footer>
 </main><script id="data" type="application/json">@@RESULTS@@</script><script>
 
 "use strict";
@@ -44,16 +44,25 @@ function bar(parent,n,total,warn=0){
  if(warn)tag('span',t,'warn').style.width=(100*warn/total)+'%';
 }
 $('stamp').textContent=data.updated?'Results updated '+new Date(data.updated).toLocaleString():'Awaiting results';
-for(const [key,title] of [['pc','Matched against original gameplay'],['native','Passed in x64']]){
+const paired=data.checks.filter(row=>row.paired_difference);
+for(const [key,title] of [['pc','Matched against original gameplay'],['native','Strict x64 checks passed']]){
  const p=data.scores[key],c=p.counts,h=tag('section',$('cards'),'panel score '+key);
  const unresolved=['different','failed','partial','stale'].reduce((n,k)=>n+(c[k]||0),0);
  tag('h2',h,'',title);const row=tag('div',h,'line num');
  tag('strong',row,'',p.percent.toFixed(1)+'%');tag('b',row,'',p.passed+' / '+data.total);
  bar(h,p.passed,data.total,unresolved);
- tag('div',h,'legend',unresolved+(key==='pc'?' differing or incomplete':' open issues or partial results')+'  ·  '+(c.pending||0)+(key==='pc'?' awaiting comparison':' untested'));
+ const legend=key==='pc'?unresolved+' differing or incomplete  ·  '+(c.pending||0)+' awaiting comparison':
+  'Awaiting review '+data.x64_review+'  ·  Reproduced on PC '+paired.length;
+ tag('div',h,'legend',legend);
 }
-const note=$('note');tag('strong',note,'',data.native_only+' checks passed in x64 without a confirmed PC match. ');
-note.append('The Seton’s Clutch recording has no original seed. Treat differences in AI timing as observations until the inputs can be matched.');
+const note=$('note');
+if(data.native_only)tag('strong',note,'',data.native_only+' checks passed in x64 without a confirmed PC match. ');
+if(paired.length){
+ tag('strong',note,'',paired.map(row=>row.label).join(', ')+' · Resolved. ');
+ for(const row of paired)tag('span',note,'',row.pc.event.note+' ');
+}else{
+ note.append('Select a check to review the evidence for each score.');
+}
 function sections(){
  $('areas').replaceChildren();
  for(const name of ['',...groups]){
@@ -73,7 +82,7 @@ function render(){
   if(search&&!JSON.stringify(r).toLowerCase().includes(search))return false;
   const a=r.pc.status,b=r.native.status;
   return {all:true,issues:[a,b].some(v=>!['pass','pending'].includes(v)),pc:a==='pass',
-          pcopen:a!=='pass',nat:b==='pass',todo:b!=='pass'}[filter];
+          pcopen:a!=='pass',nat:b==='pass',todo:r.needs_x64_review,paired:r.paired_difference}[filter];
  });
  list.replaceChildren();$('shown').textContent='Checks · '+matches.length;
  if(!matches.length)tag('p',list,'empty','No checks match these filters. Try Reset.');
@@ -81,9 +90,11 @@ function render(){
   const item=tag('details',list),top=tag('summary',item,'row'),name=tag('span',top);
   tag('span',name,'label',r.label);tag('span',name,'area',r.area);
   tag('span',top,'badge '+r.pc.status,labels[r.pc.status]);
-  tag('span',top,'badge nat '+r.native.status,r.native.status==='pass'?'Passed':labels[r.native.status]);
+  tag('span',top,'badge nat '+(r.paired_difference?'paired':r.native.status),
+      r.paired_difference?'PC varies too':r.native.status==='pass'?'Passed':labels[r.native.status]);
   tag('span',top,'arrow','+').setAttribute('aria-hidden','true');
   const body=tag('div',item,'body');tag('p',body,'',r.criterion);
+  if(r.paired_difference)tag('p',body,'','Both games reproduce this variation under the same conditions. It remains a difference on the strict x64 check.');
   for(const track of ['pc','native']){
    const e=r[track].event;
    const proof=tag('section',body,'proof');tag('h3',proof,track==='pc'?'pc':'x64',track==='pc'?'Original gameplay':'x64 test');

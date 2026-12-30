@@ -30,8 +30,21 @@ def native(text):
             "Expected the private offline mixer")
     require("SC2_MP_001 1024 x 1024 " in text and "Combat audio starts 9" in text.splitlines()
             and "finished 10 callback_errors 0 fatal 0" in text.splitlines(), "Incomplete x64 match")
-    rows = [s for s in text.splitlines() if s.startswith("Player audio ")
-            and not s.startswith(("Player audio opened ", "Player audio source "))]
+    # The installed player also reports which embedded helper was loaded
+    # and the device layout. Neither line describes an output buffer.
+    rows = []
+    metadata = set()
+    for line in text.splitlines():
+        if not line.startswith("Player audio ") or line.startswith(("Player audio opened ", "Player audio source ")):
+            continue
+        info = re.fullmatch(r"Player audio (helper profile Audio-[0-9a-f]{16}/SC2-StockAudio32\.exe"
+                            r"|layout [1-9]\d* speakers)", line)
+        if info:
+            field = info[1].split()[0]
+            require(field not in metadata, f"Duplicate player audio {field}")
+            metadata.add(field)
+        else:
+            rows.append(line)
     require(len(rows) == 2, "Unexpected mixer report count")
     counts = []
     for row, stage, frames in zip(rows, ("muted", "audible"), (4800, 48000)):

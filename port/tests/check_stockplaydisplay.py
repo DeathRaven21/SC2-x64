@@ -1,4 +1,4 @@
-"""Check profile-driven D3D9 startup and a pair of skirmish frames in hidden windows."""
+"""Check D3D9 startup, window sizing, popup hit areas and skirmish device recovery."""
 import argparse
 import ctypes
 from pathlib import Path
@@ -7,6 +7,22 @@ import tempfile
 
 from check_stockframe import BUILD, launch
 from check_stockmenu import capture
+
+
+def resize(root, *, game):
+    work = root / "resize"
+    work.mkdir()
+    image = work / "frame.png"
+    log = launch(work, "stockplay", ["--test-resize", image], timeout=900, game=game)
+    (BUILD / "stockdisplay-resize.txt").write_text(log, encoding="utf-8")
+    if "Windowed resize and skirmish popups passed" not in log:
+        raise RuntimeError("The hidden resize check did not finish")
+    sizes = re.findall(r"^PC display applied windowed (\d+x\d+) ", log, re.M)
+    if sizes != ["1216x816", "1024x768", "2400x1080", "1251x815", "2400x1080", "1024x768"]:
+        raise RuntimeError(f"Expected one reset per drag, got {sizes}")
+    frames = set()
+    capture(Path(f"{image}.wide.png"), "resized-wide", frames, (2400, 1080))
+    capture(Path(f"{image}.small.png"), "resized-small", frames, (1024, 768))
 
 
 def check(root, *, game=False):
@@ -78,6 +94,7 @@ def check(root, *, game=False):
 
     frames = set()
     supported = display("defaults")
+    resize(root, game=game)
     display("restored", 1, saved=(1152, 800))
     display("invalid", 0, 17 << 5, fallback=True, primary="invalid", saved=(-1, 0))
     display("off", 0, skirmish=True, primary="1600,900,60", window=True, saved=(1152, 800))

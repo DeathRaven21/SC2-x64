@@ -11,6 +11,18 @@ from check_stockframe import BUILD, launch
 from check_stockmenu import capture
 
 
+# The PC stops one frame after the final recorded beat, in observer
+# focus (-1 as an unsigned army ID). Both launch paths read the same
+# fixture with ten orders and ten sync records.
+OBSERVER_STEPS = (
+    "Replay remapped Tab pause, Ctrl-Tab and Shift-F9 rate controls passed",
+    "Replay menu, pause depth and keypad speed controls passed",
+    "Replay local army followed 0, 1 and 0",
+    "Replay player tick 486 speed 10 focus 4294967295 observer 255",
+    "replay finished 486 beats 485 commands 20",
+)
+
+
 def seed(folder, *, game=False):
     # The opening report includes the mounted rules. Use the same packages
     # for recording and for the player that consumes this file.
@@ -87,12 +99,8 @@ def check(root, *, game=False):
         raise SystemExit("Unexpected replay script error")
     start = 0
     for text in ("Menu click rb_extras ", "Menu click rb_replays ", "Missing map kept replay list",
-                 "Title replay 485 ticks",
-                 "Loading movie ", "Loading complete ",
-                 "Replay remapped Tab pause, Ctrl-Tab and Shift-F9 rate controls passed",
-                 "Replay menu, pause depth and keypad speed controls passed",
-                 "Replay local army followed 0, 1 and 0", "Replay player tick 486 speed 10 focus 4294967295 observer 255",
-                 "replay finished 486 beats 485 commands ", "Replay returned to title"):
+                 "Title replay 485 ticks", "Loading movie ", "Loading complete ",
+                 *OBSERVER_STEPS, "Replay returned to title"):
         pos = log.find(text, start)
         if pos == -1:
             raise SystemExit("Missing replay step " + text)

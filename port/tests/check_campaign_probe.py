@@ -1,8 +1,10 @@
 """Compare a skipped briefing on the original PC with stockmissions.
 
-Use a fresh mission on each side, on normal difficulty. The two samples
-are on the uninterrupted path. Reload records never supply missing data.
+Use a fresh mission on each side. Default difficulty is Normal. Pass
+--difficulty 1 for Easy or --difficulty 3 for Hard. The samples must come
+from uninterrupted play. Reload records never supply missing data.
 """
+import argparse
 import math
 import re
 import sys
@@ -39,12 +41,12 @@ def settings(path, armies):
     return dict(level=level, armies=uint(armies))
 
 
-def original(text):
+def original(text, difficulty=2):
     rows = [v.strip() for v in re.findall(r"(?m)(?<!\S)SC2OP ([^\r\n]+)", text)]
     require(rows and rows[0].startswith("START ") and rows[-1].startswith("EXIT "),
             "Incomplete PC session")
     log = "\n".join(rows)
-    first = only(r"^START (\S+) 73531 (\d+) 2 true (\w+) true$", log, "PC campaign launch")
+    first = only(rf"^START (\S+) 73531 (\d+) {difficulty} true (\w+) true$", log, "PC campaign launch")
     require(sum(r.startswith("START ") for r in rows) == 1, "Multiple PC sessions")
     data = settings(first[1], first[2])
     require(first[3] == FACTION[data["level"][-3]], "Wrong PC faction")
@@ -72,13 +74,13 @@ def original(text):
     return data
 
 
-def native(text):
+def native(text, difficulty=2):
     text = text.replace("\r", "")
     require("stockmissions passed" in text, "Missing x64 completion")
     first = only(r"^queued (\S+) (\d+) armies 1 sources (\d+) teams$", text, "x64 launch")
     data = settings(first[1], first[2])
     require(first[2] == first[3] and re.findall(r"^new (.+)$", text, re.M) == [
-        f"{data['level']} tick 0 armies {data['armies']} difficulty 2 skip 1"],
+        f"{data['level']} tick 0 armies {data['armies']} difficulty {difficulty} skip 1"],
         "Wrong native launch settings")
     # Never use a restored commander or objective to complete the first run.
     live = text.partition("\nloaded ")[0]
@@ -100,9 +102,10 @@ def native(text):
     return data
 
 
-def compare(pc, player):
-    left = original(pc)
-    right = native(player)
+def compare(pc, player, difficulty=2):
+    require(difficulty in (1, 2, 3), "Unsupported campaign difficulty")
+    left = original(pc, difficulty)
+    right = native(player, difficulty)
     require(left["level"] == right["level"], "Different operations")
     checks = difference(left, right)
     return dict(status="different" if checks["different"] else "match", level=left["level"],
@@ -110,4 +113,8 @@ def compare(pc, player):
 
 
 if __name__ == "__main__":
-    sys.exit(probe_report(compare, __doc__, names=("pc", "player")))
+    options = argparse.ArgumentParser(add_help=False, allow_abbrev=False)
+    options.add_argument("--difficulty", type=int, choices=(1, 2, 3), default=2)
+    args, remaining = options.parse_known_args()
+    sys.exit(probe_report(lambda pc, player: compare(pc, player, args.difficulty),
+                          __doc__, argv=remaining, names=("pc", "player")))

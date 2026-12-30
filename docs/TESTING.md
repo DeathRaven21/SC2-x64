@@ -10,6 +10,18 @@ The normal player build supports a hidden skirmish check. Run it after building 
 python -B port/tests/check_stockplay.py --game
 ```
 
+### Keyboard, mouse and controller
+
+The hidden input check requires a clean profile with the default PC bindings. It verifies the installed command targets, substitutes counters during the key test, then restores the original bindings before exercising a simulated XInput device. No physical controller is required.
+
+```powershell
+python -B port/tests/check_stockplaycontroller.py --game
+```
+
+Expect 117 keyboard bindings, two repeating keys and 18 controller mappings. The test checks held modifiers during camera movement, pointer exit and focus loss. It also covers selection, Guard, waypoints, trigger thresholds, mouse handoff and reconnects. The same run temporarily assigns the PC split-view and chat line actions. It checks the two camera targets, a mouse selection in the second view, text editing and focus after closing chat. The original bindings are restored before exit. Use the normal skirmish test above to exercise commands on the map.
+
+The stock game leaves Home unassigned. Pan away and press **Home** to check that the camera holds its position. **Comma** should select and frame the commander. When testing a controller, report the model and whether you used native XInput or a remapping layer.
+
 The display check simulates focus loss, retries a failed reset and resets the actual hidden Direct3D device. It checks movie playback and compares the skirmish before and after the reset. It leaves your desktop display mode alone. For the separate exclusive mode check, run `python -B port/tests/check_stockfullscreen.py --help`. It briefly switches away from a visible game window and returns to the same match. The x64 and original PC builds both recovered at 2560 by 1440 and 60 Hz.
 
 ```powershell
@@ -33,7 +45,7 @@ python -B port/tests/check_stockfrontend.py --map-packs
 Run the following command on a PC copy with the complete expansion. Each hidden run uses a temporary profile and offline sound output.
 
 ```powershell
-python -B port/tests/check_stockdlc.py "D:\Supreme Commander 2\bin\SC2-x64-Alpha-2.exe"
+python -B port/tests/check_stockdlc.py "D:\Supreme Commander 2\bin\SC2-x64-Alpha-3.exe"
 ```
 
 The test launches all ten DLC maps, also checks a base map with DLC on and off, and follows research purchases for all three factions. It compares the simulation and player tables, the 14 DLC units, the research layout and factory permissions. The last steps restart, save and reopen a DLC match, then play a recording back to the recorded quit. Use `--files-only` for just the profile, save and replay checks. Use `--missing` only on an existing installation missing a required DLC archive. The test never changes the installed game data.
@@ -43,7 +55,7 @@ The test launches all ten DLC maps, also checks a base map with DLC on and off, 
 After [packaging](BUILD.md#create-a-drop-in-zip), extract both files into a clean copy of the PC game. Run this command to check the installed build. It uses a temporary profile, a hidden window and a device-free mixer. The check clears audio overrides for that process only.
 
 ```powershell
-python -B port/tests/check_preview_package.py ../SC2-alpha Alpha-2 --installed "D:\Supreme Commander 2\bin" --expect-stock
+python -B port/tests/check_preview_package.py ../SC2-alpha Alpha-3 --installed "D:\Supreme Commander 2\bin" --expect-stock
 ```
 
 The stock check compares the profile companion with the embedded resource, starts the title and requires a nonzero mix from the original projects. For an installation using an optional `sounds\fsb` folder, replace `--expect-stock` with `--expect-audio`. Omit both flags to allow a silent launch. You can run `python -B port/tests/test_preview_package.py` to test the package validation rules without a game installation.
@@ -285,8 +297,94 @@ The scripts change mission state and exit the game automatically. Use an
 isolated offline test copy and a separate profile. Pass `/map SC2_CA_U04
 /diff 2 /seed 73531 /nonis /nofmv /nosound` for the gantry test. Change the
 map ID for another row. Run `check_campaign_trigger_probe.py pc.log native.log`
-on the two logs. The U05 comparison currently reports a timing difference.
+on the two logs. New runs include an `SC2CLOCK START` marker and one
+`SC2CLOCK REPLY` per due portrait. The checker rejects early, missing and
+duplicate replies. Use a fresh pair of logs for timing comparisons.
 These scenarios check particular triggers and skip ordinary combat setup.
+
+### Compare the opening difficulty and save
+
+The standard command uses Normal. To check menu selection and restoration,
+pass `--difficulty 1` for Easy or `--difficulty 3` for Hard to
+`check_stockmissions.py` alongside `--mission SC2_CA_U01`. Each test
+checks the menu selection, new session, saved difficulty and actual
+scenario setting after loading. The additional landing defense and
+research reward checks in I02 use the Normal roster.
+
+For a PC match, use the same number with `/diff` on the original,
+`--difficulty` on the `stockmissions` executable and `--difficulty` on
+`check_campaign_probe.py`. This comparison uses the two samples from
+uninterrupted play. The restore checks are separate.
+
+### Compare the same campaign battle on PC and x64
+
+Use two empty working folders with their own profiles, the test archives
+`bp.scd`, `lua.old` and `loc_US.scd`, and an empty `data` subfolder. Use
+the same original data for each run. Keep the recordings, original files,
+logs, profiles and test hooks out of the installed game and release.
+
+1. Make a separate build of the desired viewport test with
+   `-DSC2_RECORD_CAMPAIGN`. To reproduce **Delta Force**, use the
+   `stockdelta` compiler line from `port/build_port.bat` with that define
+   and a different output name. Also build `tests/port_stockroutescore.cpp`
+   with the same includes and libraries. The score driver needs no define.
+2. In the recording folder, create `watch.lua` from
+   `tests/probes/campaign_route.lua`. For I01, U06, C01, C05 and C06
+   append `campaign_chapter.lua`. Use the same observer in all three
+   simulations. It waits at least 32 ticks for each Cybran notification
+   and 90 for each of the other two. The movie panel must still finish.
+   The C01 recording route includes a defensive commander move while
+   the Cybran download runs.
+3. Run the recording build with the absolute path to the original
+   `gamedata` folder and the desired route (`--full` for Delta Force).
+   Retain its stdout as `source.log` and its `Route.SC2Replay`. Take the
+   tick from the unique `SC2STORY` result line.
+4. In a private offline PC copy, hook `simInit.lua` with `campaign.lua`
+   followed by the contents of the recording folder's `watch.lua`.
+   Leave the `SinglePlayerLaunch.lua` hook empty. In the `UserSync.lua`
+   hook declare `local STORY_CUTOFF` equal to the result tick plus five
+   and `local CHAPTER_REPLAY` equal to `true` for the five movie cases
+   or `false` otherwise. Append `campaign_route_ui.lua`. Start the original
+   with a fresh `/prefs`, `/log`, `/nomovie /nosound /nofmv /window 1280 720`
+   and `/replay` followed by the absolute path of the recording. The game
+   exits after reporting the result. Keep the log as `pc.log`.
+5. In the second working folder, copy `watch.lua` and append
+   `campaign_score.lua`. Run the score driver with the same absolute
+   `gamedata` path, the operation ID (e.g. `SC2_CA_I01`) and the path of
+   the unchanged recording. Save stdout as `playback.log`. Check the
+   recording digest before and after both playbacks.
+6. Compare the three logs from the source tree.
+
+```text
+python -B port/tests/check_campaign_route_probe.py pc.log source.log playback.log --report comparison.json
+```
+
+A pass requires the same ordered observations through victory, the same
+samples while the debrief is open and all twelve score and medal values.
+The verifier rejects an incomplete recording, a missing commander sample,
+an unmatched portrait, a different chapter notification, an observer view
+or a sync diagnostic. The PC playback is silent. Check sound and visuals
+in the installed player separately.
+
+To check an alternate UEF victory, record a separate battle with the
+matching driver option. Use the three logs from that run for the same
+comparison. The optional flag also verifies the objective order.
+
+| Mission | Recorder option | Comparison option | Required outcome |
+| --- | --- | --- | --- |
+| Factions or Family Plan | `stockfamily --lynch-first` | `--branch lynch` | Lynch falls before either silo |
+| End of an Alliance | `stockalliance --bridge` | `--branch bridge` | None Shall Pass! appears before Core Damage |
+
+Pass the path to `gamedata` before the recorder option. Include the U06
+chapter hook when checking the bridge. The hidden objective can also be
+awarded when the operation ends. The bridge check requires an earlier
+interception and completion of the other four goals.
+
+```text
+python -B port/tests/check_campaign_route_probe.py pc.log source.log playback.log --branch bridge --report bridge.json
+```
+
+### Play the campaign and check alternative routes
 
 For the UEF preview, open **Campaign**, choose **Select Campaign**, then
 launch **Prime Target**. Click to continue when loading finishes. Skip Briefing
@@ -428,8 +526,8 @@ operation and a working return to the main menu.
   **Continue**. The first UEF operation has been exercised from the title
   through a save, a second launch and **Restart**. Scripted opening and
   checkpoint tests cover all 18 missions. The rendered test has completed
-  Prime Target and entered Off Base. Several later missions have native
-  checks through victory. Further full playthroughs are still needed.
+  Prime Target and entered Off Base. All 18 missions also have native
+  victory checks using scripted commands.
   Movement and combat can change after loading.
   In the 18 opening saves, all 3,527 units matched the fields checked at
   load. Seven seconds later, 16 missions differed from uninterrupted play.
@@ -442,12 +540,50 @@ operation and a working return to the main menu.
 
   Openings and short restores on all 18 operations now have reference
   checks against the original PC player. The restore checks compare the
-  first 161 frames per operation and use recorded dialogue replies when
+  first 161 ticks per operation and use recorded dialogue replies when
   needed. They do not verify every battle or the timing of every cutscene.
-  Use `check_stockcampaignfiles.py --game --pc-save FILE` with a copy of
-  your own early Prime Target save in a playable state. The test checks
-  both title paths, the five queued ticks when pausing, a UI timer while
-  paused, and the first frame after the game resumes. The file is copied
-  to a private test directory and checked for changes.
+  Use `check_stockcampaignfiles.py --game --pc-save FILE` with a trusted
+  campaign save in a playable state, with a live commander and an active
+  objective. For another mission, include the operation ID. For example,
+  run this from the source root for **Back on the Chain Gang**.
+
+  ```text
+  python -B port/tests/check_stockcampaignfiles.py --game --pc-save FILE --operation SC2_CA_I03
+  ```
+
+  The test copies the file into a temporary profile and checks its hash.
+  Load and Continue must reach the same 15 ticks of play. A pause must
+  settle after five more ticks and hold for 32 UI frames while a wall
+  timer fires. Resume must advance the simulation by one tick.
+  At the first recon update the player must receive exactly the visible
+  primary objective markers. Targets hidden by fog stay hidden even when
+  marked in the simulation. In U04, the enemy commander can still be
+  outside the player's vision while the gantries change hands.
+
+  For an independent simulation read, use a clean working directory with
+  the test archives, a local copy of `port/tests/probes/team_restore.lua`
+  and a copy of the save named `mission.sav`. For a Normal mission started
+  with its briefing enabled, run the command below. With Skip Briefing
+  enabled, use `--checkpoint` instead. Compare two separate loads from
+  the same untouched save. The comparison covers 161 consecutive ticks,
+  including unit state, objectives and transmissions.
+
+  ```text
+  port64_stockmissions.exe GAMEDATA SC2_CA_I03 --checkpoint-intro mission.sav
+  ```
+
+  The first UEF briefing also checks the warm sky above the hills during
+  Daxil's first transmission at 16:9. For a visual comparison, capture the
+  same shot on the original PC game at the same resolution, with default
+  postprocessing and matching textures. The test samples the sky between
+  4% and 44% of the width and 13% and 16% of the height.
+
+  Run `python -B port/tests/check_stockmovie.py` from the source root
+  with the PC movie folder available. In addition to the front end,
+  loading screens and credits, it covers two 12 fps campaign portraits
+  and a 29.97 fps portrait. It checks the video rate, frame count, first
+  and last frames, catch-up, pause and restart. The duration check uses
+  the same movie system as the rendered player. The original player
+  reports the 240-frame Brackman portrait one float below 20 seconds.
 
 </details>

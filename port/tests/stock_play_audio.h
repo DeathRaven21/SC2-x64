@@ -281,6 +281,19 @@ public:
 
     static bool Enabled() { return current!=nullptr; }
 
+    static void Minimized(bool value) {
+        if (!current) return;
+        // The PC toggles the Master category (0x512090), keeping the
+        // player's volume and the positions of playing events intact.
+        SoundManager::Get().MuteMaster(value);
+        // The window can go directly to WaitMessage. Publish the change
+        // before waiting or the project thread will keep the old mix.
+        if (current->stream) {
+            current->stream->PreserveMuteTail(value);
+            if (!current->mixer.PublishProjectControls()) current->outputFailed=true;
+        }
+    }
+
     // Observe actual event lookups from the window test, without playing
     // extra sounds or changing the simulation clock.
     class CueCheck {

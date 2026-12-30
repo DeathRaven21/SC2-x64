@@ -12,7 +12,11 @@ from check_stockmenu import capture
 def check(root, game=False):
     image = root / "pad.png"
     report = launch(root, "stockplay", ["--test-controller", image], timeout=900, game=game)
-    if ("Controller center, Guard/Assist and cancel passed" not in report
+    if ("Keyboard checked 117 bindings, 2 repeats, camera modifiers and focus loss" not in report
+            or "Controller loaded all 18 PC button, stick and trigger mappings" not in report
+            or "Split view zoom, mouse selection and single view restore passed" not in report
+            or "Legacy chat navigation, text editing and focus release passed" not in report
+            or "Controller center, Guard/Assist and cancel passed" not in report
             or "Controller right trigger waypoint and ability focus passed" not in report
             or "Controller warning stayed open across disconnect and held reconnect" not in report
             or not re.search(r"Controller warning, mouse, reconnect latch and disconnect passed [1-9]\d+ polls", report)

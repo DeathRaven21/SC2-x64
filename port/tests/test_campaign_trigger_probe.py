@@ -27,6 +27,24 @@ def takeover(pc):
 
 
 class TriggerProbes(unittest.TestCase):
+    def test_controlled_replies(self):
+        source = takeover(False)
+        schedule = ["SC2CLOCK START", *[f"SC2CLOCK REPLY {i+6} DIALOG_ID_{i}" for i in range(1, 24)]]
+        report = source + "\n" + "\n".join(schedule)
+        self.assertEqual(len(observations(report, require_clock=True)), 48)
+        original = takeover(True) + "\ninfo: " + "\ninfo: ".join(schedule)
+        self.assertEqual(compare(original, report)["status"], "match")
+        for pc, native in ((takeover(True), report), (original, source)):
+            with self.assertRaises(ValueError):
+                compare(pc, native)
+        # In the failing U05 run the display timer completed a 0.5 s line before the probe did.
+        reply = "SC2CLOCK REPLY 19 DIALOG_ID_13"
+        for broken in (source, report.replace(reply, ""),
+                       report.replace(reply, "SC2CLOCK REPLY 18 DIALOG_ID_13"),
+                       report.replace(reply, reply + "\n" + reply)):
+            with self.assertRaises(ValueError):
+                observations(broken, require_clock=True)
+
     def test_rollback(self):
         self.assertEqual(compare(takeover(True), takeover(False))["status"], "match")
 

@@ -21,13 +21,15 @@ def restored_match(pc, x64):
             "first_tick": battle.FIRST, "last_tick": battle.LAST}
 
 
-def restored_moves(pc, x64):
-    first, end, trace = movement.restored(x64, 2)
+def restored_moves(pc, x64, *, late=False):
+    first, end, trace = movement.restored(x64, 8 if late else 2)
+    expected = (18010, 18110) if late else (85, 490)
+    goals = ((879.5, 338.5),) if late else movement.GOALS
     rows = events(pc, "SC2MOVE")
-    require(first == 85 and end == 490 and rows[-1:] == [["END", "490"]]
+    require((first, end) == expected and rows[-1:] == [["END", str(end)]]
             and all(row[:1] == ["RESTORE"] for row in rows[:-1]), "Incomplete move replay")
-    left = movement.route(rows[:-1], first, end - 1, movement.GOALS)
-    right = movement.route(trace, first, end - 1, movement.GOALS)
+    left = movement.route(rows[:-1], first, end - 1, goals)
+    right = movement.route(trace, first, end - 1, goals)
     return {"checks": {"positions": difference(left[0], right[0]), "orders": difference(left[1], right[1])},
             "arrivals": {"pc": left[2], "x64": right[2]}, "first_tick": first, "last_tick": end - 1}
 
@@ -68,13 +70,22 @@ def compare(pc, x64):
     require("CloseConnector" in pc and "OnPostLoad" in pc
             and {s.lower() for s in re.findall(r"Map loader (\S+?\.scmap)\b", pc, re.I)} == {MAP},
             "Missing original world load and close")
-    require([r for r in events(pc, "SC2LAB") if r[:1] == ["LOAD"]] == [["LOAD", str(start)]],
-            "Wrong original load tick")
-    if name != "restart":
-        require(events(pc, "SC2LAB") == [["LOAD", str(start)], ["UI", str(start)],
-                                          ["FINISH", "1790" if name == "old_save" else "505"]],
-                "Missing UI load or completion")
-    data = parse(pc, x64)
+    lab = events(pc, "SC2LAB")
+    if name == "move_save" and lab[:1] == [["LOAD", "18010"]]:
+        # The first capture ended after the command observer. The shared UI
+        # hook also accommodates the longer, all-armies capture at this slot.
+        require(lab[:2] == [["LOAD", "18010"], ["UI", "18010"]]
+                and lab[2:] in ([["FINISH", "18120"]], [["FINISH", "18181"]]),
+                "Missing late load or completion")
+        name = "long"
+        data = restored_moves(pc, x64, late=True)
+    else:
+        require([r for r in lab if r[:1] == ["LOAD"]] == [["LOAD", str(start)]], "Wrong original load tick")
+        if name != "restart":
+            require(lab == [["LOAD", str(start)], ["UI", str(start)],
+                            ["FINISH", "1790" if name == "old_save" else "505"]],
+                    "Missing UI load or completion")
+        data = parse(pc, x64)
     different = any(c["different"] for c in data["checks"].values())
     return dict(status="different" if different else "match", check=name, **data)
 

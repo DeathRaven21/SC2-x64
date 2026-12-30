@@ -1,6 +1,10 @@
 #pragma once
 #include "../src/moho/StockGameData.h"
 #include "stock_campaign_launch.h"
+#ifdef SC2_RECORD_CAMPAIGN
+#include "stock_campaign_observer.h"
+#include "../src/moho/LocalReplay.h"
+#endif
 #include "stock_tutorial_view.h"
 #include "stock_play_cinematic.h"
 #include "../src/moho/CameraLua.h"
@@ -119,6 +123,10 @@ inline void PlayCampaignMap(LaunchHost& host,SessionLaunch& launch,RRuleGameRule
     stockskirmish::Errors errors;
     unsigned podCallbacks=0;
     auto& info=*launch.mInfo->AsNew();
+#ifdef SC2_RECORD_CAMPAIGN
+    LocalReplayRecording capture;
+    Require(capture.Capture(info,launch.mName),"missing campaign recording header");
+#endif
     const auto scenario=info.mScenarioInfo;
     const auto teams=info.mTeamInfo;
     info.mMap=STIMap::LoadTerrain(launch.mName.c_str());
@@ -144,6 +152,10 @@ inline void PlayCampaignMap(LaunchHost& host,SessionLaunch& launch,RRuleGameRule
         freshproduction::LocalClient client(sim,std::move(launch.mClients));
         client.launch=&info;
         client.initialFrame=false;
+#ifdef SC2_RECORD_CAMPAIGN
+        Require(capture.Start("Route.SC2Replay",client.decoder),"could not start campaign recording");
+        ObserveRoute(sim.mLua);
+#endif
         stockworld::Session view(sim,client,&host.prefs);
         CTaskStage tasks;
         CampaignUnits units(view);
@@ -311,6 +323,10 @@ inline void PlayCampaignMap(LaunchHost& host,SessionLaunch& launch,RRuleGameRule
             Require(view.receiver.tick==play.frames && errors.count==podCallbacks,"campaign callback failure");
         };
         run(play);
+#ifdef SC2_RECORD_CAMPAIGN
+        Require(capture.Finish(),"could not finish campaign recording");
+        std::printf("SC2RECORDED %u\n",capture.Beats());
+#endif
         Require(errors.count==podCallbacks && podCallbacks==(std::string(mission.id)=="SC2_CA_C06"?2u:0u),
                 "campaign callbacks");
         if (tutorial) {

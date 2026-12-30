@@ -96,7 +96,20 @@ def milestones(name, rows):
                 and last[2:5] == ["0", "done", "74984"], "Victory callback for the last ship")
 
 
-def observations(text, pc=False, name=None):
+def verify_clock(text, rows, end, required):
+    """Keep historical comparisons readable, but validate every controlled reply in a new run."""
+    records = [s.removeprefix("info: ") for s in text.splitlines()]
+    clock = [s for s in records if s.startswith("SC2CLOCK ")]
+    if not clock and not required:
+        return False
+    # The mission thread emits END before the final frame resets the sync table.
+    expected = [f"SC2CLOCK REPLY {int(r[1])+6} {r[2]}" for r in rows
+                if r[0] == "MOVIE" and int(r[1])+6 < end]
+    require(clock == ["SC2CLOCK START", *expected], "Missing, early or repeated movie reply")
+    return True
+
+
+def observations(text, pc=False, name=None, *, require_clock=False):
     if name is None:
         matches = [k for k in CASES if (trial(k).pc if pc else trial(k).native) in text]
         require(len(matches) == 1, "Expected one known campaign mission")
@@ -119,6 +132,11 @@ def observations(text, pc=False, name=None):
             require(r[2].isdigit(), "Invalid entity ID")
     require(math.isfinite(float(rows[-1][-1])) and float(rows[-1][-1]) >= 0, "Invalid research total")
     milestones(name, rows)
+    if verify_clock(text, rows, end, require_clock) and name == "silos":
+        movies = {r[2]: int(r[1]) for r in rows if r[0] == "MOVIE"}
+        require(movies["DIALOG_ID_14"] == 7043 and movies["DIALOG_ID_22"] == 7591
+                and [r[1] for r in rows if r[0] == "PHASE"][4] == "7115",
+                "Silo mission diverged after the short transmission")
     return {f"event{i:03}": event for i, event in enumerate(events)}
 
 
@@ -126,7 +144,13 @@ def compare(pc, native):
     matches = [k for k in CASES if trial(k).pc in pc]
     require(len(matches) == 1, "Missing or ambiguous original mission")
     name = matches[0]
-    return trial(name).compare(lambda text, original=False: observations(text, original, name), pc, native)
+    require_clock = any(line.removeprefix("info: ").startswith("SC2CLOCK ")
+                        for log in (pc, native) for line in log.splitlines())
+
+    def parse(text, original=False):
+        return observations(text, original, name, require_clock=require_clock)
+
+    return trial(name).compare(parse, pc, native)
 
 
 if __name__ == "__main__":

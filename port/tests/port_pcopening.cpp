@@ -53,7 +53,7 @@ constexpr Trial trials[]={
     {"--seats","seats.lua","SC2SEATS END 600",601},
     {"--field","field.lua","SC2FIELD END 420",421},
     {"--salvage","salvage.lua","SC2SALVAGE END 850",851},
-    {"--gantry","gantry.lua","SC2GANTRY END 1620",1621},
+    {"--gantry","gantry.lua","SC2GANTRY END 1660",1661},
     {"--isles","isles.lua","SC2ISLES END 30",31},
     {"--count","count.lua","SC2COUNT END 108",109},
     {"--works","works.lua","SC2WORK END 900",901},

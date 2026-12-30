@@ -420,12 +420,17 @@ void CameraKeys(stockworld::Session& s,ui::GameHud& hud) {
     Require(!camera.controller && camera.strength==1,"keyboard strength restored");
     std::puts("camera controller pan zoom and keyboard handoff");
     reset();
-    unsigned centers=0;
-    controls.commanderForHome=[&]() -> UserUnit* { ++centers;return s.receiver.FindUnit({0}); };
+    // A PC window message probe bracketed Home with two working keys.
+    // Unlike Comma it left both the zoom and the focus unchanged.
+    view.Focus(base.x+10,base.z-8,107);
+    auto snapshot=[&] {
+        return std::array<float,3>{camera.Focus().x,camera.Focus().z,camera.TargetDistance()};
+    };
+    auto beforeHome=snapshot();
     auto down=[&](WPARAM key) { controls.Handle({WM_KEYDOWN,key,0}); };
     auto up=[&](WPARAM key) { controls.Handle({WM_KEYUP,key,0}); };
     down(VK_HOME);down(VK_HOME);up(VK_HOME);
-    Require(centers==1 && !keys[VK_HOME],"Unbound Home centers once");
+    Require(snapshot()==beforeHome && !keys[VK_HOME],"Unbound Home leaves the camera alone");
     auto selection=s.orders.Selected();
     auto* commander=s.receiver.FindUnit({0});
     Require(commander && GetUserCommandMode(s.L).name.empty(),"Home binding setup");
@@ -479,8 +484,9 @@ void CameraKeys(stockworld::Session& s,ui::GameHud& hud) {
         assert(bindings.M and bindings.P and not bindings.Home and not bindings['Ctrl-Home'])
         IN_AddKeyMapTable({Home=bindings.M,['Ctrl-Home']=bindings.P})
     )lua");
+    auto afterTracking=snapshot();
     down(VK_HOME);down(VK_HOME);up(VK_HOME);
-    Require(centers==1 && !keys[VK_HOME],"Bound Home bypasses camera shortcut");
+    Require(snapshot()==afterTracking && !keys[VK_HOME],"Bound Home preserves camera position");
     Script(s.L,"local m,d=mode.GetCommandMode() assert(m=='order' and d.name=='RULEUCC_Move')");
     down(VK_CONTROL);down(VK_HOME);
     controls.Handle({WM_KEYDOWN,VK_HOME,1L<<30});
@@ -496,16 +502,16 @@ void CameraKeys(stockworld::Session& s,ui::GameHud& hud) {
         editor.AcquireKeyboardFocus(false);
         down(VK_HOME);up(VK_HOME);
         editor.AbandonKeyboardFocus();
-        Require(centers==1 && GetUserCommandMode(s.L).name.empty(),"Home while editing");
+        Require(snapshot()==afterTracking && GetUserCommandMode(s.L).name.empty(),"Home while editing");
     };
     editHome();
     Script(s.L,"IN_RemoveKeyMapTable({Home=true,['Ctrl-Home']=true})");
     editHome();
     controls.Handle({WM_KEYDOWN,VK_HOME,1L<<30});
     up(VK_HOME);
-    Require(centers==1,"Repeated Home after unbinding");
+    Require(snapshot()==afterTracking,"Repeated Home after unbinding");
     down(VK_HOME);up(VK_HOME);
-    Require(centers==2 && !keys[VK_HOME],"Unbound Home restored");
+    Require(snapshot()==afterTracking && !keys[VK_HOME],"Unbound Home restored");
     s.orders.Select(selection,true);
     std::puts("Home and Ctrl-Home bindings, held key and focus loss passed");
     s.input.camera=previous;

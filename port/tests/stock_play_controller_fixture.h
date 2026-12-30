@@ -62,6 +62,12 @@ void CheckController(Player& p) {
     frame();
     frame();
     Require(device.polls==1 && !pad.Active() && !pad.Layout(),"Connected neutral pad");
+    auto* mapping=pad.Mapper();
+    Require(mapping!=nullptr,"Player joystick has a button map");
+    for (int i=0;i<18;++i)
+        Require(mapping->Lookup(i)==i && mapping->Reverse(i)==i && mapping->Index(mapping->Name(i))==i,
+                "Stock button, stick and trigger mapping");
+    std::puts("Controller loaded all 18 PC button, stick and trigger mappings");
     trigger(50);
     Require(!pad.Active(),"Trigger threshold");
     trigger(0);

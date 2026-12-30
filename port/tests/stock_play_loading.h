@@ -54,7 +54,9 @@ struct MatchLoading {
     std::string capture;
 
     MatchLoading(Window& w,LoadingDialog& ui,MenuImages& images)
-        :host(w),ctx(ui.ctx),screen(ui.screen),device(images.device),painter(device) {}
+        :host(w),ctx(ui.ctx),screen(ui.screen),device(images.device),painter(device) {
+        viewResources.restoreScene=[this] { ctx.ui.Resize(width,height); };
+    }
     MatchLoading(const MatchLoading&)=delete;
     MatchLoading& operator=(const MatchLoading&)=delete;
     ~MatchLoading() {

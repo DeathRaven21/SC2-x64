@@ -1,4 +1,4 @@
-"""Verify all menu, loading and credits frames, rewind and plane stride in the native decoder."""
+"""Verify all menu, loading, credits and campaign portrait frames, rewind and plane stride in the native decoder."""
 import ctypes
 import subprocess
 
@@ -34,8 +34,13 @@ def check():
             "1dab2313db925ff7", "57b911e9aa95ee78", "9136a594c160553b", "3c9409684c25636f",
             "a839705c0fba8325"),
     }
+    portraits = {
+        "PH_Brain": (192, 240, 238, "15beeee2c0a8880f", "2933cb280add4b25"),
+        "U1_NIS_VICTORY_010_SD_0070": (192, 14, 13, "0d3b72944ca1ca4e", "74b8f60d504191e5"),
+        "U6_NIS_OP_010_GR_0020": (200, 123, 122, "9df8919d1d43518a", "eed83626871c3046"),
+    }
     sections = report.replace("\r", "").split("File ")[1:]
-    if len(sections) != len(videos):
+    if len(sections) != len(videos) + len(portraits):
         raise SystemExit("Missing movie reports")
     for section, (name, checksums) in zip(sections, videos.items()):
         frames, changes = (7200, 7189) if name == "FMV_CREDITS" else (1600, 1599)
@@ -44,6 +49,11 @@ def check():
                     f"Stock movie 1280x720 frames {frames} changes {changes} pause and restart passed"]
         if len(positions) != len(checksums) or section.splitlines() != expected:
             raise SystemExit(f"Unexpected movie frames or playback state for {name}")
+    for section, (name, (size, frames, changes, first, last)) in zip(sections[len(videos):], portraits.items()):
+        expected = [name, f"frame 0 {first}", f"frame {frames - 1} {last}",
+                    f"Stock movie {size}x{size} frames {frames} changes {changes} pause and restart passed"]
+        if section.splitlines() != expected:
+            raise SystemExit(f"Unexpected campaign portrait frames or playback state for {name}")
 
 
 if __name__ == "__main__":

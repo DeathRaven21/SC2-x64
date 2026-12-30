@@ -59,7 +59,7 @@ class PackageTests(unittest.TestCase):
                 release(invalid)
 
     def test_installed_dlc_profile_tracks_the_player(self):
-        for build in ("Alpha-1", "Alpha-2", "Alpha-10"):
+        for build in ("Alpha-1", "Alpha-2", "Alpha-3", "Alpha-10"):
             exe = Path("bin") / filenames(build)[0]
             self.assertEqual(player_profile(exe), build)
         self.assertEqual(player_profile(Path("SC2-X64-ALPHA-2.EXE")), "Alpha-2")

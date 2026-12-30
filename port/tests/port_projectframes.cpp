@@ -200,6 +200,19 @@ void live(const std::filesystem::path& projects) {
     require(std::all_of(buffer.begin(),buffer.end(),[](float v){return v==0;}),"stream master mute");
     publish();
     require(completions==before+2 && cue->State()==1,"muted clock advances");
+    stream.PreserveMuteTail(true);
+    publish();
+    require(render()==512 && buffer[0]>0,"minimize lets the project finish its reverb");
+    auto& input=fixture.frame.input;
+    require(std::any_of(input.bus,input.bus+input.busCount,[](const auto& bus) {
+        return !std::strcmp(bus.path,"master") && bus.muted;
+    }),"the master category stays muted during the tail");
+    master->SetVolume(0);
+    publish();
+    require(render()==512 && std::all_of(buffer.begin(),buffer.end(),[](float v){return v==0;}),
+            "explicit zero volume suppresses the tail");
+    master->SetVolume(1);
+    stream.PreserveMuteTail(false);
     master->Mute(false);
     cue->Start();
     publish();

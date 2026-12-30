@@ -1,4 +1,5 @@
 #include "stock_campaign_launch.h"
+#include "stock_campaign_catalog.h"
 #include "stock_campaign_user.h"
 #include "stock_objective.h"
 #include "../src/moho/TransmissionView.h"
@@ -282,7 +283,8 @@ int main(int argc,char** argv) {
         const std::string mode=argv[3];
         Require(mode=="skip" || mode=="intro","expected a campaign intro mode");
         Require(mode!="skip" || mission.skipActive,"tutorial requires the opening");
-        int result=RunHosted(argv[1],mission,mode=="skip",0,nullptr,
+        auto menu=mode=="skip" && std::string(mission.id)=="SC2_CA_U01"?CheckCatalog:nullptr;
+        int result=RunHosted(argv[1],mission,mode=="skip",0,menu,
             [&](LaunchHost& host,SessionLaunch& launch,RRuleGameRulesImpl& rules,CDiskWatchHost& watch) {
                 Play(host,launch,rules,watch,mission,mode=="skip");
             });

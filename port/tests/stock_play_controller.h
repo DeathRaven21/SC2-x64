@@ -9,6 +9,7 @@
 #include "../src/moho/HudCommandAction.h"
 #include "../src/moho/HudCommandScene.h"
 #include "../src/moho/MauiJoystickLua.h"
+#include "../src/moho/JoyEventMapper.h"
 #include <array>
 #include <functional>
 #include <memory>
@@ -25,7 +26,12 @@ namespace controller_detail {
 // VM, with an empty device and no timer, handler or hardware after teardown.
 struct Source final : gpg::ial::Device {
     gpg::ial::DeviceContext empty;
+    // The player polls a session device. CMauiFrame installs its mapper
+    // only on the global joystick. Keep this mapper with its own device,
+    // including when the user VM retains a callback after leaving play.
+    Moho::CJoyEventMapper mapper;
     Moho::Joystick joystick{this};
+    explicit Source(lua_State* L) : mapper(L) { joystick.SetMapper(&mapper); }
     gpg::ial::DeviceContext& GetContext() override { return empty; }
     std::uint32_t Status() const override { return 0; }
     std::uint32_t Poll() override { return 0; }
@@ -129,7 +135,7 @@ class PlayerController {
             using Context=gpg::ial::DeviceContext;
             hardware=std::make_unique<gpg::ial::DeviceXI>(Context(Context::XInput));
         }
-        source=std::make_shared<Source>();
+        source=std::make_shared<Source>(s.L);
         auto& stick=source->joystick;
         stick.UseDevice(injected?injected:hardware.get());
         stick.SetHandler([this](Event& e){ Deliver(e); },this);
@@ -256,6 +262,7 @@ public:
         injected=device;
     }
     bool Active() const { return active; }
+    const Moho::CJoyEventMapper* Mapper() const { return source?source->joystick.Mapper():nullptr; }
     bool Focused() const { return active && panel->Focused(); }
     const Moho::ui::HudCommandScene* Layout() const { return panel?&panel->Layout():nullptr; }
 

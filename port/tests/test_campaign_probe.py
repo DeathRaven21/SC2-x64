@@ -37,6 +37,16 @@ class CampaignComparison(unittest.TestCase):
     def test_goal_order_is_independent_of_table_iteration(self):
         self.assertEqual(compare(PC, PLAYER)["status"], "match")
 
+    def test_difficulty_must_match_both_logs(self):
+        for level in (1, 3):
+            pc = PC.replace("73531 3 2 true", f"73531 3 {level} true")
+            native = PLAYER.replace("difficulty 2", f"difficulty {level}")
+            with self.subTest(level=level):
+                self.assertEqual(compare(pc, native, level)["status"], "match")
+                for a, b, option in ((pc, native, 2), (PC, native, level), (pc, PLAYER, level), (pc, native, 4)):
+                    with self.assertRaises(ValueError):
+                        compare(a, b, option)
+
     def test_different(self):
         for old, new, field in (("active 31", "active 32", "active"),
                                 ("399.92429", "399.92430", "170"),

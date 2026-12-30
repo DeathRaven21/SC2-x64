@@ -28,9 +28,12 @@ void WorldPointer::Capture(const CMauiControl* view,bool enabled) {
     auto bounds=window?window(0):gpg::Rect2i{};
     if ((saved.x<bounds.x0 || saved.x>bounds.x1 || saved.y<bounds.y0 || saved.y>bounds.y1) &&
         secondary && window) bounds=window(1);
-    float top=view->mTop.Get(),height=view->mHeight.Get();
+    // The standalone player supplies the full viewport as its window.
+    float top=view?view->mTop.Get():0.f;
+    float height=view?view->mHeight.Get():float(bounds.y1-bounds.y0);
     center.y=CenterPixel(bounds.y0,top,height);
-    float left=view->mLeft.Get(),width=view->mWidth.Get();
+    float left=view?view->mLeft.Get():0.f;
+    float width=view?view->mWidth.Get():float(bounds.x1-bounds.x0);
     center.x=CenterPixel(bounds.x0,left,width);
     if (move) move(center);
 }

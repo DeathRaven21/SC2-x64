@@ -27,6 +27,24 @@ end
 
 -- Acknowledge each portrait line six ticks after it was dispatched.
 -- This isolates trigger timing from real-time device and movie latency.
+-- The user layer already owns a copy of Sync when ResetSyncTable runs.
+-- Its timer can finish a short line before the controlled reply. Only
+-- intercept the IDs owned by this probe, in this one test session.
+local controlled={}
+local finishMovie
+local function ownMovieReplies()
+    local callbacks=import('/lua/sim/SimCallbacks.lua')
+    local send=callbacks.DoCallback
+    finishMovie=function(id)
+        send('OnMovieFinished',id,{})
+        if not done then emit('SC2CLOCK REPLY '..GetGameTick()..' '..id) end
+    end
+    callbacks.DoCallback=function(name,data,...)
+        if name=='OnMovieFinished' and controlled[data] then return end
+        return send(name,data,...)
+    end
+    emit('SC2CLOCK START')
+end
 local replies={}
 local reset=ResetSyncTable
 function ResetSyncTable()
@@ -34,11 +52,11 @@ function ResetSyncTable()
     if Sync and Sync.PlayMFDMovie then
         local id=Sync.PlayMFDMovie.ID
         mark('MOVIE',id)
+        controlled[id]=true
         replies[t+6]=id
-        Sync.PlayMFDMovie=nil
     end
     if replies[t] then
-        import('/lua/sim/SimCallbacks.lua').DoCallback('OnMovieFinished',replies[t],{})
+        finishMovie(replies[t])
         replies[t]=nil
     end
     if Sync and Sync.ObjectivesUpdateTable then
@@ -258,6 +276,7 @@ local function blockade()
 end
 
 local function trial()
+    ownMovieReplies()
     local map=string.upper(ScenarioInfo.map or '')
     if string.find(map,'/SC2_CA_U02/') then return outpost() end
     if string.find(map,'/SC2_CA_U04/') then return takeover() end

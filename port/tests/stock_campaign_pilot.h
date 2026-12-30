@@ -75,7 +75,26 @@ struct Pilot : CampaignOrders {
         if (expectedTarget)
             Require(target && target->mBlueprint && target->mBlueprint->mBlueprintId==expectedTarget,
                     "campaign ability target");
-        else Require(!capture && !target,"campaign ability destination");
+        else {
+            // A moving unit can cover the teleport's landing point.
+            // Check nearby ground with the cursor at this same simulation tick.
+            if (ability==Ability::Teleport && target) {
+                std::printf("%s occupied ability destination by %s at tick %d\n",label,
+                            target->mBlueprint?target->mBlueprint->mBlueprintId.c_str():"?",view.sim.mTick);
+                for (int i=0;i<32 && target;++i) {
+                    const float angle=float(i%8)*.78539816f;
+                    const float radius=1.f+float(i/8);
+                    auto px=x+radius*std::sin(angle),pz=z+radius*std::cos(angle);
+                    auto candidate=actions.Camera().Project({px,view.sim.mMap->SurfaceHeight(px,pz),pz});
+                    auto& over=Hover(candidate);
+                    if (over.valid && !over.target.Get()) {
+                        pixel=candidate;
+                        target=nullptr;
+                    }
+                }
+            }
+            Require(!capture && hit.valid && !target,"campaign ability destination");
+        }
         MauiEvent mouse;
         mouse.x=std::lround(pixel.x);
         mouse.y=std::lround(pixel.y);

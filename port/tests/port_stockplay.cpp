@@ -19,14 +19,17 @@
 #include "stock_play_replay.h"
 #include "stock_play_clock.h"
 #include "stock_skirmish_camera.h"
+#include "stock_play_split.h"
 #include "stock_play_end.h"
 #include "stock_play_record.h"
 #include "stock_play_controller.h"
 #include "stock_play_controller_fixture.h"
+#include "stock_play_keys_check.h"
 #include "stock_play_capture.h"
 #include "../src/moho/SimulationTime.h"
 #include "../src/moho/D3DTextureResource.h"
 #include "../src/moho/StrategicSettings.h"
+#include "../src/moho/ReconBlip.h"
 #include "../src/moho/GameTime.h"
 #include "../src/moho/UserPanel.h"
 #include "../src/moho/MauiBitmap.h"
@@ -54,6 +57,7 @@
 #include "../src/moho/DoScript.h"
 #include "../src/moho/GameColors.h"
 #include <chrono>
+#include <set>
 #include "stock_team_save.h"
 #include "../src/moho/AbilityBlueprint.h"
 
@@ -68,6 +72,7 @@ SessionChange nextSession;
 bool checkGantry=false,checkDisplay=false,checkCombatAudio=false;
 bool checkFiles=false,checkTeam=false,checkCampaignFiles=false,checkController=false,checkStartup=false;
 bool checkCampaignImport=false,checkOpening=false;
+std::string expectedCampaign="SC2_CA_U01";
 PackCheck checkPack;
 bool checkDLCUnlock=false;
 std::array<std::string,2> campaignFiles;
@@ -120,6 +125,7 @@ struct Player final : draw::SceneGeometry {
     UIConsole::Session consoleSession{UIConsole::Get(),s.sim,s.view,
         [this](const UserEntity& entity) { return v.scene.LookupMesh(entity); }};
     Controls controls;
+    SplitView split{controls};
     draw::UnitOverlay hud;
     CommandFeedback feedback{ResourceManager::Get()};
     CommandFeedbackLuaBindings feedbackBindings{s.groups,feedback};
@@ -173,6 +179,7 @@ struct Player final : draw::SceneGeometry {
             activeShadowQuality=-1;
             water.ReleaseTargets();
             effects.ReleaseTargets();
+            split.Release();
             post.Reset();
             v.target={};
         };
@@ -185,6 +192,7 @@ struct Player final : draw::SceneGeometry {
                 v.frame.height=height;
                 v.controller.SetViewport({0,0},{float(width),float(height)});
                 v.controller.RefreshView();
+                split.Resize();
                 v.SyncCamera();
                 if (retained) retained->context.ui.Resize(width,height);
                 panels.Resize(width,height);
@@ -282,6 +290,13 @@ struct Player final : draw::SceneGeometry {
         // are available. Publish it before waiting for the first draw.
         if (mission && mission->restoring && !exercise) PlayerAudio::Pump("loading",0);
         v.cameraDefaultsLoaded=controls.BindKeys();
+        if (!exercise) controls.BindPointer();
+        // Unlike a Maui view, this camera is constructed directly. Timed
+        // zooms in live skirmishes use the system clock, even across a
+        // long frame. Missions install both clocks before their first sync.
+        // Scripted checks advance a virtual clock through Update instead.
+        if (!mission && !exercise)
+            v.controller.InstallClocks([this] { return GameTimeSource::Frame{s.receiver.tick,s.receiver.fraction}; });
         s.frameServices.cameras=&CameraList::Get();
         if (!exercise) panels.hud.UseSystemClockForResources();
         user=mission ? mission->units.panel : std::make_shared<UserPanel>(s.L,s.orders);
@@ -300,10 +315,10 @@ struct Player final : draw::SceneGeometry {
                 auto& camera=v.controller;
                 const auto sessionCamera=camera.settings;
                 camera.settings=openingCamera;
-                FocusWorldCamera(camera,*v.world.map,{0,0},{1,1},nullptr,0);
+                FocusWorldCamera(camera,*s.sim.mMap,{0,0},{1,1},nullptr,0);
                 camera.settings=sessionCamera;
                 camera.SetViewport({0,0},{float(width),float(height)});
-                camera.Advance(*v.world.map,1.f,0.f);
+                camera.Advance(*s.sim.mMap,1.f,0.f);
                 camera.RefreshView();
             }
             v.SyncCamera();
@@ -312,8 +327,10 @@ struct Player final : draw::SceneGeometry {
                 const draw::Point2 size{float(width),float(height)};
                 // A spectator keeps the map overview. Only a live player
                 // runs the script that zooms into their commander.
-                if (replay) SkirmishCamera::Overview(v.controller,*v.world.map,size,false);
-                else SkirmishCamera::Open(s.L,v.controller,*v.world.map,size,slot && slot->Loaded());
+                // Use the same collision geometry as subsequent camera frames.
+                // The render mesh alone omits the map's collision surfaces.
+                if (replay) SkirmishCamera::Overview(v.controller,*s.sim.mMap,size);
+                else SkirmishCamera::Open(s.L,v.controller,*s.sim.mMap,size,slot && slot->Loaded());
                 v.SyncCamera();
             } else v.Focus(s.initialFocus.x,s.initialFocus.z,55);
             if (exercise) {
@@ -385,6 +402,7 @@ struct Player final : draw::SceneGeometry {
                 return next && next(event);
             };
         }
+        split.Bind([this] { return InputLocked() || panels.Modal() || ShowingResults(); });
         if (results) results->Bind();
         if (slot) slot->Restore(s);
         // ObjectivePanel initializes its scene hidden. A restored campaign
@@ -461,12 +479,13 @@ struct Player final : draw::SceneGeometry {
         // Both visibility passes use +0x4c4. A player following a teammate
         // after defeat can keep local vision even after losing direct focus.
         auto viewer=s.receiver.localArmy;
-        Require(hud.DrawIcons(s.receiver,s.orders,{camera,v.controller.Focus(),viewer,
-                    fraction,false,v.controller.Distance(),v.controller.MaxDistance(),{}}),"Strategic icons");
+        const auto& view=split.Display();
+        Require(hud.DrawIcons(s.receiver,s.orders,{camera,view.Focus(),viewer,
+                    fraction,false,view.Distance(),view.MaxDistance(),{}}),"Strategic icons");
         bool attached=GetUserOption(s.L,"show_attached_unit_lifebars");
-        Require(hud.DrawBars(s.receiver,s.orders,{camera,v.controller.Focus(),viewer,fraction,attached,false}),
+        Require(hud.DrawBars(s.receiver,s.orders,{camera,view.Focus(),viewer,fraction,attached,false}),
                 "Health bars");
-        Require(hud.DrawProjectiles(s.receiver,s.orders,camera,v.controller.Distance(),fraction,elapsed),
+        Require(hud.DrawProjectiles(s.receiver,s.orders,camera,view.Distance(),fraction,elapsed),
                 "Projectile icons");
         Require(hud.DrawProjectileArcs(s.receiver,camera,fraction),"Projectile arcs");
         Require(orders.Draw(camera),"Queued orders");
@@ -479,6 +498,7 @@ struct Player final : draw::SceneGeometry {
                panels.hud.MenuVisible() || panels.options.Visible();
     }
     void DrawPointer(const draw::Camera& camera) {
+        if (controls.pointer.active) { host.HidePointer();return; }
         auto* current=pointer.Current();
         if (!exercise && s.input.mouse.inside && current && !current->IsJoystickCursor() &&
             current->mVisible && current->mDeviceVisible && current->mDeviceTexture &&
@@ -536,7 +556,7 @@ struct Player final : draw::SceneGeometry {
         if (s.sim.mStopped || (ShowingResults() && !results->Finishing())) return;
         // The input snapshot carries the requested focus alongside the
         // camera and selection. GameResult can switch to observer here.
-        s.driver.SetCameras({s.camera});
+        split.CaptureCameras();
         InputSnapshot input;
         input.Capture(s.driver);
         // SetCameras can wake the driver. This snapshot consumes that
@@ -603,8 +623,10 @@ struct Player final : draw::SceneGeometry {
         if (!locked && !panels.Warning() && !controller.Focused()) controls.Scroll(elapsed);
         s.receiver.fraction=s.cursorState.fraction=fraction;
         v.controller.Advance(*s.sim.mMap,fraction,elapsed);
+        controls.PrepareView();
         v.controller.RefreshView(mission && mission->nis,&visual);
-        v.SyncCamera();
+        split.Update(fraction,elapsed,visual,mission && mission->nis);
+        v.SyncCamera(controls.MouseCamera());
         panels.Advance(elapsed,mission && mission->nis);
         const bool worldInput=controller.Advance(panels.Over() || (replay && replay->Over()),locked,elapsed);
         bool worldCursor=worldInput;
@@ -669,7 +691,7 @@ struct Player final : draw::SceneGeometry {
         Require(water.Draw(v.gpu,*v.world.terrain,*v.world.environment,s.camera,v.frame,sky,
                            inputs,&shadows.Layout()),"Water reflection");
         v.Draw(this,inputs,lights.Lights(),[this](draw::TerrainTargets& t) {
-            return panels.ranges.Project(v,t,fraction);
+            return panels.ranges.Project(v,t,fraction,split.Display().Distance());
         },true);
         Require(decals.Good(),"Terrain decal projection");
         Require(effects.Refract(s.camera,fraction,v.target.Color(),v.target.DepthStencil()),"Refraction");
@@ -683,13 +705,14 @@ struct Player final : draw::SceneGeometry {
         if (!mission && !exercise) sounds.Tick();
         if (!exercise || replay)
             PlayerAudio::Pump(mission?"campaign":replay?"replay":"match",elapsed);
+        SplitView::Drawing drawing(split);
         icons.Prepare(s.receiver);
         lights.Prepare(s.receiver,s.camera,fraction);
         markers.Prepare(feedback,ResourceManager::Get(),s.camera,s.receiver.tick,fraction);
         if (mission) mission->actors.Prepare(markers,fraction);
         else if (panels.rally) panels.rally->actors.Prepare(markers,fraction);
-        v.Prepare(fraction,check,lights.Lights(),&markers);
-        Require(shadows.Prepare(s.receiver,ResourceManager::Get(),v.controller,fraction,
+        v.Prepare(fraction,check,lights.Lights(),&markers,&split.Display());
+        Require(shadows.Prepare(s.receiver,ResourceManager::Get(),split.Display(),fraction,
                                 *v.world.environment),"Shadow casters");
         Require(water.Prepare(s.receiver,ResourceManager::Get(),s.camera,fraction,
                               *v.world.environment,*v.world.terrain),"Reflection geometry");
@@ -728,6 +751,7 @@ struct Player final : draw::SceneGeometry {
         }
         draw::TerrainTargets inputs;
         RenderViews(inputs);
+        split.Compose();
         Overlays(s.camera);
         auto& r=host.renderer;
         auto back=r.GetHeadOutput(0).colors[0];
@@ -778,7 +802,7 @@ struct Player final : draw::SceneGeometry {
         using Clock=std::chrono::steady_clock;
         if (!replay) localClock.Start(s);
         Caption();
-        if (!exercise) ShowWindow(host.window,SW_SHOWNORMAL);
+        if (!exercise) ShowWindow(host.window,SW_SHOW);
         auto start=draws;
         auto last=Clock::now();
         auto title=last;
@@ -819,6 +843,14 @@ struct Player final : draw::SceneGeometry {
 
     // Exercise the same window message pump, hit tests, player orders,
     // rendering and presentation without ever activating the window.
+    void FocusTestCommander() {
+        // The PC binds Comma to a timed camera move. Set the fixture's
+        // exact starting pose directly, without adding a player shortcut.
+        auto* commander=s.receiver.FindUnit({0});
+        Require(commander && !IsWindowVisible(host.window),"Hidden commander camera setup");
+        auto point=commander->mPosition;
+        v.Focus(point.x,point.z,55);
+    }
     void Key(int code) {
         host.Post(WM_KEYDOWN,code);
         host.Post(WM_KEYUP,code);
@@ -1489,7 +1521,25 @@ struct Player final : draw::SceneGeometry {
                     Require(!DrawPanels(),"Campaign command HUD hidden during initial transmission");
                 std::printf("Campaign portrait %s %dx%d %d frames\n",p.Path().c_str(),p.movie->player->Width(),
                             p.movie->player->Height(),p.movie->player->GetNumFrames());
-                CapturePanel(".portrait.png");
+                terrainframe::Snapshot shot;
+                CapturePanel(".portrait.png",&shot);
+                if (briefing && mission->menu.campaign=="SC2_CA_U01" && width*9==height*16) {
+                    // Daxil's first transmission. Sample the cloud bank below
+                    // the top letterbox, left of the dialogue and above the hills.
+                    unsigned warm=0,total=0,dark=255,bright=0;
+                    Require(shot.size()==width*height,"Campaign opening frame size");
+                    for (unsigned y=height*13/100;y<height*16/100;++y)
+                        for (unsigned x=width/25;x<width*11/25;++x) {
+                            unsigned rgb=shot[y*width+x];
+                            unsigned r=(rgb>>16)&255,g=(rgb>>8)&255,b=rgb&255;
+                            if (r>g && g>b) ++warm;
+                            dark=std::min(dark,r);
+                            bright=std::max(bright,r);
+                            ++total;
+                        }
+                    std::printf("Campaign sky warm %u of %u red %u..%u\n",warm,total,dark,bright);
+                    Require(warm>total*3/4 && bright>dark+3,"Campaign sky color and cloud detail");
+                }
                 portrait=true;
             } else if (!(i%(cinematic?90:20))) Render();
             // The two recorded PC orders are one tick apart. The earlier
@@ -2174,7 +2224,7 @@ struct Player final : draw::SceneGeometry {
         Require(std::hypot(expected.x-target.x,expected.y-target.z)<.1f &&
                 !commander.mQueue->First() && s.driver.mSelection.Contains(0),"Minimap drag");
         std::printf("HUD minimap +14 -9 expected %.6f %.6f actual %.6f %.6f\n",expected.x,expected.y,target.x,target.z);
-        Key(VK_HOME);
+        FocusTestCommander();
         auto button=ControlPoint("menu");
         auto middle=MAKELPARAM(int(width)/2,int(height)/2);
         host.Post(WM_LBUTTONDOWN,MK_LBUTTON,button);
@@ -2271,7 +2321,7 @@ struct Player final : draw::SceneGeometry {
         Render(true);
         PanelClick("btn_acu");
         Require(s.driver.mSelection.Contains(0) && s.view.selected.size()==1,"Commander button");
-        Key(VK_HOME);
+        FocusTestCommander();
         Require(s.sim.mTick==tick && !controls.paused && !host.quit && !commander.mQueue->First() &&
                 GetUserCommandMode(s.L).name.empty() && !lua_gettop(s.L),"HUD did not issue orders");
         std::printf("HUD menu, confirmation, pause, minimap drag, builders and orders passed at tick %d\n",tick);
@@ -2326,7 +2376,7 @@ struct Player final : draw::SceneGeometry {
         Require(in<start && twice<in && v.controller.TargetDistance()>twice && !controls.paused,
                 "Stock camera keys and repeat");
         std::printf("HUD zoom %.9g %.9g %.9g %.9g\n",start,in,twice,v.controller.TargetDistance());
-        Key(VK_HOME);
+        FocusTestCommander();
         Require(!lua_gettop(s.L) && !panels.hud.MenuVisible(),"Console command stack balance");
         std::printf("Stock hotkeys for attack, patrol, repair, capture, reclaim, move and zoom passed\n");
     }
@@ -2417,10 +2467,17 @@ struct Player final : draw::SceneGeometry {
         ModifiedKey(VK_SHIFT,'1');
         Require(s.view.selected.size()==3 && s.driver.mSelection.Contains(0),"Append control group");
         ReportGroup("append");
+        // Match the entire pose in groups_ui.lua. Earlier minimap and
+        // panel exercises can leave the focus off the commander's center.
+        stockskirmish::Script(s.L,
+            "GetCamera('WorldCamera'):SnapTo(GetUnitById(0):GetPosition(),{math.pi,math.pi/2,0},60)");
+        const auto start=v.controller.Focus();
+        const auto origin=s.receiver.FindUnit({0})->mPosition;
+        Require(start.x==origin.x && start.z==origin.z && v.controller.TargetDistance()==60.f,
+                "Control group starting camera");
         // The stock Lua selection module uses wall time for its one-second
         // double tap. Give only that test a deterministic clock.
         auto clock=s.clock.seconds;
-        const auto start=v.controller.Focus();
         s.clock.seconds=[] { return 80.; };
         Key('1');
         Require(s.view.selected.size()==2 && s.driver.mSelection.Contains(1) &&
@@ -2443,9 +2500,6 @@ struct Player final : draw::SceneGeometry {
         Require(std::hypot(focus.x-expected.x,focus.z-expected.z)<.001f &&
                 std::abs(v.controller.TargetDistance()-range)<.001f,"Group double tap camera bounds");
         ReportGroup("focus");
-        // Align with the stock probe before centering on the commander.
-        // The terrain intersection depends on pitch even with a fixed subject.
-        v.controller.SetAngles(3.14159274f,1.57079637f);
         Key(VK_OEM_COMMA);
         Require(s.view.selected.size()==1 && s.driver.mSelection.Contains(0),"Select commander by category");
         Require(!lua_gettop(s.L),"Control group stack balance");
@@ -2484,6 +2538,56 @@ struct Player final : draw::SceneGeometry {
                 std::abs(camera.Distance()-40.f)<.001f && std::abs(camera.Focus().x-acu->mPosition.x)<.01f &&
                 std::abs(camera.Focus().z-acu->mPosition.z)<2.f && s.sim.mTick>=30,
                 "Zoom to army avatar");
+        // UI zoom frames the commander before projecting the camera onto
+        // the map. An upright unit standing on a slope can differ from the
+        // height sampled at its spawn point.
+        Require(std::abs(camera.goal.y-acu->mPosition.y)<.001f,"Camera used the settled commander");
+        CheckPivot();
+    }
+    void CheckPivot() {
+        auto& camera=v.controller;
+        auto& pending=s.input.mouse.rotated;
+        const float limit=StrategicSettings::zoomLowerBound;
+        const float north=camera.Yaw();
+        Require(camera.Distance()<limit && camera.MaxDistance()>limit && !pending,
+                "Opening view supports strategic zoom");
+        auto turn=[&](int dx) {
+            int x=int(width/2),y=int(height/2);
+            host.Post(WM_MOUSEMOVE,0,MAKELPARAM(x,y));
+            host.Post(WM_KEYDOWN,VK_SPACE);
+            // First motion starts the turn. The next takes capture and
+            // clears the pre-capture delta. Only then does the drag rotate.
+            host.Post(WM_MOUSEMOVE,0,MAKELPARAM(x+1,y));
+            host.Post(WM_MOUSEMOVE,0,MAKELPARAM(x+2,y));
+            host.Post(WM_MOUSEMOVE,0,MAKELPARAM(x+2+dx,y+32));
+            host.Post(WM_KEYUP,VK_SPACE);
+            controls.Poll();
+        };
+        turn(140);
+        const float heading=camera.Yaw(),pitch=camera.Pitch();
+        Update(.016);
+        Require(pending && !camera.resetting && camera.Yaw()==heading && camera.Pitch()==pitch &&
+                std::abs(heading-north)>.1f,"Release Space below the strategic view");
+        camera.SetTargetDistance(limit+40);
+        camera.distance=std::nextafter(limit,0.f);
+        controls.PrepareView();
+        Require(pending && !camera.resetting,"Pivot follows displayed distance, not zoom target");
+        camera.distance=limit;
+        controls.PrepareView();
+        Require(!pending && camera.resetting && camera.Yaw()==heading,"Pivot starts at the lower bound");
+        Update(.016);
+        Require(std::abs(camera.Yaw()-heading-.1f)<.00001f,"First smooth pivot step");
+        for (int i=0;i<32 && camera.resetting;++i) Update(.016);
+        Require(!camera.Rotated() && !camera.resetting && std::abs(camera.Yaw()-north)<.00001f,
+                "Return to the map heading");
+        turn(-140);
+        Require(!pending && !camera.Rotated(),"No new pivot above the lower bound");
+        camera.SetYaw(1.f);
+        controls.PrepareView();
+        Require(!camera.resetting,"Scripted yaw alone does not arm a viewport reset");
+        camera.Reset();
+        for (int i=0;i<32 && camera.resetting;++i) Update(.016);
+        std::printf("Skirmish pivot release, threshold %.1f, smooth return and scripted view passed\n",limit);
     }
     void CheckResearch() {
         PlayerAudio::CueCheck audioCheck("SC2/SC2/Interface/Research/snd_UI_Research_");
@@ -2583,7 +2687,7 @@ struct Player final : draw::SceneGeometry {
     }
     void CheckHunker() {
         PanelClick("btn_acu");
-        Key(VK_HOME);
+        FocusTestCommander();
         Render(true);
         auto& hud=panels.hud;
         auto* commander=s.receiver.FindUnit({0});
@@ -2915,7 +3019,7 @@ struct Player final : draw::SceneGeometry {
         auto yellow=visibleRing("yellow"),blue=visibleRing("blue"),red=visibleRing("red");
         Require(0<yellow && yellow<blue && blue<red && red<width,"Three distinct tactical rings");
         std::puts("HUD strategic rings yellow, blue and red from left to right");
-        Key(VK_HOME);
+        FocusTestCommander();
         for (int i=0;i<80 && pings.Active();++i) Update(.1);
         Require(!pings.Active() && !pings.Captured() && !panels.unitText.Active() &&
                 s.driver.mSelection.Contains(0),"Tactical ping lifetime");
@@ -3524,42 +3628,64 @@ struct Player final : draw::SceneGeometry {
 
     void CheckCampaignFiles(stocksave::Session& slot) {
         Require(mission && mission->test && !IsWindowVisible(host.window) && slot.Campaign() &&
-                mission->menu.campaign=="SC2_CA_U01","Hidden Prime Target file test");
+                mission->menu.campaign==expectedCampaign && slot.Operation()==expectedCampaign,
+                "Hidden campaign file test");
         const auto& game=slot.Manager().mGame;
-        const auto markedTargets=[&] {
-            std::size_t count=0;
+        const auto markedTargets=[&](bool checkContacts=false) {
+            auto primary=[](const auto& data) {
+                return data.mStrategicIcon && data.mStrategicIcon->Name()==
+                    "/textures/ui/common/game/strategicicons/icon_objective_primary_rest.dds";
+            };
+            std::set<unsigned> visible,expected;
             for (auto& [id,record]:s.receiver.Entries()) {
+                if (record.object->mDead || !primary(record.data)) continue;
                 auto& texture=record.data.mStrategicIcon;
-                if (!texture || record.object->mDead ||
-                    texture->Name()!="/textures/ui/common/game/strategicicons/icon_objective_primary_rest.dds") continue;
                 Require(texture->width && texture->height,"Empty mission marker");
-                ++count;
+                visible.insert(id);
             }
             std::size_t assigned=0;
             for (auto& [id,e]:s.sim.mEntities->Units()) {
-                const auto& texture=e->mVariable.mStrategicIcon;
-                if (texture && texture->Name()=="/textures/ui/common/game/strategicicons/icon_objective_primary_rest.dds")
-                    ++assigned;
+                if (!primary(e->mVariable)) continue;
+                ++assigned;
+                if (checkContacts && !e->mUnknown1A2 && e->mVariable.mUnknown118 && !e->AsUnit()->IsDead())
+                    expected.insert(e->mConstant.mEntity.value);
             }
-            std::printf("Campaign primary markers %zu tick %d assigned %zu\n",count,s.receiver.tick,assigned);
-            return std::make_pair(assigned,count);
+            if (checkContacts) {
+                // A target can be marked before the player discovers it.
+                // Enemy markers travel on visible recon contacts, never on
+                // the hidden source unit. Check the IDs in both directions.
+                const unsigned viewer=s.receiver.FocusArmy();
+                Require(viewer<s.sim.mArmies.size(),"Imported campaign viewer");
+                for (auto& [id,e]:s.sim.mEntities->Blips()) {
+                    auto* contact=e->AsBlip();
+                    if (!contact || contact->mUnknown1A2 || viewer>=contact->mPerArmy.size()) continue;
+                    const auto& intel=contact->mPerArmy[viewer];
+                    auto* source=contact->mSource.Get();
+                    if (intel.mVisible && !intel.mDead && source && primary(source->mVariable))
+                        expected.insert(contact->mConstant.mEntity.value);
+                }
+                std::printf("Campaign primary contacts %zu matched %zu tick %d\n",
+                            expected.size(),visible.size(),s.receiver.tick);
+                Require(expected==visible,"Imported campaign target visibility");
+            }
+            std::printf("Campaign primary markers %zu tick %d assigned %zu\n",visible.size(),s.receiver.tick,assigned);
+            return std::make_pair(assigned,visible.size());
         };
         if (checkCampaignImport) {
             const int start=s.sim.mTick;
             Require(checkPhase<2 && slot.Loaded() && start>0 && mission->readyTick==start &&
                     !mission->loading && !controls.paused && mission->Commander() &&
-                    !s.objectives.items.empty(),"Imported Prime Target checkpoint");
-            const auto initialMarkers=markedTargets();
+                    !s.objectives.items.empty(),"Imported campaign checkpoint");
+            markedTargets();
             stockskirmish::Script(s.sim.mLua,"assert(ScenarioInfo.type=='campaign')");
             ControlPoint("b_obj_icon_1");
             Render(true);
             PanelClick("btn_acu");
             Require(s.driver.mSelection.Contains(mission->Commander()->mId.value),"Imported commander input");
-            if (initialMarkers.first) {
-                for (int i=0;i<8 && s.sim.mTick==start;++i) Update(.1);
-                Require(s.sim.mTick==start+1 && !WaitingForRestoredWorld() && markedTargets().second>0,
-                        "Imported campaign target visibility");
-            }
+            for (int i=0;i<8 && s.sim.mTick==start;++i) Update(.1);
+            Require(s.sim.mTick==start+1 && s.receiver.tick==start+1 && !WaitingForRestoredWorld(),
+                    "Imported campaign first recon update");
+            markedTargets(true);
             for (int i=0;i<80 && s.sim.mTick<start+15;++i) Update(.1);
             Require(!s.sim.mStopped && s.sim.mTick==start+15 && s.receiver.tick==s.sim.mTick &&
                     !lua_gettop(s.sim.mLua) && !lua_gettop(s.L),"Imported campaign tick");
@@ -4010,7 +4136,7 @@ struct Player final : draw::SceneGeometry {
         Update(.04);
         Render();
         Require(v.controller.TargetDistance()<before,"Mouse wheel");
-        Key(VK_HOME);
+        FocusTestCommander();
         auto from=v.controller.Focus();
         host.Post(WM_KEYDOWN,VK_RIGHT);
         controls.Poll();
@@ -4021,11 +4147,15 @@ struct Player final : draw::SceneGeometry {
         Require(pan.x>from.x,"Camera pan");
         auto limits=v.controller.settings;
         auto distance=v.controller.MaxDistance();
+        auto zoomAfterPan=v.controller.TargetDistance();
         Key(VK_HOME);
-        Require(v.controller.settings.extraWidth==limits.extraWidth &&
+        Require(v.controller.Focus().x==pan.x && v.controller.Focus().z==pan.z &&
+                v.controller.TargetDistance()==zoomAfterPan &&
+                v.controller.settings.extraWidth==limits.extraWidth &&
                 v.controller.settings.minPitch==limits.minPitch &&
                 v.controller.settings.zoomAmount==limits.zoomAmount &&
-                v.controller.MaxDistance()==distance,"Home kept camera defaults");
+                v.controller.MaxDistance()==distance,"Unbound Home must preserve the PC view");
+        FocusTestCommander();
         auto home=v.controller.Focus();
         std::printf("HUD pan %.9g %.9g %.9g %.9g %.9g %.9g\n",
                     from.x,from.z,pan.x,pan.z,home.x,home.z);
@@ -4036,7 +4166,7 @@ struct Player final : draw::SceneGeometry {
         std::printf("Strategic icons %u resources %u at distance %.0f\n",
                     worldIcons,worldResources,v.controller.Distance());
         Require(worldIcons>=3 && worldResources>0,"Strategic zoom");
-        Key(VK_HOME);
+        FocusTestCommander();
         Render();
         CheckRoute(commander);
         CheckPatrol(commander);
@@ -4440,8 +4570,11 @@ void Observe(Sim& sim,freshproduction::LocalClient& client,stocksave::Session& s
             auto& cam=p.v.controller;
             std::printf("Restored camera %.6f %.6f %.6f %.6f %zu\n",cam.Focus().x,cam.Focus().z,
                         cam.Distance(),cam.TargetDistance(),s.view.selected.size());
-            Require(std::abs(cam.Distance()-cam.MaxDistance())<.01f && s.view.selected.empty(),
-                    "Restored map overview");
+            const auto& area=s.sim.mMap->PlayableArea();
+            const float expected=std::max(1.1f*(area.x1-area.x0)*1.1f,float(area.y1-area.y0));
+            Require(std::abs(cam.Distance()-expected)<.01f &&
+                    std::abs(cam.TargetDistance()-expected)<.01f && s.view.selected.empty(),
+                    "Restored map overview before avatar zoom");
         }
         p.Render(true,output);
         if (!mission) {
@@ -4483,7 +4616,12 @@ void Observe(Sim& sim,freshproduction::LocalClient& client,stocksave::Session& s
         menuCheck.Run(p,slot,retained->options);
     }
     else if (checkGantry) p.construction.Gantry();
-    else if (checkController) CheckController(p);
+    else if (checkController) {
+        CheckPlayerBindings(p);
+        CheckController(p);
+        CheckSplitViews(p);
+        CheckChatKeys(p);
+    }
     else if (checkCombatAudio) PlayerAudio::CombatCheck(p.s.L);
     else if (checkTeam) team.Verify(p);
     else if (checkFiles) p.CheckFiles(slot);
@@ -4596,7 +4734,8 @@ int main(int argc,char** argv) {
     completeTutorial=mode=="--test-tutorial-full";
     escapeMovie=mode=="--test-campaign-escape" || completeTutorial;
     const bool testSplash=mode=="--test-splash";
-    const bool testDisplay=mode=="--test-display";
+    const bool testResize=mode=="--test-resize";
+    const bool testDisplay=mode=="--test-display" || testResize;
     checkDisplay=testDisplay;
     const bool titleImport=mode=="--test-skirmish-import";
     checkOpening=mode=="--test-skirmish-opening";
@@ -4624,7 +4763,8 @@ int main(int argc,char** argv) {
     const bool frontend=testFrontend || mode=="--frontend";
     const bool setup=testLobby || mode=="--lobby";
     checkFiles=mode=="--check-load";
-    team.reopen=mode=="--check-team-reopen";
+    team.preplayed=mode=="--check-team-prior";
+    team.reopen=team.preplayed || mode=="--check-team-reopen";
     checkTeam=team.reopen || mode=="--check-team-load";
     exercise=fixed || testFrontend || testLobby || checkFiles || checkTeam;
     ai=checkTeam || checkCombatAudio || mode=="--ai" || mode=="--exercise-ai";
@@ -4634,7 +4774,13 @@ int main(int argc,char** argv) {
         std::fprintf(stderr,"Invalid display request %s\n",e.what());
         return 2;
     }
-    if ((exercise && (titleImport?argc!=5:checkStartup?argc<6:(!checkPack.map || packFiles) && argc>5)) || (mode=="--lobby" && argc!=4)) return 2;
+    if (checkCampaignImport && argc==6) {
+        std::string id=argv[5];
+        if (id.size()!=10 || id.compare(0,7,"SC2_CA_") ||
+            (id[7]!='U' && id[7]!='I' && id[7]!='C') || id[8]!='0' || id[9]<'1' || id[9]>'6') return 2;
+        expectedCampaign=id;
+    } else if ((exercise && (titleImport?argc!=5:checkStartup?argc<6:(!checkPack.map || packFiles) && argc>5)) ||
+               (mode=="--lobby" && argc!=4)) return 2;
     if (argc>=5 && exercise) output=argv[4];
     // The system clock starts with the application, before loading, movies
     // or a camera's first switch back from simulation time.
@@ -4667,6 +4813,7 @@ int main(int argc,char** argv) {
         // Isolated startup fixtures keep their requested capture geometry.
         auto* prefs=menu && (mode=="--frontend" || testDisplay)?&menu->context.prefs:nullptr;
         auto& host=display.emplace(!exercise,menu?menu->context.L:nullptr,prefs);
+        host.onMinimize=PlayerAudio::Minimized;
         window=&host;
         if (testDisplay) {
             Require(!IsWindowVisible(host.window) && output,"Hidden display check");
@@ -4681,6 +4828,11 @@ int main(int argc,char** argv) {
                 FrontendWindow screens(host,*menu,output);
                 screens.Open(true);
                 screens.Tick(1.f/60);
+                if (testResize) {
+                    screens.CheckResize();
+                    profile.Flush();
+                    return 0;
+                }
                 screens.Draw(".title_before.png");
                 host.ExerciseReset();
                 screens.Draw(".title_reset.png");
@@ -4781,7 +4933,8 @@ int main(int argc,char** argv) {
         if (frontend && !showMenu()) return testFrontend?1:0;
         if (checkCampaignImport) {
             Require(menu && !menu->pending && preparedLoad && loadFile=="PC mission.SC2SaveGame" &&
-                    preparedLoad->mName=="/maps/SC2_CA_U01/SC2_CA_U01.scmap","Initial PC checkpoint");
+                    preparedLoad->mName=="/maps/"+expectedCampaign+"/"+expectedCampaign+".scmap",
+                    "Initial campaign checkpoint");
         } else if (campaignMode) {
             Require(menu && menu->campaign==(checkTutorial?"SC2_CA_TUT_01":"SC2_CA_U01") &&
                     menu->pending,"Initial campaign operation");
@@ -4800,7 +4953,7 @@ int main(int argc,char** argv) {
             ai=true;
         }
         if (checkTeam) {
-            if (!team.reopen) {
+            if (!team.reopen || team.preplayed) {
                 int rc=team.Create(argv[1]);
                 if (rc) return rc;
             }
